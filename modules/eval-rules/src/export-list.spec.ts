@@ -477,14 +477,9 @@ describe('every @zvenigora import resolves against its own specifier (F11, eval-
  * The exports `modules/eval-rules/README.md` names in no code span, each
  * with its reason (`docs/backlog.md` F10).
  */
-// `RuleTrace` is a member of the `RuleResult` that `evaluateRule` returns, and
-// `RuleTraceEntry` an element of it. The README documents both in the Phase 12
-// plan's step 7, which then empties this list: once the README names them, the
-// case below that allowlists no name the README names is red until it does.
-const UNDOCUMENTED: Readonly<Record<string, UndocumentedReason>> = {
-  RuleTrace: 'signature-type',
-  RuleTraceEntry: 'signature-type',
-};
+// Empty since the Phase 12 plan's step 7 (12.7c): the README names every
+// export in a code span, `RuleTrace` and `RuleTraceEntry` under its trace.
+const UNDOCUMENTED: Readonly<Record<string, UndocumentedReason>> = {};
 
 describe('every export is documented or allowlisted (F10, eval-rules copy)', () => {
   const README = 'modules/eval-rules/README.md';

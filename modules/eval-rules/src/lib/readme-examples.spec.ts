@@ -3,10 +3,10 @@ import * as path from 'path';
 // Through `../public-api` rather than `@zvenigora/ng-eval-rules`: the published
 // specifier is what the README prints, and from inside this project it is an
 // `@nx/enforce-module-boundaries` error (substitution 1 below).
-import { compileRule, evaluateRule } from '../public-api';
+import { compileRule, defineRule, evaluateInit, evaluateRule, RuleRegistry, runRuleTest } from '../public-api';
 
 /** The ` ```ts ` fences in `modules/eval-rules/README.md`. */
-const README_TS_BLOCKS = 2;
+const README_TS_BLOCKS = 6;
 
 /** The ` ```sh ` fences in the same file. */
 const README_SH_BLOCKS = 1;
@@ -29,25 +29,29 @@ const README_SH_BLOCKS = 1;
  * neither constant goes stale silently. Executed here:
  *
  * 1. `## Quick start`, its one block: one case.
+ * 2. `## Compilation — compileRule`, its one block: one case.
+ * 3. `## Evaluation — evaluateRule and evaluateInit`, its one block: one case.
+ * 4. `### The trace`, its one block: one case.
+ * 5. `## Testing — runRuleTest`, its one block: one case.
+ * 6. `## Caching — RuleRegistry`, its one block: one case.
  *
- * Not executed:
+ * Not executed: the `sh` block, `npm install`.
  *
- * - The import line under `## Compilation — compileRule`, which runs nothing:
- *   `src/public-api.spec.ts` resolves the names it imports.
- * - The `sh` block, `npm install`.
- *
- * `## The rule format` has no block. Its cases below witness two of its
- * sentences that no other row runs: a label is a finite number, and a
- * `match`'s scalar or object never matches an array.
+ * `## The rule format` and `### The result` have no block. Their cases below
+ * witness the sentences of theirs that no other row runs: a label is a finite
+ * number; a `match`'s scalar or object never matches an array, and its object
+ * never matches a function; and the result's `calc` and `labels` are frozen,
+ * its `trace` there and its `error` on a failed run alone, on every status.
  *
  * ## Substitutions, everything this file supplies that the README does not print
  *
  * 1. **The import specifier**, `../public-api` for the README's
  *    `@zvenigora/ng-eval-rules`.
- * 2. **The printed values.** The block's comments print `status`, `calc`,
- *    `labels`, `effects` and the second run's `status`; the case asserts each.
- *    `calc` and `labels` are frozen and have null prototypes, which the
- *    comments do not print; `toEqual` compares their keys and values.
+ * 2. **The printed values.** Each block's comments print values, Quick start's
+ *    `status`, `calc`, `labels`, `effects` and the second run's `status`; its
+ *    case asserts each. `calc` and `labels` are frozen and have null
+ *    prototypes, which the comments do not print; `toEqual` compares their
+ *    keys and values.
  */
 describe('documented examples', () => {
   describe('Quick start', () => {
@@ -106,6 +110,146 @@ describe('documented examples', () => {
       expect(status({ tags: [2, 3] })).toBe('completed');
       expect(status({ tags: 2 })).toBe('skipped');
       expect(status({ tags: { 0: 1 } })).toBe('skipped');
+    });
+
+    it('never matches a function by an object pattern, though the function has the key', () => {
+      const compiled = compileRule({ id: 'r', filter: { match: { tags: { length: 0 } } } });
+      if (!compiled.ok) {
+        throw new Error(compiled.problems.map((problem) => problem.message).join('\n'));
+      }
+      expect(evaluateRule(compiled.rule, { facts: { tags: () => 1 } }).status).toBe('skipped');
+      expect(evaluateRule(compiled.rule, { facts: { tags: { length: 0 } } }).status).toBe('completed');
+    });
+  });
+
+  describe('Compilation — compileRule', () => {
+    it('returns both problems of the shipping rule, and no rule', () => {
+      const shipping = defineRule({
+        id: 'shipping',
+        calculations: [{ name: 'fee', value: 'calc.weight * 2' }],
+        decisions: [{ name: 'speed', cases: [{ value: 'standard' }, { if: 'express', value: 'express' }] }],
+      });
+      const compiled = compileRule(shipping);
+      expect(compiled.ok).toBe(false);
+      expect(compiled.problems.map((problem) => [problem.code, problem.path])).toEqual([
+        ['unknown-calculation', 'calculations[0].value'],
+        ['unreachable-case', 'decisions[0].cases[1]'],
+      ]);
+      expect(compiled.rule).toBeUndefined();
+    });
+  });
+
+  describe('Evaluation — evaluateRule and evaluateInit', () => {
+    it("records onInit's effect from evaluateInit, and calls the declared function from evaluateRule", () => {
+      const compiled = compileRule(
+        {
+          id: 'greeting',
+          onInit: ['log("start", event.user)'],
+          calculations: [{ name: 'text', value: 'greet(event.user)' }],
+        },
+        { functions: ['greet'], effects: { log: {} } },
+      );
+      if (!compiled.ok) {
+        throw new Error(compiled.problems.map((problem) => problem.message).join('\n'));
+      }
+
+      const input = {
+        facts: {},
+        event: { user: 'Ann' },
+        functions: { greet: (name: string) => `Hello, ${name}` },
+      };
+      expect(evaluateInit(compiled.rule, input).effects).toEqual([{ name: 'log', args: ['start', 'Ann'] }]);
+      expect(evaluateRule(compiled.rule, input).calc).toEqual({ text: 'Hello, Ann' });
+    });
+  });
+
+  describe('The result', () => {
+    it('freezes calc and labels, carries a trace, and an error on a failed run alone, on every status', () => {
+      const run = (rule: Parameters<typeof compileRule>[0]) => {
+        const compiled = compileRule(rule);
+        if (!compiled.ok) {
+          throw new Error(compiled.problems.map((problem) => problem.message).join('\n'));
+        }
+        return evaluateRule(compiled.rule, { facts: {} });
+      };
+      const results = [
+        run({ id: 'r', active: false }),
+        run({ id: 'r', filter: { when: 'false' } }),
+        run({ id: 'r', calculations: [{ name: 'x', value: '1' }] }),
+        run({ id: 'r', strict: true, decisions: [{ name: 'd', cases: [{ if: 'false', value: 'v' }] }] }),
+      ];
+      expect(
+        results.map((result) => [
+          result.status,
+          Object.isFrozen(result.calc),
+          Object.isFrozen(result.labels),
+          Array.isArray(result.trace.entries),
+          'error' in result,
+        ])
+      ).toEqual([
+        ['inactive', true, true, true, false],
+        ['skipped', true, true, true, false],
+        ['completed', true, true, true, false],
+        ['failed', true, true, true, true],
+      ]);
+    });
+  });
+
+  describe('The trace', () => {
+    it("gives the order-size run's entries, a skipped value and a matched case among them, in order", () => {
+      const compiled = compileRule({
+        id: 'order-size',
+        calculations: [
+          { name: 'fee', when: 'order.express', value: '5' },
+          { name: 'total', value: 'order.total' },
+        ],
+        decisions: [{ name: 'size', cases: [{ if: 'calc.total > 100', value: 'large' }, { value: 'small' }] }],
+      });
+      if (!compiled.ok) {
+        throw new Error(compiled.problems.map((problem) => problem.message).join('\n'));
+      }
+
+      const result = evaluateRule(compiled.rule, { facts: { order: { express: false, total: 40 } } });
+      expect(result.trace.entries.map((entry) => [entry.kind, entry.path])).toEqual([
+        ['field', 'calculations[0].when'],
+        ['skipped', 'calculations[0].value'],
+        ['field', 'calculations[1].value'],
+        ['field', 'decisions[0].cases[0].if'],
+        ['matched', 'decisions[0].cases[1]'],
+      ]);
+    });
+  });
+
+  describe('Testing — runRuleTest', () => {
+    it("fails the discount test at calc.discount, with the test's value and the run's", () => {
+      const compiled = compileRule({
+        id: 'discount',
+        calculations: [{ name: 'discount', value: 'total >= 100 ? 10 : 0' }],
+      });
+      if (!compiled.ok) {
+        throw new Error(compiled.problems.map((problem) => problem.message).join('\n'));
+      }
+
+      const outcome = runRuleTest(compiled.rule, {
+        ruleId: 'discount',
+        given: { facts: { total: 50 } },
+        expect: { calc: { discount: 10 } },
+      });
+      expect(outcome.passed).toBe(false);
+      expect(outcome.difference?.path).toBe('calc.discount');
+      expect(outcome.difference?.expected).toBe(10);
+      expect(outcome.difference?.actual).toBe(0);
+    });
+  });
+
+  describe('Caching — RuleRegistry', () => {
+    it('returns the stored result for the same version, and compiles again for another', () => {
+      const registry = new RuleRegistry();
+      const text = '{"id":"discount","calculations":[{"name":"discount","value":"total >= 100 ? 10 : 0"}]}';
+      const first = registry.compile(text, '1');
+      expect(first.ok).toBe(true);
+      expect(registry.compile(text, '1') === first).toBe(true);
+      expect(registry.compile(text, '2') === first).toBe(false);
     });
   });
 });

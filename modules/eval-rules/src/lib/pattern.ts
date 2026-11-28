@@ -3,11 +3,12 @@
  * Q36): a subset match with no operators.
  *
  * - A scalar matches a value that is `===` to it.
- * - An array is any-of: it matches when one of its elements does. A target
- *   that is an array matches by any of its elements.
- * - An object matches an object that has, as an **own** property, every key
- *   the pattern names, each matching. Keys the pattern does not name are
- *   ignored.
+ * - An array is any-of: it matches a value that one of its elements matches,
+ *   and an array that holds such a value. Only an array matches an array: a
+ *   scalar or an object never does.
+ * - An object matches an object that is not an array or a function and has,
+ *   as an **own** property, every key the pattern names, each matching. Keys
+ *   the pattern does not name are ignored.
  *
  * Own properties only, on both sides. A pattern's keys are read with
  * `Object.keys`, and a target's with `Object.prototype.hasOwnProperty`, so

@@ -987,7 +987,7 @@ also lists `docs/backlog-history.md`, whose *Unreleased* row moves with it, and
 | 5 | The trace, and the cost of building it | `rule-trace.ts`, its spec, `performance.spec.ts`, `evaluate-rule.ts`, `rule-result.ts`, `CHANGELOG.md` | `eval-rules` 0.1.0 |
 | 6 | The tests runner and the registry | `rule-test.ts`, `rule-registry.ts`, their specs, the barrel and its specs, `CHANGELOG.md`, the README's `## What it exports`, `evaluate-rule.ts` (12.6b), `compile-rule.ts` (12.6c) | `eval-rules` 0.1.0 |
 | — | [A69](../backlog-retired.md#a69) fix — 12.6e | `rule-test.ts`, its spec, the README's and `CHANGELOG.md`'s `runRuleTest` sentences, `docs/backlog.md`, `docs/backlog-retired.md`, `docs/backlog-history.md`, `docs/backlog-in-flight.md` | `eval-rules` 0.1.0 |
-| 7 | The README | `modules/eval-rules/README.md`, `readme-examples.spec.ts`, `CHANGELOG.md`, `tools/published-links.txt`; `evaluate-rule.spec.ts` and `docs/backlog.md`'s F35 (12.7t) | `eval-rules` 0.1.0 |
+| 7 | The README | `modules/eval-rules/README.md`, `readme-examples.spec.ts`, `CHANGELOG.md`, `tools/published-links.txt`; `evaluate-rule.spec.ts` and `docs/backlog.md`'s F35 (12.7t); `src/lib/pattern.ts` and `src/export-list.spec.ts` (12.7c) | `eval-rules` 0.1.0 |
 | 8 | The demo pages | Under `apps/demo/src/app/`: `features/rules/` (new, three examples and their specs), `use-cases/` (one example and its spec), `registry.ts`, `app.ts`, `app.spec.ts`, `footer.ts`, `footer.spec.ts`; `apps/demo/project.json`; the root `eslint.config.mjs` | No package: the demo ships in none |
 | 9 | The release commit | `modules/eval-rules/package.json`, `CHANGELOG.md` and `README.md` (the demo link, and the "not published" paragraph removed), `SECURITY.md`, `CONTRIBUTING.md`, `tools/published-links.txt`, the root `README.md` and `CHANGELOG.md`, `docs/release-history.md`, `CLAUDE.md` | The release, `eval-rules` 0.1.0 |
 | 10 | The post-publish record | `docs/backlog.md`, `docs/backlog-history.md`, `docs/release-history.md`, `ROADMAP.md`, `CLAUDE.md`, `docs/README.md` | No package |
@@ -2025,7 +2025,9 @@ red under at least one (`probe-table.txt`). A69 is retired.
 ### Step 7 — The README
 
 **Files**: `modules/eval-rules/README.md`, `src/lib/readme-examples.spec.ts`, `CHANGELOG.md`, and
-`tools/published-links.txt` if the README links into the repository.
+`tools/published-links.txt` if the README links into the repository. 12.7t adds
+`evaluate-rule.spec.ts` and `docs/backlog.md`'s F35, and 12.7c `src/lib/pattern.ts`' JSDoc and
+`src/export-list.spec.ts`' allowlist.
 
 Revision 4 had this step and the release commit as one. Revision 5 split them, so that step 8's
 demo pages can name the README's headings before the version is set.
@@ -2117,8 +2119,9 @@ by the run: the label check without `Number.isFinite` (the three label rows), a 
 drops its first argument (Quick start), the object pattern without `!Array.isArray(target)` (the
 `match` row), one more `ts` fence (the `ts` count), and the `sh` fence as `bash` (the `sh`
 count). The run is on Claude Code, and its `code-reviewer` reads 12.7a's sentences with these
-([SR33](../standing-rules.md#sr33)). Measured Claude-side and not shipped: a `match` scalar never
-matches an array, by `===`, so that row's scalar line is a contrast no probe reds alone.
+([SR33](../standing-rules.md#sr33)). The `match` row's scalar line is not a contrast, as this
+paragraph first said (12.7b's review, I-2): P6, a scalar that matches an array holding it, as a
+Mongo query's does, reds that row by that line (12.7c's run, on its tree).
 
 | README sentence | Witness |
 | :--- | :--- |
@@ -2155,6 +2158,55 @@ matches an array, by `===`, so that row's scalar line is a contrast no probe red
 | A `match`: a scalar by `===`; an array any-of, over a value and over an array target | `pattern.spec.ts`, "matches a scalar by ===", "reads an array as any-of", "matches an array target by any of its elements"; `readme-examples.spec.ts`, "matches an array target by an array, and never by a scalar or an object" |
 | An object matches an object that is not an array, by own keys, other keys ignored | `readme-examples.spec.ts`, the same case; `pattern.spec.ts`, "recurses into a nested object", "does not match a target that lacks a key the pattern names", "reads own properties only: an inherited constructor is not a match" |
 | A `match` holds only values JSON can write, no `NaN` or infinity | `pattern.spec.ts`, "names every value that is not a pattern"; `compile-rule.spec.ts`, "a pattern holding a value JSON cannot write" |
+
+**Claim → witness, 12.7c** ([SR21](../standing-rules.md#sr21)). It opens with 12.7b's review
+corrections, decided 2026-11-28: I-2, the paragraph above, and `pattern.ts`' JSDoc, whose array
+bullet read as a scalar matching an array target by its elements; M-2, "or a function", with its
+case; M-3, "of a rule". M-4 is left: "or statements where `statements` is on" would be false of an
+effect item, which is one call whatever `statements` is. M-5 records nothing: `backlog.md`'s index
+holds F13's row, which links to `backlog-retired.md`, and the index covers both files. I-1 and M-1
+go to 12.7d's `## Limits`. `readme-examples.spec.ts` gains seven cases: one for each block 12.7c
+adds and for Compilation's, which was an import line and now runs; one for The result's sentences
+no other row runs; and the function line's. `README_TS_BLOCKS` is 6. `export-list.spec.ts`'
+`UNDOCUMENTED` is emptied, as its comment said step 7 would: The trace names `RuleTrace` and
+`RuleTraceEntry`, the two it held (the run's first gate was red on them). Each new case, and
+12.7b's `match` row, was red under a probe on 2026-11-28, Claude-side on the README-example harness
+and again on the tree by the run, each probe run on `readme-examples.spec.ts` alone and red there
+on one case (P8, P9 and P11 also change what other specs pin): P6 above (12.7b's `match` row); P7,
+a function target read as an
+object (the function row); P8, no `unreachable-case` (Compilation); P9, the run's `event` left
+`undefined` (Evaluation); P10, no `'skipped'` entry (The trace); P11, a difference's `actual` taken
+from the test (Testing); P12, any `version` reusing the stored entry (Caching); and P13, `calc`
+frozen on a completed run alone (The result). The review (`m7c\review.md`) was PROCEED; its I-1
+(this step's files), I-2 (the Caching comment, cut to what its case asserts), M-1 (the trace's
+entries, not an entry for each thing reached) and M-2 (this paragraph) are amended in, and M-3 (two
+short source lines) is left. `RuleTrace`'s JSDoc keeps M-1's wording, which `RuleTraceEntry`'s
+kinds bound.
+
+| README sentence | Witness |
+| :--- | :--- |
+| Only `id` is required of a rule | `compile-rule.spec.ts`, "a missing id" |
+| An object matches an object that is not an array or a function, by own keys | `readme-examples.spec.ts`, "never matches a function by an object pattern, though the function has the key", "matches an array target by an array, and never by a scalar or an object"; `pattern.spec.ts`, "recurses into a nested object" |
+| Compilation's block and its printed values | `readme-examples.spec.ts`, "returns both problems of the shipping rule, and no rule" |
+| One call finds both problems, and why each is one | The same case |
+| `compileRule` is told of a function by name, in its `functions` option, and each run's `functions` gives its implementation | `readme-examples.spec.ts`, "records onInit's effect from evaluateInit, and calls the declared function from evaluateRule"; `evaluate-rule.spec.ts`, "binds a host function as given, and records an effect by its declared name", "throws for a declared function with no implementation, before any field runs" |
+| Evaluation's block and its printed values | `readme-examples.spec.ts`, the same case |
+| `status`: `'inactive'`, `'skipped'`, `'completed'` | `evaluate-rule.spec.ts`, "gives 'inactive', and runs nothing, the input's checks included", "gives 'skipped' for a match that misses, and runs no calculation", "gives 'skipped' for a when that is falsy", "gives 'completed', its calc, its labels and its effects, frozen" |
+| `'failed'`, such as a field that throws or a strict decision that matches no case | `evaluate-rule.spec.ts`, "keeps no effect when the last item throws, though earlier items recorded effects", "fails the run when no case matches under strict: on the rule, and on the decision alone" |
+| The list is open, so a host handles a status it does not know | A statement about later releases and advice: held by review, as `## Problem codes`' open list is |
+| `calc` and `labels` hold, by name, what the run reached, and are frozen | `evaluate-rule.spec.ts`, "gives a frozen, null-prototype calc", "leaves the label unset when no case matches, by default"; `readme-examples.spec.ts`, "freezes calc and labels, carries a trace, and an error on a failed run alone, on every status" |
+| `trace` on every status; `error` on a failed run alone, what the run threw | `readme-examples.spec.ts`, the same case; `evaluate-rule.spec.ts`, "keeps no effect when the last item throws, though earlier items recorded effects", which asserts the error by identity |
+| `trace` is `{ rule, entries }`, the run's entries in the order it reached them, a failed run's up to the failure | `rule-trace.spec.ts`, "holds the paths, the values, a skipped calculation, the matched cases and the names read, whole", "keeps a failed run's entries so far, the field that threw with its error and no value"; `readme-examples.spec.ts`, "gives the order-size run's entries, a skipped value and a matched case among them, in order" |
+| A `path` is written as a problem's is, such as `decisions[0].cases[1]` | `rule-trace.spec.ts`, "holds the paths, …, whole"; the Compilation and trace cases, which name `decisions[0].cases[1]` each way |
+| `'field'`: the `value` or the `error`, and `at` | `rule-trace.spec.ts`, "holds the paths, …, whole", "keeps a failed run's entries so far, …", "measures each at from the run's start to the field's start", "measures at from the run's start, not from the clock's origin" |
+| Under `debug` only, `namesRead`, `evalTrace` and `evalTraceTruncated` | `rule-trace.spec.ts`, "gives no 'field' entry a namesRead", "carries none with debug off", "carries it with debug on, and its truncation flag on a field that pushes more than 10,000 values", "holds each prefix of a member path, in the order the field first read each" |
+| `'skipped'` and `'matched'` | `rule-trace.spec.ts`, "holds the paths, …, whole", "gives a decision that matches no case its cases' if entries and no 'matched' entry"; `readme-examples.spec.ts`, the order-size case |
+| The kinds are open | A statement about later releases: held by review |
+| The trace is frozen, and holds a field's value by reference | `rule-trace.spec.ts`, "holds the paths, …, whole", which asserts the trace, its entries and each entry frozen, and "holds a field's value by reference: an object a field gave is that object" |
+| The trace's block, and the sentence after it | `readme-examples.spec.ts`, the order-size case |
+| A test's `calc` and `labels` are compared at the names they list, and `effects` as the whole list | `rule-test.spec.ts`, "contrast: does not compare a calc name the test does not list", "contrast: does not compare a label the test does not list", "fails at an effect the result has and the test does not list, with no expected" |
+| Testing's block and its printed values | `readme-examples.spec.ts`, "fails the discount test at calc.discount, with the test's value and the run's" |
+| Caching's block and its printed values | `readme-examples.spec.ts`, "returns the stored result for the same version, and compiles again for another" |
 
 ### Step 8 — The demo pages
 

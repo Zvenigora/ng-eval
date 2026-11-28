@@ -92,7 +92,8 @@ and the run is skipped.
 ## The rule format
 
 A rule can be written in JSON and arrive as text, or be written in TypeScript and typed by
-`defineRule`. Only `id` is required, and a section that is absent is empty. Every expression
+`defineRule`. Only `id` is required of a rule, and a section that is absent is empty.
+Every expression
 field is a string of `eval-core` expression text, and a field the table does not list is a
 problem, `unknown-field`.
 
@@ -126,7 +127,8 @@ effect item is one call of a declared effect, which the run records.
 
 A `match` is a pattern with no operators. A scalar matches a value `===` to it. An array is
 any-of: it matches a value that one of its elements matches, and an array that holds such a
-value. An object matches an object that is not an array and has, as its own properties, every
+value. An object matches an object that is not an array or a function and has, as its own
+properties, every
 key the pattern names, each matching, whatever other keys it has. A `match` holds only values
 JSON can write, and no `NaN` or infinity.
 
@@ -139,7 +141,20 @@ The format's types are `Rule`, `RuleTrigger`, `RuleFilter`, `RuleCalculation`, `
 
 ```ts
 import { compileRule, defineRule } from '@zvenigora/ng-eval-rules';
+
+const shipping = defineRule({
+  id: 'shipping',
+  calculations: [{ name: 'fee', value: 'calc.weight * 2' }],
+  decisions: [{ name: 'speed', cases: [{ value: 'standard' }, { if: 'express', value: 'express' }] }],
+});
+const compiled = compileRule(shipping);
+compiled.ok; // false
+compiled.problems.map((problem) => [problem.code, problem.path]);
+// [['unknown-calculation', 'calculations[0].value'], ['unreachable-case', 'decisions[0].cases[1]']]
 ```
+
+One call finds both problems: `calc.weight` is read and no calculation assigns it, and the second
+case follows a case with no `if`.
 
 ## Problem codes
 
@@ -201,6 +216,88 @@ function a field gives, such as an arrow among the calculations, runs later agai
 facts alone: called after the run, its `calc`, `event` and declared functions name the facts' own
 ([E10](https://github.com/zvenigora/ng-eval/blob/master/docs/backlog.md#e10)).
 
+`compileRule` is told of a function by name, in its `functions` option, and each run's `functions`
+gives its implementation:
+
+```ts
+import { compileRule, evaluateInit, evaluateRule } from '@zvenigora/ng-eval-rules';
+
+const compiled = compileRule(
+  {
+    id: 'greeting',
+    onInit: ['log("start", event.user)'],
+    calculations: [{ name: 'text', value: 'greet(event.user)' }],
+  },
+  { functions: ['greet'], effects: { log: {} } },
+);
+if (!compiled.ok) {
+  throw new Error(compiled.problems.map((problem) => problem.message).join('\n'));
+}
+
+const input = {
+  facts: {},
+  event: { user: 'Ann' },
+  functions: { greet: (name: string) => `Hello, ${name}` },
+};
+evaluateInit(compiled.rule, input).effects; // [{ name: 'log', args: ['start', 'Ann'] }]
+evaluateRule(compiled.rule, input).calc;    // { text: 'Hello, Ann' }
+```
+
+### The result
+
+A `RuleResult`'s `status`, a `RuleStatus`, is `'inactive'` when the rule's `active` is `false`,
+`'skipped'` when the filter does not match, `'completed'` when the run reaches its end, and
+`'failed'` when the run stops at a failure, such as a field that throws or a strict decision that
+matches no case. The list is open: a later release may add a status, so a host handles one it
+does not know. `calc` and `labels` hold, by name, the values and the labels the run reached, and
+are frozen; `trace` is there on every status; and `error`, on a failed run alone, is what the run
+threw.
+
+### The trace
+
+`trace` is a `RuleTrace`, `{ rule, entries }`: the rule's `id`, and the run's `RuleTraceEntry`
+values, in the order the run reached them, a failed run's up to the failure. Each entry
+has a `kind`, and a `path` written as a problem's is, such as `decisions[0].cases[1]`:
+
+- `'field'`: a field the run evaluated, with the `value` it gave or the `error` it threw, and
+  `at`, the milliseconds from the run's start to the field's, by `performance.now()`. Under the
+  rule's `debug`, and only then, it also holds `namesRead`, `evalTrace` and
+  `evalTraceTruncated`, which the `RuleTraceEntry` type documents.
+- `'skipped'`: a calculation's `value` that its falsy `when` skipped.
+- `'matched'`: the case a decision matched.
+
+The kinds are open: a later release may add one, so a host passes over one it does not know. The
+trace is frozen, and holds a field's value by reference.
+
+```ts
+import { compileRule, evaluateRule } from '@zvenigora/ng-eval-rules';
+
+const compiled = compileRule({
+  id: 'order-size',
+  calculations: [
+    { name: 'fee', when: 'order.express', value: '5' },
+    { name: 'total', value: 'order.total' },
+  ],
+  decisions: [{ name: 'size', cases: [{ if: 'calc.total > 100', value: 'large' }, { value: 'small' }] }],
+});
+if (!compiled.ok) {
+  throw new Error(compiled.problems.map((problem) => problem.message).join('\n'));
+}
+
+const result = evaluateRule(compiled.rule, { facts: { order: { express: false, total: 40 } } });
+result.trace.entries.map((entry) => [entry.kind, entry.path]);
+// [
+//   ['field', 'calculations[0].when'],
+//   ['skipped', 'calculations[0].value'],
+//   ['field', 'calculations[1].value'],
+//   ['field', 'decisions[0].cases[0].if'],
+//   ['matched', 'decisions[0].cases[1]'],
+// ]
+```
+
+The first calculation's `when` is falsy, so its `value` is skipped, and the decision's first case
+does not match, so its second, which has no `if`, does.
+
 ## Testing — `runRuleTest`
 
 `runRuleTest(rule, test, functions?)` runs a `RuleTest`, `{ ruleId, given, expect }`, through
@@ -216,6 +313,31 @@ throws, and what a value of the result throws as it is compared, passes through.
 values to a depth of 100, a name of `calc` or an item of `effects` being at depth 1, and throws a
 `RangeError` where it reaches a value the test and the result both hold deeper than that, a cycle
 included.
+
+A test's `calc` and `labels` are compared at the names they list, and no other, and its `effects`
+as the whole list:
+
+```ts
+import { compileRule, runRuleTest } from '@zvenigora/ng-eval-rules';
+
+const compiled = compileRule({
+  id: 'discount',
+  calculations: [{ name: 'discount', value: 'total >= 100 ? 10 : 0' }],
+});
+if (!compiled.ok) {
+  throw new Error(compiled.problems.map((problem) => problem.message).join('\n'));
+}
+
+const outcome = runRuleTest(compiled.rule, {
+  ruleId: 'discount',
+  given: { facts: { total: 50 } },
+  expect: { calc: { discount: 10 } },
+});
+outcome.passed;               // false
+outcome.difference?.path;     // 'calc.discount'
+outcome.difference?.expected; // 10
+outcome.difference?.actual;   // 0
+```
 
 ## Caching — `RuleRegistry`
 
@@ -239,3 +361,14 @@ in place of the id's entry, and the least recently used entry is evicted past
 `registry.compile` throws a `TypeError` for a `text` that is not a string or a `version`
 that is given and is not one, and lets `JSON.parse`'s error through; neither changes an
 entry. `registry.invalidate` throws a `TypeError` for an `id` that is not a string.
+
+```ts
+import { RuleRegistry } from '@zvenigora/ng-eval-rules';
+
+const registry = new RuleRegistry();
+const text = '{"id":"discount","calculations":[{"name":"discount","value":"total >= 100 ? 10 : 0"}]}';
+const first = registry.compile(text, '1');
+first.ok;                              // true
+registry.compile(text, '1') === first; // true: the stored result
+registry.compile(text, '2') === first; // false: compiled again
+```
