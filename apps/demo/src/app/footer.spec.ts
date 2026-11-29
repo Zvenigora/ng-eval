@@ -37,7 +37,7 @@ describe('the footer', () => {
   it('shows each manifest\'s name and version, and the commit the workflow defines, or that none is recorded', async () => {
     let element = await render();
     expect(Array.from(element.querySelectorAll('.packages span'), text)).toEqual(
-      ['eval-core', 'eval-signals', 'eval-forms'].map(manifest).map((m) => `${m.name} ${m.version}`)
+      ['eval-core', 'eval-signals', 'eval-forms', 'eval-rules'].map(manifest).map((m) => `${m.name} ${m.version}`)
     );
     expect(text(element.querySelector('.commit'))).toBe('A local build: no commit recorded.');
 

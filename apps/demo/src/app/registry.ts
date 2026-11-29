@@ -183,6 +183,41 @@ export const REGISTRY: readonly RegistryEntry[] = [
     readme: { file: 'modules/eval-forms/README.md', anchor: 'when-a-rule-fails' },
   },
   {
+    path: 'features/rules/quick-start',
+    title: 'Compile and evaluate a rule',
+    summary: 'Compiles a rule with `compileRule`, with `notify` declared as an effect, and runs it '
+      + 'with `evaluateRule` against the data as its facts. It shows the result\'s `status`, and its '
+      + '`calc`, `labels` and `effects` as JSON.',
+    file: 'features/rules/quick-start.example.ts',
+    load: () => import('./features/rules/quick-start.example').then((m) => m.RulesQuickStartExample),
+    expression: null,
+    data: '{ "order": { "id": 7, "status": "open", "total": 600 } }',
+    readme: { file: 'modules/eval-rules/README.md', anchor: 'quick-start' },
+  },
+  {
+    path: 'features/rules/trace',
+    title: 'The trace',
+    summary: 'Compiles a rule with `compileRule`, runs it with `evaluateRule` against the data as its '
+      + 'facts, and lists the result\'s trace, one line per entry, with its `kind` and `path`.',
+    file: 'features/rules/trace.example.ts',
+    load: () => import('./features/rules/trace.example').then((m) => m.RulesTraceExample),
+    expression: null,
+    data: '{ "order": { "express": false, "total": 40 } }',
+    readme: { file: 'modules/eval-rules/README.md', anchor: 'the-trace' },
+  },
+  {
+    path: 'features/rules/testing',
+    title: 'Testing a rule',
+    summary: 'Compiles a rule with `compileRule`, and runs the data as a `RuleTest` of it with '
+      + '`runRuleTest`. It shows whether the test passed, and, when there is a difference, its '
+      + '`path`, and its `expected` and `actual` values as JSON.',
+    file: 'features/rules/testing.example.ts',
+    load: () => import('./features/rules/testing.example').then((m) => m.RulesTestingExample),
+    expression: null,
+    data: '{ "ruleId": "discount", "given": { "facts": { "total": 50 } }, "expect": { "calc": { "discount": 10 } } }',
+    readme: { file: 'modules/eval-rules/README.md', anchor: 'testing--runruletest' },
+  },
+  {
     path: 'use-cases/configured-form',
     title: 'A form driven by configuration',
     summary: 'Builds a form from the field list in the data box, as it would arrive from a server: '
@@ -243,6 +278,26 @@ export const REGISTRY: readonly RegistryEntry[] = [
   { "title": "Mug", "category": "home", "price": 12 }
 ]`,
     readme: { file: 'modules/eval-core/README.md', anchor: 'compilation--compilerservice' },
+  },
+  {
+    path: 'use-cases/survey-rule',
+    title: 'A survey rule over colon-joined answers',
+    summary: 'Compiles the data\'s `rule` with `compileRule` and `colonIdentifiers: true`. With '
+      + 'problems, it lists each one\'s `code`, `path` and `message`; otherwise it runs the rule with '
+      + '`evaluateRule`, with the data\'s `answers` as its facts, and shows the result\'s `status`, '
+      + 'and its `calc` and `labels` as JSON.',
+    file: 'use-cases/survey-rule.example.ts',
+    load: () => import('./use-cases/survey-rule.example').then((m) => m.SurveyRuleExample),
+    expression: null,
+    data: `{
+  "rule": {
+    "id": "follow-up",
+    "calculations": [{ "name": "x", "value": "Q2:12" }],
+    "decisions": [{ "name": "next", "cases": [{ "if": "Q1:1 > 3 && calc.x == 1", "value": "follow-up" }, { "value": "done" }] }]
+  },
+  "answers": { "Q1:1": 4, "Q2:12": 1 }
+}`,
+    readme: { file: 'modules/eval-rules/README.md', anchor: 'problem-codes' },
   },
 ];
 

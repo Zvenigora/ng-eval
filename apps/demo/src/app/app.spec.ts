@@ -8,7 +8,7 @@ import { routes } from './routes';
 // encodes the slashes inside `path`, so a nested page's link went to `/features%2Fcore%2Fhooks`,
 // and the '**' route sent it to `try`.
 describe('the navigation', () => {
-  it('links each entry at "/" + its path, in registry order, under the two sections and the four library groups', async () => {
+  it('links each entry at "/" + its path, in registry order, under the two sections and the five library groups', async () => {
     TestBed.configureTestingModule({ providers: [provideRouter(routes)] });
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
@@ -24,6 +24,6 @@ describe('the navigation', () => {
       (heading) => heading.textContent
     );
     expect(texts('nav h2')).toEqual(['Features', 'Use cases']);
-    expect(texts('nav h3')).toEqual(['core', 'signals', 'forms, /reactive', 'forms, /signals']);
+    expect(texts('nav h3')).toEqual(['core', 'signals', 'forms, /reactive', 'forms, /signals', 'rules']);
   });
 });

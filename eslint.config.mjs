@@ -38,6 +38,7 @@ export default [
                 'scope:core',
                 'scope:signals',
                 'scope:forms',
+                'scope:rules',
               ],
             },
           ],
