@@ -1,7 +1,7 @@
 # Phase 12 Plan — `@zvenigora/ng-eval-rules` 0.1.0, pure rule evaluation (new module)
 
-**Status: Revision 7, the active plan: steps 1 to 7 are done, A64's track is done, `eval-core`
-0.16.2 is published 2026-11-26, and A69 is fixed (12.6e); step 8 is next.** Revisions 1 to 4 and the design sessions were committed ahead of
+**Status: Revision 7, the active plan: steps 1 to 8 are done, A64's track is done, `eval-core`
+0.16.2 is published 2026-11-26, and A69 is fixed (12.6e); step 9 is next.** Revisions 1 to 4 and the design sessions were committed ahead of
 step 1,
 at the maintainer's request. Revision 3 measured [§ 1.3](#13-mechanism-questions-measured)'s rows on
 the built 0.16.0 bundle, and Revision 4 added two, with eight scripts pinned outside the repository
@@ -988,7 +988,7 @@ also lists `docs/backlog-history.md`, whose *Unreleased* row moves with it, and
 | 6 | The tests runner and the registry | `rule-test.ts`, `rule-registry.ts`, their specs, the barrel and its specs, `CHANGELOG.md`, the README's `## What it exports`, `evaluate-rule.ts` (12.6b), `compile-rule.ts` (12.6c) | `eval-rules` 0.1.0 |
 | — | [A69](../backlog-retired.md#a69) fix — 12.6e | `rule-test.ts`, its spec, the README's and `CHANGELOG.md`'s `runRuleTest` sentences, `docs/backlog.md`, `docs/backlog-retired.md`, `docs/backlog-history.md`, `docs/backlog-in-flight.md` | `eval-rules` 0.1.0 |
 | 7 | The README | `modules/eval-rules/README.md`, `readme-examples.spec.ts`, `CHANGELOG.md`, `tools/published-links.txt`; `evaluate-rule.spec.ts` and `docs/backlog.md`'s F35 (12.7t); `src/lib/pattern.ts` and `src/export-list.spec.ts` (12.7c); `src/lib/rule-trace.ts` and `src/lib/rule-result.ts` (12.7e); `src/lib/rule-test.spec.ts` and the progress sweep's `CLAUDE.md`, `ROADMAP.md`, `docs/README.md`, `docs/backlog-in-flight.md` and `docs/release-history.md` (12.7f) | `eval-rules` 0.1.0 |
-| 8 | The demo pages | Under `apps/demo/src/app/`: `features/rules/` (new, three examples and their specs), `use-cases/` (one example and its spec), `registry.ts`, `app.ts`, `app.spec.ts`, `footer.ts`, `footer.spec.ts`; `apps/demo/project.json`; the root `eslint.config.mjs` | No package: the demo ships in none |
+| 8 | The demo pages | Under `apps/demo/src/app/`: `features/rules/` (new, three examples and their specs), `use-cases/` (one example and its spec), `registry.ts`, `app.ts`, `app.spec.ts`, `footer.ts`, `footer.spec.ts`; `apps/demo/project.json`; the root `eslint.config.mjs`; the progress sweep's `CLAUDE.md`, `ROADMAP.md`, `docs/README.md`, `docs/backlog-in-flight.md` and `docs/release-history.md` (12.8b) | No package: the demo ships in none |
 | 9 | The release commit | `modules/eval-rules/package.json`, `CHANGELOG.md` and `README.md` (the demo link, and the "not published" paragraph removed), `SECURITY.md`, `CONTRIBUTING.md`, `tools/published-links.txt`, the root `README.md` and `CHANGELOG.md`, `docs/release-history.md`, `CLAUDE.md` | The release, `eval-rules` 0.1.0 |
 | 10 | The post-publish record | `docs/backlog.md`, `docs/backlog-history.md`, `docs/release-history.md`, `ROADMAP.md`, `CLAUDE.md`, `docs/README.md` | No package |
 | 11 | The retrospect | This document's § 9 and § 10, `docs/standing-rules.md` if a rule is promoted, `CLAUDE.md`, `ROADMAP.md`, `docs/README.md`, `docs/release-history.md` | No package |
@@ -2414,7 +2414,8 @@ sessions before the package was built; it now says the sessions are not a plan.
 **Files**: under `apps/demo/src/app/`, `features/rules/` (new: three `*.example.ts` and their
 `*.example.spec.ts`), one `*.example.ts` and its spec under `use-cases/`, `registry.ts`, `app.ts`,
 `app.spec.ts`, `footer.ts` and `footer.spec.ts`; `apps/demo/project.json`; the root
-`eslint.config.mjs`.
+`eslint.config.mjs`. 12.8b adds the progress sweep's `CLAUDE.md`, `ROADMAP.md`, `docs/README.md`,
+`docs/backlog-in-flight.md` and `docs/release-history.md`.
 
 Written by step 1, by [`demo/plan.md` § 9](../demo/plan.md#9-contract-after-this-lands), which
 is the reference for every item below; this step corrects § 9 where a place it names is missing
@@ -2460,6 +2461,29 @@ which is step 10's.
 registry's cases do not catch; so the review reads each example beside the section its entry
 names.
 
+- **Outcome** (2026-11-29, Revision 7). The demo pages, in two commits: 12.8a (64a8445) and 12.8b.
+  Chosen at the gate: three feature pages under `features/rules/`, for the README's Quick start
+  (`quick-start`), The trace (`the-trace`) and Testing (`testing--runruletest`), each its
+  section's rule in code over the data box's facts, the Testing page's data box holding the
+  `RuleTest`; and one use case, `use-cases/survey-rule`, which compiles the data's rule under
+  `colonIdentifiers` over answers keyed `Q1:1` and `Q2:12`, lists the rule's problems in place of
+  a result, and links Problem codes (`problem-codes`). Caching was not chosen: the block creates
+  the example again at each edit, so a registry would hold one compile. The lint boundary, the
+  footer and the navigation are as § 9 says; every place § 9 names was there, and § 9 needed no
+  correction. `demo` 23 → 27, one smoke case per page; the footer's and the navigation's specs
+  each gained a list element and no row. The gate on 12.8a: `eval-core` 3566, `eval-signals` 478,
+  `eval-forms` 394, `eval-rules` 618 and `demo` 27; doc-links 457 files, 3424 links, 0 dangling;
+  release-tags 57 rows, 67 tags, 0 failing. `git status --porcelain modules/ tools/` was empty,
+  and the build of `demo` from a deleted `.angular` was green. The `code-reviewer` read the root
+  `eslint.config.mjs`'s diff alone and found nothing. The four pages were read under
+  `npx nx serve demo` twice: by the maintainer, and by the agent, through headless Chrome's
+  DevTools protocol, which read each page's navigation, README link, source view and output
+  before and after a data-box edit, and the survey page's `reserved-prefix` problem for `calc:x`.
+  The step fixed no register entry and opened none. The root `README.md`'s "the three packages'
+  examples" and "twelve feature pages and three use cases" describe the site, which serves
+  72585db until step 10's deploy; step 9 takes them up. This bullet and the progress sweep are
+  12.8b's.
+
 ### Step 9 — The release commit
 
 **Files**: `modules/eval-rules/package.json`, `CHANGELOG.md`, and `README.md` for the demo link
@@ -2476,7 +2500,8 @@ and `eval-core` 0.16.2's release commit raised it to 0.16.2 in both, § 3.7; the
   link alone, and the paragraph has stood since step 2, [SR4](../standing-rules.md#sr4)).
 - `SECURITY.md` names the package, and its "The budget counts loop iterations, not time or depth"
   gains a built-in's time, the regular expression of finding 9 ([A62](../backlog.md#a62)). The
-  root `README.md` and `CHANGELOG.md` list the package.
+  root `README.md` and `CHANGELOG.md` list the package, and the root README's demo paragraph
+  counts four packages, fifteen feature pages and four use cases (step 8's Outcome).
 - `docs/release-history.md` gains the release's line, and `CLAUDE.md` its "Published at" version.
   `CLAUDE.md`'s "What this is" says four packages are published, and `CONTRIBUTING.md`'s Releasing
   counts four, as does its "Why publishing is still manual", whose "All three libraries are now

@@ -8,8 +8,8 @@ that the register's preamble and its entries are read without it. Only its links
 entries changed, from `#a56` to `backlog.md#a56`.
 
 **The [Phase 12 plan](eval-rules/plan.md) is active**, at Revision 7: `@zvenigora/ng-eval-rules`
-0.1.0, a new package. Steps 1 to 7 are done, A64's track is done, and `eval-core` 0.16.2 is
-published 2026-11-26, and step 8
+0.1.0, a new package. Steps 1 to 8 are done, A64's track is done, and `eval-core` 0.16.2 is
+published 2026-11-26, and step 9
 is next; steps 2 and 3 fixed no entry, and step 3's third follow-up opened [E9](backlog.md#e9),
 `compileRule` superlinear in long names, not scheduled. Step 4 fixed no entry and opened three:
 [A64](backlog.md#a64), a write policy asked only at an expression's own writes and its own calls of
@@ -27,7 +27,8 @@ Step 6's second commit, 12.6b, opened [A69](backlog-retired.md#a69), from its re
 `runRuleTest`'s comparison recursed once per level of nesting, so a deep or cyclic pair threw a
 `RangeError`. 12.6e, its own commit after step 6, fixed it for `eval-rules` 0.1.0: the comparison
 reads to a depth of 100, and throws its own `RangeError` where it reaches a value both sides hold
-deeper. Step 7, the README, fixed no entry and opened none.
+deeper. Step 7, the README, fixed no entry and opened none, and step 8, the demo pages, the
+same.
 Step 1 fixed no entry and opened four,
 each not scheduled ([SR48](standing-rules.md#sr48)): [A62](backlog.md#a62), evaluation time and
 memory not bounded; [A63](backlog.md#a63), no package loading in plain Node as installed;
