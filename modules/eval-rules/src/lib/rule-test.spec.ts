@@ -6,7 +6,8 @@ import { runRuleTest, type RuleTest } from './rule-test';
 // builds its own rule and facts (SR43). A row that asserts a throw asserts its
 // type and its message (SR18), and a difference is asserted whole, so an
 // `expected` or an `actual` that should be absent is seen to be no own key.
-// The probes and the rows each turns red are the plan's step 6 record, 12.6b.
+// The probes and the rows each turns red are the plan's records: step 6's,
+// 12.6b and 12.6e, and step 7's, 12.7f.
 
 const compiled = (rule: unknown, options?: CompileRuleOptions): CompiledRule => {
   const result = compileRule(rule, options);
@@ -357,6 +358,62 @@ describe('runRuleTest commits nothing', () => {
     const audit = jest.fn();
     runRuleTest(recording(), { ruleId: 'rec', given: { facts: {} }, expect: {} }, { audit });
     expect(audit).not.toHaveBeenCalled();
+  });
+});
+
+describe('runRuleTest: an object compared by its own enumerable string keys', () => {
+  // A value's prototype and class are not compared, and a name it inherits is
+  // not one of its keys. The result's value is a fact's, which a calculation
+  // gives by reference; each row whose result holds the odd value first
+  // asserts that it does.
+  class Point {
+    x: number;
+    y: number;
+    constructor(x: number, y: number) {
+      this.x = x;
+      this.y = y;
+    }
+    sum(): number {
+      return this.x + this.y;
+    }
+  }
+  const odd = (): [string, () => object][] => [
+    ['a class instance', () => new Point(1, 2)],
+    ['a null-prototype object', () => Object.assign(Object.create(null) as object, { x: 1, y: 2 })],
+    ['an object with an inherited name', () => Object.assign(Object.create({ z: 3 }) as object, { x: 1, y: 2 })],
+    ['an object with a symbol key', () => ({ x: 1, y: 2, [Symbol('z')]: 3 })],
+    ['an object with a non-enumerable key', () => Object.defineProperty({ x: 1, y: 2 }, 'z', { value: 3 })],
+  ];
+  const itemRule = (): CompiledRule => compiled({ id: 'item', calculations: [{ name: 'v', value: 'item' }] });
+  const itemTest = (item: unknown, expected: unknown): RuleTest => ({
+    ruleId: 'item',
+    given: { facts: { item } },
+    expect: { calc: { v: expected } },
+  });
+
+  it.each(odd())('passes %s in the result against a plain expectation of its own keys', (_name, make) => {
+    const item = make();
+    const outcome = runRuleTest(itemRule(), itemTest(item, { x: 1, y: 2 }));
+    expect(outcome.result.calc['v']).toBe(item);
+    expect(outcome.passed).toBe(true);
+    expect('difference' in outcome).toBe(false);
+  });
+
+  it.each(odd())('passes a plain result against %s as the expectation', (_name, make) => {
+    const outcome = runRuleTest(itemRule(), itemTest({ x: 1, y: 2 }, make()));
+    expect(outcome.passed).toBe(true);
+    expect('difference' in outcome).toBe(false);
+  });
+
+  it('fails at a name the result only inherits, with no actual', () => {
+    const item = Object.assign(Object.create({ z: 3 }) as object, { x: 1, y: 2 });
+    const outcome = runRuleTest(itemRule(), itemTest(item, { x: 1, y: 2, z: 3 }));
+    expect(outcome.result.calc['v']).toBe(item);
+    expect(outcome.difference).toEqual({
+      path: 'calc.v.z',
+      message: 'The result has no calc.v.z, which the test expects.',
+      expected: 3,
+    });
   });
 });
 

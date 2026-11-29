@@ -1,7 +1,7 @@
 # Phase 12 Plan — `@zvenigora/ng-eval-rules` 0.1.0, pure rule evaluation (new module)
 
-**Status: Revision 7, the active plan: steps 1 to 6 are done, A64's track is done, `eval-core`
-0.16.2 is published 2026-11-26, and A69 is fixed (12.6e), then step 7.** Revisions 1 to 4 and the design sessions were committed ahead of
+**Status: Revision 7, the active plan: steps 1 to 7 are done, A64's track is done, `eval-core`
+0.16.2 is published 2026-11-26, and A69 is fixed (12.6e); step 8 is next.** Revisions 1 to 4 and the design sessions were committed ahead of
 step 1,
 at the maintainer's request. Revision 3 measured [§ 1.3](#13-mechanism-questions-measured)'s rows on
 the built 0.16.0 bundle, and Revision 4 added two, with eight scripts pinned outside the repository
@@ -2351,7 +2351,7 @@ has no row: 12.7f adds it.
 | A run that failed fails the test; `skipped` is whether the filter skipped the run | `rule-test.spec.ts`, "fails a run that failed at status, the status its actual, with no expected", and the four rows under "runRuleTest: skipped, whether the filter skipped the run" |
 | `calc` and `labels` are compared at the names the test lists, and `effects` as the whole list | 12.7c's row for the README's sentence |
 | An array is compared by its length and items, an object by its keys and their values, anything else by `===` | `rule-test.spec.ts`, "descends into a nested array: calc.summary.items[2]", "fails at effects[1].args[1], deep in an effect", "fails at an effect the test lists and the result lacks, with no actual", "fails at a key a nested result object has and the test does not, with no expected", "fails at the first calc name whose value differs" |
-| … by its own enumerable string keys: a value's prototype and class are not compared, and a name it inherits is not one of its keys | **No row.** `rule-test.ts` reads `Object.keys`, and no case compares a class instance, a null-prototype object, or an object with an inherited, a symbol or a non-enumerable key. 12.7f adds the row |
+| … by its own enumerable string keys: a value's prototype and class are not compared, and a name it inherits is not one of its keys | `rule-test.spec.ts`, "passes %s in the result against a plain expectation of its own keys", "passes a plain result against %s as the expectation", "fails at a name the result only inherits, with no actual" (12.7f) |
 | It throws for a rule `compileRule` did not return, a test of another rule, and each shape the sentence lists | `rule-test.spec.ts`, "throws for null, naming runRuleTest", "throws for an object compileRule did not return", "throws for a ruleId that is not the rule's id, naming both", "throws for a test, a given or an expect that is not an object", "throws for an own key the test does not define", "throws for a symbol key of expect", "throws for a non-enumerable key of given", "throws for a field the test, its given or its expect inherits", "throws for a calc, labels, effects or skipped of the wrong type", "reads an own field whose value is undefined as absent" |
 | It checks nothing those fields hold, and leaves `given` to `evaluateRule`, which checks no input of an inactive rule | What it does not check, held by review; `rule-test.spec.ts`, "without the implementation, throws what evaluateRule throws"; `evaluate-rule.spec.ts`, "gives 'inactive', and runs nothing, the input's checks included" |
 | What `evaluateRule` throws, and what a value of the result throws as it is compared, passes through | `rule-test.spec.ts`, "without the implementation, throws what evaluateRule throws", "throws the error a result value's getter throws" |
@@ -2364,6 +2364,50 @@ has no row: 12.7f adds it.
 | Any other request compiles: a result with no problems is stored, frozen, in place of the id's entry, the least recently used evicted past `maxEntries`; a result with problems is not stored, and removes the id's entry | `rule-registry.spec.ts`, "compiles a changed text under the same id, and does not return the old result", "compiles under another version", "is frozen, and so are its problems", "evicts the least recently used id at the 501st", "is not stored: a second request reports its problems again, in another result", "removes the id's stored result" |
 | `registry.invalidate(id)` removes the id's entry, if there is one | `rule-registry.spec.ts`, "removes the id's entry, and returns undefined", "of an id it does not hold, returns undefined and keeps the other entries" |
 | The constructor's, `registry.compile`'s and `registry.invalidate`'s throws | `rule-registry.spec.ts`, "throws a TypeError for options that are not a plain object", "throws a TypeError for an own key it does not define, naming it and the two", "throws a TypeError for a symbol key", "throws a TypeError for a non-enumerable own key", "takes an own field whose value is undefined as absent", "throws compileRule's TypeError for compile options that are not an object", "throws a TypeError for a text that is not a string, and changes no entry", "throws a TypeError for a version that is given and is not a string, and changes no entry", "lets JSON.parse's SyntaxError through, and keeps the entry", "throws a TypeError for an id that is not a string" |
+
+**Claim → witness, 12.7f** ([SR21](../standing-rules.md#sr21)). The clause 12.7e's table found
+with no row: an object is compared by its own enumerable string keys, as the CHANGELOG says, and as
+`runRuleTest`'s JSDoc says but for the inherited name. `rule-test.spec.ts` gains eleven rows under
+"runRuleTest: an object compared by its own enumerable string keys", the result's value being a
+fact's, which a calculation gives by reference: five where it is a class instance, a
+null-prototype object, an object with an inherited name, one with a symbol key or one with a
+non-enumerable key, each against a plain expectation of its own keys; the same five as the
+expectation, against a plain result; and an expected name the result only inherits, a difference
+with no `actual`. `eval-rules` 607 → 618. Six probes, each one line of `rule-test.ts` with
+`rule-test.spec.ts` run alone, were run on 2026-11-29 Claude-side on the README-example harness and
+again on the tree by the run (`m7f\12.7f-probes.txt`), and each turned red exactly the rows its
+prediction names: P1, the result's keys by `Reflect.ownKeys`, its symbol-key and
+non-enumerable-key rows; P2, the expectation's keys so, the expectation's two; P3, the prototypes
+compared, the class-instance, null-prototype and inherited-name rows on both sides, and the
+inherited name's difference; P4 and P5, the keys by `for … in`, on the result's side and on the
+expectation's, that side's inherited-name row; and P6, an expected name found by `in`, the
+inherited name's difference. P3 reds no older row. Every new row is red under at least one.
+
+**12.7f's review** (`m7f\review.md`): PROCEED, no Critical, three Minors from reading, taken in one
+fix round amended into 12.7f. R1: the rows' comment said each row asserts that the result's value
+is the fact's own, which only the first five did, and the inherited name's difference row is where
+it matters; that row now asserts it too, and the comment names the rows whose result holds the odd
+value. The probes were run again on the amended tree, each red exactly as before. R2: "a non-null
+non-array object" reads in `typeof`'s sense, which is `isRecord`'s, so a function is compared by
+`===`; the CHANGELOG and the JSDoc are left as written, and the reading is recorded here. R3:
+`docs/README.md`'s row for this plan ended "Not a plan; nothing is built", written of the design
+sessions before the package was built; it now says the sessions are not a plan.
+
+| CHANGELOG clause | Witness |
+| :--- | :--- |
+| A non-null non-array object is compared with another by its own enumerable string keys and their values | `rule-test.spec.ts`, "passes %s in the result against a plain expectation of its own keys" and "passes a plain result against %s as the expectation", their symbol-key and non-enumerable-key rows |
+| A value's prototype and class are not compared | The same two, their class-instance and null-prototype rows |
+| A name it inherits is not one of its keys | The same two, their inherited-name rows; "fails at a name the result only inherits, with no actual" |
+
+- **Outcome** (2026-11-29, Revision 7). The README, in seven commits: 12.7a (29854a4), 12.7t
+  (2d569d6), 12.7b (6ca970e), 12.7c (1aeedaf), 12.7d (d466453), 12.7e (68f3d8d) and 12.7f. It has
+  the eleven headings fixed above, in that order, and six `ts` blocks, each with its case in
+  `readme-examples.spec.ts` (`README_TS_BLOCKS` 6). The README's sentences and the CHANGELOG
+  entry have their claim → witness rows in the tables above, and § 3.8 was read against the
+  `.d.ts` (12.7e). `eval-rules` 607 → 618 (12.7f). The gate on 12.7f: `eval-core` 3566,
+  `eval-signals` 478, `eval-forms` 394 and `demo` 23; doc-links 449 files, 3424 links, 0 dangling;
+  release-tags 57 rows, 67 tags, 0 failing. The step fixed no register entry and opened none. The
+  version stays `0.0.0`. This bullet and the progress sweep are 12.7f's.
 
 ### Step 8 — The demo pages
 
