@@ -214,7 +214,8 @@ on what the facts throw as the filter's `match` reads them; either throws for a 
 did not return, active or not; an inactive rule runs nothing else and checks nothing else. A
 function a field gives, such as an arrow among the calculations, runs later against the
 facts alone: called after the run, its `calc`, `event` and declared functions name the facts' own
-([E10](https://github.com/zvenigora/ng-eval/blob/master/docs/backlog.md#e10)).
+([E10](https://github.com/zvenigora/ng-eval/blob/master/docs/backlog.md#e10)); [Limits](#limits)
+says which names the run binds.
 
 `compileRule` is told of a function by name, in its `functions` option, and each run's `functions`
 gives its implementation:
@@ -372,3 +373,53 @@ first.ok;                              // true
 registry.compile(text, '1') === first; // true: the stored result
 registry.compile(text, '2') === first; // false: compiled again
 ```
+
+## Limits
+
+- **An unknown name reads `undefined`.** A name the facts do not hold, and a member of `undefined`
+  or `null`, read `undefined` with no error, unless `eval-core` refuses the name, as it refuses
+  `prototype`: `missing + 1` is `NaN`, and `order.total` is `undefined` over facts whose `order` is
+  `null`. A mistyped fact is silent.
+- **The run's names hide the facts'.** The reserved names are `calc`, `event`, `error`, `labels`
+  and `run`. In a run, `calc`, `event` and each declared function's name are the run's own, so a
+  fact under one of those names is not reachable from a rule; and `compileRule` refuses a read of
+  `labels` or `run`, and of `error` outside an `onError` item, as `reserved-name`. With
+  `colonIdentifiers`, a name whose first segment is a reserved name, such as `calc:x`, is
+  `reserved-prefix`, so a fact under such a name is not reachable either.
+- **Time and memory are not bounded.** `eval-core`'s iteration budget bounds the `for` loops of
+  one walk, and a run can have many: each field is one. Nothing bounds a regular expression's
+  backtracking or an allocation: `/^(a+)+$/.test(text)` can take time exponential in the length of
+  `text`
+  ([A62](https://github.com/zvenigora/ng-eval/blob/master/docs/backlog.md#a62)).
+- **A copy a built-in makes is not the rule's.** The run takes as a field's own the array and
+  object literals its expression wrote, and a spread into one, and not a copy a built-in makes or a
+  value an earlier field gave: `list.slice().sort()` and, in a later field, `calc.list.push(4)`
+  fail the run, and `[...list].sort()` and the copying methods, such as `toSorted`, complete.
+- **A function the host supplies can write.** A rule can call a function the facts or the event
+  hold without its being declared, and every function the host supplies is the host's code, whose
+  own writes the run does not stop: given `Reflect` among the facts, `Reflect.set(obj, "k", 9)`
+  writes the fact, and so does `Reflect` given as the event or by one of the functions.
+- **`eval-core` reads a host function's source text.** Before it calls a function that is not
+  native, `eval-core` refuses one whose source text matches a pattern, `globalThis` among them, and
+  the call throws, where `compileRule` saw nothing. The test is a heuristic, which can be evaded
+  and can refuse a benign function
+  ([`SECURITY.md`](https://github.com/zvenigora/ng-eval/blob/master/SECURITY.md#call-sandboxing)).
+- **The facts are a plain object of this realm.** Their prototype is this realm's
+  `Object.prototype`: a plain object a `vm` context made is refused as the facts, as a class
+  instance or a `Map` is.
+- **A refused assignment may have run its right side.** `fact = rhs()` fails the run after `rhs`
+  has run once, and `fact` is unchanged.
+- **An effect's argument is the host's own object.** An effect records its arguments by reference:
+  an object among them is the object the rule passed, a fact's included.
+- **A promise is not awaited.** A field whose value is an instance of this realm's `Promise`, an
+  async function's result included, fails the run, the promise its error's `cause`; a thenable that
+  is not one, and a promise of another realm, are values. An effect's argument is recorded as
+  given, a promise included.
+- **Names are compared as written.** `compileRule` throws for a `caseInsensitive` option, which
+  this release does not support.
+- **An effect item is one call** of a declared effect, with `statements` on as with it off.
+- **An Angular build is required.** `eval-core`, which a run evaluates on, is an Angular library,
+  and this release promises nothing about plain Node
+  ([A63](https://github.com/zvenigora/ng-eval/blob/master/docs/backlog.md#a63)).
+- **A `version` is the caller's promise.** `registry.compile` reuses the entry stored with the same
+  `version` without comparing the text.

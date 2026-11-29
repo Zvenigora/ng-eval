@@ -43,6 +43,12 @@ const README_SH_BLOCKS = 1;
  * never matches a function; and the result's `calc` and `labels` are frozen,
  * its `trace` there and its `error` on a failed run alone, on every status.
  *
+ * `## Limits` has no block either. Its cases witness the limits no other row
+ * runs: a name the facts do not hold, and a member of `undefined` or `null`,
+ * read `undefined`; a rule calls a function the facts or the event hold,
+ * undeclared; and a host function whose source text names `globalThis` fails
+ * the run, declared or held by the facts.
+ *
  * ## Substitutions, everything this file supplies that the README does not print
  *
  * 1. **The import specifier**, `../public-api` for the README's
@@ -250,6 +256,42 @@ describe('documented examples', () => {
       expect(first.ok).toBe(true);
       expect(registry.compile(text, '1') === first).toBe(true);
       expect(registry.compile(text, '2') === first).toBe(false);
+    });
+  });
+
+  describe('Limits', () => {
+    const calcRule = (value: string, options?: Parameters<typeof compileRule>[1]) => {
+      const compiled = compileRule({ id: 'r', calculations: [{ name: 'x', value }] }, options);
+      if (!compiled.ok) {
+        throw new Error(compiled.problems.map((problem) => problem.message).join('\n'));
+      }
+      return compiled.rule;
+    };
+
+    it('reads undefined for a name the facts do not hold and for a member of undefined or null, and completes', () => {
+      const missing = evaluateRule(calcRule('missing + 1'), { facts: {} });
+      expect([missing.status, Number.isNaN(missing.calc['x'])]).toEqual(['completed', true]);
+      for (const facts of [{}, { order: null }]) {
+        const result = evaluateRule(calcRule('order.total'), { facts });
+        expect(result.status).toBe('completed');
+        expect(result.calc['x']).toBeUndefined();
+      }
+    });
+
+    it('calls a function the facts or the event hold, undeclared', () => {
+      const triple = (n: number): number => n * 3;
+      expect(evaluateRule(calcRule('triple(2)'), { facts: { triple } }).calc).toEqual({ x: 6 });
+      expect(evaluateRule(calcRule('event.triple(2)'), { facts: {}, event: { triple } }).calc).toEqual({ x: 6 });
+    });
+
+    it("fails the run for a host function whose source text names globalThis, declared or held by the facts", () => {
+      const host = (): string => typeof globalThis;
+      const declared = evaluateRule(calcRule('host()', { functions: ['host'] }), { facts: {}, functions: { host } });
+      const held = evaluateRule(calcRule('host()'), { facts: { host } });
+      expect([declared, held].map((result) => [result.status, (result.error as Error | undefined)?.message])).toEqual([
+        ['failed', 'Function call blocked for security reasons: host'],
+        ['failed', 'Function call blocked for security reasons: host'],
+      ]);
     });
   });
 });

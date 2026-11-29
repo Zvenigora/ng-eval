@@ -2069,8 +2069,8 @@ Install, Sibling packages, Security, the four function sections and Problem code
     the iteration budget as what is (finding 9, [A62](../backlog.md#a62));
   - a copy a built-in makes cannot be changed in place, with the two forms that can
     (finding 16);
-  - a function the host supplies, among the facts or the functions, can write, `Reflect` among
-    them (finding 17);
+  - a function the host supplies, among the facts, the event or the functions, can write,
+    `Reflect` among them (finding 17; 12.7b's review, I-1);
   - `eval-core` refuses a call of a host function by its source text (finding 11, § 8 q13);
   - which objects are read as facts, an object of another realm not among them (finding 26);
   - a refused write's right side has run (M2);
@@ -2207,6 +2207,72 @@ kinds bound.
 | A test's `calc` and `labels` are compared at the names they list, and `effects` as the whole list | `rule-test.spec.ts`, "contrast: does not compare a calc name the test does not list", "contrast: does not compare a label the test does not list", "fails at an effect the result has and the test does not list, with no expected" |
 | Testing's block and its printed values | `readme-examples.spec.ts`, "fails the discount test at calc.discount, with the test's value and the run's" |
 | Caching's block and its printed values | `readme-examples.spec.ts`, "returns the stored result for the same version, and compiles again for another" |
+
+**Claim → witness, 12.7d** ([SR21](../standing-rules.md#sr21)). It opens with 12.7b's review
+items left to it, decided 2026-11-28: I-1, the limit above on a function the host supplies, which
+now names the event with the facts and the functions, as the `Reflect` row runs it; and M-1, the
+Evaluation paragraph's sentence on a function a field gives, which now says that in the run its
+names are the run's and points to `## Limits`. 12.7a's Security sentence was not false: "every
+function in the context" covers the facts and the event. `## Limits` has no block, so
+`README_TS_BLOCKS` stays 6; it links `SECURITY.md#call-sandboxing`, [A62](../backlog.md#a62) and
+[A63](../backlog.md#a63), each added to `tools/published-links.txt`. `readme-examples.spec.ts`
+gains three cases under `Limits`, for the sentences no other row runs. Each was red under a probe
+on 2026-11-28, Claude-side on the README-example harness, each probe run on
+`readme-examples.spec.ts` alone and red there: P14, each declared function bound with
+`.bind(undefined)`, which reads as native (the source-text case); P15, facts behind a `Proxy`
+whose `get` throws for a name they do not hold, the strict reader a reader might expect (the
+unknown-name case); and P16, the facts' functions dropped (the undeclared-call case, and the
+source-text case by its held route). The unknown-name case's `null` member is no probe's: it is
+`eval-core`'s member read, which no line of this package decides.
+The review (`m7d\review.md`) was STOP, on three sentences each with a measured counterexample;
+the run reproduced C-1, C-2 and C-3's evasion, and Claude-side measured C-1 and C-2 again on the README-example harness.
+The fix round cut each to what its rows witness, and changed no spec and no source, so the probes
+stand: C-1, `[fact] = rhs()`, `({ a } = rhs())`, `o.__proto__ = rhs()` and `constructor = rhs()`
+fail the run with `rhs` not run, since `eval-core` refuses the target first, so the sentence says
+"may have run" with `fact = rhs()` as its example; C-2, `prototype + 1` over facts `{}` fails the
+run, a name `eval-core` blocks, so the sentence names the exception; C-3, a function whose source
+holds `/* [native code] */` passes as native, so the sentence keeps `SECURITY.md`'s "a heuristic,
+which can be evaded", and with M-1 no longer lists who holds the function. I-2: in the review's measurement, a
+function an earlier field gave, called three times in a later field, ran 180,000 iterations there, so the
+budget is one walk's, and the sentence says so. I-1: the Evaluation clause "where in the run they
+name the run's" measured true and no row would fail for a context per field, so it is cut, and
+the pointer to Limits kept. M-3 is the "can" of the regular-expression sentence. Recorded, not
+fixed: M-2, facts behind a `Proxy` whose `get` throws fail the run, which is the host's code
+throwing; M-4, the unknown-name case's `toBeUndefined` passes for a name never assigned; M-5, a
+declared effect's name hides a fact of that name too, which the sentence does not claim against.
+The prompt's expected "git status after: clean" was wrong: the patch was staged, so the status
+lists its four files.
+
+| README sentence | Witness |
+| :--- | :--- |
+| Limits says which names the run binds (Evaluation) | A pointer |
+| An unknown name, and a member of `undefined` or `null`, read `undefined` with no error; `missing + 1` is `NaN`; `order.total` over `order: null` | `readme-examples.spec.ts`, "reads undefined for a name the facts do not hold and for a member of undefined or null, and completes"; `rule-trace.spec.ts`, "holds a name the facts do not hold, which reads undefined" |
+| … unless `eval-core` refuses the name, as it refuses `prototype` | `SECURITY.md`'s prototype-pollution guard, by pointer; no row: `prototype + 1` over facts `{}` failed the run in the review's measurement (`m7d\review.md`, C-2), reproduced by the run and Claude-side |
+| A mistyped fact is silent | The same rows: a mistyped name is an unknown one |
+| The five reserved names | `compile-rule.spec.ts`, the `reserved-name` rows, "labels, read", "run, read", "error outside an onError item", and the `calc` and `event` rows; `compile-rule.ts`' `RESERVED` |
+| `calc`, `event` and a declared function's name are the run's, so a fact of that name is not reachable | `evaluate-rule.spec.ts`, "answers calc, event and a function from the run, not from facts of those names (finding 6)" |
+| `compileRule` refuses a read of `labels` or `run`, and of `error` outside an `onError` item | `compile-rule.spec.ts`, "labels, read", "run, read", "error outside an onError item" |
+| With `colonIdentifiers`, `calc:x` is `reserved-prefix`, so such a fact is not reachable | `compile-rule.spec.ts`, "calc:discount as a value", "event:name as a value", and the binding and assignment rows after them |
+| The iteration budget bounds one walk's `for` loops; a run can have many, each field one | `evaluate-rule.spec.ts`, "gives each field its own iteration budget, a field being one walk (finding 9)" |
+| Nothing bounds backtracking or an allocation; `/^(a+)+$/` can take time exponential in the text's length | Finding 9's measurement in step 1, and [A62](../backlog.md#a62); no row: a row would time a run |
+| A field's own: its literals and a spread into one; not a built-in's copy or an earlier field's value | `evaluate-rule.spec.ts`, "refuses %s, with its message, and the facts are as they were", the five rows under "A copy the host's built-in makes", and "replaces a calc value and does not mutate it: a later push is refused, a spread copy is not (finding 16)" |
+| `[...list].sort()` and the copying methods complete | `evaluate-rule.spec.ts`, "completes %s, which writes only into what it created, and the facts are as they were", its `[...list].sort()`, `toSorted`, `toReversed`, `with` and `toSpliced` rows |
+| A rule calls a function the facts or the event hold, undeclared | `readme-examples.spec.ts`, "calls a function the facts or the event hold, undeclared"; `evaluate-rule.spec.ts`, "writes through a fact's own method that changes this, which is the host's code too" |
+| A function the host supplies is the host's code, whose writes the run does not stop | `evaluate-rule.spec.ts`, "writes through a host function, which is the host's code, as the CHANGELOG says (step 4 review, I-2)", "writes through a fact's own method that changes this, which is the host's code too" |
+| `Reflect` among the facts, as the event or by a function writes the fact | `evaluate-rule.spec.ts`, "writes through Reflect when the host supplies it, among the facts, as the event or from a function (finding 17; step 4 tenth review, I-2)" |
+| `eval-core` refuses a function by its source text, `globalThis` among the patterns, and the call throws | `readme-examples.spec.ts`, "fails the run for a host function whose source text names globalThis, declared or held by the facts"; `SECURITY.md`'s Call sandboxing, for the patterns |
+| The test is a heuristic, which can be evaded and can refuse a benign function | `SECURITY.md`'s Call sandboxing, by pointer; P14, a bound function, is one evasion |
+| The facts' prototype is this realm's `Object.prototype`; a `vm` context's plain object, a class instance and a `Map` are refused | `evaluate-rule.spec.ts`, "refuses %s as the facts, before any field runs, naming the shape", its rows for another realm, a class instance and a `Map` |
+| A refused assignment may have run its right side: `fact = rhs()` after `rhs` ran once, `fact` unchanged | `evaluate-rule.spec.ts`, "runs the right-hand side once before it refuses the write (M2)" |
+| An effect records its arguments by reference, a fact's object included | `evaluate-rule.spec.ts`, "records an argument by reference: an object among them is the host's own (§ 8 q9)" |
+| A field whose value is an instance of this realm's `Promise`, an async function's result included, fails the run, the promise its error's `cause` | `evaluate-rule.spec.ts`, "fails a run whose field gives a Promise, naming the field (§ 8 q14)", "fails a run whose field gives an async function's result, and one whose field gives a Promise subclass", "gives the Promise as the error's cause, so a host can handle a rejection in the same turn" |
+| A thenable that is not one, and a promise of another realm, are values | `evaluate-rule.spec.ts`, "completes with a thenable that is not a Promise in calc: the test is instanceof Promise (finding 27)", "completes with a Promise of another realm in calc, which instanceof Promise does not call one (finding 27)" |
+| An effect's argument is recorded as given, a promise included | `evaluate-rule.spec.ts`, "does not fail a run for a Promise among an effect's arguments: it is the sink's to await" |
+| `compileRule` throws for `caseInsensitive` | `compile-rule.spec.ts`, "throws for caseInsensitive, naming it and saying names are compared as written" |
+| An effect item is one call, with `statements` on as off | `compile-rule.spec.ts`, "an item holding statements, with statements on (§ 8 q20)", "compiles a calculation holding a let with statements on, and refuses the same in an item" |
+| `eval-core` is an Angular library | `modules/eval-core/package.json`'s `peerDependencies`, `@angular/core` |
+| Nothing is promised about plain Node | A statement of what is not promised: held by review; finding 25 and [A63](../backlog.md#a63) |
+| `registry.compile` reuses the entry stored with the same `version` without comparing the text | `rule-registry.spec.ts`, "reuses the result stored with the same version, the text not compared" |
 
 ### Step 8 — The demo pages
 

@@ -21,10 +21,13 @@ https://github.com/zvenigora/ng-eval
 https://github.com/zvenigora/ng-eval#readme
 https://github.com/zvenigora/ng-eval/blob/master/ROADMAP.md
 https://github.com/zvenigora/ng-eval/blob/master/SECURITY.md
+https://github.com/zvenigora/ng-eval/blob/master/SECURITY.md#call-sandboxing
 https://github.com/zvenigora/ng-eval/blob/master/SECURITY.md#documented-limits
 https://github.com/zvenigora/ng-eval/blob/master/SECURITY.md#reviewed-external-advisories
 https://github.com/zvenigora/ng-eval/blob/master/docs/backlog-retired.md#a24
 https://github.com/zvenigora/ng-eval/blob/master/docs/backlog.md#a24
+https://github.com/zvenigora/ng-eval/blob/master/docs/backlog.md#a62
+https://github.com/zvenigora/ng-eval/blob/master/docs/backlog.md#a63
 https://github.com/zvenigora/ng-eval/blob/master/docs/backlog.md#a64
 https://github.com/zvenigora/ng-eval/blob/master/docs/backlog.md#a67
 https://github.com/zvenigora/ng-eval/blob/master/docs/backlog.md#e10
