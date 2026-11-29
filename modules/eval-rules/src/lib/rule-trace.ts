@@ -18,9 +18,9 @@ export interface RuleTrace {
  * One entry of a {@link RuleTrace}, told apart by its `kind`. Open: a later
  * release may add a kind, so a host passes over a kind it does not know.
  *
- * `path` names a field as `compileRule` names it: `filter.when`,
- * `calculations[0].when`, `calculations[0].value`, `decisions[0].cases[1].if`,
- * `outputs[0].items[0]`, `onInit[0]`.
+ * `path` is written as a problem's is. A `'field'` entry's names a field:
+ * `filter.when`, `calculations[0].when`, `calculations[0].value`,
+ * `decisions[0].cases[1].if`, `outputs[0].items[0]`, `onInit[0]`.
  *
  * - `'field'`: a field the run evaluated. `value` is what it gave, and is
  *   absent when it threw; `error` is what it threw, and is absent when it gave

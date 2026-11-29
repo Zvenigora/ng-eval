@@ -28,7 +28,7 @@ export interface RuleEffect {
 
 /**
  * What `evaluateRule` and `evaluateInit` take. `facts` is a plain object,
- * whose prototype is `Object.prototype` (§ 8 q7); `event`, any value, is what
+ * whose prototype is this realm's `Object.prototype` (§ 8 q7); `event`, any value, is what
  * a rule reads as `event`; `functions` holds the implementations of the
  * functions `compileRule` was told of, by name, each bound as given
  * (§ 8 q6, q13). For an active rule, any other own key throws, a symbol or a

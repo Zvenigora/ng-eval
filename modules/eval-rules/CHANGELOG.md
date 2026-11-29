@@ -29,7 +29,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   return; and, for an active rule, before any field runs, for an input that is `null`, an array or
   not an object, an input with an own key it does not define, a symbol or a non-enumerable one
   included, a field the input inherits, facts that are not a plain object, whose
-  prototype is `Object.prototype`, `functions` that is an array or not an object (absent or `null`
+  prototype is this realm's `Object.prototype`, `functions` that is an array or not an object (absent or `null`
   is none), a declared function with no implementation, and an implementation with no declaration
   or that is not a function. A throw from the facts as the filter's `match` reads them is thrown too, the caller's,
   where the same throw in a field fails the run. An inactive rule runs nothing else and checks nothing else.
@@ -50,7 +50,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   on `eval-core`'s blocklist of dangerous names is refused too, in the same way, bare (`constructor = 1`) or as a member key of a given
   object, a created one or a primitive (`o.__proto__ = 1`, `({})[["__proto__"]] = {}`,
   `s.toString = 1`); which error it throws is not promised.
-  Other routes write, and the run completes: a table built-in that reaches native code other
+  Other routes write, and the run does not stop them: a table built-in that reaches native code other
   than as an argument of the rule's own call, as an element of an array that `reduce` walks;
   a built-in
   outside the table, such as `getOrInsert` and `getOrInsertComputed` on a `Map` or a `WeakMap`,
@@ -63,7 +63,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   keeps the known routes ([A64](../../docs/backlog.md#a64)). A function a field gives, such as an
   arrow among the calculations, runs later against the facts alone: called after the run, its
   `calc`, `event` and declared functions name the facts' own ([E10](../../docs/backlog.md#e10)). A
-  field whose value is an instance of `Promise` fails the run, the promise its error's `cause`.
+  field whose value is an instance of this realm's `Promise` fails the run, the promise its error's `cause`.
   The `eval-core` peer is `>=0.16.2 <0.17.0`: 0.16.1 checks a computed key as the name it converts
   to ([A65](../../docs/backlog-retired.md#a65)), and 0.16.2 asks about a table built-in handed as
   an argument ([A64](../../docs/backlog.md#a64)), which the sentences above rely on.
@@ -72,8 +72,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   status: the rule's `id` as its `rule`, and its `entries` in the order the run reached them. An
   inactive rule's trace has no entries, and a failed run's holds the entries up to the failure,
   the entry of the field that threw included. An entry's `kind` is `'field'`, `'skipped'` or
-  `'matched'`, documented as open, and its `path` names a field as `compileRule` names it, such as
-  `calculations[0].value` or `decisions[0].cases[1].if`. A `'field'` entry is a field the run
+  `'matched'`, documented as open, and its `path` is written as a problem's is: a field's, such as
+  `calculations[0].value` or `decisions[0].cases[1].if`, or a matched case's, such as
+  `decisions[0].cases[1]`. A `'field'` entry is a field the run
   evaluated: its `value`, absent when it threw, or its `error`; its `at`, the milliseconds from the
   run's start to the field's start, by `performance.now()`; and, under the rule's `debug` only, its
   `namesRead`, what `eval-core`'s dependency tracker reports for the field's own walk, in

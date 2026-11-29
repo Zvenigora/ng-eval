@@ -987,7 +987,7 @@ also lists `docs/backlog-history.md`, whose *Unreleased* row moves with it, and
 | 5 | The trace, and the cost of building it | `rule-trace.ts`, its spec, `performance.spec.ts`, `evaluate-rule.ts`, `rule-result.ts`, `CHANGELOG.md` | `eval-rules` 0.1.0 |
 | 6 | The tests runner and the registry | `rule-test.ts`, `rule-registry.ts`, their specs, the barrel and its specs, `CHANGELOG.md`, the README's `## What it exports`, `evaluate-rule.ts` (12.6b), `compile-rule.ts` (12.6c) | `eval-rules` 0.1.0 |
 | — | [A69](../backlog-retired.md#a69) fix — 12.6e | `rule-test.ts`, its spec, the README's and `CHANGELOG.md`'s `runRuleTest` sentences, `docs/backlog.md`, `docs/backlog-retired.md`, `docs/backlog-history.md`, `docs/backlog-in-flight.md` | `eval-rules` 0.1.0 |
-| 7 | The README | `modules/eval-rules/README.md`, `readme-examples.spec.ts`, `CHANGELOG.md`, `tools/published-links.txt`; `evaluate-rule.spec.ts` and `docs/backlog.md`'s F35 (12.7t); `src/lib/pattern.ts` and `src/export-list.spec.ts` (12.7c) | `eval-rules` 0.1.0 |
+| 7 | The README | `modules/eval-rules/README.md`, `readme-examples.spec.ts`, `CHANGELOG.md`, `tools/published-links.txt`; `evaluate-rule.spec.ts` and `docs/backlog.md`'s F35 (12.7t); `src/lib/pattern.ts` and `src/export-list.spec.ts` (12.7c); `src/lib/rule-trace.ts` and `src/lib/rule-result.ts` (12.7e); `src/lib/rule-test.spec.ts` and the progress sweep's `CLAUDE.md`, `ROADMAP.md`, `docs/README.md`, `docs/backlog-in-flight.md` and `docs/release-history.md` (12.7f) | `eval-rules` 0.1.0 |
 | 8 | The demo pages | Under `apps/demo/src/app/`: `features/rules/` (new, three examples and their specs), `use-cases/` (one example and its spec), `registry.ts`, `app.ts`, `app.spec.ts`, `footer.ts`, `footer.spec.ts`; `apps/demo/project.json`; the root `eslint.config.mjs` | No package: the demo ships in none |
 | 9 | The release commit | `modules/eval-rules/package.json`, `CHANGELOG.md` and `README.md` (the demo link, and the "not published" paragraph removed), `SECURITY.md`, `CONTRIBUTING.md`, `tools/published-links.txt`, the root `README.md` and `CHANGELOG.md`, `docs/release-history.md`, `CLAUDE.md` | The release, `eval-rules` 0.1.0 |
 | 10 | The post-publish record | `docs/backlog.md`, `docs/backlog-history.md`, `docs/release-history.md`, `ROADMAP.md`, `CLAUDE.md`, `docs/README.md` | No package |
@@ -2027,13 +2027,15 @@ red under at least one (`probe-table.txt`). A69 is retired.
 **Files**: `modules/eval-rules/README.md`, `src/lib/readme-examples.spec.ts`, `CHANGELOG.md`, and
 `tools/published-links.txt` if the README links into the repository. 12.7t adds
 `evaluate-rule.spec.ts` and `docs/backlog.md`'s F35, and 12.7c `src/lib/pattern.ts`' JSDoc and
-`src/export-list.spec.ts`' allowlist.
+`src/export-list.spec.ts`' allowlist; 12.7e `src/lib/rule-trace.ts`' and `src/lib/rule-result.ts`'
+JSDoc; and 12.7f `src/lib/rule-test.spec.ts` and the progress sweep's `CLAUDE.md`, `ROADMAP.md`,
+`docs/README.md`, `docs/backlog-in-flight.md` and `docs/release-history.md`.
 
 Revision 4 had this step and the release commit as one. Revision 5 split them, so that step 8's
 demo pages can name the README's headings before the version is set.
 
 **Commits** (decided 2026-11-28, under the 2026-11-25 working rules: one review and one fix round
-at most for each). Step 7 is five commits, each with its gate:
+at most for each). Step 7 is seven commits, each with its gate:
 
 - **12.7a**, the opening and the sections: `## Install` with the command and the peers,
   `## Sibling packages`, `## Security`'s two statements, and the paragraphs `## What it exports`
@@ -2049,7 +2051,10 @@ at most for each). Step 7 is five commits, each with its gate:
   each example with its case.
 - **12.7d**, `## Limits`: the list below, each limit with its witness.
 - **12.7e**, the CHANGELOG entry read against the README, § 3.8 read again against the `.d.ts`,
-  the claim → witness table completed, and this step's Outcome.
+  and the claim → witness table completed for the CHANGELOG entry.
+- **12.7f**, the row 12.7e's table found missing, `runRuleTest`'s comparison by own enumerable
+  string keys, with its probes and the `code-reviewer`, which reads 12.7e's sentences too; then
+  this step's Outcome, and the progress sweep.
 
 **The headings**, in order, fixed here so that step 8's pages can name one a later commit adds:
 Install; Sibling packages; Security; Quick start; The rule format; Compilation — `compileRule`;
@@ -2273,6 +2278,92 @@ lists its four files.
 | `eval-core` is an Angular library | `modules/eval-core/package.json`'s `peerDependencies`, `@angular/core` |
 | Nothing is promised about plain Node | A statement of what is not promised: held by review; finding 25 and [A63](../backlog.md#a63) |
 | `registry.compile` reuses the entry stored with the same `version` without comparing the text | `rule-registry.spec.ts`, "reuses the result stored with the same version, the text not compared" |
+
+**§ 3.8 against the `.d.ts`, 12.7e.** Read again on 2026-11-28, row by row, against the `.d.ts`
+the build emits at d466453, `dist/modules/eval-rules/types/zvenigora-ng-eval-rules.d.ts` (built
+Claude-side by `nx build eval-rules`). Every row holds, and none changes. The effects option is a
+map from name to an object, `Readonly<Record<string, Readonly<Record<string, never>>>>`, so a
+declaration can gain a property. `CompiledRule` holds its `id` and a type brand, and no compiled
+field. `RuleInput`'s `event` and `RuleTest`'s `given.event` are `unknown`. `RuleStatus` and
+`RuleTraceEntry`'s `kind` are closed literal unions, documented as open in their JSDoc, which is
+the row's reason for the documentation (§ 8 q10), and `RuleProblem`'s `code` is a `string`
+documented as open. `Rule` has no `kind`, no index signature, an `id` of type `string` and a `meta`
+of type `unknown`. `CompileRuleOptions` has no `caseInsensitive` and no `maxIterations`. The rows
+whose place is a compile check or a run (the reserved names, `await`, a promise-valued field) are
+not types, and hold by their rows in 12.7b's and 12.7d's tables.
+
+**Claim → witness, 12.7e** ([SR21](../standing-rules.md#sr21)). The CHANGELOG's `[Unreleased]`
+entry, read against the README: four of its sentences say what the README narrowed in 12.7c and
+12.7d, and now say it as the README does. A trace entry's `path` is written as a problem's is, since
+a `'matched'` entry's names a case, and `RuleTraceEntry`'s JSDoc opened with the same sentence. The
+facts' prototype is this realm's `Object.prototype`, and `RuleInput`'s JSDoc says so too. A field
+fails the run for an instance of this realm's `Promise`, a promise of another realm being a value
+(finding 27). The routes outside the two places write and the run does not stop them, which is the
+Limits' wording. Steps 3 to 6 wrote the entry's bullets with no table here, so this one covers the
+whole entry; a sentence the README states too points to its row in an earlier table. One clause
+has no row: 12.7f adds it.
+
+| CHANGELOG sentence | Witness |
+| :--- | :--- |
+| `Rule` and its parts are the format, as TypeScript types, and `defineRule` types a rule written in TypeScript | 12.7b's row "A rule can be written in JSON and arrive as text, or in TypeScript, typed by `defineRule`" |
+| `compileRule(rule, options?)` checks a rule, parses each expression field once, and returns the compiled rule or every problem it found, each with a `code`, a `path` and a `message` | `compile-rule.parse-count.spec.ts`, "parses each of a rule's eleven fields once, and each name it probes once"; `compile-rule.spec.ts`, the rows under "compileRule returns every problem, and throws for none (§ 8 q17)" |
+| The README lists the codes | `public-api.spec.ts`, "lists every code the source can give, and no other, once each" |
+| A `match`'s walk stops at the first of two bounds: its first 100 problems and one saying there are more, or past 100,000 values the size problem alone | `pattern.spec.ts`, "stops at the first of its two bounds: 100 problems then 100,000 values is the size alone", "stops walking at the 101st problem: a getter after it is not read"; `compile-rule.spec.ts`, "reports a JSON match of 20,000 infinities under keys 1,000 long as 101 problems, each path bounded" |
+| For a rule JSON can write, it throws for none of them | `compile-rule.spec.ts`, the rows under "compileRule returns every problem, and throws for none (§ 8 q17)" |
+| It throws only for the caller's options: one it does not define, `caseInsensitive` among them, a symbol or a non-enumerable one included, one of the wrong type, an effect named by a symbol, and a key in an effect's declaration | `compile-rule.spec.ts`, "throws for an own option key it does not define, a symbol or a non-enumerable one (step 4 ninth review, M-1)", "throws for caseInsensitive, naming it and saying names are compared as written", "throws for an option of the wrong type, naming it", "throws for an effect named by a symbol, and declares a non-enumerable one (step 4 tenth review, M-1)", "throws for a key in an effect's declaration, which this release does not define" |
+| The package peers `acorn-walk ^8.3.0` | 12.7a's row for the peers |
+| `evaluateRule(rule, input)` runs a compiled rule against a `RuleInput` of `facts`, `event` and `functions`, and returns a `RuleResult` | 12.7c's rows for the README's Evaluation block |
+| A `RuleStatus`, `'inactive'`, `'skipped'`, `'completed'` or `'failed'`, documented as open; the calculations and the labels, frozen; the `error` a failed run threw | 12.7c's rows for `status`, for `calc` and `labels`, and for `error`; that the list is open, held by review |
+| The `RuleEffect` records, each an effect's name and its arguments by reference, recorded and not performed | `evaluate-rule.spec.ts`, "binds a host function as given, and records an effect by its declared name", "records an argument by reference: an object among them is the host's own (§ 8 q9)" |
+| A failed run keeps no effect | `evaluate-rule.spec.ts`, "keeps no effect when the last item throws, though earlier items recorded effects", and for `evaluateInit` "keeps no effect when an item throws" |
+| `evaluateInit` runs the `onInit` items under the same filter | `evaluate-rule.spec.ts`, "runs the onInit items in order under the filter, and gives no calc and no label" |
+| Either throws for a rule `compileRule` did not return | `evaluate-rule.spec.ts`, "throws for a rule compileRule did not return (step 3 review, N3)" |
+| For an active rule, either throws before any field runs for each input the sentence lists | `evaluate-rule.spec.ts`, "throws for an input that is not an object, and for a key it does not define", "throws for an own key it does not define, a symbol or a non-enumerable one (step 4 ninth review, M-1)", "throws for a field the input inherits, each field being read as its own property (step 4 ninth and tenth reviews, M-1)", "refuses %s as the facts, before any field runs, naming the shape", "throws for functions that are %s (step 4 sixth review, I-1)", "reads functions that are null or absent as none (step 4 sixth review, I-1)", "throws for a declared function with no implementation, before any field runs", "throws for an implementation with no declaration, before any field runs", "throws for an implementation that is not a function" |
+| A throw from the facts as the filter's `match` reads them is thrown, the caller's, where the same throw in a field fails the run | `evaluate-rule.spec.ts`, "throws what the facts throw as the match reads them: that is the caller's, as line 2's are", "fails the run for a when that throws: line 10's rule begins at when" |
+| An inactive rule runs nothing else and checks nothing else | `evaluate-rule.spec.ts`, "gives 'inactive', and runs nothing, the input's checks included", "gives 'inactive' from evaluateInit too, its input unchecked (step 4 second review, M-2)" |
+| The run refuses a write at two places: an assignment or update to a fact or to a member of an object the expression did not create | `evaluate-rule.spec.ts`, "refuses %s, with its message, and the facts are as they were", "refuses %s: the event is read-only too", and the contrast "completes %s, which writes only into what it created, and the facts are as they were" |
+| … and a call the expression makes, directly or through `call`, `apply` or `bind`, of a built-in in `eval-core`'s table of writers, or handed as an argument to a function the rule did not create | The same rows, `call` and `apply` among them; "refuses %s with a fact as its target (A64)" for a built-in handed as an argument; the table is `eval-core`'s, `member-write-policy.ts`, whose `member-write-policy.methods.spec.ts` covers `bind` under "through Function.prototype.call, apply or bind" |
+| Either throws where the write is made, and nothing is written there | The same rows, which assert the facts as they were |
+| The throw goes where any throw goes: out of a field it fails the run, code the host supplied may catch it, and from a function the run gave out, called after the run, it reaches that caller | `evaluate-rule.spec.ts`, "fails the run for the same write uncaught, the contrast (step 4 twelfth review, I-1)", "completes when a function the host supplied catches a refused write to %s, and nothing is written (step 4 twelfth review, I-1)", "pops its scope when the run ends: a function a field gave reads the facts' names after it (E10)", which asserts the throw of a field's arrow called after the run |
+| `delete` deletes nothing | `evaluate-rule.spec.ts`, "does not refuse %s, which deletes nothing (finding 8)" |
+| An assignment to `event` is refused at compile | `compile-rule.spec.ts`, the `reserved-name` row "event as an assignment target" |
+| A write whose target is a name on `eval-core`'s blocklist is refused in the same way, bare or as a member key; which error it throws is not promised | `evaluate-rule.spec.ts`, "fails the run for %s, a name on eval-core's blocklist, and writes nothing (step 4 ninth to twelfth reviews, I-1, I-3, M-3)"; which error, a statement of what is not promised, held by review |
+| Other routes write, and the run does not stop them: a table built-in reaching native code other than as an argument of the rule's own call, as an element of an array that `reduce` walks | [A64](../backlog.md#a64)'s entry, which measured it; no row: the route is a native call this package does not see |
+| … a built-in outside the table, its examples | `evaluate-rule.spec.ts`, "does not refuse %s, a built-in eval-core does not ask about (A64)", its rows; `getOrInsert`, `getOrInsertComputed` and `transferToFixedLength` in A64's entry, which measured them (no row: Node 24, which CI runs, has no `getOrInsert`) |
+| … a function the host supplies, the host's code, such as one among the functions, a fact's own method, or `Reflect`, `Atomics` or `Error.captureStackTrace`, which no expression reaches unless the host supplies it | `evaluate-rule.spec.ts`, "writes through a host function, which is the host's code, as the CHANGELOG says (step 4 review, I-2)", "writes through a fact's own method that changes this, which is the host's code too", "writes through Reflect when the host supplies it, among the facts, as the event or from a function (finding 17; step 4 tenth review, I-2)", "writes through Atomics when the host supplies it, as through Reflect"; `Error.captureStackTrace` in A64's entry; what an expression reaches, `SECURITY.md`'s threat model, by pointer |
+| The register keeps the known routes | A pointer |
+| A function a field gives runs later against the facts alone: called after the run, its `calc`, `event` and declared functions name the facts' own | `evaluate-rule.spec.ts`, "pops its scope when the run ends: a function a field gave reads the facts' names after it (E10)" |
+| A field whose value is an instance of this realm's `Promise` fails the run, the promise its error's `cause` | 12.7d's rows for the README's Promise sentences |
+| The `eval-core` peer is `>=0.16.2 <0.17.0` | 12.7a's row for the peers |
+| 0.16.1 checks a computed key as the name it converts to, and 0.16.2 asks about a table built-in handed as an argument, which the sentences above rely on | A statement about `eval-core`'s releases: [A65](../backlog-retired.md#a65)'s and A64's entries record each fix; the sentences relying on them are the blocklist row's and the argument row's above |
+| A `RuleResult` holds a `trace` on every status: the rule's `id` as its `rule`, and its `entries` in the order the run reached them | 12.7c's rows for `trace` on every status and for `{ rule, entries }` |
+| An inactive rule's trace has no entries, and a failed run's holds the entries up to the failure, the entry of the field that threw included | `evaluate-rule.spec.ts`, "gives 'inactive', and runs nothing, the input's checks included", which asserts `entries: []`; `rule-trace.spec.ts`, "keeps a failed run's entries so far, the field that threw with its error and no value" |
+| An entry's `kind` is `'field'`, `'skipped'` or `'matched'`, documented as open | 12.7c's rows for the kinds; that they are open, held by review |
+| Its `path` is written as a problem's is: a field's, or a matched case's | 12.7c's row for the README's `path`; `readme-examples.spec.ts`, "gives the order-size run's entries, a skipped value and a matched case among them, in order", whose `'matched'` entry is `decisions[0].cases[1]` |
+| A `'field'` entry: its `value`, absent when it threw, or its `error`; its `at`, by `performance.now()` | 12.7c's row for `'field'` |
+| Under `debug` only, `namesRead`, in first-read order, the examples, and no name the run binds | `rule-trace.spec.ts`, "gives no 'field' entry a namesRead", "holds each prefix of a member path, in the order the field first read each", "holds a name the facts do not hold, which reads undefined", "holds no calc name, no function and no effect, which the run binds (finding 6)", "leaves out event, and a fact named as an arrow parameter the field binds" |
+| `evalTrace`, and `evalTraceTruncated`, whether `eval-core` stopped it at its first 10,000 values | `rule-trace.spec.ts`, "carries none with debug off", "carries it with debug on, and its truncation flag on a field that pushes more than 10,000 values" |
+| A `'skipped'` entry after the `when`'s; a `'matched'` entry after its `if`'s or alone; a decision that matches no case has none | `rule-trace.spec.ts`, "holds the paths, the values, a skipped calculation, the matched cases and the names read, whole", "gives a decision that matches no case its cases' if entries and no 'matched' entry" |
+| Each entry and array is frozen, and a value is by reference | 12.7c's row for the README's sentence |
+| A later release can add an optional member or a kind | A statement about later releases, held by review; § 3.8, read above |
+| `runRuleTest(rule, test, functions?)` runs a `RuleTest` through `evaluateRule`, with `functions` as its input's | `rule-test.spec.ts`, "passes a rule that calls a declared function, with its implementation as the third argument", "without the implementation, throws what evaluateRule throws" |
+| It returns a frozen `RuleTestResult`: `passed`, the run's `result`, and, when the test did not pass, the first `difference` | `rule-test.spec.ts`, "freezes the result and the difference", "passes when calc, labels, effects and skipped match, and has no difference", "fails at the first calc name whose value differs", "fails at a calc name the test lists and the result lacks, with no actual", "fails at a key a nested result object has and the test does not, with no expected" |
+| A run that failed fails the test; `skipped` is whether the filter skipped the run | `rule-test.spec.ts`, "fails a run that failed at status, the status its actual, with no expected", and the four rows under "runRuleTest: skipped, whether the filter skipped the run" |
+| `calc` and `labels` are compared at the names the test lists, and `effects` as the whole list | 12.7c's row for the README's sentence |
+| An array is compared by its length and items, an object by its keys and their values, anything else by `===` | `rule-test.spec.ts`, "descends into a nested array: calc.summary.items[2]", "fails at effects[1].args[1], deep in an effect", "fails at an effect the test lists and the result lacks, with no actual", "fails at a key a nested result object has and the test does not, with no expected", "fails at the first calc name whose value differs" |
+| … by its own enumerable string keys: a value's prototype and class are not compared, and a name it inherits is not one of its keys | **No row.** `rule-test.ts` reads `Object.keys`, and no case compares a class instance, a null-prototype object, or an object with an inherited, a symbol or a non-enumerable key. 12.7f adds the row |
+| It throws for a rule `compileRule` did not return, a test of another rule, and each shape the sentence lists | `rule-test.spec.ts`, "throws for null, naming runRuleTest", "throws for an object compileRule did not return", "throws for a ruleId that is not the rule's id, naming both", "throws for a test, a given or an expect that is not an object", "throws for an own key the test does not define", "throws for a symbol key of expect", "throws for a non-enumerable key of given", "throws for a field the test, its given or its expect inherits", "throws for a calc, labels, effects or skipped of the wrong type", "reads an own field whose value is undefined as absent" |
+| It checks nothing those fields hold, and leaves `given` to `evaluateRule`, which checks no input of an inactive rule | What it does not check, held by review; `rule-test.spec.ts`, "without the implementation, throws what evaluateRule throws"; `evaluate-rule.spec.ts`, "gives 'inactive', and runs nothing, the input's checks included" |
+| What `evaluateRule` throws, and what a value of the result throws as it is compared, passes through | `rule-test.spec.ts`, "without the implementation, throws what evaluateRule throws", "throws the error a result value's getter throws" |
+| It compares to a depth of 100, and throws a `RangeError` where the test and the result both hold a value deeper, a cycle included | `rule-test.spec.ts`, "passes a pair both sides nest to a depth of 100 below calc", "throws where both sides hold a value at a depth of 101 below calc", "counts an item of effects as depth 1, and throws at 101", "throws a RangeError naming runRuleTest for a cyclic expectation against a cyclic fact under the same key", "gives a difference, not a throw, where only the test holds a name at a depth of 101" |
+| `RuleRegistry` caches compiled rules by `id`, under one set of compile options | `rule-registry.spec.ts`, "returns the same result for the same id and text", "applies them to every compile: statements on, then off" |
+| `compile`, checked and copied when the registry is constructed; `maxEntries`, an integer from 1, 500 by default | `rule-registry.spec.ts`, "throws what compileRule throws for them, with compileRule's message", "copies them at construction: a later change to the caller's functions changes no compile", "holds 500 ids by default", "holds one rule under maxEntries: 1", "throws a TypeError for a maxEntries that is not an integer from 1" |
+| `registry.compile(text, version?)` returns what `compileRule(JSON.parse(text), compile)` returns | `rule-registry.spec.ts`, "applies them to every compile: statements on, then off", "is not stored: a second request reports its problems again, in another result" |
+| It returns the stored result, the same object, for the same `version`, or without a `version` from the same text; a `version` is the caller's promise, the text not compared | `rule-registry.spec.ts`, "returns the same result for the same id and text", "reuses the result stored with the same version, the text not compared", "does not reuse an entry stored with a version for a request without one, of the same text", "does not reuse an entry stored without a version for a request with one, of the same text" |
+| A reuse makes the entry the most recently used | `rule-registry.spec.ts`, "keeps an id read before the 501st, and evicts the next least recently used" |
+| Any other request compiles: a result with no problems is stored, frozen, in place of the id's entry, the least recently used evicted past `maxEntries`; a result with problems is not stored, and removes the id's entry | `rule-registry.spec.ts`, "compiles a changed text under the same id, and does not return the old result", "compiles under another version", "is frozen, and so are its problems", "evicts the least recently used id at the 501st", "is not stored: a second request reports its problems again, in another result", "removes the id's stored result" |
+| `registry.invalidate(id)` removes the id's entry, if there is one | `rule-registry.spec.ts`, "removes the id's entry, and returns undefined", "of an id it does not hold, returns undefined and keeps the other entries" |
+| The constructor's, `registry.compile`'s and `registry.invalidate`'s throws | `rule-registry.spec.ts`, "throws a TypeError for options that are not a plain object", "throws a TypeError for an own key it does not define, naming it and the two", "throws a TypeError for a symbol key", "throws a TypeError for a non-enumerable own key", "takes an own field whose value is undefined as absent", "throws compileRule's TypeError for compile options that are not an object", "throws a TypeError for a text that is not a string, and changes no entry", "throws a TypeError for a version that is given and is not a string, and changes no entry", "lets JSON.parse's SyntaxError through, and keeps the entry", "throws a TypeError for an id that is not a string" |
 
 ### Step 8 — The demo pages
 
