@@ -175,7 +175,7 @@ Two things were previously supplied on the command line and are now configuratio
   carries it too, for its first publish. `eval-core` does not need it — it
   has been public since `0.1.102`, its earliest version on the registry, and access is sticky
   once set, so its `0.3.0` publish needed no flag. `npm access get status @zvenigora/<name>`
-  reports `public` for `eval-core`, `eval-signals` and `eval-forms`.
+  reports `public` for all four.
 
 ### Versioning is independent, per package
 

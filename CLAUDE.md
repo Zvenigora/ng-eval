@@ -14,8 +14,8 @@ code and the state of the work, and cites a rule rather than restating it.
 ## What this is
 
 An Nx monorepo containing four Angular libraries under `modules/`, versioned
-independently. The first three are **published to npm** under the `@zvenigora` scope, each with a
-`<name>@<version>` git tag, and the fourth's 0.1.0 is released, pending publish:
+independently. All four are **published to npm** under the `@zvenigora` scope, each with a
+`<name>@<version>` git tag:
 
 - **`@zvenigora/ng-eval-core`** (`modules/eval-core`) — a JavaScript expression
   parser/evaluator built on `acorn` + `acorn-walk`, exposed as Angular DI services.
@@ -30,14 +30,14 @@ independently. The first three are **published to npm** under the `@zvenigora` s
   `@zvenigora/ng-eval-forms/reactive`, and the Signal Forms adapter at
   `@zvenigora/ng-eval-forms/signals`, which requires Angular 22.
 - **`@zvenigora/ng-eval-rules`** (`modules/eval-rules`) — rules over `eval-core` expressions: a
-  rule compiled once and evaluated to a result. At **0.1.0, released, pending publish** (Phase 12's
-  step 9). It depends on `eval-core` only, and exports the rule format and `compileRule` (step 3),
+  rule compiled once and evaluated to a result. Published at **0.1.0**; Phase 12 shipped
+  it. It depends on `eval-core` only, and exports the rule format and `compileRule` (step 3),
   `evaluateRule` and `evaluateInit` (step 4), the trace (step 5), and `runRuleTest` and
   `RuleRegistry` (step 6).
 
 **Published is a constraint, not a status line.** No exported symbol's shape can change
-without a breaking release, in any of the three published; "nothing has shipped yet" no longer
-applies to any of them. It applies to `eval-rules` until its 0.1.0, from which the same holds.
+without a breaking release, in any of the four; "nothing has shipped yet" no longer applies to any
+of them, `eval-rules` included since its 0.1.0.
 
 Beside them is one application, **`demo`** (`apps/demo`, tag `scope:demo`), which ships in no
 package. It compiles the libraries' source through the path aliases of `tsconfig.base.json`, not
@@ -50,8 +50,8 @@ site is `https://zvenigora.github.io/ng-eval/`, deployed by hand
 Phases 1 to 6, 9 to 11 and 19 are complete, and so is every track `docs/README.md` lists with a
 release; their plan documents are design records rather than active work. **Phase 12's plan is
 active** (`docs/eval-rules/plan.md`): `@zvenigora/ng-eval-rules` 0.1.0, a new package at
-`modules/eval-rules`. Its steps 1 to 9 are done, A64's track is done, `eval-core` 0.16.2 is
-published 2026-11-26, and `eval-rules` 0.1.0 is released, pending publish; step 10 is next.
+`modules/eval-rules`. Its steps 1 to 10 are done, A64's track is done, `eval-core` 0.16.2 is
+published 2026-11-26, and `eval-rules` 0.1.0 is published 2026-11-30; step 11 is next.
 One more is written
 and no step of it has run: Phase 17, `@zvenigora/ng-eval-template`
 (`docs/eval-template/plan.md`), which gains a demo step before its release step when it starts.
@@ -131,9 +131,9 @@ than one commit ([SR1](docs/standing-rules.md#sr1)) — as in `docs/a8/`, `docs/
 [SR2](docs/standing-rules.md#sr2)–[SR4](docs/standing-rules.md#sr4),
 [SR8](docs/standing-rules.md#sr8) and [SR33](docs/standing-rules.md#sr33)–[SR35](docs/standing-rules.md#sr35).
 
-- The active plan is Phase 12's, `docs/eval-rules/plan.md`: steps 1 to 9 are done, A64's track is
-  done, `eval-core` 0.16.2 is published 2026-11-26, and `eval-rules` 0.1.0 is released, pending
-  publish; step 10 is next. `.claude/skills/step/SKILL.md` is retargeted
+- The active plan is Phase 12's, `docs/eval-rules/plan.md`: steps 1 to 10 are done, A64's track is
+  done, `eval-core` 0.16.2 is published 2026-11-26, and `eval-rules` 0.1.0 is published
+  2026-11-30; step 11 is next. `.claude/skills/step/SKILL.md` is retargeted
   with each new plan and names this one; while none is active it names none, and stops at its
   § 1 if invoked.
 - The completed plans are design records, not work in progress, and each remains the

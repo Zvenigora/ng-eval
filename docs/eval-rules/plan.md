@@ -1,8 +1,8 @@
 # Phase 12 Plan — `@zvenigora/ng-eval-rules` 0.1.0, pure rule evaluation (new module)
 
-**Status: Revision 7, the active plan: steps 1 to 9 are done, A64's track is done, `eval-core`
-0.16.2 is published 2026-11-26, and A69 is fixed (12.6e); `eval-rules` 0.1.0 is released, pending
-publish, and step 10 is next.** Revisions 1 to 4 and the design sessions were committed ahead of
+**Status: Revision 7, the active plan: steps 1 to 10 are done, A64's track is done, `eval-core`
+0.16.2 is published 2026-11-26, and A69 is fixed (12.6e); `eval-rules` 0.1.0 is published
+2026-11-30, and step 11 is next.** Revisions 1 to 4 and the design sessions were committed ahead of
 step 1,
 at the maintainer's request. Revision 3 measured [§ 1.3](#13-mechanism-questions-measured)'s rows on
 the built 0.16.0 bundle, and Revision 4 added two, with eight scripts pinned outside the repository
@@ -991,7 +991,7 @@ also lists `docs/backlog-history.md`, whose *Unreleased* row moves with it, and
 | 7 | The README | `modules/eval-rules/README.md`, `readme-examples.spec.ts`, `CHANGELOG.md`, `tools/published-links.txt`; `evaluate-rule.spec.ts` and `docs/backlog.md`'s F35 (12.7t); `src/lib/pattern.ts` and `src/export-list.spec.ts` (12.7c); `src/lib/rule-trace.ts` and `src/lib/rule-result.ts` (12.7e); `src/lib/rule-test.spec.ts` and the progress sweep's `CLAUDE.md`, `ROADMAP.md`, `docs/README.md`, `docs/backlog-in-flight.md` and `docs/release-history.md` (12.7f) | `eval-rules` 0.1.0 |
 | 8 | The demo pages | Under `apps/demo/src/app/`: `features/rules/` (new, three examples and their specs), `use-cases/` (one example and its spec), `registry.ts`, `app.ts`, `app.spec.ts`, `footer.ts`, `footer.spec.ts`; `apps/demo/project.json`; the root `eslint.config.mjs`; the progress sweep's `CLAUDE.md`, `ROADMAP.md`, `docs/README.md`, `docs/backlog-in-flight.md` and `docs/release-history.md` (12.8b) | No package: the demo ships in none |
 | 9 | The release commit | `modules/eval-rules/package.json`, `CHANGELOG.md` and `README.md` (the demo link, and the "not published" paragraph removed), `SECURITY.md`, `CONTRIBUTING.md`, `tools/published-links.txt` (checked, no line), the root `README.md` and `CHANGELOG.md`, `docs/release-history.md`, `CLAUDE.md`; `docs/backlog.md` (A62's "What is published"), `docs/backlog-history.md` (the *Unreleased* row), this plan, and the progress sweep's `ROADMAP.md`, `docs/README.md` and `docs/backlog-in-flight.md` (12.9a) | The release, `eval-rules` 0.1.0 |
-| 10 | The post-publish record | `docs/backlog.md`, `docs/backlog-history.md`, `docs/release-history.md`, `ROADMAP.md`, `CLAUDE.md`, `docs/README.md`, `CONTRIBUTING.md` | No package |
+| 10 | The post-publish record | `docs/backlog.md`, `docs/backlog-history.md`, `docs/release-history.md`, `ROADMAP.md`, `CLAUDE.md`, `docs/README.md`, `CONTRIBUTING.md`; this plan and `docs/backlog-in-flight.md`, the progress sweep (12.10a) | No package |
 | 11 | The retrospect | This document's § 9 and § 10, `docs/standing-rules.md` if a rule is promoted, `CLAUDE.md`, `ROADMAP.md`, `docs/README.md`, `docs/release-history.md` | No package |
 
 ### Step 1 — This plan, its records, and the measurements
@@ -2540,7 +2540,8 @@ review finds no shipped sentence wider than its witnesses.
 
 **Files**: `docs/backlog.md` (the Publication status row), `docs/backlog-history.md` (the
 release's Register history row, from the *Unreleased* one), `docs/release-history.md`,
-`ROADMAP.md`, `CLAUDE.md`, `docs/README.md`.
+`ROADMAP.md`, `CLAUDE.md`, `docs/README.md`, `CONTRIBUTING.md`; this plan and
+`docs/backlog-in-flight.md`, the progress sweep (12.10a).
 
 After the publish and the annotated `eval-rules@0.1.0` tag: the row, at the release commit. Then
 the maintainer starts the `Pages` workflow from `master` and reads the footer, which names the
@@ -2550,6 +2551,22 @@ package's "Published at" version and its "What this is" says four packages are p
 `CONTRIBUTING.md`'s `npm access get status` sentence names the fourth once it reads `public`
 (step 9's Outcome).
 **Exit criterion**: `release-tags.mjs` green with the row present.
+- **Outcome (2026-11-29).** Done with one commit, 12.10a, an exact patch; no file under
+  `modules/` or `tools/` changes, so no code review. `eval-rules` 0.1.0 is on npm, published
+  2026-11-30T01:46:47.370Z, so the CHANGELOG heading's 2026-11-30 stands; `latest` is 0.1.0. The
+  published tarball's seven files equal the build of 8b8f577's tree file for file, after CRLF
+  line ends from the maintainer's autocrlf checkout (CHANGELOG, LICENSE, README, and the source
+  map's embedded sources). npm also lists `0.0.0-stage`, its placeholder for staged publishing,
+  created at 01:44:39Z: not a release of this repository, recorded in the row's notes, with no
+  tag. `npm access get status` reads `public`. Tagged annotated at 8b8f577 by the maintainer,
+  `eval-rules@0.1.0`. Publication status gains the row, first, and its tag paragraph reads
+  fifty-eight and sixty-eight; the register history's *Unreleased* row becomes 0.1.0's (8b8f577,
+  32 → 33), and a new one opens empty (33 → 33). `CLAUDE.md` gains the "Published at" and four
+  published, and `CONTRIBUTING.md`'s `npm access` sentence reads all four. The gate on 12.10a:
+  `eval-core` 3566, `eval-signals` 478, `eval-forms` 394, `eval-rules` 618 and `demo` 27;
+  doc-links 457 files, 3431 links, 0 dangling; release-tags 58 rows, 68 tags, all annotated, 0
+  failing. The `Pages` deploy from `master` and the footer read follow this commit's push, and
+  step 11 records them.
 
 ### Step 11 — The retrospect
 
