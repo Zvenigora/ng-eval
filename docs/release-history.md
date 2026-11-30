@@ -38,6 +38,7 @@ rather than active work. So are the tracks below.
 | The A48 plan | Member reads and writes that miss the data, and a getter's throw: A48, A50, A51, A55 and F29 fixed, and A49 decided a documented limit | `eval-core` 0.16.0 with `eval-signals` 0.9.0 and `eval-forms` 0.9.0 | [`a48/plan.md`](a48/plan.md) |
 | Phase 19 | The demo application at `apps/demo` | No package: the site at `zvenigora.github.io/ng-eval/`, first deployed 2026-11-18 | [`demo/plan.md`](demo/plan.md) |
 | A64's track | A write policy asked about a table built-in handed as an argument to a function the walk did not create; [A64](backlog.md#a64) stays open, not scheduled | `eval-core` 0.16.2, a security patch, published 2026-11-26 | None: two commits, ed8dc0c and 47f4634, recorded in A64's entry |
+| Phase 12 | `@zvenigora/ng-eval-rules`, a new module: pure rule evaluation | `eval-rules` 0.1.0, pending publish | [`eval-rules/plan.md`](eval-rules/plan.md) |
 
 Phases 1 and 4 have no row: `CLAUDE.md` did not record their versions. Phases 1, 3, 4 and 6
 shipped before the Publication status table began, and each one's release is the entry that opens
@@ -115,7 +116,8 @@ unrelated subjects.
 
 ## Plans written and not released
 
-Phase 12's is active, steps 1 to 8 done; no step of Phase 17's has run.
+Phase 12's is active, steps 1 to 9 done, `eval-rules` 0.1.0 released, pending publish; no step of
+Phase 17's has run.
 
 - [`eval-rules/plan.md`](eval-rules/plan.md) — Phase 12, `@zvenigora/ng-eval-rules` 0.1.0: active.
 - [`eval-template/plan.md`](eval-template/plan.md) — Phase 17, `@zvenigora/ng-eval-template`

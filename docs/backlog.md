@@ -995,9 +995,9 @@ it meets this.
 50 s figure is unpinned. No row pins it.
 
 **What is published.** `SECURITY.md` says the budget counts loop iterations, not time or depth, and
-that a host function's time is not counted; it does not name a built-in's. No sentence is false.
-`eval-rules` 0.1.0's README states the limit (its plan's step 7), and its release commit gives
-`SECURITY.md` the built-in's case (step 9).
+that neither a host function's time nor a built-in's is counted, with this regular expression as
+its example, since `eval-rules` 0.1.0's release commit (its plan's step 9). No sentence is false.
+`eval-rules` 0.1.0's README states the limit (its plan's step 7).
 
 **Not scheduled**, by SR48: it is not a way past a documented guard, since no README or
 `SECURITY.md` says time is bounded; no published sentence is false; it blocks no plan; and no

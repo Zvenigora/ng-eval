@@ -3,8 +3,8 @@
 Rules for [`@zvenigora/ng-eval-core`](https://github.com/zvenigora/ng-eval/tree/master/modules/eval-core#readme)
 expressions: a rule compiled once and evaluated to a result.
 
-**This package is not published.** It is at version 0.0.0 while it is built, and its first release
-will be 0.1.0.
+The [demo site](https://zvenigora.github.io/ng-eval/) runs examples from this README in the browser,
+each page with a link to the section it comes from.
 
 ## Install
 

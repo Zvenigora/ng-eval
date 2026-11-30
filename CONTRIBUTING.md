@@ -84,20 +84,21 @@ Nothing parses this field. Versions are bumped by hand (see Releasing below), so
 reaching for `nx release publish`. Versions are **independent per package**, not one shared
 number.
 
-All three packages publish to the public npm registry under the `@zvenigora` scope:
+All four packages publish to the public npm registry under the `@zvenigora` scope:
 
 | Package | Source | Built to |
 | ------- | ------ | -------- |
 | `@zvenigora/ng-eval-core` | `modules/eval-core` | `dist/modules/eval-core` |
 | `@zvenigora/ng-eval-signals` | `modules/eval-signals` | `dist/modules/eval-signals` |
 | `@zvenigora/ng-eval-forms` | `modules/eval-forms` | `dist/modules/eval-forms` |
+| `@zvenigora/ng-eval-rules` | `modules/eval-rules` | `dist/modules/eval-rules` |
 
 ### Procedure
 
 1. Bump the `version` field in the package's own `modules/<name>/package.json` by hand, and
    add the matching entry to that package's own `modules/<name>/CHANGELOG.md`, moving its
    `[Unreleased]` items under the new version's heading. Each package has its own changelog,
-   as it has its own version. The root `CHANGELOG.md` only lists the three, and records
+   as it has its own version. The root `CHANGELOG.md` only lists the four, and records
    workspace changes that ship in no package. A package README that does not yet link the demo
    site, `https://zvenigora.github.io/ng-eval/`, gains the link in this commit: no release is made
    only to add it ([the demo plan's § 9](docs/demo/plan.md#9-contract-after-this-lands)).
@@ -112,6 +113,7 @@ All three packages publish to the public npm registry under the `@zvenigora` sco
    npm publish dist/modules/eval-core
    npm publish dist/modules/eval-signals
    npm publish dist/modules/eval-forms
+   npm publish dist/modules/eval-rules
    ```
 
    No `--registry` or `--access` flag should be needed. If either is, treat it as a
@@ -169,15 +171,16 @@ Two things were previously supplied on the command line and are now configuratio
 - **Access.** A *scoped* package defaults to `restricted` on its **first** publish, which is
   why both new packages needed `--access public`. `modules/eval-signals/package.json` and
   `modules/eval-forms/package.json` now carry `"publishConfig": { "access": "public" }`, and
-  ng-packagr copies it verbatim into the built manifest. `eval-core` does not need it — it
+  ng-packagr copies it verbatim into the built manifest; `modules/eval-rules/package.json`
+  carries it too, for its first publish. `eval-core` does not need it — it
   has been public since `0.1.102`, its earliest version on the registry, and access is sticky
   once set, so its `0.3.0` publish needed no flag. `npm access get status @zvenigora/<name>`
-  reports `public` for all three.
+  reports `public` for `eval-core`, `eval-signals` and `eval-forms`.
 
 ### Versioning is independent, per package
 
 `nx.json` sets `release.projectsRelationship: "independent"` and
-`release.releaseTag.pattern: "{projectName}@{version}"`. The three packages version and tag
+`release.releaseTag.pattern: "{projectName}@{version}"`. The packages version and tag
 separately, which is what their versions already require — `0.3.0`, `0.1.0`, `0.1.0` are not
 one number, and the **fixed** default this workspace used to inherit could not express them.
 It resolved a single version for the whole group, proposed a `patch` that *downgraded*
@@ -196,7 +199,7 @@ are whole-repo tags in a scheme no longer in use.
 
 ### Why publishing is still manual
 
-All three libraries are now configured the same way. Each `modules/*/project.json` carries a
+All four libraries are configured the same way. Each `modules/*/project.json` carries a
 `release.version` block (`currentVersionResolver: "git-tag"`,
 `manifestRootsToUpdate: ["dist/{projectRoot}"]`) and an `nx-release-publish` target with
 `packageRoot: "dist/{projectRoot}"`, so every project resolves its version from its own tag and

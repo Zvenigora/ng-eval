@@ -14,7 +14,7 @@ I wanted an evaluator to be included in one of my other projects. I found some g
 
 ## Packages
 
-This repository publishes three libraries. Each package's README is its documentation, and is the
+This repository publishes four libraries. Each package's README is its documentation, and is the
 copy that ships to npm.
 
 | Package | What it does | Documentation | Changelog |
@@ -22,10 +22,7 @@ copy that ships to npm.
 | `@zvenigora/ng-eval-core` | The expression parser and evaluator, exposed as Angular services, with free functions that need no injector | [README](modules/eval-core/README.md) | [CHANGELOG](modules/eval-core/CHANGELOG.md) |
 | `@zvenigora/ng-eval-signals` | An expression over a context of signals as an Angular `Signal`, which recomputes exactly when a key the expression read has changed. Built on `ng-eval-core` | [README](modules/eval-signals/README.md) | [CHANGELOG](modules/eval-signals/CHANGELOG.md) |
 | `@zvenigora/ng-eval-forms` | Angular form field properties driven by expressions that arrive as strings at runtime: `visible` and `text`, plus `disabled` at `/signals`. One package, two adapters: Reactive Forms at `@zvenigora/ng-eval-forms/reactive`, and Signal Forms at `@zvenigora/ng-eval-forms/signals`, which needs Angular 22. Built on the other two | [README](modules/eval-forms/README.md) | [CHANGELOG](modules/eval-forms/CHANGELOG.md) |
-
-A fourth library, `@zvenigora/ng-eval-rules`, is being built at
-[`modules/eval-rules`](modules/eval-rules/README.md): a rule compiled once and evaluated to a
-result. It is not published yet; its first release will be 0.1.0.
+| `@zvenigora/ng-eval-rules` | Rules over `ng-eval-core` expressions: a rule is data, compiled once and evaluated against facts to a result, with its trace. Built on `ng-eval-core` | [README](modules/eval-rules/README.md) | [CHANGELOG](modules/eval-rules/CHANGELOG.md) |
 
 Expression syntax, the supported node types and the evaluator's options are documented in
 `ng-eval-core`'s README. Each package's peer dependencies, with their ranges, are in its README's
@@ -33,8 +30,8 @@ Expression syntax, the supported node types and the evaluator's options are docu
 
 ## Demo
 
-[The demo site](https://zvenigora.github.io/ng-eval/) runs the three packages' examples in the
-browser: a free-form page, twelve feature pages and three use cases. Each page has boxes for the
+[The demo site](https://zvenigora.github.io/ng-eval/) runs the four packages' examples in the
+browser: a free-form page, fifteen feature pages and four use cases. Each page has boxes for the
 expression and the data, the example's source, and a link to the README section that documents it. The
 site is built from this repository's `master`, and its footer names the commit and each package's
 version.
@@ -47,6 +44,7 @@ Install a package with the packages it is built on:
 npm install --save @zvenigora/ng-eval-core
 npm install --save @zvenigora/ng-eval-signals @zvenigora/ng-eval-core
 npm install --save @zvenigora/ng-eval-forms @zvenigora/ng-eval-signals @zvenigora/ng-eval-core
+npm install --save @zvenigora/ng-eval-rules @zvenigora/ng-eval-core
 ```
 
 ## Worked examples
@@ -68,7 +66,7 @@ related projects, and whether ng-eval shares the defect. To report a vulnerabili
 ## Changelog
 
 Each package keeps its own changelog, linked in the table above. The repository's
-[`CHANGELOG.md`](CHANGELOG.md) lists the three and records workspace changes that ship in no package.
+[`CHANGELOG.md`](CHANGELOG.md) lists the four and records workspace changes that ship in no package.
 
 ## Credits
 

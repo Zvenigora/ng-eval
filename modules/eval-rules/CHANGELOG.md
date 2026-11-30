@@ -8,6 +8,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+---
+
+## [0.1.0] - 2026-11-30
+
+Phase 12 of the [roadmap](../../ROADMAP.md): the first release of `@zvenigora/ng-eval-rules`, rules
+over `eval-core` expressions, each compiled once and evaluated to a result. Design and rationale
+in `docs/eval-rules/plan.md`; consumer documentation in the [package README](README.md).
+
 ### Added
 - **The rule format and `compileRule`.** `Rule` and its parts are the format, as TypeScript types,
   and `defineRule` types a rule written in TypeScript. `compileRule(rule, options?)` checks a rule,

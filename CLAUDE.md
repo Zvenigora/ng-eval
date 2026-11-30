@@ -15,7 +15,7 @@ code and the state of the work, and cites a rule rather than restating it.
 
 An Nx monorepo containing four Angular libraries under `modules/`, versioned
 independently. The first three are **published to npm** under the `@zvenigora` scope, each with a
-`<name>@<version>` git tag, and the fourth is being built:
+`<name>@<version>` git tag, and the fourth's 0.1.0 is released, pending publish:
 
 - **`@zvenigora/ng-eval-core`** (`modules/eval-core`) — a JavaScript expression
   parser/evaluator built on `acorn` + `acorn-walk`, exposed as Angular DI services.
@@ -30,8 +30,8 @@ independently. The first three are **published to npm** under the `@zvenigora` s
   `@zvenigora/ng-eval-forms/reactive`, and the Signal Forms adapter at
   `@zvenigora/ng-eval-forms/signals`, which requires Angular 22.
 - **`@zvenigora/ng-eval-rules`** (`modules/eval-rules`) — rules over `eval-core` expressions: a
-  rule compiled once and evaluated to a result. At **0.0.0, not published**: Phase 12 builds its
-  0.1.0. It depends on `eval-core` only, and exports the rule format and `compileRule` (step 3),
+  rule compiled once and evaluated to a result. At **0.1.0, released, pending publish** (Phase 12's
+  step 9). It depends on `eval-core` only, and exports the rule format and `compileRule` (step 3),
   `evaluateRule` and `evaluateInit` (step 4), the trace (step 5), and `runRuleTest` and
   `RuleRegistry` (step 6).
 
@@ -50,8 +50,9 @@ site is `https://zvenigora.github.io/ng-eval/`, deployed by hand
 Phases 1 to 6, 9 to 11 and 19 are complete, and so is every track `docs/README.md` lists with a
 release; their plan documents are design records rather than active work. **Phase 12's plan is
 active** (`docs/eval-rules/plan.md`): `@zvenigora/ng-eval-rules` 0.1.0, a new package at
-`modules/eval-rules`. Its steps 1 to 8 are done, A64's track is done, and `eval-core` 0.16.2 is
-published 2026-11-26; its step 9, next, is its release commit. One more is written
+`modules/eval-rules`. Its steps 1 to 9 are done, A64's track is done, `eval-core` 0.16.2 is
+published 2026-11-26, and `eval-rules` 0.1.0 is released, pending publish; step 10 is next.
+One more is written
 and no step of it has run: Phase 17, `@zvenigora/ng-eval-template`
 (`docs/eval-template/plan.md`), which gains a demo step before its release step when it starts.
 `ROADMAP.md` has the phases, and says which of them are reserved without a specification.
@@ -130,8 +131,9 @@ than one commit ([SR1](docs/standing-rules.md#sr1)) — as in `docs/a8/`, `docs/
 [SR2](docs/standing-rules.md#sr2)–[SR4](docs/standing-rules.md#sr4),
 [SR8](docs/standing-rules.md#sr8) and [SR33](docs/standing-rules.md#sr33)–[SR35](docs/standing-rules.md#sr35).
 
-- The active plan is Phase 12's, `docs/eval-rules/plan.md`: steps 1 to 8 are done, A64's track is
-  done, and `eval-core` 0.16.2 is published 2026-11-26; step 9 is next. `.claude/skills/step/SKILL.md` is retargeted
+- The active plan is Phase 12's, `docs/eval-rules/plan.md`: steps 1 to 9 are done, A64's track is
+  done, `eval-core` 0.16.2 is published 2026-11-26, and `eval-rules` 0.1.0 is released, pending
+  publish; step 10 is next. `.claude/skills/step/SKILL.md` is retargeted
   with each new plan and names this one; while none is active it names none, and stops at its
   § 1 if invoked.
 - The completed plans are design records, not work in progress, and each remains the
@@ -365,7 +367,7 @@ These apply to all four libraries.
   every change states where it ships ([SR11](docs/standing-rules.md#sr11)). A package's entry
   goes in **its own `modules/<name>/CHANGELOG.md`**, headed `## [<version>] - <date>` with no
   package prefix and npm's publish date in UTC, by `CONTRIBUTING.md`'s Releasing. The root
-  `CHANGELOG.md` only lists the three, plus workspace changes that ship in no package.
+  `CHANGELOG.md` only lists the four, plus workspace changes that ship in no package.
 - When the workspace's `eval-core` leaves a downstream package's peer range, that package releases
   in the same commit ([SR42](docs/standing-rules.md#sr42)): the workspace lint reads the range
   against the workspace version.

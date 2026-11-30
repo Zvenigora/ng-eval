@@ -1,6 +1,6 @@
 {
   "name": "@zvenigora/ng-eval-rules",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Rules for ng-eval expressions: a rule compiled once and evaluated to a result",
   "repository": {
     "type": "git",

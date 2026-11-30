@@ -1,8 +1,9 @@
 # Security
 
 This document covers what `@zvenigora/ng-eval-core`'s evaluator protects against, how it does so, and
-where the protection stops. The two other packages in this repository, `@zvenigora/ng-eval-signals`
-and `@zvenigora/ng-eval-forms`, evaluate through it and add the write policies described below.
+where the protection stops. The other packages in this repository, `@zvenigora/ng-eval-signals`,
+`@zvenigora/ng-eval-forms` and `@zvenigora/ng-eval-rules`, evaluate through it; the first two add
+the write policies described below.
 
 **ng-eval is not a sandbox.** Read the threat model and the documented limits before you evaluate an
 expression you did not write.
@@ -397,7 +398,9 @@ evaluation's trace can take. Implemented in
     measured the same day, a wrapper bound as `fetch` is refused.
 - **The budget counts loop iterations, not time or depth.** Recursion through arrow functions is not
   charged: `(f => f(f))(f => f(f))` ends in the engine's own stack overflow, a `RangeError`, whatever
-  `maxIterations` is. Neither is the time a host function takes.
+  `maxIterations` is. Neither is the time a host function takes, nor a built-in's:
+  `/^(a+)+$/.test(text)` can take time exponential in the length of the string it tests
+  ([A62](docs/backlog.md#a62)).
 - **Calls and arrow functions are marked potentially unsafe** in the list of supported syntax, for
   the reasons above.
 - **Open register entry that bears on this**: [A54](docs/backlog.md#a54), under
