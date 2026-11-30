@@ -1,8 +1,9 @@
 # Phase 12 Plan — `@zvenigora/ng-eval-rules` 0.1.0, pure rule evaluation (new module)
 
-**Status: Revision 7, the active plan: steps 1 to 10 are done, A64's track is done, `eval-core`
+**Status: Revision 7, complete: steps 1 to 11 are done, A64's track is done, `eval-core`
 0.16.2 is published 2026-11-26, and A69 is fixed (12.6e); `eval-rules` 0.1.0 is published
-2026-11-30, and step 11 is next.** Revisions 1 to 4 and the design sessions were committed ahead of
+2026-11-30, and § 10 is the retrospect.** Revisions 1 to 4 and the design sessions were
+committed ahead of
 step 1,
 at the maintainer's request. Revision 3 measured [§ 1.3](#13-mechanism-questions-measured)'s rows on
 the built 0.16.0 bundle, and Revision 4 added two, with eight scripts pinned outside the repository
@@ -992,7 +993,7 @@ also lists `docs/backlog-history.md`, whose *Unreleased* row moves with it, and
 | 8 | The demo pages | Under `apps/demo/src/app/`: `features/rules/` (new, three examples and their specs), `use-cases/` (one example and its spec), `registry.ts`, `app.ts`, `app.spec.ts`, `footer.ts`, `footer.spec.ts`; `apps/demo/project.json`; the root `eslint.config.mjs`; the progress sweep's `CLAUDE.md`, `ROADMAP.md`, `docs/README.md`, `docs/backlog-in-flight.md` and `docs/release-history.md` (12.8b) | No package: the demo ships in none |
 | 9 | The release commit | `modules/eval-rules/package.json`, `CHANGELOG.md` and `README.md` (the demo link, and the "not published" paragraph removed), `SECURITY.md`, `CONTRIBUTING.md`, `tools/published-links.txt` (checked, no line), the root `README.md` and `CHANGELOG.md`, `docs/release-history.md`, `CLAUDE.md`; `docs/backlog.md` (A62's "What is published"), `docs/backlog-history.md` (the *Unreleased* row), this plan, and the progress sweep's `ROADMAP.md`, `docs/README.md` and `docs/backlog-in-flight.md` (12.9a) | The release, `eval-rules` 0.1.0 |
 | 10 | The post-publish record | `docs/backlog.md`, `docs/backlog-history.md`, `docs/release-history.md`, `ROADMAP.md`, `CLAUDE.md`, `docs/README.md`, `CONTRIBUTING.md`; this plan and `docs/backlog-in-flight.md`, the progress sweep (12.10a) | No package |
-| 11 | The retrospect | This document's § 9 and § 10, `docs/standing-rules.md` if a rule is promoted, `CLAUDE.md`, `ROADMAP.md`, `docs/README.md`, `docs/release-history.md` | No package |
+| 11 | The retrospect | This document's § 9 and § 10, `docs/standing-rules.md` if a rule is promoted, `CLAUDE.md`, `ROADMAP.md`, `docs/README.md`, `docs/release-history.md`; this document's status line, and `docs/backlog.md`, `docs/backlog-history.md` and `docs/backlog-in-flight.md`, for the entry the step opens (12.11a) | No package |
 
 ### Step 1 — This plan, its records, and the measurements
 
@@ -2571,10 +2572,27 @@ package's "Published at" version and its "What this is" says four packages are p
 ### Step 11 — The retrospect
 
 **Files**: this plan's § 9 and § 10, `docs/standing-rules.md` if a rule is promoted, `CLAUDE.md`,
-`.claude/skills/step/SKILL.md`, `ROADMAP.md`, `docs/README.md`, `docs/release-history.md`.
+`.claude/skills/step/SKILL.md`, `ROADMAP.md`, `docs/README.md`, `docs/release-history.md`; this
+plan's status line, and `docs/backlog.md`, `docs/backlog-history.md` and
+`docs/backlog-in-flight.md`, for the entry the step opens (12.11a).
 
 One retrospect for the track ([SR7](../standing-rules.md#sr7)). It counts P-1's uses, and says
 which a later phase has already asked to lift.
+- **Outcome (2026-11-30).** Done with one commit, 12.11a, an exact patch; no file under `modules/`
+  or `tools/` changes, so no code review. After 12.10a's push the maintainer started the `Pages`
+  workflow from `master` and read the footer, on 2026-11-29: "Built from commit c864ef4." and
+  `@zvenigora/ng-eval-rules 0.1.0` beside the other three packages' versions; then the four rules
+  pages on the live site, each of which worked. § 9 is the contract after this lands, and § 10 the
+  retrospect: P-1 was used 25 times, five of them already asked to lift by Phases 13, 14 and 16,
+  and is promoted as [SR51](../standing-rules.md#sr51); the working agreements of 2026-11-25 were
+  weighed and kept as agreements, by the maintainer's decision. `docs/standing-rules.md`'s opening
+  and SR12 say four packages ([SR31](../standing-rules.md#sr31)). At this phase boundary the
+  maintainer chose one backlog batch, [A70](../backlog.md#a70) alone
+  ([SR48](../standing-rules.md#sr48)): the README's `{}` in an effect's declaration, opened here,
+  for `eval-rules`' next release; live 33 → 34. No plan is active: `CLAUDE.md`, the skill and
+  `docs/README.md` name none. The gate on 12.11a: `eval-core` 3566, `eval-signals` 478,
+  `eval-forms` 394, `eval-rules` 618 and `demo` 27; doc-links 457 files, 3502 links,
+  0 dangling; release-tags 58 rows, 68 tags, all annotated, 0 failing.
 
 ## 5. Public API surface added
 
@@ -2777,8 +2795,186 @@ published shape § 3 could not settle from the design. **All are decided**, by t
 
 ## 9. Contract after this lands
 
-Written by step 11.
+Written by step 11, from the code at `8b8f577`, which the tag `eval-rules@0.1.0` names. It is what
+Phase 13's plan starts from, and what a release of `eval-rules` before Phase 13 keeps.
+
+**What there is.** `@zvenigora/ng-eval-rules` 0.1.0 on npm, published 2026-11-30, whose peers are
+`@zvenigora/ng-eval-core` `>=0.16.2 <0.17.0` and `acorn-walk` `^8.3.0`; the names of
+[§ 5](#5-public-api-surface-added), whose shapes are bound from 0.1.0
+([SR12](../standing-rules.md#sr12)); its README, whose sentences have their claim → witness rows in
+step 7's tables and whose `ts` blocks each have a case in `readme-examples.spec.ts`; and four pages
+of the demo, under `features/rules/` and at `use-cases/survey-rule` (step 8), on the site since its
+deploy from `c864ef4`.
+
+**What a later phase adds to, and cannot change**, is
+[§ 3.8](#38-what-phases-13-to-16-need-from-010s-shapes)'s fourteen rows, each read against the
+`.d.ts` in step 7 (12.7e) and each held. A problem's `code`, `RuleStatus` and a trace entry's `kind`
+are documented as open, so a new value is additive; a result, a trace and a problem are read and
+not built, so a new optional field is additive; an effect's declaration is an object, so Phase 13's
+`key(args)` is a property of it; `CompiledRule` publishes its `id` alone, so the engine reads the
+compiled form inside the package; and `labels`, `run` and `error` are reserved. A refusal of 0.1.0
+can be lifted by a later minor, and an acceptance cannot be withdrawn: [§ 10.2](#102-p-1-counted)
+lists the refusals P-1 made, now [SR51](../standing-rules.md#sr51), and which of them a later phase
+already asks to lift.
+
+**What Phase 13 inherits** (§ 8 q2): `onError` and `triggers` are compiled and run by nothing, so
+§ 3.4's rules for an `onError` item are published. Phase 13 can lift one of them and cannot add
+one.
+
+**A release of `eval-rules`** follows [CONTRIBUTING's Releasing](../../CONTRIBUTING.md#releasing),
+as the other three packages' do. Its `eval-core` peer stops below 0.17.0, so an `eval-core` 0.17.0
+releases `eval-rules` in the same commit, with the range raised
+([SR42](../standing-rules.md#sr42)). Its next release carries [A70](../backlog.md#a70), the backlog
+batch chosen at this phase's boundary ([SR48](../standing-rules.md#sr48)).
+
+**Left open.** The entries this phase opened and did not fix, each in the register and each but
+A70 not scheduled: [A62](../backlog.md#a62), [A63](../backlog.md#a63), [A64](../backlog.md#a64),
+[A67](../backlog.md#a67), [A68](../backlog.md#a68), [E7](../backlog.md#e7), [E8](../backlog.md#e8),
+[E9](../backlog.md#e9), [E10](../backlog.md#e10) and [F35](../backlog.md#f35).
 
 ## 10. Retrospect
 
-Written by step 11.
+Written in step 11, 2026-11-30 ([SR7](../standing-rules.md#sr7)). Like the Phase 19 plan's, it
+keeps what a later plan can reuse; each step's Outcome in § 4 says what that step did.
+
+### 10.1 What landed
+
+`@zvenigora/ng-eval-rules` 0.1.0, a new package, published 2026-11-30 and tagged at `8b8f577`, in
+ten steps and 30 commits from 2026-11-18 to 2026-11-29, and this record. Beside the plan, between
+its steps 3 and 5, ran `eval-core` 0.16.1, [A65](../backlog-retired.md#a65)'s security fix
+(`188c0d9`, recorded by `e74f1e9`), a register note (`c3f0288`), and A64's track and `eval-core`
+0.16.2.
+
+| Step | Commits | Trailer | `eval-rules` cases |
+| :--- | :--- | :--- | ---: |
+| 1 | `b3fc6be` | Claude Sonnet 5.5 | — |
+| 2 | `3a5e544`, `e73bc28` | Claude Sonnet 5.5 | 35 |
+| 3 | `d42d2cf`, and three follow-ups, `7e10e5a`, `6997575` and `1993c81` | Claude Opus 5.5 | 268 → 310 |
+| 4 | `252f618` | Claude Opus 5.5 | 486 |
+| A64's track and `eval-core` 0.16.2 | `ed8dc0c`, `47f4634` and `b117c9d`; `52fced7` and `4aa4b37` | Claude Opus 5.5; Gemini 4 Neon for `b117c9d` and `4aa4b37` | 486 |
+| 5 | Six, 12.5a to 12.5f, `78e254c` to `3d6ed8f` | Claude Opus 5.5; Gemini 4 Neon for 12.5d | 505 |
+| 6 | Four, 12.6a to 12.6d, `e9d4cd0` to `57bbf67`, and 12.6e, `d016637` | Claude Opus 5.5, with Gemini 4 Neon for 12.6a and 12.6d | 585 → 590 |
+| 7 | Seven, 12.7a, 12.7t and 12.7b to 12.7f, `29854a4` to `0a21961` | Claude Opus 5.5, with Gemini 4 Neon for 12.7a, 12.7t, 12.7e and 12.7f | 618 |
+| 8 | `64a8445`, `c135956` | Claude Opus 5.5, with Gemini 4 Neon for 12.8b | 618; `demo` 23 → 27 |
+| 9 | `8b8f577` | Claude Opus 5.5 and Gemini 4 Neon | 618 |
+| 10 | `c864ef4` | Claude Opus 5.5 and Gemini 4 Neon | 618 |
+| 11 | This commit | This commit's | 618 |
+
+The other libraries' counts moved with `eval-core`'s work beside the plan, and in no step of it
+([SR10](../standing-rules.md#sr10)): `eval-core` 3533 → 3553 in 0.16.1, then 3566, `eval-signals`
+462 → 478 and `eval-forms` 391 → 394 in A64's track. The register's live entries went from 21 to 34:
+the plan opened twelve, [A62](../backlog.md#a62) to [A64](../backlog.md#a64),
+[A67](../backlog.md#a67) to [A70](../backlog.md#a70), [E7](../backlog.md#e7) to
+[E10](../backlog.md#e10) and [F35](../backlog.md#f35), and fixed one, A69, before the release;
+0.16.1's post-publish commit opened [A66](../backlog.md#a66) and [F36](../backlog.md#f36), and A65,
+which it retired.
+
+### 10.2 P-1, counted
+
+[§ 0](#0-rules-the-plan-adds)'s rule was used 25 times, each marked where it was made. A use is a
+refusal, or a promise left out, that a later minor can lift without a breaking release.
+
+| # | What 0.1.0 refuses, or does not promise | Where | Asked to lift by |
+| ---: | :--- | :--- | :--- |
+| 1 | A `this`, anywhere | § 3.4, finding 15 | — |
+| 2 | With statements off, a statement below a field's root | § 3.4, finding 9 | — |
+| 3 | With statements on, a statement `eval-core` does not evaluate | Revision 7 | — |
+| 4 | `labels` and `run`, in any position | § 3.4 | Phase 14, which reads both (§ 3.8) |
+| 5 | `error` in an `onError` item as a binding, an assignment target or the operand of a `delete` | Revision 7 | — |
+| 6 | `event` as the operand of a `delete` | Step 3's follow-up | — |
+| 7 | A declared function's or effect's name as the operand of a `delete` | Step 3's follow-up | — |
+| 8 | Under `colonIdentifiers`, a reserved name as an identifier's first segment | § 8 q16 | — |
+| 9 | A `calc.` read in an `onError` item | § 3.4 | Phase 13, which decides what had run when a rule failed |
+| 10 | A declared effect anywhere but as the one call of an item | § 3.4, finding 14, § 8 q6 | — |
+| 11 | An optional call as an effect item | Revision 7 | — |
+| 12 | A name declared twice in one list | Revision 7 | — |
+| 13 | A label that is not a finite number, a string or a boolean, and a pattern value JSON does not write, `NaN` and the infinities among them | Revision 7 | — |
+| 14 | A `match` past 64 nested levels or 100,000 values | Step 3's follow-up | — |
+| 15 | A key in an effect's declaration, which throws | Revision 7 | Phase 13's `key(args)` (§ 3.8) |
+| 16 | The design's `log` flag, which is an unknown field | § 3.2 | Phase 13, with the logger (§ 3.3) |
+| 17 | An own input key `RuleInput` does not name, which throws | Step 4 | — |
+| 18 | A field the input inherits, which throws | Step 4 | — |
+| 19 | An implementation that is not a function, which throws | Step 4 | — |
+| 20 | A host function that pops the rule's own scope, which fails the run | Step 4 | — |
+| 21 | Facts whose prototype is not `Object.prototype` | § 8 q7 | A later minor, when a host needs it ([E8](../backlog.md#e8)) |
+| 22 | A field whose value is an instance of `Promise`, which fails the run | § 8 q14 | Phase 16, which awaits it (§ 3.8) |
+| 23 | An `eval-core` option other than `colonIdentifiers`, `maxIterations` among them | § 8 q15 | A later minor, when a host needs it (E8) |
+| 24 | No promise to run in plain Node | § 8 q23 | — ([A63](../backlog.md#a63)) |
+| 25 | A `RuleTest` field whose value is `undefined`, read as absent: neither checked nor compared | 12.6b | — |
+
+Five are already asked to lift by a later phase of the design: rows 4, 9, 15, 16 and 22. Two more,
+rows 21 and 23, are in E8 for a later minor, and wait for a host; E8's third, `caseInsensitive`,
+which the maintainer already wants, was refused by § 8 q3 without the mark. None is lifted yet:
+0.1.0 is the package's first release, so this table is what the next retrospect counts from.
+
+Twice the rule was weighed and not applied. In § 8 q2 it argued for leaving `onError` and
+`triggers` out of 0.1.0, and the maintainer kept both, compiled only, so Phase 13 inherits their
+compile rules (§ 9). § 8 q17's bound on a `match`'s problems is an amendment, not a use: it lifts
+no refusal.
+
+### 10.3 How the commits ran
+
+**Before 2026-11-25, a commit took as many rounds as its review asked for.** Step 3 was one commit
+and three follow-ups. Step 4 was one commit, `252f618`, pinned fifteen times, 12.4a to 12.4o, under
+thirteen reviews, and A64's first commit, `ed8dc0c`, nine times. On 2026-11-25 the maintainer
+wrote: "10 iterations for something named a small commit is not good". The working agreements of
+that day (§ 10.5) followed.
+
+**From step 5 on, each commit had at most one review and one fix round**: 22 commits in steps 5 to
+10. A re-cut for the reviewing chat's own pre-flight miss, before the review, was not counted as a
+round; 12.7a and 12.7c each had one, a red first gate. Where a second review would still have
+stopped a commit, the text was cut to the contract and the finding recorded. Step 7's README took
+seven commits and opened no entry.
+
+**The commits were split by what they needed.** Twelve name Antigravity's Gemini 4 Neon in their
+message: three written by it, `b117c9d`, `4aa4b37` and `ca8adf2`, and nine written in the reviewing
+chat as an exact patch or a delta, which it applied through the index, compared with the stated
+tree, gated and committed: `e9d4cd0`, `57bbf67`, `29854a4`, `2d569d6`, `68f3d8d`, `0a21961`'s amend,
+`c135956`, `8b8f577` and `c864ef4`. Claude Code on Opus kept the commits that needed the
+`code-reviewer`, a new spec file or exploration on the maintainer's tree. The reviewing chat
+measured what it could in its sandbox first: doc-links and release-tags, the README's examples on a
+harness over the published `eval-core` 0.16.2, and the spec type-check; Jest does not run there.
+
+### 10.4 Process traps
+
+- **A count outlives a release sweep in a file the sweep did not read.** `docs/standing-rules.md`'s
+  opening said "all three libraries", and SR12 "All three packages are published", through 12.9a and
+  12.10a, whose sweeps read the package documents, the root files and the progress lines. This
+  commit says four ([SR31](../standing-rules.md#sr31)).
+- **A release commit's file list is the previous release commit's, not the step's alone.** 12.9a's
+  pre-flight read `52fced7`'s: it had also touched the register's *Unreleased* row and the progress
+  lines, which step 9's Files line did not name, and A62's "What is published", which
+  `SECURITY.md`'s change made false.
+- **"Published" written before the publish is a prediction.** 12.9a wrote "released, pending
+  publish"; "Published at" is 12.10a's, as `eval-core` 0.16.2's was `4aa4b37`'s.
+- **A CHANGELOG date written in the evening in Toronto is the next day in UTC.** 12.9a was written
+  at 19:37 EST, 00:37 UTC, and dated 2026-11-30, which npm's date confirmed.
+- **What npm holds is the maintainer's checkout.** The tarball's seven files equal the build of
+  `8b8f577` after CRLF line ends in the CHANGELOG, the LICENSE, the README and the source map's
+  sources, from `core.autocrlf`; and npm listed `0.0.0-stage`, its own placeholder for staged
+  publishing, which is no release of this repository and has no tag (step 10).
+- **A new package's first gate is read by the other packages' specs.** Step 3's first run was red
+  in `eval-core`, whose `SECURITY.md` member reader reads every exported type's members across the
+  packages and met `RuleProblem`'s `message` (Revision 7). A README that names an exported type
+  turns `export-list.spec.ts` red while the type is allowlisted (12.7c), and `public-api.spec.ts`
+  reads two of the README's headings (12.7a).
+- **A redirected gate logs no counts without `--output-style=static`** (12.7b), and the
+  maintainer's environment colours the log (12.7c): a script that reads it strips the ANSI codes
+  and normalizes whitespace first.
+- **A limit stated over a run is a claim over `eval-core`'s refusals too.** 12.7d's review stopped
+  on three sentences, each with a measured counterexample: a destructuring or blocked target that
+  `eval-core` refuses before the right side runs (C-1), a name it blocks (C-2), and a function's
+  source text that passes its heuristic as native (C-3). The fix round cut each to what its rows
+  witness.
+
+### 10.5 Rules weighed
+
+Each rule of § 0, and the agreements of § 10.3, were weighed against the steps they governed. The
+rule texts are in `docs/standing-rules.md`, each with its *Origin* and *Red*.
+
+| Candidate | Decision | Reason | *Origin* in this plan |
+| :--- | :--- | :--- | :--- |
+| P-1, where the design leaves a reading open, 0.1.0 ships the stricter one | **Promote, SR51** | Used 25 times, each found by its mark, five already asked to lift by a later phase (§ 10.2). It holds for every first release and every new shape, and the Phase 17 plan's § 0 carries the same rule under the same name, which a citation can replace | § 0; § 10.2 |
+| The working agreements of 2026-11-25: at most one review and one fix round per commit, a review that stops only on a Critical or on a shipped sentence a measured counterexample shows false, the text cut to the contract and the finding recorded otherwise; a pre-flight that greps every sentence a change makes false before a prompt is written; shipped text that states the contract only; and the exact-patch and delegation routes | **Kept as agreements**, recorded here | They held through 22 commits (§ 10.3). They govern how the reviewing chat and the local agents divide a commit, outside this repository, and the contract-only rule is [SR44](../standing-rules.md#sr44) and [SR45](../standing-rules.md#sr45) in practice. The maintainer's decision at this step | § 10.3 |
+| A release commit's file list read from the previous release commit's | **Declined**, recorded here | [SR3](../standing-rules.md#sr3) and [SR4](../standing-rules.md#sr4) widen a Files line in the step that finds it, as 12.9a's pre-flight did; nothing reached the maintainer's checkout wrong | § 10.4 |
+| A CHANGELOG date in UTC | **Declined** | [SR11](../standing-rules.md#sr11) and CONTRIBUTING's Releasing already say npm's publish date in UTC | § 10.4 |

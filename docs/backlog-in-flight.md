@@ -7,10 +7,10 @@ This was the "Work in flight" section of `backlog.md` until 2026-11-15. It moved
 that the register's preamble and its entries are read without it. Only its links to the live
 entries changed, from `#a56` to `backlog.md#a56`.
 
-**The [Phase 12 plan](eval-rules/plan.md) is active**, at Revision 7: `@zvenigora/ng-eval-rules`
-0.1.0, a new package. Steps 1 to 10 are done, A64's track is done, `eval-core` 0.16.2 is
-published 2026-11-26, `eval-rules` 0.1.0 is published 2026-11-30, and step 11
-is next; steps 2 and 3 fixed no entry, and step 3's third follow-up opened [E9](backlog.md#e9),
+**The [Phase 12 plan](eval-rules/plan.md) is complete**, at Revision 7, steps 1 to 11:
+`@zvenigora/ng-eval-rules` 0.1.0, a new package, published 2026-11-30. A64's track is done, and
+`eval-core` 0.16.2 is published 2026-11-26; steps 2 and 3 fixed no entry, and step 3's third
+follow-up opened [E9](backlog.md#e9),
 `compileRule` superlinear in long names, not scheduled. Step 4 fixed no entry and opened three:
 [A64](backlog.md#a64), a write policy asked only at an expression's own writes and its own calls of
 the table's built-ins, so other routes write what it was given, at the fix bar and scheduled before
@@ -28,7 +28,9 @@ Step 6's second commit, 12.6b, opened [A69](backlog-retired.md#a69), from its re
 `RangeError`. 12.6e, its own commit after step 6, fixed it for `eval-rules` 0.1.0: the comparison
 reads to a depth of 100, and throws its own `RangeError` where it reaches a value both sides hold
 deeper. Step 7, the README, fixed no entry and opened none, and step 8, the demo pages, the
-same.
+same, as did steps 9 and 10, the release and its record. Step 11, the retrospect, opened
+[A70](backlog.md#a70), the README's `{}` in an effect's declaration: at the phase boundary, the
+backlog batch the maintainer chose, alone, for `eval-rules`' next release.
 Step 1 fixed no entry and opened four,
 each not scheduled ([SR48](standing-rules.md#sr48)): [A62](backlog.md#a62), evaluation time and
 memory not bounded; [A63](backlog.md#a63), no package loading in plain Node as installed;

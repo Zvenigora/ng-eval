@@ -19,8 +19,8 @@ version each package is published at, and which plan is active.
 
 ## What shipped, in order
 
-Phases 1, 2, 3, 4, 5, 6, 9, 10, 11 and 19 are complete, and their plan documents are design records
-rather than active work. So are the tracks below.
+Phases 1, 2, 3, 4, 5, 6, 9, 10, 11, 12 and 19 are complete, and their plan documents are design
+records rather than active work. So are the tracks below.
 
 | Phase or track | Subject | Shipped as | Plan |
 | :--- | :--- | :--- | :--- |
@@ -107,6 +107,10 @@ isolation.
   package. Its § 9 says how a page is added, how a new library joins the demo, and how the site is
   deployed; § 3 is the design of the first version, § 1.3 the measurements on its prototype, and
   § 10 the retrospect, which promoted § 0's D-1 and D-2 as SR49 and SR50.
+- [`eval-rules/plan.md`](eval-rules/plan.md) — Phase 12, `@zvenigora/ng-eval-rules` 0.1.0, a new
+  package. Its § 9 is what Phase 13 starts from and what a release of `eval-rules` keeps; § 3 is
+  the design of 0.1.0, § 3.8 what Phases 13 to 16 need from its shapes, § 1.3 the measurements on
+  `eval-core` 0.16.0, and § 10 the retrospect, which counted § 0's P-1 and promoted it as SR51.
 
 Their open questions are settled unless the document says otherwise. They stay as written, and
 their line citations, and those in their summaries, refer to the code at the commits that wrote
@@ -116,10 +120,8 @@ unrelated subjects.
 
 ## Plans written and not released
 
-Phase 12's is active, steps 1 to 10 done, `eval-rules` 0.1.0 published 2026-11-30; no step of
-Phase 17's has run.
+No step of Phase 17's has run.
 
-- [`eval-rules/plan.md`](eval-rules/plan.md) — Phase 12, `@zvenigora/ng-eval-rules` 0.1.0: active.
 - [`eval-template/plan.md`](eval-template/plan.md) — Phase 17, `@zvenigora/ng-eval-template`
   0.1.0.
 

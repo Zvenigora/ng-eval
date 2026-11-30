@@ -235,6 +235,7 @@ and `v0.2.3`: lightweight tags from before the `<project>@<version>` names, whic
 | [A66](#a66) | `eval-core` 0.16.1's CHANGELOG leaves out two consequences of its key conversion: an object literal's computed key that is not a string or number now creates the property, where 0.16.0 dropped it; and a read hook and a write policy receive the converted key, where they received the array | core | docs | Open — opened 2026-11-22 by 0.16.1's post-publish commit, from 188c0d9's code review; for `eval-core`'s next release |
 | [A67](#a67) | A write of a name on `eval-core`'s blocklist of dangerous names is refused with `eval-core`'s own `Error` before the context is asked, for a bare name and for a member key on an object or array, so `eval-signals`' and `eval-forms`' write bypass, which matches `SignalContextWriteError` by class, routes it through `onError` like a runtime failure: under `'undefined'`, `eval-forms`' default, `o.constructor = 1` renders a blank. Nothing is written | core, signals, forms | fix | Open — not scheduled ([SR48](standing-rules.md#sr48)): a refused write, nothing written, and the READMEs say so. Opened 2026-11-25 by [A64](#a64)'s first commit, from its sweep |
 | [A68](#a68) | With a read hook installed, a fact's getter read by bare name runs twice per read: `fact + 1` calls it twice and `fact + fact` four times, against once and twice without the hook; a member read, `obj.fact + 1`, calls it once either way | core | fix | Open, not scheduled ([SR48](standing-rules.md#sr48)). Opened 2026-11-26 by the [Phase 12 plan](eval-rules/plan.md)'s step 5, from its second commit's review (M-2) |
+| [A70](#a70) | `eval-rules`' README never says what the `{}` in `effects: { notify: {} }` is: an effect's declaration, which takes no key in 0.1.0 | rules | docs | Open — opened 2026-11-30 by the [Phase 12 plan](eval-rules/plan.md)'s step 11, from a reader's question on the Quick start; the backlog batch chosen at Phase 12's boundary ([SR48](standing-rules.md#sr48)), for `eval-rules`' next release |
 | [A69](backlog-retired.md#a69) | `runRuleTest`'s comparison recursed once per level of nesting the expectation and the result share, so a deep enough pair, or a cyclic expectation against a cyclic value, threw a `RangeError` | rules | fix | **Retired — fixed 2026-11-27** by 12.6e, before `eval-rules` 0.1.0: the comparison reads to a depth of 100. Opened 2026-11-27 by the [Phase 12 plan](eval-rules/plan.md)'s step 6, from 12.6b's review (I-2) |
 | [B1](backlog-retired.md#b1) | The `!isPrimitive` carve-out in `member-expression.ts` | core | decision → fix | **Retired — fixed 2026-10-02**; released 2026-10-03 in `eval-core` 0.9.0, tagged eb403c0. A primitive receiver is refused `constructor`, `__proto__`, `prototype` and the four accessor definers; `toString` and its five kin stay readable |
 | [B2](backlog-retired.md#b2) | `pattern.ts:83` logs the whole `EvalState` | core | fix | **Retired — fixed**, Phase 2 step 0; released in `eval-core` 0.4.0 |
@@ -1369,6 +1370,23 @@ A fix leaves two rows of `eval-rules`' `rule-trace.spec.ts` without their witnes
 counts the second call: the row on a field's read hook removed after the run (step 5's second
 commit's review, I-2), and the row on a fact's getter with the rule's `debug` off (step 5's fifth
 commit's review, I-2), which counts 4 under a read hook and 2 without. The fix gives each another.
+
+<a id="a70"></a>
+## A70 — `eval-rules`' README never says what the `{}` in an effect's declaration is
+
+**Package** rules · **Kind** docs · **Status** Open. Opened 2026-11-30 by the [Phase 12 plan](eval-rules/plan.md)'s step 11, from a reader's question on the Quick start; the backlog batch chosen at Phase 12's boundary ([SR48](standing-rules.md#sr48)), for `eval-rules`' next release
+
+The README's Quick start declares its effect as `compileRule(…, { effects: { notify: {} } })`, and
+no sentence of the README says what the `{}` is. A reader of the Quick start asked whether `notify`
+should be a function or an object. It is the effect's declaration, which takes no key in 0.1.0: a
+key throws, as an unknown option does. Only `CompileRuleOptions.effects`' JSDoc, which reaches the
+`.d.ts`, and the 0.1.0 CHANGELOG entry say so. The declaration is an object so that a later phase
+can give it a property, Phase 13's `key(args)` (the plan's § 8 q6 and § 3.8). No sentence is false.
+
+**The fix**: one README sentence after the Quick start's example, saying that the `{}` is the
+effect's declaration and takes no key in this release, with its claim → witness row,
+`compile-rule.spec.ts`' "throws for a key in an effect's declaration, which this release does not
+define"; and a CHANGELOG line at that release. Its wording is measured when it is written.
 
 ---
 

@@ -1,6 +1,6 @@
 # Standing rules
 
-The process and verification rules that hold for all three libraries, in one place. `CLAUDE.md`
+The process and verification rules that hold for all four libraries, in one place. `CLAUDE.md`
 imports this file, so every session loads it; the `code-reviewer`, which does not see the import, reads it first.
 
 - **Cite a rule as a link**, `[SR16](docs/standing-rules.md#sr16)` from the root, rather than
@@ -88,7 +88,7 @@ imports this file, so every session loads it; the `code-reviewer`, which does no
   `modules/<name>/CHANGELOG.md` in the same commit; or as the release, by
   [CONTRIBUTING's Releasing](../CONTRIBUTING.md#releasing), whose headings carry npm's publish date in
   UTC. *Origin*: none recorded. *Red*: nothing — held by review.
-- <a id="sr12"></a>**SR12 — A changed shape is a breaking release.** All three packages are published,
+- <a id="sr12"></a>**SR12 — A changed shape is a breaking release.** All four packages are published,
   so changing an exported symbol's shape needs an explicit callout, a version bump and an entry in that
   package's own CHANGELOG. Prefer additive changes. *Origin*: none recorded. *Red*: nothing in the gate:
   `export-list.spec.ts` and `public-api.spec.ts` catch an undocumented export, not a changed shape.
@@ -100,6 +100,15 @@ imports this file, so every session loads it; the `code-reviewer`, which does no
   step 7a's red gate; the A45 plan's 0d305a3 as the precedent. *Red*: lint's `@nx/dependency-checks`,
   "The version specifier does not contain the installed version", at the downstream manifest's peer
   line.
+- <a id="sr51"></a>**SR51 — A first release ships the stricter reading.** Where a design leaves a
+  reading of a published shape open, the release that first publishes the shape ships the stricter
+  one: a refusal can be lifted in a later minor, and an acceptance cannot be withdrawn without a
+  breaking release ([SR12](#sr12)). Each use is marked with this rule's ID where the plan makes it,
+  so that the retrospect counts the uses and which of them a later phase asks to lift. *Origin*:
+  the [Phase 12 plan's § 0](eval-rules/plan.md#0-rules-the-plan-adds), P-1, used 25 times
+  ([its § 10.2](eval-rules/plan.md#102-p-1-counted)) and weighed in its
+  [§ 10.5](eval-rules/plan.md#105-rules-weighed); the [Phase 17 plan's § 0](eval-template/plan.md)
+  holds the same rule as its own P-1. *Red*: nothing — held by review.
 
 ## Tests and probes
 
@@ -374,3 +383,4 @@ Design records keep their own numbering ([SR6](#sr6)); this resolves it.
 | Phase 10 § 6.1: the strong example; every new check's probe; false now or latent | SR30; SR15; SR31 |
 | Phase 10 § 6.1: the README mirror; the document probe; vacuous removal; the F13 count | SR30; SR30; SR14; SR30 |
 | [Phase 19 plan § 0](demo/plan.md#0-rules-the-plan-adds): D-1; D-2 | SR49; SR50 |
+| [Phase 12 plan § 0](eval-rules/plan.md#0-rules-the-plan-adds): P-1 | SR51 |
