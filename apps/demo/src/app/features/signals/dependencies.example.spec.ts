@@ -17,6 +17,9 @@ function typeInto(fixture: ComponentFixture<Block>, index: number, value: string
 }
 
 describe('the dependencies page, zoneless', () => {
+  // F36: 20 s, not Jest's 5 s. Alone on the maintainer's machine this case took 1,859 ms with
+  // Jest's cache off, then 1,161 and 177 ms; in a full gate it passed 5 s three times.
+  // A hang still fails.
   it('dependencies: shows the value and the keys read, and new ones after the expression changes', async () => {
     const fixture = TestBed.createComponent(Block);
     fixture.componentRef.setInput('entry', entryAt('features/signals/dependencies'));
@@ -31,5 +34,5 @@ describe('the dependencies page, zoneless', () => {
     expect(element.querySelector('demo-dependencies output.total')?.textContent).toBe('35');
     expect(element.querySelector('demo-dependencies output.dependencies')?.textContent)
       .toBe('price, quantity, shipping');
-  });
+  }, 20_000);
 });

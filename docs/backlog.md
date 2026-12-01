@@ -308,7 +308,7 @@ and `v0.2.3`: lightweight tags from before the `<project>@<version>` names, whic
 | [F33](#f33) | Two of `eval.service.memory-leaks.spec.ts`' collector cases have failed in a full gate, (1.5) once and the positive control (2.3) twice, and each passed on the next, with no edit | core | test gap | Open, not scheduled ([SR48](standing-rules.md#sr48)) — opened 2026-11-18 by the [Phase 19 plan](demo/plan.md)'s step 8, from the reviewing chat's gates |
 | [F34](#f34) | `tools/doc-links.mjs` exits with an unhandled `ENOENT` on a tracked file deleted from the working tree and not staged, where it reports a dangling link once the deletion is staged | repo | fix | Open, not scheduled ([SR48](standing-rules.md#sr48)) — opened 2026-11-18 by the [Phase 19 plan](demo/plan.md)'s step 8, noticed at its step 3 |
 | [F35](#f35) | `eval-rules`' and `eval-signals`' `test-setup.ts` do not type-check under their spec configs: `tsc` reports `TS2353` for `errorOnUnknownElements`, which ts-jest never sees | rules, signals | fix | Open, not scheduled ([SR48](standing-rules.md#sr48)) — opened 2026-11-20 by the [Phase 12 plan](eval-rules/plan.md)'s step 4; noticed at its step 3 |
-| [F36](#f36) | A case of the demo's `dependencies.example.spec.ts` reaches Jest's 5 s timeout under a full gate's load and passes on the next run | demo | test gap | Open, not scheduled ([SR48](standing-rules.md#sr48)) — opened 2026-11-22 by 0.16.1's post-publish commit, from two step 4 reports |
+| [F36](backlog-retired.md#f36) | A case of the demo's `dependencies.example.spec.ts` reached Jest's 5 s timeout under a full gate's load and passed on the next run | demo | test gap | **Retired — fixed 2026-12-01**: the case's timeout is 20 s, with its reason beside it; ships in no package. Opened 2026-11-22 by 0.16.1's post-publish commit, from two step 4 reports |
 | [R1](backlog-retired.md#r1) | `ASYNC_HOOK_MESSAGE`'s dangling `{@link}` | core | — | **Retired — fixed** |
 | [R2](backlog-retired.md#r2) | `model-source.spec.ts`'s "registrars are stubs" comment | forms | — | **Retired — fixed** |
 | [R3](backlog-retired.md#r3) | `eval-core` missing its `release.version` blocks | core | — | **Retired — superseded** |
@@ -2251,30 +2251,3 @@ step 4's fifth pack). The runs print other errors too, which this entry does not
 past a guard, and it blocks no plan. **What reopens it**: a step that type-checks the specs, or a
 test that relies on the two options. **The fix**: the two spec configs' module resolution, as
 `eval-forms`' is, measured then.
-
-<a id="f36"></a>
-## F36 — The demo's `dependencies.example.spec.ts` times out under a full gate's load
-
-**Package** demo · **Kind** test gap · **Status** Open, not scheduled ([SR48](standing-rules.md#sr48)). Opened 2026-11-22 by 0.16.1's post-publish commit, from two Phase 12 step 4 reports of 2026-11-21
-
-A case of `apps/demo`'s `dependencies.example.spec.ts` reached Jest's 5 s timeout in a full gate on
-the maintainer's machine twice: once while the code-reviewer ran scripts beside the gate, and once
-under the gate's own load. Each time it passed on the next run, with no edit. The prompts since
-have the gate re-run once when that case alone fails, and the reviewer runs after the gate.
-
-On 2026-11-22 it timed out a third time on the maintainer's machine (Windows, Node 26.4.0, npm
-12.0.1), in the full gate's first run for the commit that recorded F33's failure message, run alone:
-`● the dependencies page, zoneless › dependencies: shows the value and the keys read, and new ones
-after the expression changes`, with `thrown: "Exceeded timeout of 5000 ms for a test.`. The re-run,
-alone, on the same tree, was green. It meets what reopens the entry, below, on both counts: a gate
-run with nothing else running, and a third timeout.
-
-**Not measured** by the reviewing chat: its gates, run alone, have not timed it out.
-
-**Not scheduled**, by SR48: the timeout fails the gate, so nothing false passes, and the re-run
-tells it from a failure.
-
-**What reopens it**: a timeout in a gate run with nothing else running, or a third one.
-
-**The fix**: time the case alone and under the gate's load, then lighten it or raise its timeout,
-with the reason beside it.

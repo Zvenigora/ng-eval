@@ -8711,6 +8711,40 @@ The Register history counts the release at 67486ab, where this entry was open, a
 *Recorded*: the entry; the A24 plan's step 7a Outcome, its claim → witness table, and the record of
 this commit there.
 
+<a id="f36"></a>
+## F36 — The demo's `dependencies.example.spec.ts` times out under a full gate's load
+
+**Package** demo · **Kind** test gap · **Status** **Retired — fixed 2026-12-01**; ships in no
+package. Opened 2026-11-22 by 0.16.1's post-publish commit, from two Phase 12 step 4 reports of 2026-11-21
+
+A case of `apps/demo`'s `dependencies.example.spec.ts` reached Jest's 5 s timeout in a full gate on
+the maintainer's machine twice: once while the code-reviewer ran scripts beside the gate, and once
+under the gate's own load. Each time it passed on the next run, with no edit. The prompts since
+have the gate re-run once when that case alone fails, and the reviewer runs after the gate.
+
+On 2026-11-22 it timed out a third time on the maintainer's machine (Windows, Node 26.4.0, npm
+12.0.1), in the full gate's first run for the commit that recorded F33's failure message, run alone:
+`● the dependencies page, zoneless › dependencies: shows the value and the keys read, and new ones
+after the expression changes`, with `thrown: "Exceeded timeout of 5000 ms for a test.`. The re-run,
+alone, on the same tree, was green. It meets what reopens the entry, below, on both counts: a gate
+run with nothing else running, and a third timeout.
+
+**Not measured** by the reviewing chat: its gates, run alone, have not timed it out.
+
+**Not scheduled**, by SR48: the timeout fails the gate, so nothing false passes, and the re-run
+tells it from a failure.
+
+**What reopens it**: a timeout in a gate run with nothing else running, or a third one.
+
+**The fix** (2026-12-01): timed alone on the maintainer's machine (Windows, Node 26.4.0), three
+runs one after another with nothing else running: 1,859 ms with Jest's cache off (`--no-cache`),
+then 1,161 ms and 177 ms. In a full gate, the three timeouts above are the measurement. The
+case's timeout is 20 s, with that reason beside it in the spec; a hang still fails. The case is not
+lightened: what it checks, the page's value and keys before and after an edit, is the page's
+claim.
+
+*Recorded*: the entry; the probe logs of the pack `mdocs`.
+
 ---
 
 # Retired

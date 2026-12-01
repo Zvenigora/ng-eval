@@ -2866,7 +2866,7 @@ The other libraries' counts moved with `eval-core`'s work beside the plan, and i
 the plan opened twelve, [A62](../backlog.md#a62) to [A64](../backlog.md#a64),
 [A67](../backlog.md#a67) to [A70](../backlog.md#a70), [E7](../backlog.md#e7) to
 [E10](../backlog.md#e10) and [F35](../backlog.md#f35), and fixed one, A69, before the release;
-0.16.1's post-publish commit opened [A66](../backlog.md#a66) and [F36](../backlog.md#f36), and A65,
+0.16.1's post-publish commit opened [A66](../backlog.md#a66) and [F36](../backlog-retired.md#f36), and A65,
 which it retired.
 
 ### 10.2 P-1, counted
