@@ -371,10 +371,11 @@ Session 1 left nine points for the plans. Session 2 and Phase 17's plan took the
 | 5 | Tag names under `caseInsensitive` | Q39 |
 | 6 | How a statement in a macro is refused | Reading 7; the messages are the plan's |
 | 7 | A reused context, and the scope-stack unwind | The plan, measured |
-| 8 | The order among Phases 12, 17 and 18 | The maintainer's, and open |
-| 9 | Register entries for what [§ 2.5](#25-left-out-of-010) leaves out | Written when Phase 17's step 1 runs, as Phase 12 does for its own |
+| 8 | The order among Phases 12, 17 and 18 | The maintainer's: Phase 12 ran first and is complete, and Phase 17 runs before 18 (2026-12-01) |
+| 9 | Register entries for what [§ 2.5](#25-left-out-of-010) leaves out | [E11](../backlog.md#e11) and [E12](../backlog.md#e12), opened by Phase 17's step 1 |
 
 What session 2 did not ask, and the plan's measurements raised, is the plan's
 [§ 8](plan.md#8-questions): seven readings it made by its rule P-1. The maintainer decided all
 seven on 2026-11-14, P1 to P7 in [§ 4](#4-the-questionnaire), four of them otherwise than the plan
-had read. Nothing of Phase 17's design is open; the order among Phases 12, 17 and 18 still is.
+had read. Nothing of Phase 17's design is open, and since 2026-12-01 neither is the order among
+Phases 12, 17 and 18.

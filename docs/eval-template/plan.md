@@ -1,15 +1,15 @@
 # Phase 17 Plan — `@zvenigora/ng-eval-template` 0.1.0, text with expression macros (new module)
 
-**Status: Revision 2, ready for step 1.** No step has run. The design is
+**Status: Revision 3, active: step 1 done, step 2 next.** The design is
 [`design-session.md`](design-session.md), two sessions and questions Q1 to Q45, with ten readings
 the maintainer confirmed. This plan does not restate it: it cites a decision by its Q number, and
 adds what a plan needs: measurements, scope, steps, exit criteria, and what goes red.
 
 A statement here about how `eval-core` behaves is a row of
-[§ 1.3](#13-mechanism-questions-measured), run on the built 0.16.0 bundle from scripts pinned
-outside the repository ([SR32](../standing-rules.md#sr32), [SR47](../standing-rules.md#sr47)), or
-it says it is a prediction. Step 1 checks the hashes and runs the scripts again on the bundle its
-own gate builds.
+[§ 1.3](#13-mechanism-questions-measured), run from scripts pinned outside the repository
+([SR32](../standing-rules.md#sr32), [SR47](../standing-rules.md#sr47)), or it says it is a
+prediction. Revision 1 ran them on the built 0.16.0 bundle, and step 1 ran them again on the 0.16.2
+bundle its own gate built; § 1.3 names both.
 
 **No question is open.** [§ 8](#8-questions) held seven readings Revision 1 made by its rule P-1,
 on points the measurements raised after session 2 had ended. The maintainer decided all seven on
@@ -21,12 +21,20 @@ Revision 1 read them: q4, q6 and q7. Four were decided otherwise:
 - **q3.** A block comment is permitted in a macro, and a line comment is a problem.
 - **q5.** Two of the three bounds are options, `stopOnErrorCount` and `maxNestedLevel`.
 
-§ 3, § 4 and § 5 are written to the decisions. The order among Phases 12, 17 and 18 is the
-maintainer's, and open: this plan assumes neither order ([§ 3.6](#36-the-package)).
+§ 3, § 4 and § 5 are written to the decisions. The order among Phases 12, 17 and 18 was the
+maintainer's: Phase 12 ran first and is complete, and Phase 17 runs before 18
+([§ 3.6](#36-the-package)).
 
 **Revision 2** wrote the decisions in, and measured what q3 newly rests on (T5; findings 19 and
 20): the parser tells a block comment from a line comment, and the search crosses a block comment
 only if it looks past the comment for the token the parse stopped on.
+
+**Revision 3** is step 1's: the measurements run again on `eval-core` 0.16.2 (§ 1.3, "Step 1's
+run"), § 2's seven decisions confirmed by the maintainer, the demo step written as step 7, with
+the README and the release commit split into steps 6 and 8, the register entries § 3.7 names
+opened, § 3.5's write contract scoped to where the render's context is asked
+([A64](../backlog.md#a64)), and the corrections step 1's Outcome lists
+([SR4](../standing-rules.md#sr4)).
 
 This phase ships **one release, 0.1.0**: `compileTemplate` and `renderTemplate`, plain functions.
 `eval-forms`' template, `class` and `style` properties are Phase 18, with a plan of its own. What
@@ -35,19 +43,17 @@ Phase 18 needs from the shapes this phase publishes is
 
 ## 0. Rules the plan adds
 
-- **P-1. Where the design leaves a reading open, 0.1.0 ships the stricter one.** A refusal can be
-  lifted in a later minor; an acceptance cannot be withdrawn without a breaking release
-  ([SR12](../standing-rules.md#sr12)). Each use is marked **P-1** where it is made, so the
-  retrospect can count what was later lifted. Revision 1 made seven, all in [§ 8](#8-questions),
-  and the maintainer's decisions kept three as read and changed four. It is the `eval-rules` plan's
-  [P-1](../eval-rules/plan.md#0-rules-the-plan-adds), taken as written. *Red*: nothing — held by
-  review.
+- **P-1** is [SR51](../standing-rules.md#sr51), not restated here. It keeps its label: each use is
+  marked **P-1** where it is made, so that the retrospect can count the uses and which were later
+  lifted. Revision 1 made seven, all in [§ 8](#8-questions), and the maintainer's decisions kept
+  three as read and changed four.
 
 ## 1. Current state
 
 ### 1.1 What exists today
 
-- Three published libraries, `eval-core` 0.16.0, `eval-signals` 0.9.0 and `eval-forms` 0.9.0. No
+- Four published libraries, `eval-core` 0.16.2, `eval-signals` 0.9.0, `eval-forms` 0.9.0 and
+  `eval-rules` 0.1.0. No
   `modules/eval-template`, no `scope:template` tag, no path in `tsconfig.base.json`.
 - `eval-core` exports what a walk outside Angular DI needs: `parse`, `extractExpression`,
   `compile`, `call`, `findUnsupportedStatement`, `fromContext`, `EvalState`, `EvalContext`,
@@ -55,9 +61,11 @@ Phase 18 needs from the shapes this phase publishes is
   `onComment` and `allowAwaitOutsideFunction` are typed through it, with no import of `acorn`.
 - `eval-forms`' `evaluateRule` is the pattern for a reused context: one `EvalState` per walk
   around one `EvalContext`, with a depth-mark unwind of the scope stack in a `finally`.
-- The `eval-rules` plan, [`docs/eval-rules/plan.md`](../eval-rules/plan.md), is at Revision 4 with
-  no step run. Its findings about `eval-core` 0.16.0 hold here, and this plan cites them by number
-  as "R-finding n" where it relies on one, with the row of this plan that re-measures it.
+- The `eval-rules` plan, [`docs/eval-rules/plan.md`](../eval-rules/plan.md), is complete, at
+  Revision 7, and `eval-rules` 0.1.0 is published. Its findings were measured on `eval-core`
+  0.16.0. This plan cites them by number as "R-finding n" where it relies on one, with the row of
+  this plan that re-measures it; those rows of § 1.3 ran again on 0.16.2 at step 1, and no finding
+  changed. Three of T1's offsets moved, which § 1.3's "Step 1's run" gives.
 
 ### 1.2 Findings that shape the plan
 
@@ -192,10 +200,11 @@ Each names the row of [§ 1.3](#13-mechanism-questions-measured) it is read from
 
 ### 1.3 Mechanism questions, measured
 
-Each row is answered by a script under `D:\repo.2026\ng-eval-base\eval-template-prototype\`, run
-against the `eval-core` 0.16.0 bundle in the repository's `dist/`, built 2026-11-08, SHA-256
-`71936AEB…7F051264`, on Node 26.4.0: the bundle the `eval-rules` prototype ran on. Which tree
-built it was not checked, which is why step 1 runs the scripts again. The bundle is partially
+Each row is answered by a script under `D:\repo.2026\ng-eval-base\eval-template-prototype\`.
+Revision 1 ran it against the `eval-core` 0.16.0 bundle in the repository's `dist/`, built
+2026-11-08, SHA-256 `71936AEB…7F051264`, on Node 26.4.0: the bundle the `eval-rules` prototype ran
+on. Which tree built it was not checked, which is why step 1 ran the scripts again, on the 0.16.2
+bundle its gate built ("Step 1's run", below). The bundle is partially
 compiled, so a script loads `@angular/compiler` before it, by a path into the repository's
 `node_modules`. The folder's `SHA256SUMS.txt` has 12 lines: Revision 1's ten, and T5's two, added
 on 2026-11-14 and run on the same bundle. `README.txt` describes Revision 1's files and was not
@@ -238,11 +247,27 @@ the counts.
 | T4 | What does a prototype of `renderTemplate` print, refuse and leave behind? | Findings 10 to 17, in seven groups, T4a to T4g. T4c and T4d run both case modes, and T4d's "by variant" column is the mode check: a key read by a case variant ([SR19](../standing-rules.md#sr19)) | `t4-render` |
 | T5 | Which kind is a comment, and does the search cross a block comment? | Findings 19 and 20. T5a: six texts in each parser mode, each comment with its kind and span. T5b: 11 texts in each mode, N against the search with three sources of candidates; the form without the failure position and not past comments differs from N on 5 of 11, and the other two on none | `t5-comments` |
 
-What step 1 still owes: the hashes checked with `sha256sum -c`; each script run again on the
-bundle the step's gate builds, with any row that differs written here as a plan correction
-([SR4](../standing-rules.md#sr4)). No script measures the `@angular/core` peer or
-`release-tags.mjs`, which are step 2's. No script measures a bound on nesting either: § 8 q5's
-`maxNestedLevel` is step 4's, with a row at the bound and one past it.
+**Step 1's run**, 2026-12-01, on the maintainer's machine: Windows, Node 26.4.0, the tree at
+441c13b. `sha256sum -c SHA256SUMS.txt` printed `OK` for all 12 lines before the runs and again
+after them. The gate's build wrote `dist/modules/eval-core/fesm2022/zvenigora-ng-eval-core.mjs`,
+`eval-core` 0.16.2, with SHA-256
+`e37e53f3bd3ec7156e84830fc3558d52d4da0a124d7b200cfe61657dee76b252`. Each of the five scripts ran
+once on it, in sequence, from the prototype folder, and each exited 0; their output went to the
+pack `m17-1a`, and nothing was written in the prototype folder. T3, T4 and T5 are identical to the
+pinned results but for line 2, which names the bundle. In T1 three offsets of acorn's
+`Not enough stack space to parse input` moved, for the text of 5,000 nested parentheses: in the
+plain parser, A from @917 to @944 and N and G from @954 to @953; in the colon parser, N and G from
+@772 to @771. The message is the same, and N=G holds on every row. In T2 the attempt and window
+counts are unchanged on every row both runs have, and the 4,000 ms cap moved two rows: H1's N row at
+n = 64,000 is now present, and H2's G row at n = 64,000 is now absent. T2's times are single runs,
+and none is published. No row of the table above changes, and no finding of § 1.2. The five result
+files, the comparison and A64's run (§ 3.5) are pinned in `ng-eval-m17-1a.zip`, and each file's
+SHA-256 is in step 1's commit body ([SR47](../standing-rules.md#sr47)), since the pack holds that
+commit's patch and cannot be hashed in it.
+
+No script measures `release-tags.mjs`, which is step 2's; the `@angular/core` peer was measured by
+the `eval-rules` plan's step 2 (3a5e544), and § 3.6 has the result. No script measures a bound on
+nesting either: § 8 q5's `maxNestedLevel` is step 4's, with a row at the bound and one past it.
 
 ## 2. Decisions — recorded, not reopened
 
@@ -284,6 +309,10 @@ above, it names the row.
 | Problems reported by one compile: an option, `stopOnErrorCount`, default 100. Candidate ends tried in one tag: fixed at 100, not an option. Nesting: an option, `maxNestedLevel`, default 2, beside `nestedBlocks`, which stays the switch; a top-level block is level 1. Each option is a positive integer, `maxNestedLevel` at most 100, and any other value throws. Revision 1 read: three fixed bounds of 100. Qualifies Q19 | q5 |
 | `renderTemplate` throws for a `Registry` or an `EvalContext` whose `caseInsensitive` is not the template's, and for an object `eval-core` does not read | q6 |
 | A `Promise` as an `#if` condition, a `#switch` subject or a `#case` value is a failure. `await` arrives with a later async render, and is not in 0.1.0. An exception to Q18's truthiness | q7 |
+
+q1's refusal is the render context's: its `set` for a name, and `eval-core`'s write policy for a
+member and the table's built-ins, each asked where [§ 3.5](#35-the-render-in-order) says
+([A64](../backlog.md#a64)); measured at step 1.
 
 ## 3. Design of 0.1.0
 
@@ -433,9 +462,17 @@ For one `renderTemplate(compiled, context?, { onError?, onErrorPrint? })`:
 
 **What the render keeps on every path** ([SR44](../standing-rules.md#sr44)): it never parses; an
 untaken branch is not evaluated; a value is inserted once and is never read as template text.
-Under `contextReadOnly`, the default, the caller's object, and every object reachable from it, is
-not written by an expression of the template, unless through a function the host supplied
-(finding 10; R-finding 17 for a `Reflect` among the context). **What it does not promise**: that a
+Under `contextReadOnly`, the default, a write by an expression of the template to the caller's
+object, or to an object reachable from it, is refused where the render's context is asked: an
+assignment or update to a name, which its `set` refuses (T4c's `x = 5`, `fresh = 1` and `X = 6`;
+an update takes the same path, `assignToBinding`); and, where `eval-core` asks its write policy, an
+assignment or update to a member and a call the expression makes of a built-in in `eval-core`'s
+table of writers, as [A64](../backlog.md#a64) says (finding 10). A write by any other route is not
+asked about: a function the host supplied (R-finding 17 for a `Reflect` among the context), and a
+built-in outside the table that changes what it is handed. Step 1 measured four on the 0.16.2
+bundle (`results/a64-template.txt` in the pack `ng-eval-m17-1a.zip`): `Map#getOrInsert`, a global
+regex's `lastIndex` through `test`, a `DataView`'s `setUint8`, and an array iterator's `next`.
+**What it does not promise**: that a route A64 lists is refused; that a
 write is refused, since `delete` is not; that a refused write's right side did not run
 (the `eval-rules` plan's M2); or anything about writes with `contextReadOnly` off. There a plain
 context is written as `eval-core` writes it, which under `caseInsensitive` means an identifier
@@ -447,20 +484,21 @@ caller's own `EvalContext` keeps the policy the caller gave it
 
 `modules/eval-template`, tag `scope:template`, depending on `scope:core` only. Its peers are
 `@zvenigora/ng-eval-core`, in the bounded range the siblings declare for the workspace version
-when the release step runs, `>=0.16.0 <0.17.0` today; `acorn-walk ^8.3.0`, as `eval-forms`
-declares it, for § 3.4's walk of a tree; and `@angular/core >=19.0.0` only if lint accepts a peer
-the source does not import, which is the `eval-rules` plan's finding 3, a prediction there and
-measured by whichever of the two plans' step 2 runs first. It imports nothing from `acorn`: a tree
+when the release step runs, `>=0.16.2 <0.17.0` today, as `modules/eval-rules/package.json`
+declares it; and `acorn-walk ^8.3.0`, as `eval-forms` declares it, for § 3.4's walk of a tree.
+There is no `@angular/core` peer: lint refuses a peer the source does not import, which the
+`eval-rules` plan's step 2 measured (3a5e544, its finding 3), and that package declares none. It
+imports nothing from `acorn`: a tree
 is typed as `ReturnType<typeof parse>`, as in `eval-forms`, and a token through `ParserOptions`.
 Its `tsconfig.json` is `eval-signals`' own, so its `lib` is `es2020`. One barrel,
 `src/public-api.ts`, is the whole surface, pinned by `export-list.spec.ts` and
 `public-api.spec.ts` as in the others.
 
-**Neither order with Phase 12 is assumed.** Each plan's step 2 adds its own project, its own
-entry in `tools/release-tags.mjs`, its own row in `CONTRIBUTING.md`'s Releasing and its own
-section of `.claude/agents/code-reviewer.md`. The two edit the same files and no line of each
-other's, so the second to run counts one more project than it finds. Step 1 reads the baseline
-from its gate, whatever that is.
+**Phase 12 ran first.** Its step 2 (3a5e544) added its project, its entry in
+`tools/release-tags.mjs`, its row in `CONTRIBUTING.md`'s Releasing and its section of
+`.claude/agents/code-reviewer.md`, and the other libraries' `src/export-list.spec.ts` each gained
+its path. Step 2 here does the same for a fifth library, and the gate then runs one more project
+than step 1's baseline, which step 1 read from its gate.
 
 The package is built as the others are, a partially compiled bundle for an Angular build, and its
 README says so (reading 4, R-finding 25).
@@ -470,10 +508,10 @@ README says so (reading 4, R-finding 25).
 | Not in 0.1.0 | Goes to |
 | :--- | :--- |
 | A template property at both `eval-forms` adapters, and the `class` and `style` properties | Phase 18 |
-| Named macros and `#include`; loops; pipes; whitespace trimming; template comments; an `if … then` expression grammar (design § 2.5) | The register ([SR5](../standing-rules.md#sr5)), opened by step 1 |
-| An async render, and `await` in a macro | The register |
-| What § 8 refuses, as decided: a line comment in a macro, a `start` or an `end` led by a name or number character, a function printed as text, a `Promise` as a condition, a `contextReadOnly` template over a caller's own `EvalContext`, a store in the other case mode, the bound on candidate ends as an option | The register, one entry |
-| A bound on evaluation time and memory (R-finding 9); running outside an Angular build | The `eval-rules` plan opens both entries if its step 1 runs first; otherwise step 1 here |
+| Named macros and `#include`; loops; statements in a macro; pipes; whitespace trimming; template comments; an `if … then` expression grammar (design § 2.5) | The register ([SR5](../standing-rules.md#sr5)), [E11](../backlog.md#e11), opened by step 1 |
+| An async render, and `await` in a macro | The register, [E11](../backlog.md#e11) |
+| What § 8 refuses, as decided: a line comment in a macro, a `start` or an `end` led by a name or number character, a function printed as text, a `Promise` as a condition, a `contextReadOnly` template over a caller's own `EvalContext`, a store in the other case mode, the bound on candidate ends as an option | The register, one entry, [E12](../backlog.md#e12) |
+| A bound on evaluation time and memory (R-finding 9); running outside an Angular build | The register, opened by the `eval-rules` plan's step 1 as [A62](../backlog.md#a62) and [A63](../backlog.md#a63) |
 
 ### 3.8 What Phase 18 needs from 0.1.0's shapes
 
@@ -497,15 +535,18 @@ gate, and again in step 6 before the version is set.
 
 One step per session and per commit ([SR2](../standing-rules.md#sr2),
 [SR34](../standing-rules.md#sr34)); the gate after each ([SR8](../standing-rules.md#sr8)); the
-`code-reviewer` before each commit from step 2 on ([SR33](../standing-rules.md#sr33)). Behaviour
-is written test-first ([SR13](../standing-rules.md#sr13)), and every new check gets a probe,
-applied alone and read case by case ([SR15](../standing-rules.md#sr15),
-[SR16](../standing-rules.md#sr16)). The existing projects' test counts do not move in any step
-([SR10](../standing-rules.md#sr10)); step 1 reads the baseline from the gate.
+`code-reviewer` before each commit from step 2 on ([SR33](../standing-rules.md#sr33)), but for
+the files under `apps/demo` in step 7, which run the demo's process,
+[SR49](../standing-rules.md#sr49). Behaviour is written test-first
+([SR13](../standing-rules.md#sr13)), and every new check gets a probe, applied alone and read case
+by case ([SR15](../standing-rules.md#sr15), [SR16](../standing-rules.md#sr16)). The four
+libraries' test counts do not move in any step, and `demo`'s moves in step 7 only
+([SR10](../standing-rules.md#sr10)); step 1 read the baseline from the gate.
 
-No step times anything. Nothing in `eval-core` changes, so its performance gate is not this
-plan's, and what a template costs to compile is asserted as a count of parses, which does not
-move between runs (§ 1.3).
+No step times anything. No `eval-core` source changes, so its performance gate is not this
+plan's; its specs change in step 2, `src/export-list.spec.ts`, and as a prediction in step 4,
+`src/public-api.spec.ts`. What a template costs to compile is asserted as a count of parses, which
+does not move between runs (§ 1.3).
 
 The `step` skill reads a plan's state from this table and from the last step with a recorded
 **Outcome**: each step's section ends with that bullet, written in the step's own commit. Every
@@ -514,21 +555,27 @@ step's list also holds this document and the skill, whose recorded counts move w
 
 | Step | Subject | Files | Ships in |
 | :--- | :--- | :--- | :--- |
-| 1 | This plan, its records, and the measurements | `docs/eval-template/plan.md`, `docs/eval-template/design-session.md`, `docs/README.md`, `ROADMAP.md`, `CLAUDE.md`, the skill, `docs/backlog.md` | No package |
-| 2 | The project, empty and green | `modules/eval-template/` (new), `tsconfig.base.json`, `eslint.config.mjs`, `tools/release-tags.mjs`, `.claude/agents/code-reviewer.md`, `CLAUDE.md`, the root `README.md` and `CHANGELOG.md`, `tools/published-links.txt` | No package: `eval-template` is at 0.0.0 and unpublished until step 6 |
+| 1 | This plan, its records, and the measurements | `docs/eval-template/plan.md`, `docs/eval-template/design-session.md`, `docs/README.md`, `ROADMAP.md`, `CLAUDE.md`, the skill, `docs/backlog.md`, `docs/backlog-history.md`, `docs/backlog-in-flight.md`, `docs/release-history.md` | No package |
+| 2 | The project, empty and green | `modules/eval-template/` (new), `tsconfig.base.json`, `eslint.config.mjs`, `tools/release-tags.mjs`, `.claude/agents/code-reviewer.md`, `CLAUDE.md`, the root `README.md` and `CHANGELOG.md`, `tools/published-links.txt`; added by Revision 3: the four libraries' `src/export-list.spec.ts`, `CONTRIBUTING.md`, `docs/README.md`, `ROADMAP.md`, `docs/backlog-in-flight.md`, `docs/release-history.md` | No package: `eval-template` is at 0.0.0 and unpublished until step 8 |
 | 3 | One expression, and where a macro ends | `whole-expression.ts`, `macro-end.ts`, their specs, `macro-end.cost.spec.ts`, `package.json` and the README's `## Install` if a peer is first imported | `eval-template` 0.1.0, as internals |
-| 4 | `compileTemplate` | `template-options.ts`, `scan.ts`, `compile-template.ts`, `template.ts` (the types), their specs, the barrel and its two specs, `package.json`, `README.md`, `CHANGELOG.md` | `eval-template` 0.1.0 |
+| 4 | `compileTemplate` | `template-options.ts`, `scan.ts`, `compile-template.ts`, `template.ts` (the types), their specs, the barrel and its two specs, `package.json`, `README.md`, `CHANGELOG.md`; `modules/eval-core/src/public-api.spec.ts`, a prediction | `eval-template` 0.1.0 |
 | 5 | `renderTemplate` | `render-template.ts`, `template-context.ts`, `escape.ts`, their specs, `render-template.parse-count.spec.ts`, the barrel and its specs, `CHANGELOG.md` | `eval-template` 0.1.0 |
-| 6 | The README, and the release commit | `modules/eval-template/README.md`, `readme-examples.spec.ts`, `CHANGELOG.md`, `package.json`, `SECURITY.md`, `CONTRIBUTING.md`, `tools/published-links.txt`, the root `README.md` and `CHANGELOG.md` | The release, `eval-template` 0.1.0 |
-| 7 | The post-publish record | `docs/backlog.md`, `ROADMAP.md`, `CLAUDE.md`, `docs/release-history.md` | No package |
-| 8 | The retrospect | This document's § 9 and § 10, `docs/standing-rules.md` if a rule is promoted, `CLAUDE.md`, `ROADMAP.md` | No package |
+| 6 | The README | `modules/eval-template/README.md`, `readme-examples.spec.ts`, `CHANGELOG.md`, `tools/published-links.txt` | `eval-template` 0.1.0 |
+| 7 | The demo pages | Under `apps/demo/src/app/`: `features/template/` (new, three examples and their specs), `use-cases/` (one example and its spec), `registry.ts`, `app.ts`, `app.spec.ts`, `footer.ts`, `footer.spec.ts`; `apps/demo/project.json`; the root `eslint.config.mjs` | No package: the demo ships in none |
+| 8 | The release commit | `modules/eval-template/package.json`, `CHANGELOG.md` and `README.md` (the demo link, and the "not published" paragraph removed), `SECURITY.md`, `CONTRIBUTING.md`, `tools/published-links.txt`, the root `README.md` and `CHANGELOG.md`, `docs/release-history.md`, `CLAUDE.md`; `docs/backlog.md`, `docs/backlog-history.md` (the *Unreleased* row), this plan, `ROADMAP.md`, `docs/README.md`, `docs/backlog-in-flight.md` | The release, `eval-template` 0.1.0 |
+| 9 | The post-publish record | `docs/backlog.md` (the Publication status row), `docs/backlog-history.md`, `docs/release-history.md`, `ROADMAP.md`, `CLAUDE.md`, `docs/README.md`, `CONTRIBUTING.md`; this plan and `docs/backlog-in-flight.md` | No package |
+| 10 | The retrospect | This document's § 9 and § 10, `docs/standing-rules.md` if a rule is promoted, `CLAUDE.md`, the skill, `ROADMAP.md`, `docs/README.md`, `docs/release-history.md`, `docs/backlog-in-flight.md` | No package |
 
 File names under `src/lib/` are proposals until the step that writes them.
 
 ### Step 1 — This plan, its records, and the measurements
 
 **Files**: `docs/eval-template/plan.md`, `docs/eval-template/design-session.md`, `docs/README.md`,
-`ROADMAP.md`, `CLAUDE.md`, `.claude/skills/step/SKILL.md`, `docs/backlog.md`.
+`ROADMAP.md`, `CLAUDE.md`, `.claude/skills/step/SKILL.md`, `docs/backlog.md`,
+`docs/backlog-history.md`, `docs/backlog-in-flight.md`, `docs/release-history.md`. The last
+three were added by this step ([SR4](../standing-rules.md#sr4)): an entry opened moves the first's
+*Unreleased* row, the second says which plan is active, and the third lists this plan as not
+started.
 
 - § 8 is decided, and Revision 2 wrote the decisions into § 2 to § 5. Read them back to the
   maintainer at the confirmation gate, and correct here any that Revision 2 wrote wrongly
@@ -540,8 +587,11 @@ File names under `src/lib/` are proposals until the step that writes them.
 - Record, in `design-session.md`, that the plan's seven questions are answered, if Revision 2's
   record of it needs correcting.
 - Open the register entries § 3.7 names.
-- Point `CLAUDE.md` and the `step` skill at this plan as the active one, unless the `eval-rules`
-  plan is active then: one plan is active at a time, and which goes first is the maintainer's.
+- Write the demo step, step 7, by
+  [`demo/plan.md` § 9](../demo/plan.md#9-contract-after-this-lands) (added by this step). § 9 asks
+  for the library's source to be measured compiling in the demo at the phase's step 1; there is no
+  source yet, so step 2 measures it.
+- Point `CLAUDE.md` and the `step` skill at this plan as the active one.
 - Record the gate's baseline counts.
 
 **Exit criteria**: § 2's seven decisions are read back and stand, or are corrected in the
@@ -554,6 +604,27 @@ because Revision 2 wrote it down, when its wording is this plan's and not the ma
 row copied from this revision without running its script on the gate's bundle. Each result file's
 second line names the bundle it ran on.
 
+- **Outcome** (2026-12-01, Revision 3). The prototype's 12 hashes are clean before and after the
+  runs, and every row of § 1.3 ran again on the gate's bundle, `eval-core` 0.16.2,
+  `e37e53f3…dee76b252`, built at 441c13b (§ 1.3, "Step 1's run"): T3, T4 and T5 unchanged, three
+  T1 offsets of acorn's stack message moved, and two T2 rows moved by the time cap. No row
+  contradicts a decision of § 2, and no finding changed. The maintainer confirmed q1 to q7 as § 2
+  words them. A64's routes ran through the prototype's render (`results/a64-template.txt`): the
+  table's built-in was refused, directly and handed to `forEach` or `filter`, and four built-ins
+  outside the table wrote the caller's object, so § 3.5 and a line under § 2 now say where the
+  policy is asked, step 5 gains four contrast rows, and A64 records the run. The register gains [E11](../backlog.md#e11), the parts of the template design that no
+  phase has, and [E12](../backlog.md#e12), what 0.1.0 refuses and a later minor can admit; each is
+  not scheduled ([SR48](../standing-rules.md#sr48)), and the live entries go from 33 to 35. At this
+  phase boundary the backlog batch is [A70](../backlog.md#a70), chosen at Phase 12's boundary for
+  `eval-rules`' next release. The demo step is step 7, and the README and the release commit are
+  steps 6 and 8. `design-session.md`'s § 6 rows 8 and 9 and its last sentence say where the order
+  and the register entries went; its record of the seven answers needed no correction.
+  `CLAUDE.md`, the skill, `docs/README.md`, `ROADMAP.md` and `docs/release-history.md` name this
+  plan active, step 1 done and step 2 next. The plan corrections are Revision 3's. The gate on the
+  final tree: `eval-core` 3566, `eval-signals` 478, `eval-forms` 394, `eval-rules` 618 and `demo`
+  27, unchanged; doc-links 457 files, 3553 links, 0 dangling; release-tags 58 rows, 68
+  tags, all annotated, 0 failing. Ships in no package.
+
 ### Step 2 — The project, empty and green
 
 **Files**: `modules/eval-template/` (`package.json`, `project.json`, `ng-package.json`,
@@ -561,7 +632,10 @@ second line names the bundle it ran on.
 `LICENSE`, `src/index.ts`, `src/public-api.ts`, `src/test-setup.ts`, `src/export-list.spec.ts`,
 `src/public-api.spec.ts`), `tsconfig.base.json`, `eslint.config.mjs`, `tools/release-tags.mjs`,
 `.claude/agents/code-reviewer.md`, `CLAUDE.md`, the root `README.md` and `CHANGELOG.md`, and
-`tools/published-links.txt` if the README prints a link into the repository.
+`tools/published-links.txt` if the README prints a link into the repository. Added by Revision 3,
+from what the `eval-rules` plan's step 2 changed (3a5e544): the four libraries'
+`src/export-list.spec.ts`, each of which gains the new path, `CONTRIBUTING.md`, `docs/README.md`,
+`ROADMAP.md`, `docs/backlog-in-flight.md`, `docs/release-history.md` and the skill.
 
 The package is at version `0.0.0` and exports one constant, so the barrel specs have something to
 pin. Nothing is published. The README is a stub that passes the two README gates the barrel specs
@@ -578,9 +652,12 @@ code span.
   with no tag fails it with the missing-tag message, not with "is not a package this workspace
   publishes", which the same row gives before the map changes
   ([SR18](../standing-rules.md#sr18)). The row is not committed.
-- The `@angular/core` peer is settled as § 3.6 says: lint is run once with it and once without,
-  unless the `eval-rules` plan's step 2 has recorded the result, and the manifest keeps the form
-  that is green. The `acorn-walk` peer is declared in the step that first imports it.
+- The manifest declares no `@angular/core` peer, as § 3.6 says: the `eval-rules` plan's step 2
+  measured that lint refuses one the source does not import (3a5e544). The `acorn-walk` peer is
+  declared in the step that first imports it.
+- The demo builds the barrel through the alias: an import of the placeholder in the demo, built
+  from a deleted `.angular` ([SR50](../standing-rules.md#sr50)), is green, and the same import
+  misspelled is red, as 3a5e544 did. The import is not committed; step 7 imports the library.
 
 **The wrong implementation**: a project the gate does not run. `nx run-many` skips a project with
 no matching target silently, so the criterion counts projects in the gate's output, not its
@@ -632,7 +709,9 @@ bracket, and the probe that removes the guided parse must turn them red.
 **Files**: `src/lib/template-options.ts`, `src/lib/scan.ts`, `src/lib/compile-template.ts`,
 `src/lib/template.ts`, their specs, `src/public-api.ts`, the two barrel specs, `package.json` and
 the README's `## Install` (the `acorn-walk` peer), `CHANGELOG.md` (an `[Unreleased]` line,
-[SR11](../standing-rules.md#sr11)).
+[SR11](../standing-rules.md#sr11)). Added by Revision 3, as a prediction:
+`modules/eval-core/src/public-api.spec.ts`, which the `eval-rules` plan's step 3 changed (d42d2cf)
+when a new package's type met `SECURITY.md`'s member reader.
 
 § 3.2's scan and § 3.4's problems, and the compiled tree: text, value macros, `#if` with its
 branches, `#switch` with its cases. Each expression is compiled once, with `eval-core`'s
@@ -700,6 +779,16 @@ specs, `src/lib/render-template.parse-count.spec.ts`, `src/public-api.ts` and it
   and leaves the caller's `x` as it was. A refused write is a failure like any other: it prints
   `onErrorPrint` under a containing policy and leaves `renderTemplate` under `'throw'`, and a row
   whose right side is a call shows the call ran ([SR46](../standing-rules.md#sr46)).
+- **Routes the policy is not asked about** (§ 3.5, [A64](../backlog.md#a64)): one contrast row per
+  route step 1 measured, four in all: `Map#getOrInsert`, a global regex's `lastIndex` through
+  `test`, a `DataView`'s `setUint8`, and an array iterator's `next`. Each shows that the render
+  completes and that the caller's object changed, under `contextReadOnly`, in both case modes,
+  modelled on the `eval-rules` `evaluate-rule.spec.ts` rows for these built-ins
+  ([SR44](../standing-rules.md#sr44)). *Probe*, one per row ([SR15](../standing-rules.md#sr15)):
+  its own wrong implementation, a render that also refuses that one built-in, turns its row red and
+  no other. CI runs Node 24 beside 26 (`.github/workflows/node.js.yml`), and Node 24 has no
+  `Map#getOrInsert`; the `eval-rules` spec leaves that route out for that reason, so this step
+  decides how its row runs there.
 - **A caller's own `EvalContext`** (§ 8 q1): with `contextReadOnly` on, `renderTemplate` throws
   before any macro runs, whatever `onError` says, with a message that names the option; a call
   counter in the template stays at 0. With it off, a contrast row pins `x = 5` landing in a
@@ -727,11 +816,14 @@ then rendered on. It passes every row whose failed block has no later branch. Th
 whole output. And an unwind once per render instead of once per macro, which passes a row that
 renders twice: T4e's template reads the stranded name in the same render.
 
-### Step 6 — The README, and the release commit
+### Step 6 — The README
 
 **Files**: `modules/eval-template/README.md`, `src/lib/readme-examples.spec.ts`, `CHANGELOG.md`,
-`package.json`, `SECURITY.md`, `CONTRIBUTING.md`, `tools/published-links.txt`, the root
-`README.md` and `CHANGELOG.md`.
+`tools/published-links.txt` if the README links into the repository.
+
+Revision 2 had this step and the release commit as one. Revision 3 split them, as the `eval-rules`
+plan's Revision 5 did, so that step 7's demo pages can name the README's headings before the
+version is set.
 
 The README by the order the other packages use. Its limits, each stated as what every path keeps
 ([SR44](../standing-rules.md#sr44)) and scoped to the fixture its witnesses run
@@ -744,6 +836,9 @@ The README by the order the other packages use. Its limits, each stated as what 
 - What a template can and cannot write, by `contextReadOnly` and by context shape (§ 3.5): what
   the default refuses and what it does not, that turning it off for a template an end user wrote
   lets that template change the host's object, and what a write does under `caseInsensitive`.
+  The routes the policy is not asked about are named as not refused: a function the host
+  supplied, and a built-in outside `eval-core`'s table that changes what it is handed, by the
+  contract of § 3.5, with no claim to a complete list ([A64](../backlog.md#a64)).
 - Evaluation time and memory are not bounded, and compile work is: by `stopOnErrorCount`, by
   `maxNestedLevel`, and by 100 candidate ends in one tag, which is not an option (§ 8 q5).
 - A context key named `await` cannot be read: a macro is parsed so that `await` gets a message of
@@ -756,22 +851,91 @@ The README by the order the other packages use. Its limits, each stated as what 
 
 **Exit criteria**: every fenced example runs in `readme-examples.spec.ts`, strong enough that the
 wrong implementation of its claim fails it ([SR30](../standing-rules.md#sr30)); a claim → witness
-table for every sentence of the README, the CHANGELOG entry and `SECURITY.md`'s change
-([SR21](../standing-rules.md#sr21)); each line under the dated heading is checked again under
-SR45; § 3.8's rows are read against the built `.d.ts`; `CONTRIBUTING.md`'s Releasing is followed
-for a first release.
+table for every sentence of the README and the CHANGELOG entry ([SR21](../standing-rules.md#sr21)),
+which step 8's `SECURITY.md` change and demo link join; § 3.8's rows are read against the built
+`.d.ts`.
 
 **The wrong implementation**: a README sentence true of a plain object and false of a caller's
 `EvalContext`, on writes or on case. Both paths are documented entry paths
 ([SR40](../standing-rules.md#sr40)), and each sentence names the one it is about.
 
-### Step 7 — The post-publish record
+### Step 7 — The demo pages
+
+**Files**: under `apps/demo/src/app/`, `features/template/` (new: three `*.example.ts` and their
+`*.example.spec.ts`), one `*.example.ts` and its spec under `use-cases/`, `registry.ts`, `app.ts`,
+`app.spec.ts`, `footer.ts` and `footer.spec.ts`; `apps/demo/project.json`; the root
+`eslint.config.mjs`.
+
+Written by step 1, by [`demo/plan.md` § 9](../demo/plan.md#9-contract-after-this-lands), which
+is the reference for every item below; this step corrects § 9 where a place it names is missing
+([SR4](../standing-rules.md#sr4)). The process for the files under `apps/demo` is
+[SR49](../standing-rules.md#sr49): the gate, commits as asked, no `eslint-disable`, and no
+`code-reviewer`, probe or claim → witness table. The root `eslint.config.mjs` is not under
+`apps/demo`, so the step runs the `code-reviewer` on it alone. A cited build starts from a deleted
+`.angular` ([SR50](../standing-rules.md#sr50)).
+
+- **Three feature pages and one use case** (the demo design's Q21). Each is one example, one
+  registry entry and one smoke case, shaped as § 9's "A page is added" says: the example reads
+  `inject(EXPRESSION)` and `inject(DATA)`, is otherwise its README section's code, and is written
+  with LF endings; its entry's `readme` names a heading of `modules/eval-template/README.md`, which
+  step 6 wrote; its summary states what the example does and nothing more. Which three features
+  and which use case are chosen at this step's gate, from step 6's README.
+- **The lint boundary**: the `scope:demo` constraint in the root `eslint.config.mjs` gains
+  `scope:template`. It is a root configuration, so the full gate reads it, not lint alone.
+- **The footer**: `project.json`'s build `assets` copy `modules/eval-template/package.json` to
+  `packages/eval-template/`; `footer.ts`'s `FOLDERS` and `footer.spec.ts`'s list gain the folder.
+  The manifest is copied, not aliased (§ 9).
+- **The navigation**: `app.ts`'s `FEATURE_GROUPS` gains `features/template` with its title, and
+  `app.spec.ts`'s list of group titles gains it.
+- **The source**: the demo compiles `eval-template` through its `tsconfig.base.json` alias, with
+  `isolatedModules: false`, as step 2 measures.
+- **The README link** is step 8's: the README links the site from its first release, 0.1.0.
+
+**Exit criteria**: the gate green, with `demo`'s count up by the four smoke cases and by any row
+the footer's and the navigation's specs gain, each counted in the Outcome, and the four
+libraries' counts and `eval-template`'s unchanged; `git status --porcelain modules/ tools/` empty;
+a cited build of `demo` from a deleted `.angular`; the maintainer's reading of the four pages under
+`npx nx serve demo`. The site does not change until the workflow is next started, which is
+step 9's.
+
+**The wrong implementation**: a page whose example is not its README section's code, which the
+registry's cases do not catch; so the review reads each example beside the section its entry
+names.
+
+### Step 8 — The release commit
+
+**Files**: `modules/eval-template/package.json`, `CHANGELOG.md` and `README.md` (the demo link,
+and the "not published" paragraph removed), `SECURITY.md`, `CONTRIBUTING.md`,
+`tools/published-links.txt`, the root `README.md` and `CHANGELOG.md`, `docs/release-history.md`,
+`CLAUDE.md`; `docs/backlog.md`, `docs/backlog-history.md` (the *Unreleased* row), this plan, and
+the progress sweep's `ROADMAP.md`, `docs/README.md` and `docs/backlog-in-flight.md`: the
+`eval-rules` release commit's list (8b8f577), adapted.
+
+- The version becomes 0.1.0 and the CHANGELOG heading is dated by
+  [CONTRIBUTING's Releasing](../../CONTRIBUTING.md#releasing), whose table and publish commands
+  gain the fifth package; Releasing is followed for a first release.
+- The README links the demo site, as Releasing's step 1 says, in place of its "not published"
+  paragraph; the sentence and its link gain a row in step 6's claim → witness table.
+- `SECURITY.md` names the package, and its change gains rows in that table. The root `README.md`
+  and `CHANGELOG.md` list the package, and the root README's demo paragraph counts step 7's pages.
+- `docs/release-history.md` gains the release's line, and `CLAUDE.md` says 0.1.0 is released,
+  pending publish; its "Published at" version is step 9's.
+
+**Exit criteria**: the gate green on the committed tree; the README counts still pinned; each line
+under the dated heading checked again under [SR45](../standing-rules.md#sr45); the review finds no
+shipped sentence wider than its witnesses.
+
+### Step 9 — The post-publish record
 
 The Publication status row with its annotated tag, the roadmap's Phase 17 row, `CLAUDE.md`'s
-package list, and the phase's row in [`docs/release-history.md`](../release-history.md), which
-holds what `CLAUDE.md` held of the release history until 2026-11-14.
+package list and "Published at" version, the register history's *Unreleased* row made the
+release's, and the phase's row in [`docs/release-history.md`](../release-history.md), which holds
+what `CLAUDE.md` held of the release history until 2026-11-14. Then the maintainer starts the
+`Pages` workflow from `master` and reads the footer
+([CONTRIBUTING's Releasing](../../CONTRIBUTING.md#releasing), step 7).
+**Exit criterion**: `release-tags.mjs` green with the row present.
 
-### Step 8 — The retrospect
+### Step 10 — The retrospect
 
 § 9 and § 10: the contract after it landed, each P-1 use and whether it stood, each prediction
 that missed, and the rules that stand ([SR7](../standing-rules.md#sr7)).
@@ -801,9 +965,9 @@ Shapes § 2 has fixed:
 - `TemplateErrorPolicy` is `'throw' | 'undefined' | ((error: unknown) => unknown)`.
 
 Left to step 4, which writes the types: the field that tells the two forms of a
-`CompileTemplateResult` apart, which follows the `eval-rules` plan's `CompileRuleResult` if that
-has been written, and the spelling of each `code`. The step's gate shows both before they are
-exported.
+`CompileTemplateResult` apart, and the spelling of each `code`. The step's gate shows both before
+they are exported. `eval-rules`' `CompileRuleResult` is written, and published in 0.1.0: its two
+forms are told apart by `ok` (`modules/eval-rules/src/lib/compile-rule.ts`, `CompileRuleResult`).
 
 ## 6. Verification gates
 
@@ -819,7 +983,7 @@ type-check ([SR9](../standing-rules.md#sr9)): the specs' use of the public types
 | The argument of § 3.3 misses a case no T1 text has | Nothing. The differential rows are the texts someone thought of; a text found later is a row added, and a patch if the search is late on it. The search cannot accept a text the rule refuses, since every end is confirmed |
 | A hostile template makes compile slow | Step 3's cost rows, by parse count; step 4's rows at each bound |
 | An engine error leaves `compileTemplate` as a throw | Step 3's and step 4's `RangeError` rows. An error of a kind no row has would leave it: `compileTemplate` converts the kinds it names, not every throw |
-| A write reaches the host's object through a path T4c did not list | Step 5's 17 forms; a path with no row is a gap, recorded |
+| A write reaches the host's object through a path T4c did not list | Step 5's 17 forms, and its four rows for the routes the policy is not asked about (`Map#getOrInsert`, a global regex's `lastIndex`, a `DataView`'s `setUint8`, an array iterator's `next`; [A64](../backlog.md#a64)); a path with no row is a gap, recorded |
 | A caller takes the write refusal to cover their own `EvalContext` | Step 5's throw row: with `contextReadOnly` on, such a context is refused, with a message. With it off, the contrast row and the README sentence scoped to it |
 | A host turns `contextReadOnly` off for a template an end user wrote | Nothing in the gate. The README states what that permits, and the default is on |
 | A host sets `stopOnErrorCount` so high that a hostile template's problem list is the cost | Nothing in the gate: the option is the host's, and the README says what it bounds |
@@ -840,7 +1004,7 @@ their reasons, each followed by its decision, and [§ 2](#2-decisions--recorded-
 the decisions. None is open. Each says what the looser reading would be, since lifting one later
 is additive and adding one later is not. The answers were given in conversation, after a sample
 of each question the maintainer asked for, and the wording of each decision is this plan's:
-step 1's gate reads them back.
+step 1's gate read them back, and the maintainer confirmed them as § 2 words them on 2026-12-01.
 
 1. **Writes.** Over a plain object or a `Registry`, `renderTemplate` builds a context that refuses
    an identifier write and a member write, by the two overrides `eval-signals` uses (finding 10).
@@ -913,12 +1077,13 @@ step 1's gate reads them back.
    and the maintainer kept them. Even then `eval-core` accepts an `await` only where its value is
    the result, so `{{#if await p}}` could work and `{{#if (await p).ok}}` could not.
 
-Not a reading, and not this plan's: **the order among Phases 12, 17 and 18.**
+Not a reading, and not this plan's: **the order among Phases 12, 17 and 18.** It was the
+maintainer's: Phase 12 ran first and is complete, and Phase 17 runs before 18.
 
 ## 9. Contract after this lands
 
-Written by step 8.
+Written by step 10.
 
 ## 10. Retrospect
 
-Written by step 8.
+Written by step 10.

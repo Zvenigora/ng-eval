@@ -120,9 +120,9 @@ unrelated subjects.
 
 ## Plans written and not released
 
-No step of Phase 17's has run.
+Phase 17's is active, step 1 done.
 
 - [`eval-template/plan.md`](eval-template/plan.md) — Phase 17, `@zvenigora/ng-eval-template`
-  0.1.0.
+  0.1.0: active.
 
 Each plan's first lines give its revision and what is open in it.

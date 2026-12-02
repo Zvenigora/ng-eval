@@ -273,6 +273,8 @@ and `v0.2.3`: lightweight tags from before the `<project>@<version>` names, whic
 | [E8](#e8) | What `eval-rules` 0.1.0 refuses and a later minor can admit: `caseInsensitive`, facts that are a class instance or a `Registry`, and `maxIterations` as an option | rules | decision | Open, not scheduled ([SR48](standing-rules.md#sr48)) — opened 2026-11-18 by the [Phase 12 plan](eval-rules/plan.md)'s step 1, from its § 8 q3, q7, q15 and q21 |
 | [E9](#e9) | `compileRule`'s sets of names and its duplicate check are keyed on strings as long as a rule's names and keys, which V8 hashes by length past 16,383 characters: calculations named, or unknown fields keyed, 17,000 characters compile superlinearly in their count | rules | decision | Open, not scheduled ([SR48](standing-rules.md#sr48)) — opened 2026-11-20 by the [Phase 12 plan](eval-rules/plan.md)'s step 3 third follow-up, from 6997575's code review (N-a) |
 | [E10](#e10) | A function a rule's field gives, such as an arrow among the calculations, runs after the run against the facts alone: its `calc`, `event` and declared functions name the facts' own | rules | decision | Open, not scheduled ([SR48](standing-rules.md#sr48)) — opened 2026-11-20 by the [Phase 12 plan](eval-rules/plan.md)'s step 4, from its second code review (M-1) |
+| [E11](#e11) | The parts of the template design that no phase has: named macros and `#include`, loops, statements in a macro and `await`, pipes, whitespace trimming, template comments, an `if … then` grammar | template | phase | Open — **no phase reserved**; not scheduled ([SR48](standing-rules.md#sr48)) — opened 2026-12-01 by the [Phase 17 plan](eval-template/plan.md)'s step 1, from its § 3.7 |
+| [E12](#e12) | What `eval-template` 0.1.0 refuses and a later minor can admit: a line comment in a macro, a delimiter led by a name or number character, a function as a value, a `Promise` as a condition, a `contextReadOnly` template over a caller's `EvalContext`, a store in the other case mode, the bound on candidate ends as an option | template | decision | Open, not scheduled ([SR48](standing-rules.md#sr48)) — opened 2026-12-01 by the [Phase 17 plan](eval-template/plan.md)'s step 1, from its § 3.7 and § 8 as decided |
 | [F1](backlog-retired.md#f1) | No `configurations.ci` on the `test` target — **two projects, not one** | signals, forms | fix + decision | **Retired — fixed, no thresholds** |
 | [F2](backlog-retired.md#f2) | One `CHANGELOG.md` for three independently-versioned packages | repo | decision | **Retired — decided 2026-09-28**: one `modules/<name>/CHANGELOG.md` per package; `nx release` still unadopted. `eval-core` had five changelogged versions npm never received |
 | [F3](backlog-retired.md#f3) | README-import drift gate — every `@zvenigora/…` import a README prints is exported — **three packages, four READMEs** | core, signals, forms | fix | **Retired — built and green**. Whether every export is documented is [F10](backlog-retired.md#f10)'s |
@@ -1122,8 +1124,8 @@ by the sweep). Up to `eval-core` 0.16.0 a key that was not a string passed too
 package's `[Unreleased]` section gets a documentation line ([SR11](standing-rules.md#sr11)). The
 npm READMEs of `eval-signals` 0.9.0 and `eval-forms` 0.9.0 keep the old sentences until each
 package's next release. The
-[Phase 17 plan](eval-template/plan.md)'s § 3.5 note "What the render keeps on every path" states
-the same contract for a template; its step 1 reads this entry.
+[Phase 17 plan](eval-template/plan.md)'s step 1 read this entry, ran its routes through the
+prototype's render on `eval-core` 0.16.2, and the plan's § 3.5 states where the policy is asked.
 
 **Verified** on step 4's sixth to tenth pins, in the reviewing chat's sandbox on Node 26.4.0, by
 one scratch spec per package (`gap-rules.log`, `gap-signals.log` and `gap-forms.log`) and scripts
@@ -1615,6 +1617,56 @@ is a decision: a field whose value is a function fails the run, as a `Promise` d
 nested function and an argument; or the run's scope kept for the function, which outlives the run.
 
 *Recorded*: the [Phase 12 plan](eval-rules/plan.md), "Step 4, as written".
+
+<a id="e11"></a>
+## E11 — The parts of the template design that no phase has
+
+**Package** template · **Kind** phase · **Status** Open — **no phase reserved**; not scheduled ([SR48](standing-rules.md#sr48)). Opened 2026-12-01 by the [Phase 17 plan](eval-template/plan.md)'s step 1, from its § 3.7
+
+The template design ([`eval-template/design-session.md`](eval-template/design-session.md) § 2.5)
+leaves these out of `eval-template` 0.1.0, and neither Phase 17 nor Phase 18 builds them:
+
+- **Named macros**, such as an `#include` of a fragment defined once. A host function does the job
+  meanwhile.
+- **Loops.** `items.map(i => i.name).join(', ')` works in a macro today.
+- **Statements in a macro, and `await`**: reading 7 refuses each as a compile problem with a
+  message of its own. An `await` needs an async render beside the synchronous one, since
+  `renderTemplate` returns a string and Phase 18's signal is built on that (the plan's § 8 q7).
+- **Pipes**, such as `x | upper`; **whitespace trimming**; and **template comments**. JavaScript's
+  own block comment inside a macro is permitted (q3), and is not a template comment.
+- **An `if … then … elseif … else` expression grammar.** It is not JavaScript, so it needs an acorn
+  plugin, as colon-joined names did.
+
+Each is additive later, since an unknown tag and each refused form is a compile problem in 0.1.0
+(the plan's § 3.8). Each needs a design decision before a plan. None is a defect.
+
+*Recorded*: the [Phase 17 plan](eval-template/plan.md) § 3.7; the design's § 2.5; `ROADMAP.md`,
+"Phases 17 and 18".
+
+<a id="e12"></a>
+## E12 — What `eval-template` 0.1.0 refuses and a later minor can admit
+
+**Package** template · **Kind** decision · **Status** Open, not scheduled ([SR48](standing-rules.md#sr48)). Opened 2026-12-01 by the [Phase 17 plan](eval-template/plan.md)'s step 1, from its § 3.7 and § 8 as decided
+
+Refusals the plan's P-1 ([SR51](standing-rules.md#sr51)) and the maintainer's decisions of its § 8
+made, each of which a later minor can lift without a breaking release (the plan's § 3.8):
+
+- **A line comment in a macro** is a compile problem (q3). A block comment is permitted.
+- **A `start` or an `end` led by a letter, a digit, `_`, `$`, `.`, `:` or a character outside
+  ASCII** throws, so `${` cannot be a `start` (q2).
+- **A function as a macro's value** is a failure, where `String(value)` would print its source
+  text (q4).
+- **A `Promise` as an `#if` condition, a `#switch` subject or a `#case` value** is a failure (q7),
+  so that an async render can await it later.
+- **A template compiled with `contextReadOnly` over a caller's own `EvalContext`**:
+  `renderTemplate` throws (q1).
+- **A `Registry` or an `EvalContext` in the other case mode**: `renderTemplate` throws (q6).
+- **The bound on candidate ends in one tag**, 100, is fixed and not an option (q5).
+
+**Not scheduled**, by SR48: none is a defect, and the maintainer schedules a minor. **What reopens
+each**: a host that needs it, or the maintainer scheduling it.
+
+*Recorded*: the [Phase 17 plan](eval-template/plan.md) § 2, § 3.7, § 3.8 and § 8.
 
 ---
 
