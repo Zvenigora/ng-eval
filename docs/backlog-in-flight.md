@@ -7,8 +7,8 @@ This was the "Work in flight" section of `backlog.md` until 2026-11-15. It moved
 that the register's preamble and its entries are read without it. Only its links to the live
 entries changed, from `#a56` to `backlog.md#a56`.
 
-**The [Phase 17 plan](eval-template/plan.md) is active**, at Revision 4: `@zvenigora/ng-eval-template`
-0.1.0, a new package. Steps 1 and 2 are done and step 3 is next; step 2 opened and fixed no entry.
+**The [Phase 17 plan](eval-template/plan.md) is active**, at Revision 6: `@zvenigora/ng-eval-template`
+0.1.0, a new package. Steps 1 to 3 are done and step 4 is next; steps 2 and 3 opened and fixed no entry.
 Step 1 fixed no entry and opened two,
 each not scheduled ([SR48](standing-rules.md#sr48)): [E11](backlog.md#e11), the parts of the
 template design that no phase has; and [E12](backlog.md#e12), what 0.1.0 refuses and a later minor

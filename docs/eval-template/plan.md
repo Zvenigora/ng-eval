@@ -1,6 +1,6 @@
 # Phase 17 Plan — `@zvenigora/ng-eval-template` 0.1.0, text with expression macros (new module)
 
-**Status: Revision 4, active: steps 1 and 2 done, step 3 next.** The design is
+**Status: Revision 6, active: steps 1 to 3 done, step 4 next.** The design is
 [`design-session.md`](design-session.md), two sessions and questions Q1 to Q45, with ten readings
 the maintainer confirmed. This plan does not restate it: it cites a decision by its Q number, and
 adds what a plan needs: measurements, scope, steps, exit criteria, and what goes red.
@@ -41,6 +41,21 @@ file lists of steps 2 and 8, since its opening line counted "all four libraries"
 four packages are published" goes false at the release; and [§ 3.6](#36-the-package) names the
 `CONTRIBUTING.md` paragraph the `eval-rules` plan's step 2 changed, the lint paragraph under Code
 style, where it said a row in Releasing.
+
+**Revision 5** is step 3's ([SR4](../standing-rules.md#sr4)): step 3's file list gains the lines
+that say which step is next, in `CLAUDE.md`, `ROADMAP.md`, `docs/README.md`,
+`docs/backlog-in-flight.md` and `docs/release-history.md`, as step 2's did; and its criterion on a
+`RangeError` from the parse named T2's 4,000-term chain as the instance, whose parse raises none on
+this host, so the instance is a parse that throws one (step 3's Outcome).
+
+**Revision 6** is step 3's review's ([SR4](../standing-rules.md#sr4)). Its Critical, C1: an `end`
+that the guided parse reads as the start of a comment, `-->` at a line's start or an `end` that
+begins with `//`, `/*` or `<!`, was no candidate, and the search missed the rule's end, the plan's
+own `<!--` / `-->` pair among them. [§ 3.3](#33-where-a-macro-ends) gains a source of candidates,
+each comment that starts at the wrapper's depth with `end`, and its argument the case. Step 3's
+last criterion is reworded: the chain row under the `end` `+` stopped at the 100 confirmations and
+never parsed the chain (I2), so the chain is a row that returns, and the `RangeError` is the
+mocked parse's (step 3's Outcome).
 
 This phase ships **one release, 0.1.0**: `compileTemplate` and `renderTemplate`, plain functions.
 `eval-forms`' template, `class` and `style` properties are Phase 18, with a plan of its own. What
@@ -373,7 +388,8 @@ that is whole and holds a line comment is a problem (§ 8 q3); a block comment c
    candidates, and each is confirmed by the whole-expression parse, in order. The first confirmed
    is the end. The candidates are finding 5's, with one change from the prototype (finding 20):
    the first text after the last token delivered is taken past whitespace *and comments*, and the
-   failure's own position is not a source.
+   failure's own position is not a source. Revision 6 adds a source (step 3's review, C1): each
+   comment that starts at the wrapper's depth with `end`, since `end` itself can read as a comment.
 3. At most 100 confirmations in one tag (§ 8 q5). With nothing confirmed and the window at the end
    of the text, the tag's problem is the first failed attempt's.
 
@@ -384,8 +400,11 @@ text before q is whole, so its brackets are balanced and no string, template or 
 is open at q. The guided parse reads the same tokens up to q, and then either consumes the token
 at q, which is then a delivered token at the wrapper's depth, or fails on it or fails to read it,
 and q is then the first text after the last token delivered, past any comments. Each is a
-candidate.
-What is left is a q that is not where a token starts. Inside a name or a number, § 8 q2 excludes
+candidate. Or the guided parse reads q as the start of a comment, which it does when `end` begins
+with `//`, `/*` or `<!`, or is `-->` at a line's start: no token starts at q, and stepping past
+comments would step past q too. Such a q is a comment's start at the wrapper's depth, and that is
+a candidate (Revision 6).
+What is left is a q where neither a token nor a comment starts. Inside a name or a number, § 8 q2 excludes
 it by `end`'s first character. Inside a line comment, § 8 q3 makes the tag a problem either way.
 Inside a block comment there is no such q: the text before it holds an unclosed `/*`, which is not
 whole, so the rule does not end the macro there either (finding 20's eleventh text).
@@ -564,7 +583,7 @@ step's list also holds this document and the skill, whose recorded counts move w
 | :--- | :--- | :--- | :--- |
 | 1 | This plan, its records, and the measurements | `docs/eval-template/plan.md`, `docs/eval-template/design-session.md`, `docs/README.md`, `ROADMAP.md`, `CLAUDE.md`, the skill, `docs/backlog.md`, `docs/backlog-history.md`, `docs/backlog-in-flight.md`, `docs/release-history.md` | No package |
 | 2 | The project, empty and green | `modules/eval-template/` (new), `tsconfig.base.json`, `eslint.config.mjs`, `tools/release-tags.mjs`, `.claude/agents/code-reviewer.md`, `CLAUDE.md`, the root `README.md` and `CHANGELOG.md`, `tools/published-links.txt`; added by Revision 3: the four libraries' `src/export-list.spec.ts`, `CONTRIBUTING.md`, `docs/README.md`, `ROADMAP.md`, `docs/backlog-in-flight.md`, `docs/release-history.md`; added by Revision 4: `docs/standing-rules.md` | No package: `eval-template` is at 0.0.0 and unpublished until step 8 |
-| 3 | One expression, and where a macro ends | `whole-expression.ts`, `macro-end.ts`, their specs, `macro-end.cost.spec.ts`, `package.json` and the README's `## Install` if a peer is first imported | `eval-template` 0.1.0, as internals |
+| 3 | One expression, and where a macro ends | `whole-expression.ts`, `macro-end.ts`, their specs, `macro-end.cost.spec.ts`, `package.json` and the README's `## Install` if a peer is first imported; added by Revision 5: `CLAUDE.md`, `ROADMAP.md`, `docs/README.md`, `docs/backlog-in-flight.md`, `docs/release-history.md` | `eval-template` 0.1.0, as internals |
 | 4 | `compileTemplate` | `template-options.ts`, `scan.ts`, `compile-template.ts`, `template.ts` (the types), their specs, the barrel and its two specs, `package.json`, `README.md`, `CHANGELOG.md`; `modules/eval-core/src/public-api.spec.ts`, a prediction | `eval-template` 0.1.0 |
 | 5 | `renderTemplate` | `render-template.ts`, `template-context.ts`, `escape.ts`, their specs, `render-template.parse-count.spec.ts`, the barrel and its specs, `CHANGELOG.md` | `eval-template` 0.1.0 |
 | 6 | The README | `modules/eval-template/README.md`, `readme-examples.spec.ts`, `CHANGELOG.md`, `tools/published-links.txt` | `eval-template` 0.1.0 |
@@ -714,7 +733,10 @@ colour.
 ### Step 3 — One expression, and where a macro ends
 
 **Files**: `src/lib/whole-expression.ts`, `src/lib/macro-end.ts`, their specs,
-`src/lib/macro-end.cost.spec.ts`. Nothing is exported.
+`src/lib/macro-end.cost.spec.ts`. Nothing is exported. Added by Revision 5: the lines of
+`CLAUDE.md`, `ROADMAP.md`, `docs/README.md`, `docs/backlog-in-flight.md` and
+`docs/release-history.md` that say which step is next. No peer is first imported, so
+`package.json` and the README's `## Install` are not on the list.
 
 Finding 2's parse and § 3.3's search, as two internal functions, with the rule implemented as
 written kept in the spec file as the oracle.
@@ -745,12 +767,134 @@ written kept in the spec file as the oracle.
   (R-finding 24): one parse for `{{ a }}`; at most 100 confirmations and one guided parse per
   window for T2's H1, H4 and H5 at n = 1,000; H5 gives the too-many-ends problem. *Probe*: replace
   the search with the oracle, and H1's count is 1,999.
-- A `RangeError` from the parse is a problem, not a throw: T2's 4,000-term chain.
+- A `RangeError` from the parse is a problem, not a throw: a parse mocked to throw one. T2's
+  4,000-term chain returns, problem or whole, whatever the host's stack. Revisions 5 and 6: this
+  line named the chain as the `RangeError`'s instance, and then as a problem under its own `end`
+  `+`.
 
 **The wrong implementation**: a search tested only on texts whose first `end` is the right one,
 which the oracle and a first-occurrence scan both pass. The differential rows therefore include
 every T1 text whose first `end` sits in a string, a template, a regular expression or a nested
 bracket, and the probe that removes the guided parse must turn them red.
+
+- **Outcome** (2026-12-02, Revisions 5 and 6). Two internal modules, which no barrel exports:
+  `src/lib/whole-expression.ts`, finding 2's parse, as `wholeExpression` and `parseInParens`, the
+  one call of `eval-core`'s `parse` that both modules make; and `src/lib/macro-end.ts`, § 3.3's
+  search, as `findMacroEnd`, with `MAX_CANDIDATE_ENDS` at 100. The source imports `parse` and
+  `extractExpression` from `eval-core`, the peer it declares, and nothing from `acorn` or
+  `acorn-walk`: a token is typed by the `onToken` callback's own parameter, so `package.json` and
+  the README's `## Install` do not change. Four readings the plan left to the code: every offset
+  `findMacroEnd` returns is the template's, its commas and comments included; a text is empty when
+  the parse stops at the wrapper's `)` and no token it delivered starts inside the text, since acorn
+  reads `(\n)` as `()` and consumes the `)`, so a comment and nothing else is empty (Q32); each end
+  is confirmed once across windows, and the first `end` is one of the 100; and the first text after
+  the last token is read inside the window, since where the window cuts the text the parse ran out
+  of it rather than stopped (H4 at n = 100, where reading past the edge made a third
+  confirmation). A `SyntaxError`, acorn's stack message among them, and a `RangeError` are a
+  problem, and any other throw leaves `wholeExpression` as it was thrown.
+
+  Measured against predicted, on the workspace `eval-core` under Jest: T1b's 28 texts and T5a's
+  six, in both parser modes, give the prototype's rows. The differential rows, T1's 53 texts inside
+  the rule and T5b's 11, in both modes, give the oracle's end and node type, or its problem, and the
+  prototype's N value. T1's seven contrast rows give what the prototype's search predicted: the
+  oracle ends `{{ 'x}' + max}` at 12 and `{{ '.}' + 1.}` at 11, in both modes, and
+  `{{ ':1}' + Q1:1}` at 13 in the colon parser, where the search gives the first `end`'s syntax
+  problem at 3; and the oracle ends `{{ '}}' // c }} \n }}` at 13 and the
+  search at 18, in both modes. The cost rows, by calls of `parse`: one for `{{ a }}`; for H1, one
+  confirmation and four windows; for H5, 100 confirmations, two windows and the too-many-ends
+  problem, as the prototype's search made; for H4 at n = 1,000, five windows and one confirmation.
+  Three predictions missed. H4 at n = 1,000 was predicted to compile in two confirmations: under
+  Jest, which transforms `acorn.mjs`, acorn's stack message stops the first `end`'s parse, at offset
+  1261, and the last window's, so the row asserts the five windows and at most two confirmations,
+  and H4 at n = 100, a row added, compiles in two. T2's 4,000-term chain was to raise a
+  `RangeError` from the parse (finding 8): on this host its parse raises none, as probe 51 shows,
+  the conversion removed and the chain's rows green. T2's N row printed `too-deep`, which the
+  prototype gives for a `RangeError` from the parse, the tree walk or `compile` alike, so the
+  pinned result cannot say which; the criterion is corrected (Revisions 5 and 6). And without the first text after the last token,
+  `<!-- a-- -->` and `[= a == b =]` were predicted to differ from the oracle: they do not, since in
+  each the first `end` closes a whole expression and no window is parsed.
+
+  Probes, each alone on the whole `eval-template` suite and reverted by `git checkout -- <file>`,
+  36 in all (the pack `m17-3a`). The named ones: without the check that the wrapper closes at the
+  last token, `a) + (b` is an expression (4 cases red); without the newline, `a // c` is a problem
+  (26); parsed bare, `{a: 1}.a` is a problem (122); the oracle as the search makes H1's count 1,999
+  (15). The sources of candidates, each removed alone: the tokens at the wrapper's depth turned 5
+  texts red in both modes, `$( (a) )`, `$( f(x) )`, `(( f(g(x)) ))`, `<% a /* %> */ %>` and
+  `{{ x ? 1 + 2 : 3 +`, and 4 cost rows; the first text after the last token, 17 texts in both
+  modes and the two line-comment contrast rows; that text taken past whitespace and not past
+  comments, T5b's five texts in both modes, as predicted, and the same two contrast rows; the
+  first-`end` attempt, no differential row and three cost rows, as predicted; and the guided parse
+  altogether, 22 texts in both modes: every text whose first `end` is not its end, which sits in a
+  string, a template, a regular expression, a bracket or a block comment in each but
+  `{{ x ? 1 + 2 : 3 +`. A text in both T1 and T5b, `{{ a /* }} */ }}`, counts once here and is
+  two rows in each mode. Each of the 224 new cases of that round is red under at least
+  one probe: the four 5,000-parenthesis rows were red under none of the first 35, and probe 36,
+  acorn's stack message let through as a throw, is theirs.
+
+  Step 3's review (Revision 6): the `code-reviewer` ran once ([SR33](../standing-rules.md#sr33)),
+  and found one Critical, two Important and two Minors, all fixed in this commit, with no second
+  review. C1: an `end` that the guided parse reads as a comment's start was no candidate. Run
+  through the module in both modes (probe 37), the review's five texts gave a problem, or a later
+  end, where the oracle gives the rule's end. The fix reads the parse's tokens and comments as one
+  stream in position order. A comment that starts at the wrapper's depth with `end` is a candidate,
+  and the walk past the comments after the last token tests `end` at each comment's start before it
+  steps over the comment. An unclosed `/*` is no reported comment, since acorn raises first, so its
+  q stays the first text after the last token. I1: that walk found each comment by a search of the
+  whole list, quadratic in their number; it now holds a cursor, since acorn reports comments in
+  order. I2: the chain row under the `end` `+` stopped at the 100 confirmations within two windows,
+  so it was a second too-many-ends row. It is gone, and `wholeExpression` over the 4,000-term chain
+  is a row that asserts only that it returns. M1: the four 5,000-parenthesis rows assert the code,
+  `syntax` for acorn's stack message or `too-deep` for a `RangeError`. M2: this Outcome no longer
+  names a message for the contrast rows, which assert none.
+
+  The new rows, in both modes: the review's five texts, each against the oracle and the rule's end
+  from probe 37; and a table of 100 texts: ten `end`s (`//`, `/*`, `<!--`, `<!`, `-->`, `--`, `-`,
+  `/`, `<` and `*/`), each after five bodies, after a space and after a newline, each followed by
+  ` + b ` and the `end` again. None is left out, since the options refuse none of the ten beside
+  `{{`. Each row gives the oracle's end and node type, or a problem where the oracle gives one.
+
+  Probes 38 to 51, each alone, as before:
+  - P38, the rows before the fix: 20 red, the five texts and 5 of the table's 100 in each mode
+    (`//` and `<!--` after a space and after a newline, and `-->` after a newline).
+  - P39, the comment source removed from the fixed code: the same 20. P41, its part in the token
+    stream alone: the review's fifth text, in both modes, the one with tokens after its comment.
+    P42, its part in the walk alone: the other 18.
+  - P40, the walk's cursor replaced by a search per step: no row red. The review's I1 text,
+    `"{{ '}}' " + '/**/ '.repeat(n) + '@ }}'` at 400 KB, took 23,070 ms with the search and 133 ms
+    with the cursor: one run each under Jest, not [SR28](../standing-rules.md#sr28) timings, and
+    not published.
+  - P43, the guided parse removed: 108 red. P44, the first-`end` path returning the end of `end`:
+    218.
+  - P45, acorn's stack message given the code `empty`: the four 5,000-parenthesis rows.
+  - P46, a parse that throws a `RangeError` past 15,000 characters, as a smaller stack would: none
+    red. P47, that with the `RangeError` let through: the chain's two rows and the mocked row. P51,
+    the `RangeError` let through alone: the mocked row only.
+  - The walk was rewritten, so probes 19, 20 and 35 ran again on it
+    ([SR26](../standing-rules.md#sr26)) as P48 to P50. Each red set is the old one's, plus new
+    rows.
+
+  Each of the 434 new cases in `src/lib` is red under at least one probe.
+
+  Three predictions missed in this round:
+  - P43 was predicted to turn 20 table rows red in each mode, every text whose first `end` sits in
+    the string. It turned 22: the two `*/` texts after `a /* c */`, whose first `*/` closes the
+    body's comment, also need the guided parse.
+  - P48 and P50 were predicted at 42 and 58, and turned 44 and 60. The extra rows are
+    `{{ '--' + a\n-- + b --` in both modes: after a newline `--` cannot be postfix, the parse fails
+    on it without delivering it, and only the first text after the last token finds it.
+
+  `tsc --noEmit` over the package's lib and spec configurations prints [F32](../backlog.md#f32)'s
+  26 `TS1205`, in `eval-core`'s barrels, and nothing in this package, and over the spec
+  configuration on the final tree the same. It is met now that the source imports values from
+  `eval-core`, the gate does not see it ([SR9](../standing-rules.md#sr9)), and F32 records the
+  class. The step opened and fixed no register entry. The built
+  `types/zvenigora-ng-eval-template.d.ts` still exports `TEMPLATE_PLACEHOLDER` alone. The
+  review's findings and what was done with each are the Revision 6 paragraphs above; none is left
+  open. The gate on the final tree runs seven projects: `eval-core` 3566, `eval-signals` 478,
+  `eval-forms` 394, `eval-rules` 618 and `demo` 27, unchanged, and `eval-template` 469, up 434 from
+  35; doc-links 470 files, 3580 links, 0 dangling; release-tags 58 rows, 68 tags, all
+  annotated, 0 failing. Ships in no package: nothing reaches the barrel, and `eval-template` is
+  unpublished.
 
 ### Step 4 — `compileTemplate`
 
