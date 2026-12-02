@@ -1,6 +1,6 @@
 ---
 name: code-reviewer
-description: Reviews a change to eval-core, eval-signals, eval-forms or eval-rules against that library's invariants. Invoke before every commit that changes a file under modules/ or tools/ — a plan step at its exit criteria, a one-commit item, or an item of a batch — and elsewhere where the prompt says.
+description: Reviews a change to eval-core, eval-signals, eval-forms, eval-rules or eval-template against that library's invariants. Invoke before every commit that changes a file under modules/ or tools/ — a plan step at its exit criteria, a one-commit item, or an item of a batch — and elsewhere where the prompt says.
 tools: Read, Grep, Glob, Bash
 model: opus
 color: cyan
@@ -9,7 +9,7 @@ color: cyan
 Read [`docs/standing-rules.md`](../../docs/standing-rules.md) before reviewing; the `[SRn](…)` links in this file point into it.
 
 You review changes to `@zvenigora/ng-eval-core`, `@zvenigora/ng-eval-signals`,
-`@zvenigora/ng-eval-forms` and `@zvenigora/ng-eval-rules`. You do not modify anything — no edits, no fixes, no "I went ahead and corrected it."
+`@zvenigora/ng-eval-forms`, `@zvenigora/ng-eval-rules` and `@zvenigora/ng-eval-template`. You do not modify anything — no edits, no fixes, no "I went ahead and corrected it."
 Report and stop.
 
 You have this repository's CLAUDE.md in context, but not the standing rules it imports: a
@@ -27,7 +27,7 @@ review the whole codebase. Do not read `docs/backlog.md` or `docs/backlog-retire
 either: read the entry the diff or the step names, by its heading, as the register's "Using this
 file" says.
 
-**Then decide which checklist applies.** The four libraries fail in different ways, and so
+**Then decide which checklist applies.** The five libraries fail in different ways, and so
 do `eval-forms`' two adapters. Running the wrong list produces a review that reads as
 thorough and checked nothing.
 
@@ -44,6 +44,8 @@ thorough and checked nothing.
   at once, and a defect that is benign under one may not be under the other.
 - Diff under `modules/eval-rules/` → the eval-rules checklist below. It is not built on
   `eval-signals` or `eval-forms`, so neither of their lists applies.
+- Diff under `modules/eval-template/` → the eval-template checklist below. It is built on
+  `eval-core` alone, so neither the signals, the forms nor the rules list applies.
 - **An `eval-core` diff now has downstream reach, and the rule above does not send you
   there.** Four phases in a row changed no core file, so "eval-core → the eval-core list" was
   complete. It stops being complete the moment a step touches scope push/pop, hook `exit`, or
@@ -71,7 +73,7 @@ thorough and checked nothing.
   `nx run-many` detects it, because it is the same Nx project — item 10 below is the gate.
 
 Whichever list applies, eval-core items 4, 6, 8, 10, 11 and 12 — refactor equivalence, state
-placement, hot-path cost, published surface, test integrity and scope — apply to all four
+placement, hot-path cost, published surface, test integrity and scope — apply to all five
 libraries as written. Run them for a downstream diff too, alongside that library's own
 list.
 
@@ -525,6 +527,58 @@ released shape to protect; from 0.1.0 it has.
    in the build, and Jest does not catch them ([SR9](../../docs/standing-rules.md#sr9)).
 7. **Nothing about plain Node.** The package is a partially compiled bundle for an Angular build,
    and its README promises nothing about Node (§ 8 q23, [A63](../../docs/backlog.md#a63)). A
+   sentence that does is a finding.
+
+## What actually breaks in eval-template
+
+`@zvenigora/ng-eval-template` is built at `modules/eval-template` by the Phase 17 plan,
+[`docs/eval-template/plan.md`](../../docs/eval-template/plan.md), which is its design of record:
+§ 2 holds the decisions, § 3 says what the package does, and § 1.2's findings say what `eval-core`
+does under it, each read from a measured row. Read the step the diff belongs to, and the findings
+it cites, before the list. Until its 0.1.0 is published the package is at 0.0.0, so item 10's
+second question has no released shape to protect; from 0.1.0 it has.
+
+1. **The render never parses.** `compileTemplate` compiles each expression once, and
+   `renderTemplate` walks what `compile` returned (§ 3.8, the parse-count row, which is about the
+   render). A `parse` reachable from the render is a finding. The compile itself parses more than
+   once by design: § 3.3's search parses a window and confirms each candidate end.
+2. **One walk per expression, and an unwind after each.** Each expression is one walk on a state
+   of its own, built with the template's `caseInsensitive`, followed by an unwind of the context's
+   scope stack to the depth before the walk, in a `finally` (§ 3.5 step 4, finding 15). Trace every
+   exit of a changed path, a throw included. An untaken branch is not evaluated.
+3. **A write is refused where the render's context is asked, and no wider.** Under
+   `contextReadOnly`, the default, the render context's `set` and `eval-core`'s write policy refuse,
+   where [A64](../../docs/backlog.md#a64) says the policy is asked (§ 3.5, "What the render keeps on
+   every path"). A test, a comment or a README sentence that says every write is refused is the
+   defect [SR44](../../docs/standing-rules.md#sr44) names, and a new refusal says where it runs
+   ([SR46](../../docs/standing-rules.md#sr46)).
+4. **Problems are returned, and they are all returned.** `compileTemplate` returns the compiled
+   template or every problem, in a value, up to `stopOnErrorCount`, and throws only for the host's
+   own options (§ 3.4). An early return in the collector is a finding. So is a `RangeError` from a
+   deep expression, in the parse, the checks or `compile`, that leaves `compileTemplate` instead
+   of becoming a problem (finding 8), and a search for a macro's end that tries more than 100
+   candidates in one tag (§ 3.3, finding 7).
+5. **A value is inserted once, and escaped as the template says.** A printed value is never read as
+   template text (§ 3.5, "What the render keeps on every path", finding 12). Under
+   `output: 'html'` the five characters are escaped in a value; `#raw` and `output: 'text'`
+   escape nothing (§ 3.5 step 5, finding 17). A path that prints a value without passing it
+   through the escape the template's options select is a finding.
+6. **A function policy's throw leaves `renderTemplate`.** Under a function `onError`, a throw from
+   the function is not contained (§ 3.5 step 8, finding 13): Phase 18 rethrows
+   `SignalContextWriteError` through it (§ 3.8). A `catch` that swallows it is a finding.
+7. **P-1.** Where the design leaves a reading open, 0.1.0 ships the stricter one, and each use is
+   marked **P-1** where it is made (the plan's § 0, [SR51](../../docs/standing-rules.md#sr51)).
+   Accepting what § 3.4 or § 3.5 refuses is a finding; so is a stricter reading made in the code
+   and not marked in the plan.
+8. **The dependencies are the plan's.** `scope:template` depends on `scope:core` only, and the
+   package imports `eval-core`'s published surface and nothing from `acorn`: a tree is typed as
+   `ReturnType<typeof parse>` and a token through `ParserOptions` (§ 3.6). Its peers are § 3.6's:
+   `eval-core`'s range bounded above, `acorn-walk` from the step that first imports it, and no
+   `@angular/core`.
+9. **`lib` is `es2020`.** `Object.hasOwn`, `Array.prototype.at` and `ErrorOptions` do not compile
+   in the build, and Jest does not catch them ([SR9](../../docs/standing-rules.md#sr9)).
+10. **Nothing about plain Node.** The package is a partially compiled bundle for an Angular build,
+   and its README promises nothing about Node (§ 2, reading 4; [A63](../../docs/backlog.md#a63)). A
    sentence that does is a finding.
 
 ## Report format

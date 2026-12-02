@@ -1,6 +1,6 @@
 # Phase 17 Plan — `@zvenigora/ng-eval-template` 0.1.0, text with expression macros (new module)
 
-**Status: Revision 3, active: step 1 done, step 2 next.** The design is
+**Status: Revision 4, active: steps 1 and 2 done, step 3 next.** The design is
 [`design-session.md`](design-session.md), two sessions and questions Q1 to Q45, with ten readings
 the maintainer confirmed. This plan does not restate it: it cites a decision by its Q number, and
 adds what a plan needs: measurements, scope, steps, exit criteria, and what goes red.
@@ -35,6 +35,12 @@ the README and the release commit split into steps 6 and 8, the register entries
 opened, § 3.5's write contract scoped to where the render's context is asked
 ([A64](../backlog.md#a64)), and the corrections step 1's Outcome lists
 ([SR4](../standing-rules.md#sr4)).
+
+**Revision 4** is step 2's ([SR4](../standing-rules.md#sr4)): `docs/standing-rules.md` joins the
+file lists of steps 2 and 8, since its opening line counted "all four libraries" and SR12's "All
+four packages are published" goes false at the release; and [§ 3.6](#36-the-package) names the
+`CONTRIBUTING.md` paragraph the `eval-rules` plan's step 2 changed, the lint paragraph under Code
+style, where it said a row in Releasing.
 
 This phase ships **one release, 0.1.0**: `compileTemplate` and `renderTemplate`, plain functions.
 `eval-forms`' template, `class` and `style` properties are Phase 18, with a plan of its own. What
@@ -495,7 +501,8 @@ Its `tsconfig.json` is `eval-signals`' own, so its `lib` is `es2020`. One barrel
 `public-api.spec.ts` as in the others.
 
 **Phase 12 ran first.** Its step 2 (3a5e544) added its project, its entry in
-`tools/release-tags.mjs`, its row in `CONTRIBUTING.md`'s Releasing and its section of
+`tools/release-tags.mjs`, its clause in `CONTRIBUTING.md`'s lint paragraph, under Code style
+(Revision 4), and its section of
 `.claude/agents/code-reviewer.md`, and the other libraries' `src/export-list.spec.ts` each gained
 its path. Step 2 here does the same for a fifth library, and the gate then runs one more project
 than step 1's baseline, which step 1 read from its gate.
@@ -556,13 +563,13 @@ step's list also holds this document and the skill, whose recorded counts move w
 | Step | Subject | Files | Ships in |
 | :--- | :--- | :--- | :--- |
 | 1 | This plan, its records, and the measurements | `docs/eval-template/plan.md`, `docs/eval-template/design-session.md`, `docs/README.md`, `ROADMAP.md`, `CLAUDE.md`, the skill, `docs/backlog.md`, `docs/backlog-history.md`, `docs/backlog-in-flight.md`, `docs/release-history.md` | No package |
-| 2 | The project, empty and green | `modules/eval-template/` (new), `tsconfig.base.json`, `eslint.config.mjs`, `tools/release-tags.mjs`, `.claude/agents/code-reviewer.md`, `CLAUDE.md`, the root `README.md` and `CHANGELOG.md`, `tools/published-links.txt`; added by Revision 3: the four libraries' `src/export-list.spec.ts`, `CONTRIBUTING.md`, `docs/README.md`, `ROADMAP.md`, `docs/backlog-in-flight.md`, `docs/release-history.md` | No package: `eval-template` is at 0.0.0 and unpublished until step 8 |
+| 2 | The project, empty and green | `modules/eval-template/` (new), `tsconfig.base.json`, `eslint.config.mjs`, `tools/release-tags.mjs`, `.claude/agents/code-reviewer.md`, `CLAUDE.md`, the root `README.md` and `CHANGELOG.md`, `tools/published-links.txt`; added by Revision 3: the four libraries' `src/export-list.spec.ts`, `CONTRIBUTING.md`, `docs/README.md`, `ROADMAP.md`, `docs/backlog-in-flight.md`, `docs/release-history.md`; added by Revision 4: `docs/standing-rules.md` | No package: `eval-template` is at 0.0.0 and unpublished until step 8 |
 | 3 | One expression, and where a macro ends | `whole-expression.ts`, `macro-end.ts`, their specs, `macro-end.cost.spec.ts`, `package.json` and the README's `## Install` if a peer is first imported | `eval-template` 0.1.0, as internals |
 | 4 | `compileTemplate` | `template-options.ts`, `scan.ts`, `compile-template.ts`, `template.ts` (the types), their specs, the barrel and its two specs, `package.json`, `README.md`, `CHANGELOG.md`; `modules/eval-core/src/public-api.spec.ts`, a prediction | `eval-template` 0.1.0 |
 | 5 | `renderTemplate` | `render-template.ts`, `template-context.ts`, `escape.ts`, their specs, `render-template.parse-count.spec.ts`, the barrel and its specs, `CHANGELOG.md` | `eval-template` 0.1.0 |
 | 6 | The README | `modules/eval-template/README.md`, `readme-examples.spec.ts`, `CHANGELOG.md`, `tools/published-links.txt` | `eval-template` 0.1.0 |
 | 7 | The demo pages | Under `apps/demo/src/app/`: `features/template/` (new, three examples and their specs), `use-cases/` (one example and its spec), `registry.ts`, `app.ts`, `app.spec.ts`, `footer.ts`, `footer.spec.ts`; `apps/demo/project.json`; the root `eslint.config.mjs` | No package: the demo ships in none |
-| 8 | The release commit | `modules/eval-template/package.json`, `CHANGELOG.md` and `README.md` (the demo link, and the "not published" paragraph removed), `SECURITY.md`, `CONTRIBUTING.md`, `tools/published-links.txt`, the root `README.md` and `CHANGELOG.md`, `docs/release-history.md`, `CLAUDE.md`; `docs/backlog.md`, `docs/backlog-history.md` (the *Unreleased* row), this plan, `ROADMAP.md`, `docs/README.md`, `docs/backlog-in-flight.md` | The release, `eval-template` 0.1.0 |
+| 8 | The release commit | `modules/eval-template/package.json`, `CHANGELOG.md` and `README.md` (the demo link, and the "not published" paragraph removed), `SECURITY.md`, `CONTRIBUTING.md`, `tools/published-links.txt`, the root `README.md` and `CHANGELOG.md`, `docs/release-history.md`, `CLAUDE.md`; `docs/backlog.md`, `docs/backlog-history.md` (the *Unreleased* row), this plan, `ROADMAP.md`, `docs/README.md`, `docs/backlog-in-flight.md`; added by Revision 4: `docs/standing-rules.md` | The release, `eval-template` 0.1.0 |
 | 9 | The post-publish record | `docs/backlog.md` (the Publication status row), `docs/backlog-history.md`, `docs/release-history.md`, `ROADMAP.md`, `CLAUDE.md`, `docs/README.md`, `CONTRIBUTING.md`; this plan and `docs/backlog-in-flight.md` | No package |
 | 10 | The retrospect | This document's § 9 and § 10, `docs/standing-rules.md` if a rule is promoted, `CLAUDE.md`, the skill, `ROADMAP.md`, `docs/README.md`, `docs/release-history.md`, `docs/backlog-in-flight.md` | No package |
 
@@ -635,7 +642,9 @@ second line names the bundle it ran on.
 `tools/published-links.txt` if the README prints a link into the repository. Added by Revision 3,
 from what the `eval-rules` plan's step 2 changed (3a5e544): the four libraries'
 `src/export-list.spec.ts`, each of which gains the new path, `CONTRIBUTING.md`, `docs/README.md`,
-`ROADMAP.md`, `docs/backlog-in-flight.md`, `docs/release-history.md` and the skill.
+`ROADMAP.md`, `docs/backlog-in-flight.md`, `docs/release-history.md` and the skill. Added by
+Revision 4: `docs/standing-rules.md`, its opening line alone, which counted "all four libraries";
+no rule's text changes.
 
 The package is at version `0.0.0` and exports one constant, so the barrel specs have something to
 pin. Nothing is published. The README is a stub that passes the two README gates the barrel specs
@@ -662,6 +671,45 @@ code span.
 **The wrong implementation**: a project the gate does not run. `nx run-many` skips a project with
 no matching target silently, so the criterion counts projects in the gate's output, not its
 colour.
+
+- **Outcome** (2026-12-01, Revision 4). `modules/eval-template` is project `eval-template`, tag
+  `scope:template`, which the root lint lets depend on `scope:core` alone, with the path
+  `@zvenigora/ng-eval-template` in `tsconfig.base.json`. The package is at 0.0.0 with the
+  `eval-core` peer alone, `>=0.16.2 <0.17.0`, and exports `TEMPLATE_PLACEHOLDER`, typed through a
+  type-only import of `ParserOptions` as the `eval-rules` plan's step 2 typed its own, so that the
+  source reads the peer it declares; step 4's first export replaces it. Its `tsconfig.json` is
+  `eval-signals`' committed file, identical; its other configuration files are `eval-rules`' with
+  the name changed, but for `tsconfig.spec.json`'s `moduleResolution`, `bundler` as in
+  `eval-forms`': under `eval-rules`' `node10`,
+  `tsc -p modules/eval-template/tsconfig.spec.json --noEmit` reported [F35](../backlog.md#f35)'s
+  `TS2353` at `src/test-setup.ts`, and under `bundler` it reports nothing. The build emits
+  `types/zvenigora-ng-eval-template.d.ts`, which exports the
+  placeholder alone. The probes, each alone and reverted (the pack `m17-2a`): P1, a scratch
+  Publication status row for `eval-template` with no tag, gave "is not a package this workspace
+  publishes" before the map changed and "is published, and there is no tag eval-template@0.1.0"
+  after; P2, an import of `@zvenigora/ng-eval-signals` in `src/public-api.ts`, failed lint with
+  `@nx/enforce-module-boundaries`, and with `@nx/dependency-checks`, which read the same import
+  against the manifest; P3, an unlisted export, turned 4 of 35 cases red, the reader's value-export
+  case and F10's documented-or-allowlisted case, each in both spec files; P4, `eval-rules`'
+  export-list spec run with the path in `tsconfig.base.json` and not yet in its list, turned its
+  tsconfig-agreement case red, 1 of 16; P5, the demo built from a deleted `.angular`
+  ([SR50](../standing-rules.md#sr50)) with an import of the placeholder through the alias, was
+  green, and red with the name misspelled (`TS2724`), the import not committed. Fifteen case
+  mutations, P6a to P6o, turned each of the 19 distinct new cases red at least once. One prediction
+  missed: P6a, a reader that keeps value exports only, also turned the F11 cross-package case red,
+  since `eval-core`'s barrel re-exports `EvalService` by name, an alias symbol with no `Value` flag.
+  The step opened and fixed no register entry. The `code-reviewer`'s Critical was this Outcome, not
+  yet written; its W3, N1 and N2, on the new section of `.claude/agents/code-reviewer.md`, are
+  folded in; its W1, `CONTRIBUTING.md`'s "the demo may depend on the first three", false since
+  `eval-rules`' demo step, now reads "the first four", and its W4, F35's `TS2353` in the new
+  `src/test-setup.ts`, is the spec configuration above. Minors, recorded and not fixed:
+  `docs/README.md`'s "all three libraries" for the standing rules, kept by the prompt as the
+  maintainer's call; `CLAUDE.md`'s "The two downstream libraries", false since `eval-rules`;
+  `modules/eval-core/src/public-api.spec.ts`' "the five entry points", false since `eval-rules`'
+  step 2 and on step 4's list; and the count sites at "four" that go false at step 8. The gate on
+  the final tree runs seven projects: `eval-core` 3566, `eval-signals` 478, `eval-forms` 394,
+  `eval-rules` 618 and `demo` 27, unchanged, and `eval-template` 35; doc-links 465 files, 3572
+  links, 0 dangling; release-tags 58 rows, 68 tags, all annotated, 0 failing. Ships in no package.
 
 ### Step 3 — One expression, and where a macro ends
 
@@ -909,7 +957,8 @@ and the "not published" paragraph removed), `SECURITY.md`, `CONTRIBUTING.md`,
 `tools/published-links.txt`, the root `README.md` and `CHANGELOG.md`, `docs/release-history.md`,
 `CLAUDE.md`; `docs/backlog.md`, `docs/backlog-history.md` (the *Unreleased* row), this plan, and
 the progress sweep's `ROADMAP.md`, `docs/README.md` and `docs/backlog-in-flight.md`: the
-`eval-rules` release commit's list (8b8f577), adapted.
+`eval-rules` release commit's list (8b8f577), adapted. Added by Revision 4:
+`docs/standing-rules.md`, whose SR12 says "All four packages are published", false once a fifth is.
 
 - The version becomes 0.1.0 and the CHANGELOG heading is dated by
   [CONTRIBUTING's Releasing](../../CONTRIBUTING.md#releasing), whose table and publish commands

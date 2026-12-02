@@ -24,6 +24,10 @@ copy that ships to npm.
 | `@zvenigora/ng-eval-forms` | Angular form field properties driven by expressions that arrive as strings at runtime: `visible` and `text`, plus `disabled` at `/signals`. One package, two adapters: Reactive Forms at `@zvenigora/ng-eval-forms/reactive`, and Signal Forms at `@zvenigora/ng-eval-forms/signals`, which needs Angular 22. Built on the other two | [README](modules/eval-forms/README.md) | [CHANGELOG](modules/eval-forms/CHANGELOG.md) |
 | `@zvenigora/ng-eval-rules` | Rules over `ng-eval-core` expressions: a rule is data, compiled once and evaluated against facts to a result, with its trace. Built on `ng-eval-core` | [README](modules/eval-rules/README.md) | [CHANGELOG](modules/eval-rules/CHANGELOG.md) |
 
+A fifth library, `@zvenigora/ng-eval-template`, is being built at
+[`modules/eval-template`](modules/eval-template/README.md): text with macros, each macro an
+expression. It is not published yet; its first release will be 0.1.0.
+
 Expression syntax, the supported node types and the evaluator's options are documented in
 `ng-eval-core`'s README. Each package's peer dependencies, with their ranges, are in its README's
 `## Install` section.

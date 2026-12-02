@@ -33,6 +33,10 @@ export default [
               onlyDependOnLibsWithTags: ['scope:core', 'scope:rules'],
             },
             {
+              sourceTag: 'scope:template',
+              onlyDependOnLibsWithTags: ['scope:core', 'scope:template'],
+            },
+            {
               sourceTag: 'scope:demo',
               onlyDependOnLibsWithTags: [
                 'scope:core',

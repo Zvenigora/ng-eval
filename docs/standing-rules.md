@@ -1,6 +1,6 @@
 # Standing rules
 
-The process and verification rules that hold for all four libraries, in one place. `CLAUDE.md`
+The process and verification rules that hold for the libraries, in one place. `CLAUDE.md`
 imports this file, so every session loads it; the `code-reviewer`, which does not see the import, reads it first.
 
 - **Cite a rule as a link**, `[SR16](docs/standing-rules.md#sr16)` from the root, rather than
