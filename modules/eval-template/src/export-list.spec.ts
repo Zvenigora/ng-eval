@@ -369,22 +369,22 @@ describe('export-list reader (eval-template copy)', () => {
   it('returns a value export, through the hop from index.ts to public-api.ts', () => {
     // index.ts holds only `export * from './public-api'`, so a reader that
     // read the entry file's own declarations would return nothing.
-    expect([...template()]).toEqual(['TEMPLATE_PLACEHOLDER']);
+    expect([...template()]).toContain('compileTemplate');
   });
 
   it('returns a type-only export, which a runtime export list cannot see', () => {
-    // This package exports no type yet, so the case reads another package's
-    // entry, as the F11 cases below do. `ParserOptions` is an `export type`
-    // alias in eval-core, with no runtime presence.
-    expect([...exportedNames(SPECIFIER_ENTRY['@zvenigora/ng-eval-core'])]).toContain(
-      'ParserOptions'
-    );
+    // `TemplateProblem` is an `export interface` and `CompileTemplateResult` an
+    // `export type` alias; neither has any runtime presence.
+    expect([...template()]).toContain('TemplateProblem');
+    expect([...template()]).toContain('CompileTemplateResult');
   });
 
   it('returns exports, not every declaration the program can reach', () => {
-    // `ParserOptions` is in this program, since public-api.ts imports it, and
-    // the barrel does not re-export it.
-    expect([...template()]).not.toContain('ParserOptions');
+    // `TEMPLATE_PROBLEM_CODES` and `compiledTemplateInternals` are `export
+    // const` in lib/template.ts and lib/compile-template.ts, which are in this
+    // program, and the barrel names neither.
+    expect([...template()]).not.toContain('TEMPLATE_PROBLEM_CODES');
+    expect([...template()]).not.toContain('compiledTemplateInternals');
   });
 
   it('throws rather than returning an empty set for a missing entry file', () => {
@@ -426,12 +426,12 @@ describe('export-list reader (eval-template copy)', () => {
 describe('README import scanner (eval-template copy)', () => {
   it('scans a single-line import', () => {
     const found = readmeImportsFromText(
-      "```ts\nimport { TEMPLATE_PLACEHOLDER } from '@zvenigora/ng-eval-template';\n```\n"
+      "```ts\nimport { compileTemplate } from '@zvenigora/ng-eval-template';\n```\n"
     );
     expect(found).toEqual([
       {
         specifier: '@zvenigora/ng-eval-template',
-        names: ['TEMPLATE_PLACEHOLDER'],
+        names: ['compileTemplate'],
         line: 2,
       },
     ]);
@@ -440,10 +440,10 @@ describe('README import scanner (eval-template copy)', () => {
   it('scans an import statement that spans two lines', () => {
     // The arm a first-line-only reader fails.
     const found = readmeImportsFromText(
-      "import { TEMPLATE_PLACEHOLDER,\n  OTHER } from '@zvenigora/ng-eval-template';\n"
+      "import { compileTemplate,\n  OTHER } from '@zvenigora/ng-eval-template';\n"
     );
     expect(found).toHaveLength(1);
-    expect(found[0].names).toEqual(['TEMPLATE_PLACEHOLDER', 'OTHER']);
+    expect(found[0].names).toEqual(['compileTemplate', 'OTHER']);
   });
 
   it('ignores imports from other packages', () => {
@@ -475,7 +475,7 @@ describe('every @zvenigora import resolves against its own specifier (F11, eval-
 
 /**
  * The exports `modules/eval-template/README.md` names in no code span, each
- * with its reason (`docs/backlog.md` F10). None: the README names its one
+ * with its reason (`docs/backlog.md` F10). None: the README names every
  * export.
  */
 const UNDOCUMENTED: Readonly<Record<string, UndocumentedReason>> = {};

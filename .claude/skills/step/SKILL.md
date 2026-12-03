@@ -18,7 +18,7 @@ project, with the root files each row of the plan's § 4 lists; step 7 reaches t
 and the root `eslint.config.mjs`; steps 8 to 10 are the release commit, the post-publish record and
 the retrospect. **No step changes `eval-core`, `eval-signals`, `eval-forms` or `eval-rules`**, except
 step 2's four `src/export-list.spec.ts`, which gain the new path, and step 4's
-`modules/eval-core/src/public-api.spec.ts`, a prediction; any other file under their folders
+`modules/eval-core/src/public-api.spec.ts`, two comment lines; any other file under their folders
 changing is a stop. The gate's counts its steps start from, read by step 1 at 441c13b, are
 `eval-core` 3566, `eval-signals` 478, `eval-forms` 394, `eval-rules` 618 and `demo` 27. The four
 libraries' move in no step ([SR10](../../../docs/standing-rules.md#sr10)), and `demo`'s moves in

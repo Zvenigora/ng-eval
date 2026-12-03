@@ -1,6 +1,6 @@
 # Phase 17 Plan — `@zvenigora/ng-eval-template` 0.1.0, text with expression macros (new module)
 
-**Status: Revision 6, active: steps 1 to 3 done, step 4 next.** The design is
+**Status: Revision 7, active: steps 1 to 4 done, step 5 next.** The design is
 [`design-session.md`](design-session.md), two sessions and questions Q1 to Q45, with ten readings
 the maintainer confirmed. This plan does not restate it: it cites a decision by its Q number, and
 adds what a plan needs: measurements, scope, steps, exit criteria, and what goes red.
@@ -56,6 +56,25 @@ each comment that starts at the wrapper's depth with `end`, and its argument the
 last criterion is reworded: the chain row under the `end` `+` stopped at the 100 confirmations and
 never parsed the chain (I2), so the chain is a row that returns, and the `RangeError` is the
 mocked parse's (step 3's Outcome).
+
+**Revision 7** is step 4's ([SR4](../standing-rules.md#sr4)). [§ 5](#5-public-api-surface-added)'s
+"Left to step 4" is answered: the two forms of a `CompileTemplateResult` are told apart by `ok`,
+and the codes are 21, which the package README lists under Problem codes. Two P-1 throws
+([SR51](../standing-rules.md#sr51)) join [§ 3.4](#34-what-compiletemplate-reports-and-what-it-throws-for)'s
+list: an option of the wrong type, options that are not a plain object among them, and a text that
+is not a string; after the review, only `undefined` is an absent option, so `null` is of the wrong
+type for each of the ten. § 3.4's "it is not one
+expression" and "it nests too deeply" are under `parse-error`, since under § 3.3's wrapper a text
+that is not one expression does not parse. Step 4's file list widens: the lines that say which step
+is next, in `CLAUDE.md`, `ROADMAP.md`, `docs/README.md`, `docs/backlog-in-flight.md` and
+`docs/release-history.md`, as steps 2 and 3 had them; `CLAUDE.md`'s line on what the package
+exports; and the package README's export section and `## Problem codes`, beside `## Install`.
+`modules/eval-core/src/public-api.spec.ts` is no longer a prediction: step 4 changes two of its
+comments and no assertion (step 4's Outcome), and `.claude/skills/step/SKILL.md`'s line on it says
+so. [§ 3.2](#32-the-scan)'s step 5 is corrected: it named one resume point, after the tag's
+`start`, and a whole expression whose content holds a problem resumes after the tag's `end`, as
+`scan.spec.ts`' row "gives a comma as a problem outside #case, and goes on" shows, where a line
+comment resumes after `start`, as its row "resumes after a line comment" shows.
 
 This phase ships **one release, 0.1.0**: `compileTemplate` and `renderTemplate`, plain functions.
 `eval-forms`' template, `class` and `style` properties are Phase 18, with a plan of its own. What
@@ -361,8 +380,13 @@ One pass over the text, left to right, with a stack of open blocks.
 4. Every other tag holds an expression, from the first character after the name to where
    [§ 3.3](#33-where-a-macro-ends) ends it.
 5. After a problem in a tag, the scan resumes directly after that tag's `start`, so a later tag is
-   still read. A block opener whose expression is a problem still opens its block, so its close is
-   not a second problem (finding 18).
+   still read: an unknown tag, text after a name that takes none, and an expression that is empty,
+   does not parse, nests too deeply, has no `end` or too many, or holds a line comment. After a
+   whole expression whose content holds a problem (a top-level comma, a statement, an async form, a
+   name of `Object.prototype`), it resumes after the tag's `end` (Revision 7). The text it reads
+   after a problem, to the next tag and past an escaped `start`, is no second problem. A block
+   opener whose expression is a problem still opens its block, so its close is not a second problem
+   (finding 18).
 6. An `end` outside a tag is text (Q31).
 
 Between `#switch` and its first `#case` or `#default`, whitespace is dropped and anything else is
@@ -423,12 +447,15 @@ the offset in the template text, and a message. All are returned together.
 `start` or `end` that is empty, equal to the other, or holds whitespace or a backslash
 (reading 5); a `start` or an `end` whose first character § 8 q2 refuses; a `stopOnErrorCount` that
 is not a positive integer, or a `maxNestedLevel` that is not a positive integer of at most 100
-(§ 8 q5). The message names the option.
+(§ 8 q5); and, added by Revision 7 under P-1, options that are not a plain object or an option of
+the wrong type, `null` among them, and a text that is not a string. The message names the option,
+or the argument.
 
 The problems, by what the author did:
 
 - **The expression**: it does not parse; it is empty; it is not one expression; it nests too
-  deeply for the parser, the checks or `compile` (finding 8).
+  deeply for the parser, the checks or `compile` (finding 8). The first, third and fourth are one
+  code, `parse-error`, each with its own message (Revision 7).
 - **The tag**: a `start` with no `end` that closes it; more than 100 candidate ends, a figure that
   is not an option (§ 8 q5); an unknown tag name, an uppercase one among them; text after the name
   of a tag that takes none.
@@ -570,7 +597,7 @@ libraries' test counts do not move in any step, and `demo`'s moves in step 7 onl
 ([SR10](../standing-rules.md#sr10)); step 1 read the baseline from the gate.
 
 No step times anything. No `eval-core` source changes, so its performance gate is not this
-plan's; its specs change in step 2, `src/export-list.spec.ts`, and as a prediction in step 4,
+plan's; its specs change in step 2, `src/export-list.spec.ts`, and in step 4, two comments of
 `src/public-api.spec.ts`. What a template costs to compile is asserted as a count of parses, which
 does not move between runs (§ 1.3).
 
@@ -584,7 +611,7 @@ step's list also holds this document and the skill, whose recorded counts move w
 | 1 | This plan, its records, and the measurements | `docs/eval-template/plan.md`, `docs/eval-template/design-session.md`, `docs/README.md`, `ROADMAP.md`, `CLAUDE.md`, the skill, `docs/backlog.md`, `docs/backlog-history.md`, `docs/backlog-in-flight.md`, `docs/release-history.md` | No package |
 | 2 | The project, empty and green | `modules/eval-template/` (new), `tsconfig.base.json`, `eslint.config.mjs`, `tools/release-tags.mjs`, `.claude/agents/code-reviewer.md`, `CLAUDE.md`, the root `README.md` and `CHANGELOG.md`, `tools/published-links.txt`; added by Revision 3: the four libraries' `src/export-list.spec.ts`, `CONTRIBUTING.md`, `docs/README.md`, `ROADMAP.md`, `docs/backlog-in-flight.md`, `docs/release-history.md`; added by Revision 4: `docs/standing-rules.md` | No package: `eval-template` is at 0.0.0 and unpublished until step 8 |
 | 3 | One expression, and where a macro ends | `whole-expression.ts`, `macro-end.ts`, their specs, `macro-end.cost.spec.ts`, `package.json` and the README's `## Install` if a peer is first imported; added by Revision 5: `CLAUDE.md`, `ROADMAP.md`, `docs/README.md`, `docs/backlog-in-flight.md`, `docs/release-history.md` | `eval-template` 0.1.0, as internals |
-| 4 | `compileTemplate` | `template-options.ts`, `scan.ts`, `compile-template.ts`, `template.ts` (the types), their specs, the barrel and its two specs, `package.json`, `README.md`, `CHANGELOG.md`; `modules/eval-core/src/public-api.spec.ts`, a prediction | `eval-template` 0.1.0 |
+| 4 | `compileTemplate` | `template-options.ts`, `scan.ts`, `compile-template.ts`, `template.ts` (the types), their specs, the barrel and its two specs, `package.json`, `README.md`, `CHANGELOG.md`; `modules/eval-core/src/public-api.spec.ts`; added by Revision 7: `CLAUDE.md`, `ROADMAP.md`, `docs/README.md`, `docs/backlog-in-flight.md`, `docs/release-history.md`, the skill's line on the `eval-core` spec, and the README's export section and `## Problem codes` | `eval-template` 0.1.0 |
 | 5 | `renderTemplate` | `render-template.ts`, `template-context.ts`, `escape.ts`, their specs, `render-template.parse-count.spec.ts`, the barrel and its specs, `CHANGELOG.md` | `eval-template` 0.1.0 |
 | 6 | The README | `modules/eval-template/README.md`, `readme-examples.spec.ts`, `CHANGELOG.md`, `tools/published-links.txt` | `eval-template` 0.1.0 |
 | 7 | The demo pages | Under `apps/demo/src/app/`: `features/template/` (new, three examples and their specs), `use-cases/` (one example and its spec), `registry.ts`, `app.ts`, `app.spec.ts`, `footer.ts`, `footer.spec.ts`; `apps/demo/project.json`; the root `eslint.config.mjs` | No package: the demo ships in none |
@@ -901,9 +928,13 @@ bracket, and the probe that removes the guided parse must turn them red.
 **Files**: `src/lib/template-options.ts`, `src/lib/scan.ts`, `src/lib/compile-template.ts`,
 `src/lib/template.ts`, their specs, `src/public-api.ts`, the two barrel specs, `package.json` and
 the README's `## Install` (the `acorn-walk` peer), `CHANGELOG.md` (an `[Unreleased]` line,
-[SR11](../standing-rules.md#sr11)). Added by Revision 3, as a prediction:
+[SR11](../standing-rules.md#sr11)). Added by Revision 3:
 `modules/eval-core/src/public-api.spec.ts`, which the `eval-rules` plan's step 3 changed (d42d2cf)
-when a new package's type met `SECURITY.md`'s member reader.
+when a new package's type met `SECURITY.md`'s member reader. Added by Revision 7: the lines that
+say which step is next, in `CLAUDE.md`, `ROADMAP.md`, `docs/README.md`,
+`docs/backlog-in-flight.md` and `docs/release-history.md`; `CLAUDE.md`'s line on what the package
+exports; `.claude/skills/step/SKILL.md`'s line on `modules/eval-core/src/public-api.spec.ts`; and the
+README's export section and `## Problem codes`.
 
 § 3.2's scan and § 3.4's problems, and the compiled tree: text, value macros, `#if` with its
 branches, `#switch` with its cases. Each expression is compiled once, with `eval-core`'s
@@ -941,6 +972,142 @@ order. And a scan that reads a tag name before skipping whitespace, which passes
 written without spaces: `{{ #if a }}yes{{ /if }}` is a row. And a line-comment check that looks
 for `//` in the text instead of asking the parser, which passes both comment rows above:
 `{{ 'http://x' }}` and `{{ a /* // */ }}` are rows, and both compile.
+
+- **Outcome** (2026-12-02, Revision 7). The barrel exports `compileTemplate` and four types,
+  `CompileTemplateOptions`, `CompileTemplateResult`, `CompiledTemplate` and `TemplateProblem`, and
+  no longer `TEMPLATE_PLACEHOLDER`. `src/lib/template.ts` holds the types and the 21 codes, as
+  `TEMPLATE_PROBLEM_CODES`, which the barrel does not export, nor their type,
+  `TemplateProblemCode`; a `TemplateProblem`'s `code` is typed `string`, since the list is open.
+  `template-options.ts` reads the options as `compileRule` reads its own, and throws for each
+  refusal of § 3.4. `scan.ts` is § 3.2's scan, which gives the text, each tag with its expressions
+  compiled once, a `#case`'s values apart at its top-level commas, and each problem a tag holds,
+  with `acorn-walk`'s `fullAncestor` for what a macro may not hold. `compile-template.ts` builds
+  the blocks and their problems, and returns a frozen handle whose tree a `WeakMap` holds, read
+  through an accessor the barrel does not export. The package gains the peer
+  `"acorn-walk": "^8.3.0"`, which `## Install` quotes.
+
+  Measured against predicted. T3's 65 templates are rows, each with its codes and offsets: 63 give
+  what the prototype gave, under the mapping below, and two are the predicted changes:
+  `{{#if}}x{{/if}}` gives one problem, `empty-expression` at 5, where the prototype also gave its
+  close as stray (finding 18), and `{{ a /* note */ }}` compiles (§ 8 q3). The third change is in
+  messages: `{{ Q1:1 + 1 }}` with the option off names `colonIdentifiers`, and
+  `{{ a // note\n }}` says a line comment. Two messages differ from the prototype's and were not
+  predicted. `{{ (() => { let y = 1; return y })() }}` gives `unsupported-statement`, naming
+  `ReturnStatement` with `eval-core`'s message, where the prototype named the
+  `VariableDeclaration`; and `{{ list.map(i => { i }) }}` names the `BlockStatement`, the first
+  statement by position, where the prototype named the `ExpressionStatement`. The mapping,
+  prototype to published, once: `syntax` and `too-deep` to `parse-error`; `empty` to
+  `empty-expression`; `unclosed` to `unclosed-tag`; `comment` to `line-comment`; `not-allowed` to
+  `statement-not-allowed`, `unsupported-statement` or `async-expression`; `stray` to `stray-tag`;
+  `order` to `branch-order`; the other nine unchanged. `nested-level` and `too-many-problems` are
+  § 8 q5's, and the prototype had neither. Step 3's internal codes map the same way.
+
+  The gate's readings, each recorded: (1) a macro has one statement problem, `unsupported-statement`
+  when `findUnsupportedStatement` finds one and `statement-not-allowed` otherwise, with a row for
+  each arm and P15 for the order; (2) the cascades are T3's; (3) the offsets are T3's, and the
+  README's clauses are written from the rows. Reading 3's list put `comma` and `line-comment` at
+  the expression's start; the rows put them where the comma or the comment starts, and the README
+  says so. (4) The colon hint says what to do if the name is a colon-joined one; (5) `ROADMAP.md`'s
+  Phase 17 row; (6) the skill was left, and the review's M3 changed its line (below). Readings of
+  this step's own: a tag never
+  closed is no tag, so an opener without its `end` does not open; an expression starts after the
+  whitespace that follows `start` or the tag's name; a macro whose first character after `start`
+  and whitespace is `/` is a close tag, so `{{ /* c */ a }}` is the unknown tag `/` (reading 9, a
+  row); text before a `#switch`'s first case is reported once between two tags; and a block there
+  is `switch-text` alone.
+
+  The rows: `eval-template` 469 to 789, up 320, of which the review round added 32.
+  `compile-template.spec.ts` 216, `compile-template.stack.spec.ts` 7, `scan.spec.ts` 11 and
+  `template-options.spec.ts` 84, all new;
+  `public-api.spec.ts` 19 to 21, the barrel's types and the Problem codes case, with its floor
+  case reading `compileTemplate`; `export-list.spec.ts` edited as d42d2cf's, 16 cases as before.
+  `modules/eval-core/src/public-api.spec.ts` changes two comments, and its 27 cases are green
+  unchanged, so no member was renamed.
+
+  The probes, P1 to P120, each applied alone on the whole `eval-template` suite, its patch and
+  Jest report in the step's pack; P1 to P109 reverted by `git checkout`, P110 to P120 by
+  `git apply -R` of their own patches, each file's hash then equal to its staged blob
+  ([SR32](../standing-rules.md#sr32)). The three wrong implementations,
+  P1 to P3: 21, 5 and 1 red. Each refusal of § 3.4 removed, P4 to P19 and P22 to P33: each turns
+  its own rows red. A `RangeError` let through from the mocked walk and from the mocked `compile`,
+  P20 and P21, and any `Error` taken as one, P90 and P91, red at the row's walk arm and its
+  `compile` arm apart. The bounds, past and short: `stopOnErrorCount` P36 and P37, candidate ends
+  P38 and P86, `maxNestedLevel` P34 and P35. Each option throw, P39 to P56 and P92 to P100, the
+  accepting rows among them. Finding 18, the colon hint both ways, the unclosed opener, the text
+  after a problem, the gap reported once, the `#case` split, the backslashes, the frozen handle and
+  the copied options, P57 to P66. The accepting rows, each by a check that refuses too much, P67
+  to P85, P101 to P104, P107 and P108. A code the list holds and no row gives, P87. The documents,
+  P88, P89, P106 and P109, the last on the F10 case the README's type names rely on
+  ([SR15](../standing-rules.md#sr15)); and the count row, P105. Each of the 288 new cases is red under at least one probe. P92 first turned no row
+  red: the row on a key set to `undefined` set two keys, so it now sets all ten
+  ([SR19](../standing-rules.md#sr19)), and P92, run again, turns it red. P71 changes two
+  mechanisms, an `end` and a backslash in text, and P75 refuses `{` too, so every row with the
+  default delimiters is in its red set; each is read for the rows it targets. From P20 on, no
+  prediction was written before a run ([SR16](../standing-rules.md#sr16)), and the red sets were
+  read case by case. P110 to P120 are the review round's, each predicted in writing before its run,
+  and 10 of the 11 red sets were as predicted. P110 restores `??` for the five keys (5 red), P111
+  reads a flag set to `null` as absent (5), P112 restores M1's old reset (1), P113 makes a tag that
+  takes no expression and has no `end` an `unclosed-tag` (4), P114 lets `#default` read to the next
+  `end` (1), P115 and P116 skip a shorthand key and a name in brackets (2 and 1), P117 checks a name
+  after a `.` and a key with a colon too (6), P118 makes `/if` a close only before whitespace or an
+  `end` (2), and P119 moves `unclosed-tag`'s offset (7). P120 makes a template with no problem a
+  problem: 133 red, every one of the 78 nearest valid templates and none of the 78 problem rows. Its
+  prediction left `public-api.spec.ts` green, and its case that compiles a template through the
+  barrel went red. Each of the round's 32 new cases, and each of its new assertions in older cases,
+  is red under at least one of them.
+
+  During P27, the editor showed `TS18048` at `compile-template.ts`' text item, where `top.into`
+  could be `undefined`; `tsc` over the lib configuration confirmed it, and Jest had passed
+  ([SR9](../standing-rules.md#sr9)). The fix reads `into` once and narrows on it. It changes no
+  behaviour, since only a `#switch` before its first case has no `into`, and the suite ran green
+  on it before the probes went on. `tsc --noEmit` over the package's spec and lib configurations
+  prints [F32](../backlog.md#f32)'s 26 `TS1205` each, 18 in `eval-core`'s `classes/eval`
+  barrel, 4 in `interfaces`, 2 in `classes/common` and 2 in `functions`, and nothing in this
+  package. The built `types/zvenigora-ng-eval-template.d.ts` exports `compileTemplate` and the four
+  types, and neither `TEMPLATE_PLACEHOLDER` nor `TemplateProblemCode`. The step opened and fixed
+  no register entry.
+
+  The review ran once, on the tree with this Outcome written, and found no Critical; there is no
+  second review (agreement 1). Every counterexample it gave was measured, and each held. I1:
+  `start`, `end`, `output`, `stopOnErrorCount` and `maxNestedLevel` read `null` as absent through
+  `??`, so the README's and the CHANGELOG's throw sentences were false for `null`. Each now reads
+  `value === undefined ? default : value` (P-1), and a `null` row for each of the ten keys, the
+  five flags among them, asserts its `TypeError` and message. I2: four README sentences claimed
+  more than the code does. `{{#else` and `{{/if` gave `tag-text` and `{{#each` `unknown-tag`,
+  against `unclosed-tag`'s "a tag's `start`"; `{{ /if/.test(s) }}` gave `tag-text` at 6, against
+  "a macro that starts with `/` is an unknown tag"; `{{ ({ toString }) }}` and `{{ a[toString] }}`
+  gave `prototype-name` at 3, against "not a member read or an object key"; and `new Date(0)` and
+  `[]` throw, against "options that are not an object". Each sentence is reworded from rows, and
+  the rows missing are added: each tag that takes no expression, with text after its name and with
+  no `end`; both close tags at the start of a value macro; `{{#raw a` and `{{#case 1` with no `end`;
+  the shorthand key and the name in brackets, beside `{{ ({ toString: 1 }) }}` and
+  `{{ a.toString }}`. `tag-text`'s offset gains "or the end of the text". The `prototype-name` row
+  says what is refused and what is not, rather than "other than": a method key,
+  `({ toString() { return 1 } })`, gives `unsupported-statement` and no `prototype-name`, measured,
+  and `a["valueOf"]`, a computed member, compiles, a row. M1: the text after a tag with a problem
+  was read again past an escaped `start`. `afterProblem` is now reset only when a real tag starts,
+  and `{{#switch a}}{{#case 1,}}x \{{ y {{/switch}}` gives `parse-error` at 23 and `empty-switch`
+  at 0, with no `switch-text`; the 757 earlier cases pass unchanged under the fix. M2: § 3.2's
+  step 5, corrected under Revision 7. M3: reading (6)'s pointer, and the skill's line. M4: an edit
+  left unstaged, staged. M5: five problem rows had no compiling neighbour. The close tag led by a
+  comment gains `{{ a /* c */ }}`, and the UTF-16 row `😀{{ a + b }}`. Each of the three mocked
+  `RangeError` rows now asserts that, with the mock removed, the same text gives the second macro's
+  problem alone and `{{ deep }}` compiles: the text holds `{{ b + }}`, so it does not compile whole.
+
+  Recorded and not fixed. M6, the process: from P20 to P109 no prediction was written before a run
+  ([SR16](../standing-rules.md#sr16)); P71 and P75 each change two mechanisms; and P1 to P109 were
+  reverted by `git checkout`, not by `git apply -R`. The review's note: read from the code and not
+  measured, a tag with a problem costs O(n), since its search may run to the text's end, so a
+  compile costs about O(problems × n); the default `stopOnErrorCount` bounds it, and a host that
+  sets 1,000,000 makes a text of repeated `{{` quadratic. The README says nothing of cost, and
+  gains nothing.
+
+  The gate on the final tree runs seven projects: `eval-core` 3566, `eval-signals` 478,
+  `eval-forms` 394, `eval-rules` 618 and `demo` 27, unchanged, and `eval-template` 789, up 320 from
+  469; doc-links 478 files, 3592 links, 0 dangling; release-tags 58 rows, 68 tags, all annotated,
+  0 failing. `tsc` and the built `.d.ts` were read again on it, and say what they said above.
+
+  Ships in `eval-template` 0.1.0, under the CHANGELOG's `[Unreleased]`.
 
 ### Step 5 — `renderTemplate`
 
@@ -1161,6 +1328,7 @@ Left to step 4, which writes the types: the field that tells the two forms of a
 `CompileTemplateResult` apart, and the spelling of each `code`. The step's gate shows both before
 they are exported. `eval-rules`' `CompileRuleResult` is written, and published in 0.1.0: its two
 forms are told apart by `ok` (`modules/eval-rules/src/lib/compile-rule.ts`, `CompileRuleResult`).
+Step 4 answered both (Revision 7): `ok`, and 21 codes, which the package README lists.
 
 ## 6. Verification gates
 

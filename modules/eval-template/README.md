@@ -4,20 +4,97 @@ Text templates for [`@zvenigora/ng-eval-core`](https://github.com/zvenigora/ng-e
 expressions: text with macros, each macro an expression.
 
 **This package is not published.** It is at version 0.0.0 while it is built, and its first release
-will be 0.1.0. Until then this file is a stub.
+will be 0.1.0. Until then this file describes what is built so far, which compiles a template and
+does not yet render one.
 
 ## Install
 
-The package is not on npm yet. Its peer dependency is `@zvenigora/ng-eval-core >=0.16.2 <0.17.0`.
+The package is not on npm yet. Its peer dependencies are `@zvenigora/ng-eval-core >=0.16.2 <0.17.0`
+and `acorn-walk ^8.3.0`.
 
-## What it exports
-
-One constant, `TEMPLATE_PLACEHOLDER`, so that the checks on the package's exports have an export to
-read. The first function the package exports replaces it.
+## Compiling a template
 
 ```ts
-import { TEMPLATE_PLACEHOLDER } from '@zvenigora/ng-eval-template';
+import { compileTemplate } from '@zvenigora/ng-eval-template';
 ```
+
+`compileTemplate(text, options?)` takes a template's text and, optionally, a
+`CompileTemplateOptions`, and returns a `CompileTemplateResult`, which has one of two forms, told
+apart by `ok`. With `ok` true, `template` is the `CompiledTemplate` and `problems` is empty. With
+`ok` false, there is no `template`, and `problems` holds at least one `TemplateProblem`. A consumer
+reads a result and a problem, and does not build one.
+
+A `CompiledTemplate` is a frozen handle with no field of its own. A `TemplateProblem` has three
+fields: a `code` from the list under Problem codes, below, an `offset` into the text, and a
+`message` for a person.
+
+`CompileTemplateOptions` has ten keys, each optional: `start` and `end`, the delimiters, `{{` and
+`}}` by default; `output`, `'html'` or `'text'`, `'html'` by default; `nestedBlocks`, `false` by
+default; `nestedValues`, `true` by default; `colonIdentifiers` and `caseInsensitive`, each `false`
+by default; `contextReadOnly`, `true` by default; `stopOnErrorCount`, `100` by default; and
+`maxNestedLevel`, `2` by default.
+
+For a problem in the text, `compileTemplate` does not throw: it returns the problem. It throws for
+its argument and its options:
+
+- a text that is not a string;
+- options that are not a plain object: `null`, an array or a class instance throws, and an object
+  with no prototype does not;
+- an option it does not define, `onError` and `onErrorPrint` among them, a symbol key or a
+  non-enumerable key included;
+- a boolean option that is not a boolean, an `output` other than `'html'` or `'text'`, and a `start`
+  or `end` that is not a string;
+- a `start` or `end` that is empty, holds whitespace or a backslash, or starts with a letter, a
+  digit, `_`, `$`, `.`, `:` or a character outside ASCII, so `${` is no `start`; and a `start` equal
+  to the `end`;
+- a `stopOnErrorCount` that is not a positive integer, and a `maxNestedLevel` that is not a positive
+  integer of at most 100.
+
+## Problem codes
+
+`compileTemplate` returns every problem it finds, up to `stopOnErrorCount`, and then one more,
+`too-many-problems`, which says the rest of the text was not checked. The list of codes is open: a
+later release may add one, so a host handles a code it does not know.
+
+A problem's `offset` counts UTF-16 code units from the start of the text. An expression starts at
+the first character after `start`, or after the tag's name, that is not whitespace. The offset is:
+
+- for `parse-error`, where the parse stopped; or the expression's start, when the checks or
+  `compile` ran out of stack, or the parse did with a `RangeError`;
+- for `empty-expression`, where the first `end` after the expression starts;
+- for `comma` and `line-comment`, where the comma or the comment starts;
+- for `tag-text`, the first character after the tag's name that is not whitespace, or the end of the
+  text;
+- for `switch-text`, where the text starts, or the tag that holds the macro or opens the block;
+- for `too-many-problems`, the offset the next problem had;
+- for `unclosed-tag`, `too-many-ends`, `statement-not-allowed`, `unsupported-statement`,
+  `async-expression` and `prototype-name`, the expression's start;
+- for `unclosed-block` and `empty-switch`, the start of the tag that opens the block;
+- for every other code, the start of the tag.
+
+| Code | The problem |
+| :--- | :--- |
+| `parse-error` | An expression does not parse, is not one expression, or nests too deeply to parse, check or compile. With `colonIdentifiers` off, a parse stopped at a colon between a name and a name character says what to do if the name is a colon-joined one |
+| `empty-expression` | An expression is empty, or holds whitespace and comments only |
+| `unclosed-tag` | The `start` of a value macro, or of a tag that takes an expression, has no `end` after it |
+| `too-many-ends` | None of the first 100 possible ends of a tag closes one whole expression |
+| `unknown-tag` | A `#` or `/` after `start` names none of the nine tags, an uppercase name among them. A macro that starts with `/` is read as a close tag: `/if` and `/switch` are close tags, so `{{ /if/.test(s) }}` gives `tag-text`, and any other name after the `/` is unknown |
+| `tag-text` | Text after the name of a tag that takes none (`#else`, `#default`, `/if`, `/switch`), or no `end` after it |
+| `comma` | A comma at a macro's top level, outside `#case` |
+| `line-comment` | A line comment in a macro; a block comment is permitted |
+| `statement-not-allowed` | A statement in a macro, such as an arrow function's block body |
+| `unsupported-statement` | A statement in a macro that `eval-core` does not evaluate, with `eval-core`'s message. A macro has one statement problem at most, and this one comes first |
+| `async-expression` | An `await`, an `async` function or an `import(…)` |
+| `prototype-name` | An identifier that names a member of `Object.prototype`, such as `toString`: a name read or bound, a shorthand key (`{ toString }`) or a name in brackets (`a[toString]`). A name after a `.` (`a.toString`), a key written with a colon (`{ toString: 1 }`) and a string in brackets (`a["valueOf"]`) are not refused |
+| `stray-tag` | A close with no open block of its kind, an `#elseif` or `#else` outside an `#if`, or a `#case` or `#default` outside a `#switch` |
+| `unclosed-block` | An `#if` or `#switch` that is never closed |
+| `branch-order` | A branch after `#else`, or a case after `#default` |
+| `empty-switch` | A `#switch` with no `#case` and no `#default` |
+| `switch-text` | Text, a macro or a block between `#switch` and its first `#case` or `#default` |
+| `nested-block` | A block in a block's branch, with `nestedBlocks` off |
+| `nested-value` | A value macro in a block's branch, with `nestedValues` off |
+| `nested-level` | With `nestedBlocks` on, a block deeper than `maxNestedLevel`, a top-level block being level 1 |
+| `too-many-problems` | Past `stopOnErrorCount` problems, the one that says the rest of the text was not checked |
 
 ## Security
 

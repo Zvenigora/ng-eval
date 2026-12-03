@@ -197,7 +197,7 @@ const guardRefuses = (name: string): boolean =>
 
 let exportCache: ReadonlySet<string> | undefined;
 
-/** Every export of the five entry points `SPECIFIER_ENTRY` maps. */
+/** Every export of the entry points `SPECIFIER_ENTRY` maps. */
 const allExports = (): ReadonlySet<string> =>
   (exportCache ??= new Set(Object.values(SPECIFIER_ENTRY).flatMap((entry) => [...exportedNames(entry)])));
 
@@ -205,7 +205,7 @@ let memberCache: ReadonlySet<string> | undefined;
 
 /**
  * Every property, instance or static, of a class, interface or type alias
- * that one of the five entry points exports - `EvalKnownOptions`' keys, the
+ * that an entry point `SPECIFIER_ENTRY` maps exports - `EvalKnownOptions`' keys, the
  * `EvalOptions` keys, among them. Read with the TypeScript compiler, as
  * `export-list.spec.ts` reads the exports themselves.
  *

@@ -30,18 +30,26 @@ import {
   unresolvedImports,
   workspaceRoot,
 } from './export-list.spec';
+import { TEMPLATE_PROBLEM_CODES } from './lib/template';
+import {
+  compileTemplate,
+  type CompileTemplateOptions,
+  type CompileTemplateResult,
+  type CompiledTemplate,
+  type TemplateProblem,
+} from './public-api';
 
 const SPECIFIER = '@zvenigora/ng-eval-template';
 const README = 'modules/eval-template/README.md';
 const MANIFEST = 'modules/eval-template/package.json';
 
 describe('README symbols resolve against the @zvenigora/ng-eval-template export list', () => {
-  it('scans a non-empty identifier set containing TEMPLATE_PLACEHOLDER', () => {
+  it('scans a non-empty identifier set containing compileTemplate', () => {
     // The floor (§ 1.5): a named symbol known to be there, not an expected
-    // count. The package's first function replaces it, and this case with it.
+    // count.
     const scanned = namesFor(readmeImports(README), SPECIFIER);
     expect(scanned.size).toBeGreaterThan(0);
-    expect([...scanned]).toContain('TEMPLATE_PLACEHOLDER');
+    expect([...scanned]).toContain('compileTemplate');
   });
 
   it('imports no identifier the package does not export', () => {
@@ -145,5 +153,51 @@ describe('README peer ranges equal the @zvenigora/ng-eval-template manifest', ()
     );
     const missingFromInstall = Object.keys(declared).filter((peer) => !installed.has(peer));
     expect({ mismatched, missingFromInstall }).toEqual({ mismatched: [], missingFromInstall: [] });
+  });
+});
+
+// ---------------------------------------------------------------------------
+// The public types, through the barrel (the Phase 17 plan, step 4; SR9)
+// ---------------------------------------------------------------------------
+
+describe('the barrel exports compileTemplate and its four types', () => {
+  it('compiles a template, each value typed by a type the barrel exports', () => {
+    // `tsc -p tsconfig.spec.json` compiles these annotations; Jest does not check them.
+    const options: CompileTemplateOptions = { start: '[=', end: ']' };
+    const compiled: CompileTemplateResult = compileTemplate('[= a ]', options);
+    const template: CompiledTemplate | undefined = compiled.template;
+    const problems: readonly TemplateProblem[] = compileTemplate('[= a +]', options).problems;
+    expect(compiled.ok).toBe(true);
+    expect(template).toBeDefined();
+    expect(problems.map((problem) => problem.code)).toEqual(['parse-error']);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// The problem codes (the Phase 17 plan, step 4; SR30)
+// ---------------------------------------------------------------------------
+
+/**
+ * The codes the README's `## Problem codes` table lists, each the first cell
+ * of a row, as a code span. Read from that section alone, so a code span
+ * elsewhere in the README is not a listed code.
+ */
+const documentedCodes = (markdown: string): string[] => {
+  const section = /^## Problem codes\r?\n([\s\S]*?)(?=^## |(?![\s\S]))/m.exec(markdown);
+  if (!section) {
+    throw new Error(`${README} has no "## Problem codes" section`);
+  }
+  return [...section[1].matchAll(/^\| `([a-z-]+)` \|/gm)].map((row) => row[1]);
+};
+
+describe('README problem codes equal the codes compileTemplate can give', () => {
+  it('lists every code the source can give, and no other, once each', () => {
+    const listed = documentedCodes(fs.readFileSync(path.join(workspaceRoot, README), 'utf8'));
+    const source: readonly string[] = TEMPLATE_PROBLEM_CODES;
+    expect({
+      missingFromReadme: source.filter((code) => !listed.includes(code)),
+      notInSource: listed.filter((code) => !source.includes(code)),
+      listedTwice: listed.filter((code, index) => listed.indexOf(code) !== index),
+    }).toEqual({ missingFromReadme: [], notInSource: [], listedTwice: [] });
   });
 });
