@@ -1684,7 +1684,10 @@ A re-audit 2026-10-31 found 50, from four advisories: `follow-redirects` was lif
 day (below), and `minimatch` and `glob`, which have no patched release in range, were recorded; they
 held the entry open with `deepmerge` and `undici`. A re-audit 2026-11-22 found 33, from `glob` and
 `minimatch` (below): the entry is held open by `glob` and `minimatch` and by part 2's `undici`
-override, and `deepmerge`, which that re-audit no longer reports, no longer holds it. Recorded
+override, and `deepmerge`, which that re-audit no longer reports, no longer holds it. A re-audit
+2026-12-02 found 34, from six advisories: `cross-spawn` and `ws` were lifted in range the same day,
+and new advisories on `minimatch` and `glob`, with no patched release in range, were recorded
+(below). Recorded
 2026-09-26, by the commit that cleared the
 Dependabot high alert
 
@@ -2074,6 +2077,32 @@ dependents. It reported no low, and `deepmerge` is no longer reported. `npm ls d
 (`@nx/jest`) and 30.3.0 (`jest`'s `@jest/core` and `jest-cli`), each of which declares `^4.3.1` in
 the lockfile; the audit no longer reports it.
 
+**Re-audit 2026-12-02.** Dependabot showed two open alerts, #358 and #359, both opened that day.
+`npm audit --package-lock-only` at c1bc954, npm 12.0.1, reported 34 findings, 1 critical, 1 high
+and 32 moderate, from six root advisories, all `development` scope: the two tabled 2026-10-31 on
+`minimatch` (GHSA-g3hv-75wg-m249) and `glob` (GHSA-3g3m-2fjr-6pw4, whose range audit now gives as
+`>=9.0.0 <13.0.7`), and four new:
+
+| Package (installed) | Advisory | Dependabot | Under |
+| :--- | :--- | :--- | :--- |
+| `cross-spawn` 7.0.6 | GHSA-ghv9-86vm-4v8m (critical; command injection on Windows when spawning batch files), `>=7.0.0 <7.1.0` | #358 | `eslint` 9.39.5 and `foreground-child` 3.3.1, which declare `^7.0.6`, and `execa` 5.1.1, which declares `^7.0.3` |
+| `ws` 8.21.3 | GHSA-37g9-w4hg-h9qr (high; memory exhaustion through unbounded automatic pong responses), `>=8.0.0 <8.23.0` | not among the open alerts | `jest-environment-jsdom`'s `jsdom` 26.1.0, which declares `^8.18.0` |
+| `minimatch` 9.0.9, 10.2.5 | GHSA-c859-jr93-m5j4 (moderate; `minimatch.escape()`'s output matches more or less than the literal input), `>=7.4.0 <=11.0.7` | #359 | as tabled 2026-10-31; 3.1.5 is older than `escape()`, which first shipped in 7.4.0 |
+| `glob` 13.0.6 | GHSA-qxr8-q827-836c (moderate; `ignore` patterns lack the `braceExpandMax` limit), `>=13.0.5 <=14.0.5` | not among the open alerts | the copies nested under `@jest/reporters`, `jest-circus` and `jest-config` |
+
+**`cross-spawn` and `ws` lifted in range by the lockfile alone.** `npm update cross-spawn ws
+--package-lock-only` changed `node_modules/cross-spawn`, 7.0.6 to 7.1.2, and `node_modules/ws`,
+8.21.3 to 8.23.1: each entry's `version`, `resolved` and `integrity`, and nothing else.
+`package.json` is unchanged, and there is no override. Audit then reported 32, all moderate, from
+`minimatch` and `glob`. No tracked file outside `package-lock.json` and `docs/` names `cross-spawn`
+or `minimatch`.
+
+**`minimatch`'s and `glob`'s new advisories recorded: no patched release in range.** `minimatch` is
+patched only in 11.0.8 and later (11.0.10 is the latest; the last 10.x, 10.2.6, and the last 9.x,
+9.0.9, are inside the range), and `glob` past 14.0.5 (15.0.0 is the latest), while the dependents
+declare the ranges listed 2026-10-31. They hold this entry open with the two earlier advisories and
+part 2's `undici` override. None reaches a consumer, as this entry's opening argues.
+
 *Recorded*: this entry; `package.json` `overrides.nx` and `overrides.qs`.
 *Verified*: `npm audit --package-lock-only`, 2026-09-26. Before the override: 12 high, 9 moderate.
 After: 0 high, 0 critical, 9 moderate, as listed above. Again 2026-09-27, after part 1: 0 at every
@@ -2117,7 +2146,14 @@ read for the ranges declared on `minimatch`, `glob` and `follow-redirects`, and 
 one's latest; Dependabot's alerts #350–#353 read with `gh api`. After `npm update follow-redirects`:
 `git diff package.json` empty, the lockfile's diff that one entry's three lines, unchanged by a clean
 `npm ci`; `npm ls follow-redirects --all` gives 1.16.2; audit 49 (48 moderate, 1 low), with no
-`follow-redirects` finding.
+`follow-redirects` finding. Again 2026-12-02 at c1bc954, npm 12.0.1 on Node 22.23.5 (the
+reviewing chat's sandbox): `npm audit --package-lock-only --json` before, 34 (1 critical, 1 high,
+32 moderate), its root advisories read from the `via` objects; the lockfile's entries read for the
+ranges declared on `cross-spawn`, `ws`, `minimatch` and `glob`, and `npm view` for each one's
+versions; #358 and #359 read from the maintainer's screenshots. After `npm update cross-spawn ws
+--package-lock-only`: `package.json` unchanged, the lockfile's diff those two entries' six lines;
+audit 32 moderate, none on `cross-spawn` or `ws`. On the maintainer's machine, npm 12.0.1 on Node
+26.4.0: a clean `npm ci` left the lockfile as written, and the gate was green.
 
 <a id="f17"></a>
 ## F17 — An unhandled rejection reaches no channel a spec would normally watch
