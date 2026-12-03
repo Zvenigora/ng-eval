@@ -236,6 +236,7 @@ and `v0.2.3`: lightweight tags from before the `<project>@<version>` names, whic
 | [A67](#a67) | A write of a name on `eval-core`'s blocklist of dangerous names is refused with `eval-core`'s own `Error` before the context is asked, for a bare name and for a member key on an object or array, so `eval-signals`' and `eval-forms`' write bypass, which matches `SignalContextWriteError` by class, routes it through `onError` like a runtime failure: under `'undefined'`, `eval-forms`' default, `o.constructor = 1` renders a blank. Nothing is written | core, signals, forms | fix | Open — not scheduled ([SR48](standing-rules.md#sr48)): a refused write, nothing written, and the READMEs say so. Opened 2026-11-25 by [A64](#a64)'s first commit, from its sweep |
 | [A68](#a68) | With a read hook installed, a fact's getter read by bare name runs twice per read: `fact + 1` calls it twice and `fact + fact` four times, against once and twice without the hook; a member read, `obj.fact + 1`, calls it once either way | core | fix | Open, not scheduled ([SR48](standing-rules.md#sr48)). Opened 2026-11-26 by the [Phase 12 plan](eval-rules/plan.md)'s step 5, from its second commit's review (M-2) |
 | [A70](#a70) | `eval-rules`' README never says what the `{}` in `effects: { notify: {} }` is: an effect's declaration, which takes no key in 0.1.0 | rules | docs | Open — opened 2026-11-30 by the [Phase 12 plan](eval-rules/plan.md)'s step 11, from a reader's question on the Quick start; the backlog batch chosen at Phase 12's boundary ([SR48](standing-rules.md#sr48)), for `eval-rules`' next release |
+| [A71](#a71) | `compileRule` reads `null` as an absent `functions` or `effects` option, and so does `RuleRegistry` for its `compile` options, where `eval-rules`' 0.1.0 CHANGELOG says it throws for an option of the wrong type | rules | fix | Open — opened 2026-12-03 by its own docs commit, from the [Phase 17 plan](eval-template/plan.md)'s step 4 review (I1, reported out of scope); at the fix bar ([SR48](standing-rules.md#sr48)), a published sentence false now, for `eval-rules`' next release |
 | [A69](backlog-retired.md#a69) | `runRuleTest`'s comparison recursed once per level of nesting the expectation and the result share, so a deep enough pair, or a cyclic expectation against a cyclic value, threw a `RangeError` | rules | fix | **Retired — fixed 2026-11-27** by 12.6e, before `eval-rules` 0.1.0: the comparison reads to a depth of 100. Opened 2026-11-27 by the [Phase 12 plan](eval-rules/plan.md)'s step 6, from 12.6b's review (I-2) |
 | [B1](backlog-retired.md#b1) | The `!isPrimitive` carve-out in `member-expression.ts` | core | decision → fix | **Retired — fixed 2026-10-02**; released 2026-10-03 in `eval-core` 0.9.0, tagged eb403c0. A primitive receiver is refused `constructor`, `__proto__`, `prototype` and the four accessor definers; `toString` and its five kin stay readable |
 | [B2](backlog-retired.md#b2) | `pattern.ts:83` logs the whole `EvalState` | core | fix | **Retired — fixed**, Phase 2 step 0; released in `eval-core` 0.4.0 |
@@ -1389,6 +1390,36 @@ can give it a property, Phase 13's `key(args)` (the plan's § 8 q6 and § 3.8). 
 effect's declaration and takes no key in this release, with its claim → witness row,
 `compile-rule.spec.ts`' "throws for a key in an effect's declaration, which this release does not
 define"; and a CHANGELOG line at that release. Its wording is measured when it is written.
+
+<a id="a71"></a>
+## A71 — `compileRule` reads `null` as an absent `functions` or `effects` option
+
+**Package** rules · **Kind** fix · **Status** Open. Opened 2026-12-03 by its own docs commit, from the [Phase 17 plan](eval-template/plan.md)'s step 4 review (I1, reported out of scope); at the fix bar ([SR48](standing-rules.md#sr48)), a published sentence false now, for `eval-rules`' next release
+
+`compileRule`'s options reader takes `functions` and `effects` with `??`, so `null` gives the
+default, no functions and no effects, and the rule compiles; `statements: null` and
+`colonIdentifiers: null` throw. `RuleRegistry` reads its `compile` options through the same reader.
+The 0.1.0 CHANGELOG entry, which the npm package ships, says that `compileRule` throws for the
+caller's options, among them "one of the wrong type": for these two, `null` is a wrong type that
+does not throw. `CompileRuleOptions` admits no `null` for either, so a caller meets it only
+outside TypeScript's strict null checks, or with options read from JSON. No README sentence says
+that an option of the wrong type throws.
+
+**Verified** 2026-12-03 by the reviewing chat, on `@zvenigora/ng-eval-rules` 0.1.0 installed from
+npm, with a rule of one calculation: `compileRule(rule, { functions: null })` and
+`compileRule(rule, { effects: null })` each return `ok: true`, and so do
+`new RuleRegistry({ compile: { functions: null } })` and the same with `effects`, which return a
+registry; `{ statements: null }` and `{ colonIdentifiers: null }` throw a `TypeError`, as do
+`{ functions: 5 }` and `{ effects: [] }`. Phase 17's step 4 review found it by reading
+`compile-rule.ts`, where `eval-template`'s options reader, written as `compileRule`'s, had
+inherited it; `compileTemplate` refuses `null` from that step (9f66d9a).
+
+**The fix**: the reader takes only `undefined` as absent for the two options, so `null` throws
+each option's existing `TypeError`; a row for each in `compile-rule.spec.ts`, beside the
+wrong-type rows, and one through `RuleRegistry`; and a CHANGELOG line at that release. A caller
+that passes `null` today then throws, as the 0.1.0 entry said it would. The other reading, `null`
+as absent, would leave that entry false for 0.1.0 and need a sentence of its own, and it could
+not be withdrawn later; it is not taken.
 
 ---
 
