@@ -86,7 +86,12 @@ export interface CompileTemplateOptions {
   readonly start?: string;
   /** The delimiter that closes a tag. Default `}}`. The same rules as `start`. */
   readonly end?: string;
-  /** `'html'` or `'text'`. Default `'html'`. The compiled template carries it for the render. */
+  /**
+   * `'html'` or `'text'`. Default `'html'`. Under `'html'`, `renderTemplate`
+   * escapes `&`, `<`, `>`, `"` and `'` in what a value macro prints, unless
+   * the macro is `#raw`; under `'text'` nothing is escaped. Template text and
+   * `onErrorPrint` are printed as written under either.
+   */
   readonly output?: 'html' | 'text';
   /** Whether a block may stand in a block's branch. Default `false`. */
   readonly nestedBlocks?: boolean;
@@ -94,9 +99,33 @@ export interface CompileTemplateOptions {
   readonly nestedValues?: boolean;
   /** `eval-core`'s colon-joined names, such as `Q1:1`. Default `false`. */
   readonly colonIdentifiers?: boolean;
-  /** Default `false`. The compiled template carries it for the render. */
+  /**
+   * Default `false`. With it on, a macro reads names and members in any case
+   * over a plain object, which `renderTemplate` copies on each render. A
+   * `Registry`, or an `EvalContext` whose store is one, built in the other
+   * mode makes `renderTemplate` throw; so does, with it on, an `EvalContext`
+   * whose store is not a `Registry`, which `eval-core` reads by exact key.
+   */
   readonly caseInsensitive?: boolean;
-  /** Default `true`. The compiled template carries it for the render. */
+  /**
+   * Default `true`. With it on, a write by an expression of the template is
+   * refused where the render's context is asked: an assignment or update to a
+   * name other than a parameter of an arrow function the expression made,
+   * which the context's `set` refuses; and, where `eval-core` asks its write
+   * policy, an assignment or update to a member and a call the expression
+   * makes of a built-in in `eval-core`'s table of writers, unless the object
+   * written is an object, array or regex literal, a rest value or an arrow
+   * function the expression made. A call or a `new` does not make what it
+   * returns one the expression made, so `arr.slice().sort()` is refused. A
+   * refused write is a failure,
+   * which `onError` handles. A write by any other route is not asked about,
+   * such as one by a function the host supplied, by a built-in outside that
+   * table that changes what it is handed, or by `delete`. With it on, an
+   * `EvalContext` as the context makes `renderTemplate` throw, since the
+   * render reads it through and cannot guard it. With it off, a plain object
+   * or a `Registry` is written as `eval-core` writes it, and an `EvalContext`
+   * keeps the write policy its builder gave it.
+   */
   readonly contextReadOnly?: boolean;
   /**
    * The problems one compile lists: past them, one more says the rest was not

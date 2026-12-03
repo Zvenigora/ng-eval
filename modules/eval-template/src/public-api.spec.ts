@@ -33,9 +33,12 @@ import {
 import { TEMPLATE_PROBLEM_CODES } from './lib/template';
 import {
   compileTemplate,
+  renderTemplate,
   type CompileTemplateOptions,
   type CompileTemplateResult,
   type CompiledTemplate,
+  type RenderTemplateOptions,
+  type TemplateErrorPolicy,
   type TemplateProblem,
 } from './public-api';
 
@@ -170,6 +173,22 @@ describe('the barrel exports compileTemplate and its four types', () => {
     expect(compiled.ok).toBe(true);
     expect(template).toBeDefined();
     expect(problems.map((problem) => problem.code)).toEqual(['parse-error']);
+  });
+});
+
+describe('the barrel exports renderTemplate and its two types (the Phase 17 plan, step 5)', () => {
+  it('renders a compiled template, each value typed by a type the barrel exports', () => {
+    // `tsc -p tsconfig.spec.json` compiles these annotations; Jest does not check them.
+    const seen: unknown[] = [];
+    const policy: TemplateErrorPolicy = (error) => seen.push(error);
+    const options: RenderTemplateOptions = { onError: policy, onErrorPrint: '?' };
+    const compiled = compileTemplate('{{ a }}|{{ b() }}');
+    if (!compiled.ok) {
+      throw new Error(JSON.stringify(compiled.problems));
+    }
+    const text: string = renderTemplate(compiled.template, { a: '<1>' }, options);
+    expect(text).toBe('&lt;1&gt;|?');
+    expect(seen).toHaveLength(1);
   });
 });
 

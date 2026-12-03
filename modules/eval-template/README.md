@@ -4,8 +4,8 @@ Text templates for [`@zvenigora/ng-eval-core`](https://github.com/zvenigora/ng-e
 expressions: text with macros, each macro an expression.
 
 **This package is not published.** It is at version 0.0.0 while it is built, and its first release
-will be 0.1.0. Until then this file describes what is built so far, which compiles a template and
-does not yet render one.
+will be 0.1.0. Until then this file describes what is built so far, which compiles and renders a
+template.
 
 ## Install
 
@@ -95,6 +95,51 @@ the first character after `start`, or after the tag's name, that is not whitespa
 | `nested-value` | A value macro in a block's branch, with `nestedValues` off |
 | `nested-level` | With `nestedBlocks` on, a block deeper than `maxNestedLevel`, a top-level block being level 1 |
 | `too-many-problems` | Past `stopOnErrorCount` problems, the one that says the rest of the text was not checked |
+
+## Rendering a template
+
+```ts
+import { compileTemplate, renderTemplate } from '@zvenigora/ng-eval-template';
+```
+
+`renderTemplate(template, context?, options?)` takes the `template` of a `CompileTemplateResult`
+whose `ok` is true, a context, and, optionally, a `RenderTemplateOptions`, and returns one string. It
+parses nothing: `compileTemplate` compiled each expression once. The context is a plain object, a
+class instance, a `Registry` or an `EvalContext`; with none, the context is empty. A value macro
+prints `''` for `null` and `undefined`, and `String(value)` for any other value but a function or a
+`Promise`, each a failure. Under `output: 'html'`, the default, what it prints has `&`, `<`, `>`,
+`"` and `'` escaped, unless the macro is `#raw`.
+
+`RenderTemplateOptions` has two keys, each optional: `onError`, a `TemplateErrorPolicy`, which is
+`'undefined'`, `'throw'` or a function, `'undefined'` by default; and `onErrorPrint`, a string, `''`
+by default. A failure is a throw while an expression is evaluated, a write the render refuses, a
+value macro whose value is a function or a `Promise`, a `Promise` as a condition, a `#switch`
+subject or a `#case` value, or a throw from `String(value)`. Under each policy:
+
+- `'undefined'`: `onErrorPrint` is printed, as written and never escaped, in place of the value
+  macro, or once in place of the whole `#if` or `#switch` when the failure is a condition's, a
+  subject's or a `#case` value's, and nothing else of that block is printed;
+- `'throw'`: the error leaves `renderTemplate` as it was thrown;
+- a function: it is called with the error, and `onErrorPrint` is printed as under `'undefined'`.
+  What it returns is not printed, and a throw from it leaves `renderTemplate`.
+
+It throws, whatever `onError` says and before any macro runs, for:
+
+- a first argument that is not a template `compileTemplate` returned;
+- options that are not a plain object: `null`, an array or a class instance throws, and an object
+  with no prototype does not;
+- an option other than `onError` and `onErrorPrint`, a symbol key or a non-enumerable key included,
+  and each of `compileTemplate`'s options among them;
+- an `onError` that is none of the three forms, and an `onErrorPrint` that is not a string, `null`
+  among them;
+- a context of another shape: `null`, a primitive other than `undefined`, a function, an array, an
+  object with no prototype, an object of another realm, and an object whose
+  `Object.prototype.toString` tag is not `[object Object]`, such as a `Map`, a `Set` or a `Date`;
+- with `contextReadOnly` on, the default, an `EvalContext`, which the render reads through and
+  cannot guard: compile with `contextReadOnly: false` to render over one;
+- a `Registry`, or an `EvalContext` whose store is one, built in the other mode than the template's
+  `caseInsensitive`; and, with `caseInsensitive` on, an `EvalContext` whose store is not a
+  `Registry`.
 
 ## Security
 

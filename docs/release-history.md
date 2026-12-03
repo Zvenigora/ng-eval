@@ -120,7 +120,7 @@ unrelated subjects.
 
 ## Plans written and not released
 
-Phase 17's is active, steps 1 to 4 done.
+Phase 17's is active, steps 1 to 5 done.
 
 - [`eval-template/plan.md`](eval-template/plan.md) — Phase 17, `@zvenigora/ng-eval-template`
   0.1.0: active.

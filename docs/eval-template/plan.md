@@ -1,6 +1,6 @@
 # Phase 17 Plan — `@zvenigora/ng-eval-template` 0.1.0, text with expression macros (new module)
 
-**Status: Revision 7, active: steps 1 to 4 done, step 5 next.** The design is
+**Status: Revision 8, active: steps 1 to 5 done, step 6 next.** The design is
 [`design-session.md`](design-session.md), two sessions and questions Q1 to Q45, with ten readings
 the maintainer confirmed. This plan does not restate it: it cites a decision by its Q number, and
 adds what a plan needs: measurements, scope, steps, exit criteria, and what goes red.
@@ -75,6 +75,25 @@ so. [§ 3.2](#32-the-scan)'s step 5 is corrected: it named one resume point, aft
 `start`, and a whole expression whose content holds a problem resumes after the tag's `end`, as
 `scan.spec.ts`' row "gives a comma as a problem outside #case, and goes on" shows, where a line
 comment resumes after `start`, as its row "resumes after a line comment" shows.
+
+**Revision 8** is step 5's ([SR4](../standing-rules.md#sr4)). [§ 3.5](#35-the-render-in-order)'s
+step 1 gains what `renderTemplate` throws for first, a first argument `compileTemplate` did not
+return (P-1), and how its options are read: as `compileTemplate`'s are, so that only `undefined` is
+absent and `null` is of the wrong type for each key (P-1), and each of `compileTemplate`'s ten keys
+throws with a message that names it a `compileTemplate` option. § 3.5's step 2 gains the shapes a
+context may have, by a rule Revision 1 did not state (P-1), and the mode its case check reads: the
+mode `eval-core` itself reads of a store. Step 1's measurement of the rule's first form stopped the
+step twice, and the rule and the reading here are the second form's. `eval-core` reads an array's
+and a function's own keys and `length`, and a `Map`'s `size` in the case-sensitive mode
+(`shapes.log` in the pack `m17-5a`), and it reads no key from a plain object of another realm
+(`realm.log`; its `getContextValue`, in `modules/eval-core/src/lib/internal/classes/common/context.ts`,
+reads an object only when it is an instance of this realm's `Object`). So the refusal of an array,
+a function and a `Map` is P-1, and the refusal of a null-prototype object and of an object of
+another realm refuses what `eval-core` does not read. Step 5's file list widens: `template.ts`'
+JSDoc for three options, the README's line 8 and its `## Rendering a template`, the lines that say
+which step is next, and `CLAUDE.md`'s line on what the package exports. Its `Map#getOrInsert`
+criterion says how the row runs on a Node that has no such method. No error class is exported
+([§ 5](#5-public-api-surface-added)).
 
 This phase ships **one release, 0.1.0**: `compileTemplate` and `renderTemplate`, plain functions.
 `eval-forms`' template, `class` and `style` properties are Phase 18, with a plan of its own. What
@@ -479,14 +498,34 @@ Every rejection here runs before any evaluation, so none stands in a write's pat
 
 For one `renderTemplate(compiled, context?, { onError?, onErrorPrint? })`:
 
-1. The options are checked, and a failure throws: a key other than the two, an `onError` that is
-   not one of the three forms, an `onErrorPrint` that is not a string.
-2. The context is settled once (§ 8 q1, q6), by three checks in this order, each with a message
-   of its own ([SR18](../standing-rules.md#sr18)). First, the shape: no context is an empty one,
-   and anything `eval-core` does not read as a context throws, a null-prototype object among
-   them. Second, `contextReadOnly`: with it on, a caller's own `EvalContext` throws, since this
-   library reads such a context through and cannot guard it without copying it. Third, the case
-   mode: a `Registry` or an `EvalContext` whose `caseInsensitive` is not the template's throws.
+1. The first argument and the options are checked, in that order, and a failure throws a
+   `TypeError` whatever `onError` says (Revision 8). (a) A first argument that is not a template
+   `compileTemplate` returned (P-1). (b) The options, read as `template-options.ts` reads
+   `compileTemplate`'s: a plain object or one with no prototype, or they throw; a key other than
+   the two throws, a symbol or a non-enumerable one included, and each of `compileTemplate`'s ten
+   keys with a message that names it a `compileTemplate` option; only `undefined` is absent, so
+   `null` is of the wrong type for each (P-1); an `onError` that is not one of the three forms; an
+   `onErrorPrint` that is not a string.
+2. The context is settled once (§ 8 q1, q6), by three checks in this order, each a `TypeError`
+   with a message of its own ([SR18](../standing-rules.md#sr18)), thrown whatever `onError` says.
+   First, the shape (Revision 8, P-1): no context, `undefined`, is an empty one, and `null`
+   throws. A `Registry`, an `EvalContext`, and an object `o` with `o instanceof Object` and
+   `Object.prototype.toString.call(o) === '[object Object]'`, which is a plain object, a frozen
+   one and a class instance, are accepted. Everything else throws, each shape named: a
+   primitive, a function, an array, a null-prototype object, an object of another realm, the
+   last two with a message each, and an object whose tag is not `[object Object]`, a `Map`, a
+   `Set`, a `Date` and a class with its own `Symbol.toStringTag` among them. Second,
+   `contextReadOnly`: with it on, a caller's own `EvalContext` throws, since this library reads
+   such a context through and cannot guard it without copying it. Third, the case mode: a
+   `Registry`, or an `EvalContext` whose store, its `original`, is one, built in the other mode
+   throws, and under `caseInsensitive` so does an `EvalContext` whose store is not a `Registry`.
+   A store's mode is `eval-core`'s own reading, `isCaseInsensitiveStore`
+   (`modules/eval-core/src/lib/internal/classes/common/context.ts`), which the package does not
+   export, reproduced: a `Registry` whose `options.caseInsensitive` is `true`. Where the walk asks
+   a store's mode, it asks the same test, so the check and the walk read one mode for one store.
+   A `Registry`'s `options` is public and can disagree with how it resolves, which is
+   `eval-core`'s limit and step 5's Outcome records. A plain object has nothing to check: the
+   render builds its context in the template's mode (Revision 8).
    Then:
    - With `contextReadOnly` on, the default, a plain object or a `Registry` is put behind this
      library's own `EvalContext` subclass, whose `set` and `checkMemberWrite` refuse
@@ -573,12 +612,12 @@ gate, and again in step 6 before the version is set.
 
 | Later need | What 0.1.0 must already be | Where |
 | :--- | :--- | :--- |
-| Phase 18: one `EvalSignal<string>` per template, recomputed when a value a macro read changes (Q13, Q26) | A synchronous render that reads a caller's `EvalContext` through, so a signal context's reads are the render's reads and an untaken branch reads nothing. Since § 8 q1 that is a template compiled with `contextReadOnly: false`, which Phase 18 does: its signal context refuses writes itself | Finding 16, § 3.5 step 2 |
+| Phase 18: one `EvalSignal<string>` per template, recomputed when a value a macro read changes (Q13, Q26) | A synchronous render that reads a caller's `EvalContext` through, so a signal context's reads are the render's reads and an untaken branch reads nothing. Since § 8 q1 that is a template compiled with `contextReadOnly: false`, which Phase 18 does: its signal context refuses writes itself. Revision 8's case check refuses, under a `caseInsensitive` template, an `EvalContext` whose store is not a case-insensitive `Registry`, and `createSignalContext(…, { caseInsensitive: true })` builds one over `{}` (step 5's review, I-2, measured): Phase 18 over a case-insensitive form needs an `eval-template` minor that lifts that refusal first ([SR51](../standing-rules.md#sr51)) | Finding 16, § 3.5 step 2 |
 | Phase 18: the template is parsed once | A compiled template that holds what `compile` returned, and a render that never calls `parse` | Step 5's parse-count row |
 | Phase 18: `eval-forms`' policy passed through | A type of the same shape (Q36) | § 5 |
 | Phase 18: a write to a signal context is never contained by a policy, as in `eval-forms` | A function policy whose throw leaves `renderTemplate`: Phase 18's function rethrows a `SignalContextWriteError` | Finding 13, § 3.5 step 8 |
 | Phase 18: one context for many renders | The unwind after each macro | Finding 15 |
-| A later minor: an async render | A `Promise` refused today, as a value and as a condition, so no 0.1.0 output holds `[object Promise]` | Reading 6, § 8 q7 |
+| A later minor: an async render | A `Promise` refused today as a value macro's value and as a condition, so no value macro's whole value prints as `[object Promise]`; one inside a value, `{{ [p] }}` or `{{ '' + p }}`, still prints it (step 5's review, M-3, measured) | Reading 6, § 8 q7 |
 | A later minor: a new tag, such as a loop or an include | An unknown tag refused today | § 3.4 |
 | A later minor: a new kind of problem | A `code` list documented as open | Reading 10 |
 | A later minor: a new option | An unknown option refused today, at both functions | Reading 5 |
@@ -1113,7 +1152,11 @@ for `//` in the text instead of asking the parser, which passes both comment row
 
 **Files**: `src/lib/render-template.ts`, `src/lib/template-context.ts`, `src/lib/escape.ts`, their
 specs, `src/lib/render-template.parse-count.spec.ts`, `src/public-api.ts` and its specs,
-`CHANGELOG.md`.
+`CHANGELOG.md`. Added by Revision 8: `src/lib/template.ts`, the JSDoc of `output`,
+`caseInsensitive` and `contextReadOnly`; the README's line 8 and its `## Rendering a template`;
+the lines that say which step is next, in `CLAUDE.md`, `ROADMAP.md`, `docs/README.md`,
+`docs/backlog-in-flight.md` and `docs/release-history.md`; and `CLAUDE.md`'s line on what the
+package exports.
 
 § 3.5, in its order.
 
@@ -1147,7 +1190,11 @@ specs, `src/lib/render-template.parse-count.spec.ts`, `src/public-api.ts` and it
   its own wrong implementation, a render that also refuses that one built-in, turns its row red and
   no other. CI runs Node 24 beside 26 (`.github/workflows/node.js.yml`), and Node 24 has no
   `Map#getOrInsert`; the `eval-rules` spec leaves that route out for that reason, so this step
-  decides how its row runs there.
+  decides how its row runs there. Revision 8: one row, whose title names the condition and whose
+  body branches on `typeof (Map.prototype as any).getOrInsert === 'function'`. Where the method is
+  present, the render completes and the caller's map gained the key; where it is absent, as on
+  CI's Node 24, the row asserts that it is absent. No `it.skip`. Its probe turns it red on the
+  maintainer's machine, which shows the present branch ran.
 - **A caller's own `EvalContext`** (§ 8 q1): with `contextReadOnly` on, `renderTemplate` throws
   before any macro runs, whatever `onError` says, with a message that names the option; a call
   counter in the template stays at 0. With it off, a contrast row pins `x = 5` landing in a
@@ -1174,6 +1221,106 @@ then rendered on. It passes every row whose failed block has no later branch. Th
 `A{{#switch a}}{{#case 2, boom()}}x{{#default}}d{{/switch}}B` each have one, and each asserts the
 whole output. And an unwind once per render instead of once per macro, which passes a row that
 renders twice: T4e's template reads the stranded name in the same render.
+
+- **Outcome** (2026-12-03, Revision 8). The barrel exports `renderTemplate` and two types,
+  `RenderTemplateOptions` and `TemplateErrorPolicy`, and nothing else new; no error class is
+  exported. `render-template.ts` reads the first argument, the options and the context in that
+  order, each refusal a `TypeError` with its own message whatever `onError` says, then renders the
+  nodes, one walk per expression on a state of its own, each followed by an unwind of the context's
+  scope stack. `template-context.ts` settles the context: the shape, then `contextReadOnly` against
+  a caller's `EvalContext`, then the case mode, read by `eval-core`'s `isCaseInsensitiveStore`,
+  reproduced. With `contextReadOnly` on, a plain object or a `Registry` goes behind an unexported
+  `EvalContext` subclass whose `set` and `checkMemberWrite` refuse, `createdByEvaluation` exempt.
+  `escape.ts` replaces the five characters with T4f's entities. The README's line 8 says the
+  package compiles and renders a template, and `## Rendering a template` follows `## Problem codes`.
+  `template.ts`' JSDoc of `output`, `caseInsensitive` and `contextReadOnly` is rewritten, the last
+  as narrow as [A64](../backlog.md#a64); the CHANGELOG's `[Unreleased]` gains `renderTemplate`.
+
+  Measured against predicted, and the readings this step took. T4a's rows print what T4a printed
+  but for the function, which fails (§ 8 q4); T4b's 14 templates give their rows under the four
+  policies, the `'throw'` rows by identity; T4c's 19 forms, the 17 and two whose right side is a
+  call ([SR46](../standing-rules.md#sr46)), give the predicted text and caller's object in all 152
+  cases; the A67 row gives `eval-core`'s message under both values of the option. Two corrections
+  were the spec's, not the code's: two Promise offsets were miscounted (7 and 26), and SR46's name
+  row became `x = bump() + 10`, since `x = bump()` prints the same under either reading. T4d changes where Revision 8 decided it: the null-prototype object throws,
+  and so do a `Registry`, or an `EvalContext` whose store is one, built in the other mode, and an
+  `EvalContext` over a store that is no `Registry` under `caseInsensitive`. T4g's case-insensitive
+  row now runs over `new EvalContext(Registry.fromObject({}, { caseInsensitive: true }), …)`,
+  since T4g's `new EvalContext({}, { caseInsensitive: true })` is refused by the case check; a
+  row pins that refusal, and a contrast row a case-insensitive `Registry` under a case-sensitive
+  template. The messages were written for this step, and where one differs from the prototype's
+  it is recorded here, not a stop. Decisions of this step: the walk's state is built with `maxTraceItems: 0`, since nothing
+  reads the trace; a known option that is not enumerable is read, as `compileTemplate` reads its
+  own; and the shape check accepts a `Registry` and an `EvalContext` by the test that accepts a
+  class instance. The `caseInsensitive` JSDoc and the README name the `EvalContext` over a store
+  that is no `Registry` beside the store built in the other mode. The three ways a `Registry`'s
+  `options` can disagree with how it resolves (options reassigned, its caller's options object
+  mutated, `caseInsensitive: 'yes'`) are rows of what the render does: the check reads the
+  `options`, as `eval-core` does. The shipped wording, "built in the other mode", is the
+  maintainer's, and on these paths it does not hold (review I-4, below).
+
+  The rows: `eval-template` 789 to 1097, up 308. `render-template.spec.ts` 255,
+  `template-context.spec.ts` 44, `escape.spec.ts` 7 and `render-template.parse-count.spec.ts` 1,
+  all new; `public-api.spec.ts` 21 to 22, the case that renders through the barrel.
+
+  The probes, 79, each predicted in writing before its run, applied alone on the whole
+  `eval-template` suite, reverted by `git apply -R` of its own patch and each file's hash then
+  equal to its staged blob ([SR32](../standing-rules.md#sr32)); patches, Jest reports and the
+  predictions are in the pack `m17-5a`. 74 red sets were as predicted and 5 were not, each miss
+  recorded: P30 also read the options twice, a second mechanism, and was run again alone as P30b;
+  P63 missed that the walk's `caseInsensitive` corrects a name write's key as well as a member's
+  (3 more); P69 missed the rows that print a name the context lacks (8 more); P71 missed that
+  `arr.sort()` prints an array (4 more); P75 missed the order row's last render (1 more). The two
+  wrong implementations: `onErrorPrint` where a condition or `#case` value failed with the block
+  rendered on, 5 red, the plan's two rows among them; one unwind per render, 2 red, T4e's. Without
+  the unwind the first render prints `stranded`. Each refusal removed, each check's order swapped,
+  each guard method not refusing, the exemption removed, the A57 copy cached, each A64 route
+  refused alone (`Map#getOrInsert` red on this machine, whose Node has it), a parse or a compile
+  during the render, and the escaping broken five ways each turn their own rows red. Each of the
+  308 new cases is red under at least one probe; three were red under none after the first pass,
+  and P77 to P79 were written for them.
+
+  `tsc --noEmit` over the package's lib and spec configurations prints
+  [F32](../backlog.md#f32)'s 26 `TS1205` each, all in `eval-core`'s barrels, and nothing in this
+  package. The built `types/zvenigora-ng-eval-template.d.ts` exports `compileTemplate`,
+  `renderTemplate` and six types, the four of step 4 and the two above, and nothing internal.
+
+  Found outside this package, reported and not fixed. `eval-rules`' `checkFacts` JSDoc
+  (`modules/eval-rules/src/lib/rule-context.ts`, line 134) and its plan's finding 26 say
+  `eval-core` reads nothing from an array, a `Map` or a function; the pack's `shapes.log` measures
+  it reading an array's and a function's own keys and `length`, and a `Map`'s `size` in the
+  case-sensitive mode. And `eval-core`'s mode readings can disagree: a `Registry`'s `options` can
+  change after it is built (the three rows above), and an `EvalContext`'s own `options`, which its
+  lookups receive, can disagree with its store's mode. The step opened and fixed no register entry.
+
+  The review ran once, on the tree with this Outcome written, and found no Critical; each
+  counterexample it gave was measured on the gate's bundles (the pack's `review-measure.mjs` and
+  its log), and each held. I-1: the `contextReadOnly` JSDoc said a name write is refused, and an
+  arrow function's parameter, `{{ ((y) => y = 5)(1) }}`, prints `5`; and "unless the expression
+  created the object written", where `arr.slice().sort()` is refused. It now names the parameter
+  and `eval-core`'s list of what an expression makes, and says a call's result is not among them.
+  I-3: the README said `compileTemplate` parsed each expression once, and
+  `{{ {a: {b: 1}} }}` costs three parses; it now says compiled. Its sentence on what a value
+  prints now says what `output: 'html'` escapes. I-2: under a `caseInsensitive` template the case
+  check refuses `createSignalContext(…, { caseInsensitive: true })`, whose store is `{}`, and a
+  case-sensitive template over it is accepted and reads `COUNT` as `count`; that is Revision 8's
+  check as decided, and § 3.8's first row now records what it costs Phase 18. I-4: the messages and
+  the README's "a `Registry` … built in the other mode" read the `Registry`'s `options`, so one
+  built case-sensitive with its `options` reassigned throws that message (the row above pins it),
+  and one built case-insensitive with `options` set to `{}` renders under a case-sensitive
+  template, `{{ count }}/{{ COUNT }}` printing `2/2`. The wording is the maintainer's, decided with
+  these rows; it is reported, not changed. M-3: § 3.8 said no output holds `[object Promise]`, and
+  `{{ [p] }}` does; the row is narrowed. Recorded and not fixed: M-1, under `caseInsensitive` a
+  class instance is copied by its own enumerable keys (A57), so a getter on its class prints
+  nothing, measured, which step 6's README can say; M-2, the two findings outside this package have
+  no register entry yet, which the commit after this step opens.
+
+  The gate on the final tree runs seven projects: `eval-core` 3566, `eval-signals` 478,
+  `eval-forms` 394, `eval-rules` 618 and `demo` 27, unchanged, and `eval-template` 1097, up 308
+  from 789; doc-links 485 files, 3605 links, 0 dangling, read after the last prose edit;
+  release-tags 58 rows, 68 tags, all annotated, 0 failing.
+
+  Ships in `eval-template` 0.1.0, under the CHANGELOG's `[Unreleased]`.
 
 ### Step 6 — The README
 
@@ -1323,6 +1470,8 @@ Shapes § 2 has fixed:
 - A `CompiledTemplate` is a handle with no public field.
 - `RenderTemplateOptions` holds `onError` and `onErrorPrint`. Any other key throws.
 - `TemplateErrorPolicy` is `'throw' | 'undefined' | ((error: unknown) => unknown)`.
+- No error class is exported (Revision 8). A refused write throws a plain `Error`, and each of
+  `renderTemplate`'s own refusals a `TypeError`, each told apart by its message.
 
 Left to step 4, which writes the types: the field that tells the two forms of a
 `CompileTemplateResult` apart, and the spelling of each `code`. The step's gate shows both before
