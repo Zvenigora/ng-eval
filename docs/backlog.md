@@ -237,6 +237,8 @@ and `v0.2.3`: lightweight tags from before the `<project>@<version>` names, whic
 | [A68](#a68) | With a read hook installed, a fact's getter read by bare name runs twice per read: `fact + 1` calls it twice and `fact + fact` four times, against once and twice without the hook; a member read, `obj.fact + 1`, calls it once either way | core | fix | Open, not scheduled ([SR48](standing-rules.md#sr48)). Opened 2026-11-26 by the [Phase 12 plan](eval-rules/plan.md)'s step 5, from its second commit's review (M-2) |
 | [A70](#a70) | `eval-rules`' README never says what the `{}` in `effects: { notify: {} }` is: an effect's declaration, which takes no key in 0.1.0 | rules | docs | Open — opened 2026-11-30 by the [Phase 12 plan](eval-rules/plan.md)'s step 11, from a reader's question on the Quick start; the backlog batch chosen at Phase 12's boundary ([SR48](standing-rules.md#sr48)), for `eval-rules`' next release |
 | [A71](#a71) | `compileRule` reads `null` as an absent `functions` or `effects` option, and so does `RuleRegistry` for its `compile` options, where `eval-rules`' 0.1.0 CHANGELOG says it throws for an option of the wrong type | rules | fix | Open — opened 2026-12-03 by its own docs commit, from the [Phase 17 plan](eval-template/plan.md)'s step 4 review (I1, reported out of scope); at the fix bar ([SR48](standing-rules.md#sr48)), a published sentence false now, for `eval-rules`' next release |
+| [A72](#a72) | The comment on `eval-rules`' internal `checkFacts` and the [Phase 12 plan](eval-rules/plan.md)'s finding 26 say that `eval-core` reads nothing from an array, a `Map`, a `Date` or a function, so refusing them as the facts loses nothing; it reads an array's and a function's own keys and `length`, a `Map`'s `size`, and inherited members such as an array's `map` and a `Date`'s `getTime` | rules | docs | Open, not scheduled ([SR48](standing-rules.md#sr48)). Opened 2026-12-04 by its own docs commit, from the [Phase 17 plan](eval-template/plan.md)'s step 5; the comment ships in `eval-rules` 0.1.0's bundle and in no `.d.ts`, README or CHANGELOG |
+| [A73](#a73) | `caseInsensitive` is read in places that can disagree: a `Registry` fixes its mode when built and keeps its `options` public and changeable, which `eval-core`'s store test reads at each call; the evaluation options are read truthy, a `Registry`'s only as a boolean; an `EvalContext`'s own `options` reach only its lookups; `createSignalContext` reads the option truthy | core, signals | decision | Open, not scheduled ([SR48](standing-rules.md#sr48)). Opened 2026-12-04 by its own docs commit, from the [Phase 17 plan](eval-template/plan.md)'s step 5 (17-5b); no published sentence is false: each README sentence describes `caseInsensitive: true` |
 | [A69](backlog-retired.md#a69) | `runRuleTest`'s comparison recursed once per level of nesting the expectation and the result share, so a deep enough pair, or a cyclic expectation against a cyclic value, threw a `RangeError` | rules | fix | **Retired — fixed 2026-11-27** by 12.6e, before `eval-rules` 0.1.0: the comparison reads to a depth of 100. Opened 2026-11-27 by the [Phase 12 plan](eval-rules/plan.md)'s step 6, from 12.6b's review (I-2) |
 | [B1](backlog-retired.md#b1) | The `!isPrimitive` carve-out in `member-expression.ts` | core | decision → fix | **Retired — fixed 2026-10-02**; released 2026-10-03 in `eval-core` 0.9.0, tagged eb403c0. A primitive receiver is refused `constructor`, `__proto__`, `prototype` and the four accessor definers; `toString` and its five kin stay readable |
 | [B2](backlog-retired.md#b2) | `pattern.ts:83` logs the whole `EvalState` | core | fix | **Retired — fixed**, Phase 2 step 0; released in `eval-core` 0.4.0 |
@@ -1420,6 +1422,88 @@ wrong-type rows, and one through `RuleRegistry`; and a CHANGELOG line at that re
 that passes `null` today then throws, as the 0.1.0 entry said it would. The other reading, `null`
 as absent, would leave that entry false for 0.1.0 and need a sentence of its own, and it could
 not be withdrawn later; it is not taken.
+
+<a id="a72"></a>
+## A72 — `checkFacts`' comment and finding 26 say `eval-core` reads nothing from an array, a `Map`, a `Date` or a function
+
+**Package** rules · **Kind** docs · **Status** Open, not scheduled ([SR48](standing-rules.md#sr48)). Opened 2026-12-04 by its own docs commit, from the [Phase 17 plan](eval-template/plan.md)'s step 5 (`m17-5a`'s `shapes.log`); below the fix bar: no README, CHANGELOG or `.d.ts` sentence is false
+
+The comment on `checkFacts` in `modules/eval-rules/src/lib/rule-context.ts` and finding 26 of the
+[Phase 12 plan](eval-rules/plan.md) say that `eval-core` reads nothing from a null-prototype
+object, an object of another realm, an array, a `Map`, a `Date` or a function, so refusing them as
+the facts loses nothing. For the last four it is false: given one as the context, `eval-core`
+reads an array's and a function's own keys and `length`, a `Map`'s `size`, and inherited members,
+such as an array's `map` and a `Date`'s `getTime`; under `caseInsensitive` it copies the object's
+own enumerable keys and reads those alone. For a null-prototype object and an object of another
+realm the sentence holds. The refusals stand, by the plan's decision; the reason given for them is
+what is false. `checkFacts` is not exported, so its comment reaches no `.d.ts`; it ships as a
+comment in `eval-rules` 0.1.0's bundle, `fesm2022/zvenigora-ng-eval-rules.mjs`, and its source map.
+
+**Verified** 2026-12-04 by the reviewing chat, on `@zvenigora/ng-eval-core` 0.16.2 installed from
+npm, through `EvalService.simpleEval` with each shape as the context (`ma72`'s `a7273.log`, from
+`a7273.mjs`): an array with an own `k` of `5` reads `k` as `5`, `length` as `3` and `typeof map`
+as `"function"`; a function with the same `k` reads `k` as `5` and `length` as `0`;
+`new Map([['a', 1]])` reads `size` as `1` and `a` as `undefined`; `typeof getTime` over a `Date`
+is `"function"`. Under `caseInsensitive` the array's and the function's `k` read `5`, `length` and
+`size` read `undefined`, and `typeof getTime` is `"undefined"`. A null-prototype object and an
+object from `vm.runInNewContext` read their own `k` as `undefined` in both modes. Phase 17's
+step 5 measured the array, function and `Map` reads on built bundles (`m17-5a`'s `shapes.log`),
+and another realm's (`realm.log`).
+
+**The fix**: the comment gives the measured reason, that refusing these shapes costs what
+`eval-core` would read from them, as it costs a class instance's, in `eval-rules`' next release,
+beside [A70](#a70) and [A71](#a71); its wording is measured when it is written. Finding 26 is a
+dated record of a closed plan, so it gains a note pointing here and keeps its text.
+
+<a id="a73"></a>
+## A73 — `caseInsensitive` is read in places that can disagree
+
+**Package** core, signals · **Kind** decision · **Status** Open, not scheduled ([SR48](standing-rules.md#sr48)). Opened 2026-12-04 by its own docs commit, from the [Phase 17 plan](eval-template/plan.md)'s step 5 (17-5b's I-1); below the fix bar: the READMEs document `caseInsensitive: true`, and each sentence they give holds for it
+
+`eval-core` and `eval-signals` read `caseInsensitive` in these places:
+
+- A `Registry` fixes its mode when it is built, case-insensitive only when
+  `options.caseInsensitive` is the boolean `true`, and keeps the caller's options object as its
+  public `options`, which can be reassigned, or mutated by the caller, afterwards.
+  `eval-core`'s store test, `isCaseInsensitiveStore` (`context.ts`), reads
+  `options.caseInsensitive === true` at each call, and a write's spelling follows it.
+- The evaluation options are read truthy: by the identifier and member visitors, and by
+  `fromContext`, which copies a plain record into a `Registry` built from those options.
+- An `EvalContext`'s own `options` reach only its lookups (`eval-context.ts`), whatever its
+  store's mode.
+- `createSignalContext` reads `!!options.caseInsensitive` once, and its lookup matches by it
+  (`signal-context.ts`); the context keeps the value as given in its `options`.
+
+So the readings can disagree. A case-insensitive `Registry` whose `options` is reassigned `{}`,
+or whose caller's options object is set to `caseInsensitive: false`, still reads `COUNT` as
+`count`'s value; through an `EvalContext` under case-insensitive evaluation, `COUNT = 5` then
+stores the key spelled `COUNT`, where the same write to an unchanged registry keeps `count`.
+`EvalOptions` is a `Record<string, unknown>`, so a typed caller can pass `caseInsensitive: 1`:
+then a member read matches case-insensitively and a bare name does not, since `fromContext`'s
+copy is a `Registry`, built case-sensitive.
+`new EvalContext(<a case-insensitive Registry>, {})` reads `COUNT` by its store and hands its
+lookups `{}`. `eval-signals` takes `1` as case-insensitive, where a `Registry` built with it is
+case-sensitive. From Phase 17's step 5, `eval-template`'s render reads a `Registry`'s option as
+`=== true`, and refuses an `EvalContext` whose own `caseInsensitive` is set and is not a boolean
+(17-5b).
+
+**Verified** 2026-12-04 by the reviewing chat, on `@zvenigora/ng-eval-core` 0.16.2 and
+`@zvenigora/ng-eval-signals` 0.9.0 installed from npm (`ma72`'s `a7273.log`, from `a7273.mjs`):
+a `Registry` of `count` `1` built with `{ caseInsensitive: true }` reads `COUNT` as `1`, and as
+`1` after `options = {}` and after the caller's object is set to `false`; under
+`{ caseInsensitive: true }` evaluation, `COUNT = 5` leaves its keys `["count"]`, and
+`["COUNT"]` after `options = {}`. Under `{ caseInsensitive: 1 }`, `o.COUNT` over
+`{ o: { count: 1 } }` reads `1`, and `COUNT` over `{ count: 1 }` reads `undefined`, as does
+`COUNT` over a `Registry` built with `{ caseInsensitive: 1 }`. `new EvalContext(…, {})` over the
+case-insensitive `Registry` reads `COUNT` as `1`, and a lookup it holds receives `{}`.
+`createSignalContext({ count: signal(1) }, { caseInsensitive: 1 })` reads `COUNT` as `1`, its
+`options` `{"caseInsensitive":1}`. Pinned by no row.
+
+**The decision**: which test is the contract: `=== true` everywhere, or a non-boolean refused
+where the option is taken, as `eval-template` does for an `EvalContext`'s own; and whether a
+`Registry`'s mode follows its `options` or its `options` are fixed with it at build. A change to
+either reading changes behaviour in `eval-core` and, through it, `eval-signals`, so it waits
+for a minor of each.
 
 ---
 
