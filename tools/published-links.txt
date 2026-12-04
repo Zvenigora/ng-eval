@@ -40,5 +40,6 @@ https://github.com/zvenigora/ng-eval/blob/master/modules/eval-core/CHANGELOG.md#
 https://github.com/zvenigora/ng-eval/blob/master/modules/eval-core/CHANGELOG.md#050---2026-09-17
 https://github.com/zvenigora/ng-eval/tree/master/modules/eval-core#readme
 https://github.com/zvenigora/ng-eval/tree/master/modules/eval-forms#readme
+https://github.com/zvenigora/ng-eval/tree/master/modules/eval-rules#readme
 https://github.com/zvenigora/ng-eval/tree/master/modules/eval-signals#async-expressions
 https://github.com/zvenigora/ng-eval/tree/master/modules/eval-signals#readme

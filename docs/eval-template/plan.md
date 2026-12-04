@@ -671,7 +671,7 @@ step's list also holds this document and the skill, whose recorded counts move w
 | 3 | One expression, and where a macro ends | `whole-expression.ts`, `macro-end.ts`, their specs, `macro-end.cost.spec.ts`, `package.json` and the README's `## Install` if a peer is first imported; added by Revision 5: `CLAUDE.md`, `ROADMAP.md`, `docs/README.md`, `docs/backlog-in-flight.md`, `docs/release-history.md` | `eval-template` 0.1.0, as internals |
 | 4 | `compileTemplate` | `template-options.ts`, `scan.ts`, `compile-template.ts`, `template.ts` (the types), their specs, the barrel and its two specs, `package.json`, `README.md`, `CHANGELOG.md`; `modules/eval-core/src/public-api.spec.ts`; added by Revision 7: `CLAUDE.md`, `ROADMAP.md`, `docs/README.md`, `docs/backlog-in-flight.md`, `docs/release-history.md`, the skill's line on the `eval-core` spec, and the README's export section and `## Problem codes` | `eval-template` 0.1.0 |
 | 5 | `renderTemplate` | `render-template.ts`, `template-context.ts`, `escape.ts`, their specs, `render-template.parse-count.spec.ts`, the barrel and its specs, `CHANGELOG.md` | `eval-template` 0.1.0 |
-| 6 | The README | `modules/eval-template/README.md`, `readme-examples.spec.ts`, `CHANGELOG.md`, `tools/published-links.txt` | `eval-template` 0.1.0 |
+| 6 | The README | `modules/eval-template/README.md`, `readme-examples.spec.ts`, `CHANGELOG.md`, `tools/published-links.txt`; 17-6d's progress sweep: `CLAUDE.md`, `ROADMAP.md`, `docs/README.md`, `docs/backlog-in-flight.md`, `docs/release-history.md` | `eval-template` 0.1.0 |
 | 7 | The demo pages | Under `apps/demo/src/app/`: `features/template/` (new, three examples and their specs), `use-cases/` (one example and its spec), `registry.ts`, `app.ts`, `app.spec.ts`, `footer.ts`, `footer.spec.ts`; `apps/demo/project.json`; the root `eslint.config.mjs` | No package: the demo ships in none |
 | 8 | The release commit | `modules/eval-template/package.json`, `CHANGELOG.md` and `README.md` (the demo link, and the "not published" paragraph removed), `SECURITY.md`, `CONTRIBUTING.md`, `tools/published-links.txt`, the root `README.md` and `CHANGELOG.md`, `docs/release-history.md`, `CLAUDE.md`; `docs/backlog.md`, `docs/backlog-history.md` (the *Unreleased* row), this plan, `ROADMAP.md`, `docs/README.md`, `docs/backlog-in-flight.md`; added by Revision 4: `docs/standing-rules.md` | The release, `eval-template` 0.1.0 |
 | 9 | The post-publish record | `docs/backlog.md` (the Publication status row), `docs/backlog-history.md`, `docs/release-history.md`, `ROADMAP.md`, `CLAUDE.md`, `docs/README.md`, `CONTRIBUTING.md`; this plan and `docs/backlog-in-flight.md` | No package |
@@ -1419,11 +1419,38 @@ renders twice: T4e's template reads the stranded name in the same render.
 ### Step 6 — The README
 
 **Files**: `modules/eval-template/README.md`, `src/lib/readme-examples.spec.ts`, `CHANGELOG.md`,
-`tools/published-links.txt` if the README links into the repository.
+`tools/published-links.txt` if the README links into the repository; 17-6d adds the progress
+sweep's `CLAUDE.md`, `ROADMAP.md`, `docs/README.md`, `docs/backlog-in-flight.md` and
+`docs/release-history.md`.
 
 Revision 2 had this step and the release commit as one. Revision 3 split them, as the `eval-rules`
 plan's Revision 5 did, so that step 7's demo pages can name the README's headings before the
 version is set.
+
+**Commits** (decided 2026-12-04, under the 2026-11-25 working rules: one review and one fix round
+at most for each). Step 6 is four commits, each with its gate:
+
+- **17-6a**, the opening and the sections: `## Install` gains a line on `@angular/core`,
+  `## Sibling packages` is new, `## Security` moves after it and gains two statements, and the two
+  function sections take the headings below, their paragraphs moved verbatim. `## Install` and
+  `## Problem codes` keep their headings: `public-api.spec.ts` reads each by its heading; the
+  `eval-rules` link joins `tools/published-links.txt`. No spec changes. Written Claude-side as an
+  exact patch, as the `eval-rules` plan's 12.7a was, with no `code-reviewer`; 17-6b's review reads
+  its sentences.
+- **17-6b**, `## Quick start` and `## The template format`, with `readme-examples.spec.ts`: a case
+  for each block, and the block counts. Claude Code, with the `code-reviewer`, which reads 17-6a's
+  sentences too.
+- **17-6c**, `## Limits`: the list below, each limit with its witness, and step 5's review's M-1
+  among them: under `caseInsensitive` a class instance is copied by its own enumerable keys, so a
+  getter on its class prints nothing.
+- **17-6d**, the CHANGELOG entry read against the README, § 3.8 read again against the built
+  `.d.ts`, the claim → witness table completed for the CHANGELOG entry, this step's Outcome, and
+  the progress sweep.
+
+**The headings**, in order, fixed here so that step 7's pages can name one a later commit adds:
+Install; Sibling packages; Security; Quick start; The template format; Compilation —
+`compileTemplate`; Problem codes; Rendering — `renderTemplate`; Limits. 17-6a writes Install,
+Sibling packages, Security, the two function sections and Problem codes.
 
 The README by the order the other packages use. Its limits, each stated as what every path keeps
 ([SR44](../standing-rules.md#sr44)) and scoped to the fixture its witnesses run
@@ -1458,6 +1485,24 @@ which step 8's `SECURITY.md` change and demo link join; § 3.8's rows are read a
 **The wrong implementation**: a README sentence true of a plain object and false of a caller's
 `EvalContext`, on writes or on case. Both paths are documented entry paths
 ([SR40](../standing-rules.md#sr40)), and each sentence names the one it is about.
+
+**Claim → witness, 17-6a** ([SR21](../standing-rules.md#sr21)). The paragraphs moved verbatim keep
+the rows of the commits that wrote them (steps 2 to 5 and 17-5b), and
+[SR39](../standing-rules.md#sr39)'s re-read of each where it lands found no word whose antecedent
+the move changed: "the list under Problem codes, below" still points down, to `## Problem codes`.
+
+| README sentence | Witness |
+| :--- | :--- |
+| `@angular/core` is not one: this package imports nothing from it | `git grep -n "@angular" -- 'modules/eval-template/src/**' ':!*.spec.ts'`: no hits (exit 1) |
+| … and it is `eval-core`'s peer | `modules/eval-core/package.json`'s `peerDependencies` |
+| The four sibling descriptions | For `eval-core`, its README's `## Supported syntax`; `eval-signals`' and `eval-forms`' are `eval-core`'s README's `## Sibling packages` lines, witnessed there; `eval-rules`' is its own README's opening sentence |
+| The sources for each are in the repository | The `project.json` of each package under `modules/` |
+| A template's macros are `eval-core` expressions, and `SECURITY.md` applies to them | Held by review: a pointer |
+| What a render is given reaches them as the context | `render-template.spec.ts`: every row renders over the context it passes |
+| Each function the context holds is the host's own code, which a macro can call | `render-template.spec.ts`, "a function inside an expression works, and as a condition a function is truthy", and T4c's `bump()` rows |
+| … whose own writes the render does not refuse | `render-template.spec.ts`, T4c's `bump()` rows with `contextReadOnly` true: the host's counter is 1 in both modes, over a plain object and a `Registry` |
+| Give a template only the context you would let its author use | Advice: it claims nothing a row could fail |
+| (Not a README sentence) the `eval-rules` link is recorded in `tools/published-links.txt` | `doc-links.mjs` resolves it against the tree; this README is not published yet, and the link binds from 0.1.0 |
 
 ### Step 7 — The demo pages
 

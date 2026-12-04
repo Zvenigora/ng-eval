@@ -10,9 +10,40 @@ template.
 ## Install
 
 The package is not on npm yet. Its peer dependencies are `@zvenigora/ng-eval-core >=0.16.2 <0.17.0`
-and `acorn-walk ^8.3.0`.
+and `acorn-walk ^8.3.0`. `@angular/core` is not one: this package imports nothing from it, and it
+is `eval-core`'s peer.
 
-## Compiling a template
+## Sibling packages
+
+- [`@zvenigora/ng-eval-core`](https://github.com/zvenigora/ng-eval/tree/master/modules/eval-core#readme)
+  — the expression evaluator a template's macros run on. Its README documents the expression
+  syntax.
+- [`@zvenigora/ng-eval-signals`](https://github.com/zvenigora/ng-eval/tree/master/modules/eval-signals#readme)
+  — an expression over a context of signals as an Angular `Signal`, which recomputes exactly when a
+  key the expression read has changed.
+- [`@zvenigora/ng-eval-forms`](https://github.com/zvenigora/ng-eval/tree/master/modules/eval-forms#readme)
+  — Angular form field properties driven by expressions that arrive as strings at runtime, for
+  Reactive Forms and Signal Forms.
+- [`@zvenigora/ng-eval-rules`](https://github.com/zvenigora/ng-eval/tree/master/modules/eval-rules#readme)
+  — rules for `eval-core` expressions: a rule compiled once and evaluated to a result.
+
+The sources for each are in the [@zvenigora/ng-eval](https://github.com/zvenigora/ng-eval)
+repository.
+
+## Security
+
+**ng-eval is not a sandbox.** An expression reaches whatever its context holds, and every function
+in the context runs with the host's privileges.
+[`SECURITY.md`](https://github.com/zvenigora/ng-eval/blob/master/SECURITY.md) covers the threat
+model, the protections the code has, and where they stop.
+
+**Template text is untrusted.** A template's macros are `eval-core` expressions, and `SECURITY.md`
+applies to them as to any; what a render is given reaches them as the context. **The context is
+the boundary**: each function it holds is the host's own code, which a macro can call and whose own
+writes the render does not refuse, so give a template only the context you would let its author
+use.
+
+## Compilation — `compileTemplate`
 
 ```ts
 import { compileTemplate } from '@zvenigora/ng-eval-template';
@@ -96,7 +127,7 @@ the first character after `start`, or after the tag's name, that is not whitespa
 | `nested-level` | With `nestedBlocks` on, a block deeper than `maxNestedLevel`, a top-level block being level 1 |
 | `too-many-problems` | Past `stopOnErrorCount` problems, the one that says the rest of the text was not checked |
 
-## Rendering a template
+## Rendering — `renderTemplate`
 
 ```ts
 import { compileTemplate, renderTemplate } from '@zvenigora/ng-eval-template';
@@ -148,10 +179,3 @@ It throws, whatever `onError` says and before any macro runs, for:
   set and is not a boolean throws whatever the template's mode, since a lookup may read it either
   way. A lookup the caller added, a prior scope and a scope pushed before the render each decide
   their own case, and the check reads none of them.
-
-## Security
-
-**ng-eval is not a sandbox.** An expression reaches whatever its context holds, and every function
-in the context runs with the host's privileges.
-[`SECURITY.md`](https://github.com/zvenigora/ng-eval/blob/master/SECURITY.md) covers the threat
-model, the protections the code has, and where they stop.
