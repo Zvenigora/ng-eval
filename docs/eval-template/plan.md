@@ -1499,10 +1499,49 @@ the move changed: "the list under Problem codes, below" still points down, to `#
 | The sources for each are in the repository | The `project.json` of each package under `modules/` |
 | A template's macros are `eval-core` expressions, and `SECURITY.md` applies to them | Held by review: a pointer |
 | What a render is given reaches them as the context | `render-template.spec.ts`: every row renders over the context it passes |
-| Each function the context holds is the host's own code, which a macro can call | `render-template.spec.ts`, "a function inside an expression works, and as a condition a function is truthy", and T4c's `bump()` rows |
+| Each function the context holds is the host's own code | `render-template.spec.ts`, "a function inside an expression works, and as a condition a function is truthy", and T4c's `bump()` rows. Cut by 17-6b (its review's S-1): the sentence also said "which a macro can call", and a function `eval-core`'s call sandbox refuses cannot be called, `{{ fetch() }}` over `{ fetch: () => 'ok' }` throwing "Function call blocked for security reasons: fetch" under `onError: 'throw'`, over a plain object, a `Registry` and an `EvalContext` alike |
 | … whose own writes the render does not refuse | `render-template.spec.ts`, T4c's `bump()` rows with `contextReadOnly` true: the host's counter is 1 in both modes, over a plain object and a `Registry` |
 | Give a template only the context you would let its author use | Advice: it claims nothing a row could fail |
 | (Not a README sentence) the `eval-rules` link is recorded in `tools/published-links.txt` | `doc-links.mjs` resolves it against the tree; this README is not published yet, and the link binds from 0.1.0 |
+
+**Claim → witness, 17-6b** ([SR21](../standing-rules.md#sr21)). `## Quick start` and
+`## The template format`, every sentence, each written from a row run on the built bundles before
+it was written (the pack `m17-6b`'s `edges.mjs` and its log). A title in quotes is a case of
+`src/lib/readme-examples.spec.ts` unless another file is named. No text moved in this commit.
+The review, which read 17-6a's sentences too, stopped one of them by a measured counterexample
+(S-1), and this commit cuts it to the contract: `## Security`'s "which a macro can call" is
+removed, since `eval-core`'s call sandbox refuses some functions a context holds; 17-6a's row
+above says so.
+
+| README sentence | Witness |
+| :--- | :--- |
+| Quick start: compile a template's text, then render the compiled template over a context, here a plain object | "prints Ann's unread count from the #if branch, and Bob's #else branch" |
+| Quick start's block, its two comments | The same case, each comment by `toBe` |
+| A template is text with macros, each written between `start` and `end`, which are `{{` and `}}` unless `compileTemplate`'s options set them | The Quick start case, for the defaults; "uses the delimiters the options set, and reads a backslash before their start the same way" |
+| Outside the macros the text is printed as written, under either `output`, an `end` among it: `a }} <b>` prints `a }} <b>` | "prints the text outside the macros as written under either output, an end among it" |
+| The one exception is a run of backslashes directly before a `start`, read in pairs: each pair prints one backslash, and one left over makes the `start` text, printed without that backslash | "reads the backslashes before a start in pairs, and one left over makes the start text"; the delimiters case's second arm, for a `start` an option sets; the text case's last arm, `a\b`, for a backslash elsewhere |
+| So `\{{ x }}` prints `{{ x }}`, `\\{{ x }}` prints a backslash and then the value of `x`, and `\\\{{ x }}` prints `\{{ x }}` | "reads the backslashes before a start in pairs, and one left over makes the start text", over `{ x: 1 }` |
+| A value macro prints its expression's value, and `#raw` is a value macro whose value `output: 'html'` does not escape: `{{#raw s }}\|{{ s }}` prints `<i>\|&lt;i&gt;` | "prints #raw's value unescaped under output: 'html', and a value macro's escaped"; the Quick start case for a value macro |
+| A tag is written after `start` and any whitespace as `#` or `/` and then its name, in lowercase and directly after the mark: `{{ #if x }}` is `#if`, and `{{# if x }}` is `unknown-tag` | "reads a tag after whitespace, and its name only directly after the mark, in lowercase" |
+| `#raw` is one; the others make the blocks: `#if`, `#elseif`, `#else`, `/if`, `#switch`, `#case`, `#default`, `/switch` | The `#raw` case, "prints the first truthy condition's branch, and evaluates no later condition" and "evaluates the subject once and the #case values in order, and prints the first #case with a value === to the subject" each run every tag the list names; that the list is complete is held by review, against `scan.ts`' `TAGS`, as the sentence carries no count |
+| `#else`, `#default`, `/if` and `/switch` take no expression, and only whitespace stands between the name and `end`; every other tag takes one, after its name | "refuses an expression after #else, #default, /if and /switch, and reads whitespace before their end"; "refuses an empty expression in each tag that takes one" |
+| An `#if` block is `#if`, any `#elseif` tags, at most one `#else`, and `/if`; each tag's branch is the template from it to the block's next tag | "prints the first truthy condition's branch, and evaluates no later condition" (two `#elseif`, one branch printed); "prints #else's branch when no condition is truthy, and nothing without an #else" (one `#elseif`, no `#else`); "refuses a branch after #else" |
+| The conditions are evaluated in order, the first that is truthy has its branch printed, and no later condition is evaluated | "prints the first truthy condition's branch, and evaluates no later condition" |
+| With none truthy, `#else`'s branch is printed, and with no `#else`, nothing is | "prints #else's branch when no condition is truthy, and nothing without an #else" |
+| A `#switch` block is `#switch`, any `#case` tags, at most one `#default`, and `/switch`, with at least one `#case` or `#default` | "evaluates the subject once and the #case values in order, and prints the first #case with a value === to the subject"; "refuses a #switch with no #case and no #default, and a branch after #default" |
+| A `#case` holds one value, or several separated by commas at its top level: `{{#case 1, 2 }}` | The `#switch` case above, its rows over `{ s: 1 }` and `{ s: 2 }` |
+| The subject is evaluated once, then the `#case` values in order, and the first `#case` with a value `===` to the subject has its branch printed | The `#switch` case above: the subject called once and the values asked `[1, 2, 3]`; `'2'` against `2`; `NaN` against `NaN` read from the context. That the subject runs before the values is held by review, against `render-template.ts`' `node()`: the case records the two apart (the review's M-5, recorded) |
+| With none, `#default`'s branch is printed, and with no `#default`, nothing is | "prints #default's branch when no #case matches, and nothing without a #default" |
+| Between `#switch` and the first `#case` or `#default` only whitespace may stand, and it is not printed | "drops the whitespace between #switch and its first branch, and refuses text, a macro or a block there" |
+| A macro's expression starts after `start`, or after its tag's name, past any whitespace | `scan.spec.ts`, "gives text and value macros, each macro with its offset and text" and "skips whitespace before a mark and after a name" |
+| It ends at the first `end` before which its text is one whole expression, or the tag is a problem (the review's M-2 cut "JavaScript": under `colonIdentifiers`, `{{ a:b }}` is whole) | "ends an expression at the first end before which its text is one whole expression, or the tag is a problem"; `macro-end.spec.ts`, "the differential rows, in the $mode parser" › "T1 and T5b: %s", where the search equals the rule's oracle |
+| So an `end` inside a string, a template literal or brackets does not end it: `{{ '}}' }}` prints `}}`, and `{{ {a: {b: 1}}.a.b }}` prints `1` | The same case, its first three arms |
+| An `end` after a whole expression ends it, though more could follow: over `{ a: 1 }`, `{{ a }}b }}` prints `1b }}` | The same case, its fourth arm |
+| By default a branch holds text and value macros, and a block in a branch is a `nested-block` problem | "refuses a block in a branch by default, in an #if and in a #switch"; the Quick start case, a value macro in a branch |
+| With `nestedBlocks: true` a branch may hold blocks, to `maxNestedLevel` levels, a top-level block being level 1, and a block past that is a `nested-level` problem | "allows a block in a branch with nestedBlocks, to maxNestedLevel levels" |
+| With `nestedValues: false` a value macro in a branch, `#raw` among them, is a `nested-value` problem, and a value macro outside every block is not | "refuses a value macro in a branch with nestedValues off, #raw among them, and not one outside every block" |
+| (Not a README sentence) the two import-only blocks run | "runs its import block: compileTemplate is the function the package exports"; "runs its import block: compileTemplate and renderTemplate are the functions the package exports" |
+| (Not a README sentence) the README's fences are counted | "should hold README_TS_BLOCKS ts blocks"; "should hold no fenced block in another language" |
 
 ### Step 7 — The demo pages
 

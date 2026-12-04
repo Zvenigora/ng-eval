@@ -39,9 +39,87 @@ model, the protections the code has, and where they stop.
 
 **Template text is untrusted.** A template's macros are `eval-core` expressions, and `SECURITY.md`
 applies to them as to any; what a render is given reaches them as the context. **The context is
-the boundary**: each function it holds is the host's own code, which a macro can call and whose own
+the boundary**: each function it holds is the host's own code, whose own
 writes the render does not refuse, so give a template only the context you would let its author
 use.
+
+## Quick start
+
+Compile a template's text, then render the compiled template over a context, here a plain object:
+
+```ts
+import { compileTemplate, renderTemplate } from '@zvenigora/ng-eval-template';
+
+const compiled = compileTemplate(
+  'Hello, {{ user.name }}! {{#if user.unread > 0 }}{{ user.unread }} new.{{#else}}Nothing new.{{/if}}'
+);
+if (!compiled.ok) {
+  throw new Error(compiled.problems.map((problem) => problem.message).join('\n'));
+}
+
+renderTemplate(compiled.template, { user: { name: 'Ann', unread: 3 } });
+// 'Hello, Ann! 3 new.'
+renderTemplate(compiled.template, { user: { name: 'Bob', unread: 0 } });
+// 'Hello, Bob! Nothing new.'
+```
+
+## The template format
+
+### Text
+
+A template is text with macros, each written between `start` and `end`, which are `{{` and `}}`
+unless `compileTemplate`'s options set them. Outside the macros the text is printed as written,
+under either `output`, an `end` among it: `a }} <b>` prints `a }} <b>`. The one exception is a run
+of backslashes directly before a `start`, read in pairs: each pair prints one backslash, and one
+left over makes the `start` text, printed without that backslash. So `\{{ x }}` prints `{{ x }}`,
+`\\{{ x }}` prints a backslash and then the value of `x`, and `\\\{{ x }}` prints `\{{ x }}`.
+
+### Value macros and tags
+
+A value macro, `{{ expression }}`, prints its expression's value, and `{{#raw expression }}` is a
+value macro whose value `output: 'html'` does not escape: over `{ s: '<i>' }`,
+`{{#raw s }}|{{ s }}` prints `<i>|&lt;i&gt;`.
+
+A tag is written after `start` and any whitespace as `#` or `/` and then its name, in lowercase and
+directly after the mark: `{{ #if x }}` is the tag `#if`, and `{{# if x }}` is an `unknown-tag`
+problem. `#raw` is one; the others make the blocks below: `#if`, `#elseif`, `#else` and `/if`, and
+`#switch`, `#case`, `#default` and `/switch`. `#else`, `#default`, `/if` and `/switch` take no
+expression, and only whitespace stands between the name and `end`; every other tag takes one, after
+its name.
+
+### `#if`
+
+An `#if` block is `{{#if condition }}`, then any `{{#elseif condition }}` tags, then at most one
+`{{#else}}`, and `{{/if}}`; each tag's branch is the template from it to the block's next tag. The
+conditions are evaluated in order, the first that is truthy has its branch printed, and no later
+condition is evaluated. With none truthy, `#else`'s branch is printed, and with no `#else`, nothing
+is.
+
+### `#switch`
+
+A `#switch` block is `{{#switch subject }}`, then any `{{#case value }}` tags, then at most one
+`{{#default}}`, and `{{/switch}}`, with at least one `#case` or `#default`. A `#case` holds one
+value, or several separated by commas at its top level: `{{#case 1, 2 }}`. The subject is evaluated
+once, then the `#case` values in order, and the first `#case` with a value `===` to the subject has
+its branch printed. With none, `#default`'s branch is printed, and with no `#default`, nothing is.
+Between `{{#switch subject }}` and the first `#case` or `#default` only whitespace may stand, and it
+is not printed.
+
+### Where a macro's expression ends
+
+A macro's expression starts after `start`, or after its tag's name, past any whitespace. It ends at
+the first `end` before which its text is one whole expression, or the tag is a problem.
+So an `end` inside a string, a template literal or brackets does not end it: `{{ '}}' }}` prints
+`}}`, and `{{ {a: {b: 1}}.a.b }}` prints `1`. An `end` after a whole expression ends it, though more
+could follow: over `{ a: 1 }`, `{{ a }}b }}` prints `1b }}`.
+
+### Blocks inside blocks
+
+By default a branch holds text and value macros, and a block in a branch is a `nested-block`
+problem. With `nestedBlocks: true` a branch may hold blocks, to `maxNestedLevel` levels, a
+top-level block being level 1, and a block past that is a `nested-level` problem. With
+`nestedValues: false` a value macro in a branch, `#raw` among them, is a `nested-value` problem,
+and a value macro outside every block is not.
 
 ## Compilation — `compileTemplate`
 
