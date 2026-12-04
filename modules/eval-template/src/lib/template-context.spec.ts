@@ -1,11 +1,11 @@
-import { EvalContext, Registry, fromContext } from '@zvenigora/ng-eval-core';
+import { EvalContext, EvalScope, Registry, fromContext, type EvalOptions } from '@zvenigora/ng-eval-core';
 import * as vm from 'vm';
 import { compileTemplate } from './compile-template';
 import { renderTemplate, type RenderTemplateOptions } from './render-template';
 import type { CompileTemplateOptions, CompiledTemplate } from './template';
 
 // The context `renderTemplate` takes (docs/eval-template/plan.md § 3.5 step 2,
-// § 8 q1 and q6, Revision 8): the shape, then `contextReadOnly` against a
+// § 8 q1 and q6, Revisions 8 and 9): the shape, then `contextReadOnly` against a
 // caller's own `EvalContext`, then the case mode, each with a message of its
 // own (SR18), and each thrown whatever `onError` says. Every row goes through
 // `renderTemplate`, where the caller stands (SR40).
@@ -48,13 +48,20 @@ const READ_ONLY =
   'contextReadOnly: false to render over an EvalContext.';
 const MODE = (template: boolean, what: string) =>
   `THREW TypeError: renderTemplate: the template was compiled with caseInsensitive: ${template}, and the context is ${what}.`;
-const REGISTRY_MODE = (template: boolean) => MODE(template, 'a Registry built in the other mode');
+// What the check read, worded for the template's mode: a case-insensitive
+// template refuses an `options.caseInsensitive` that is not `true`, and a
+// case-sensitive one refuses one that is (Revision 9).
+const READ = (template: boolean) => `options.caseInsensitive is ${template ? 'not true' : 'true'}`;
+const REGISTRY_MODE = (template: boolean) => MODE(template, `a Registry whose ${READ(template)}`);
 const CONTEXT_REGISTRY_MODE = (template: boolean) =>
-  MODE(template, 'an EvalContext whose store is a Registry built in the other mode');
-const CONTEXT_EXACT_STORE = MODE(
-  true,
-  'an EvalContext whose store is not a Registry built with caseInsensitive: eval-core reads such a store by exact key'
-);
+  MODE(template, `an EvalContext whose store is a Registry whose ${READ(template)}`);
+const CONTEXT_EXACT_STORE = MODE(true, 'an EvalContext whose store is not a Registry, which eval-core reads by exact key');
+const CONTEXT_OWN_OPTIONS = (template: boolean) => MODE(template, `an EvalContext whose own ${READ(template)}`);
+const CONTEXT_NOT_BOOLEAN = (template: boolean) =>
+  MODE(
+    template,
+    'an EvalContext whose own options.caseInsensitive is set and is not a boolean, which a lookup may read in either mode'
+  );
 
 describe('renderTemplate: the context shapes it accepts', () => {
   class Holder {
@@ -216,11 +223,12 @@ describe('renderTemplate: the context shapes against the case modes (T4d, § 8 q
   });
 });
 
-describe('renderTemplate: the case check reads a store\'s mode as eval-core does (Revision 8)', () => {
+describe('renderTemplate: the case check reads a store\'s mode as eval-core does (Revisions 8 and 9)', () => {
   // `isCaseInsensitiveStore` (eval-core's context.ts): a Registry whose
   // `options.caseInsensitive` is `true`. A Registry's `options` is public and
-  // can disagree with how it resolves (the pack m17-5a's shapes.log); these
-  // rows record what the render does then, and no shipped sentence claims it.
+  // can disagree with how it resolves, which is fixed when it is built (the
+  // pack m17-5a's shapes.log); these rows record what the render does then,
+  // and the README's sentence on a Registry's mode says it.
   const reassigned = () => {
     const registry = Registry.fromObject({ count: 2 });
     registry.options = { caseInsensitive: true };
@@ -247,6 +255,17 @@ describe('renderTemplate: the case check reads a store\'s mode as eval-core does
     }
   );
 
+  it('reads a Registry built case-insensitive whose options were then set to {} as case-sensitive: compiled cs, COUNT prints 2 (SR44)', () => {
+    const cleared = (): Registry<string, unknown> => {
+      const registry = Registry.fromObject<string, unknown>({ count: 2 }, CI);
+      registry.options = {};
+      return registry;
+    };
+    expect(cleared().has('COUNT')).toBe(true);
+    expect(render('{{ count }}/{{ COUNT }}', cleared())).toBe('2/2');
+    expect(render('{{ count }}/{{ COUNT }}', cleared(), CI)).toBe(REGISTRY_MODE(true));
+  });
+
   it('throws for an EvalContext over a plain object under caseInsensitive, whatever its own options say', () => {
     expect(render('{{ a }}', new EvalContext({}, CI), { ...OFF, ...CI })).toBe(CONTEXT_EXACT_STORE);
     expect(render('{{ a }}', new EvalContext({ a: 1 }, {}), { ...OFF, ...CI })).toBe(CONTEXT_EXACT_STORE);
@@ -256,5 +275,105 @@ describe('renderTemplate: the case check reads a store\'s mode as eval-core does
     const store = () => Registry.fromObject({ a: 1 }, CI);
     expect(render('{{ a }}', new EvalContext(store(), {}), OFF)).toBe(CONTEXT_REGISTRY_MODE(false));
     expect(render('{{ a }}', new EvalContext(store(), CI), OFF)).toBe(CONTEXT_REGISTRY_MODE(false));
+  });
+});
+
+describe('renderTemplate: the case check reads an EvalContext\'s own options too (Revision 9, P-1)', () => {
+  // An EvalContext agrees with the template twice: its store, as above, and its
+  // own `options.caseInsensitive`, which its lookups receive. The store is read
+  // first, so a context that disagrees both ways gets the store's message (the
+  // rows above). Each refusal throws before any macro runs.
+  const CI_OFF = { ...CI, ...OFF };
+
+  it('throws for an EvalContext over {} built with caseInsensitive and a lookup that answers in any case: compiled cs by its options, compiled ci by its store', () => {
+    const asked: unknown[] = [];
+    const make = () => {
+      const context = new EvalContext({}, CI);
+      context.lookups.push((key) => {
+        asked.push(key);
+        return typeof key === 'string' && key.toLowerCase() === 'count' ? 2 : undefined;
+      });
+      return context;
+    };
+    // The setup: the lookup reads COUNT as count, the mode the check refuses.
+    expect(make().get('COUNT')).toBe(2);
+    asked.length = 0;
+    expect(render('{{ count }}/{{ COUNT }}', make(), OFF)).toBe(CONTEXT_OWN_OPTIONS(false));
+    expect(render('{{ count }}/{{ COUNT }}', make(), CI_OFF)).toBe(CONTEXT_EXACT_STORE);
+    expect(asked).toEqual([]);
+  });
+
+  it('throws for an EvalContext over a case-insensitive Registry built with no option: compiled cs by its store, compiled ci by its options', () => {
+    const make = () => new EvalContext(Registry.fromObject({ count: 2 }, CI), {});
+    expect(make().get('COUNT')).toBe(2);
+    expect(render('{{ count }}/{{ COUNT }}', make(), OFF)).toBe(CONTEXT_REGISTRY_MODE(false));
+    expect(render('{{ count }}/{{ COUNT }}', make(), CI_OFF)).toBe(CONTEXT_OWN_OPTIONS(true));
+  });
+
+  it('throws for the options under each onError, and calls no function of the context', () => {
+    let calls = 0;
+    const seen: unknown[] = [];
+    const template = tpl('{{ count() }}', OFF);
+    const context = new EvalContext({ count: () => ++calls }, CI);
+    for (const onError of ['undefined', 'throw', (error: unknown) => seen.push(error)] as const) {
+      expect(outcome(() => renderTemplate(template, context, { onError }))).toBe(CONTEXT_OWN_OPTIONS(false));
+    }
+    expect(calls).toBe(0);
+    expect(seen).toEqual([]);
+  });
+
+  it('reads an EvalContext over a case-insensitive Registry built with caseInsensitive, compiled ci (contrast)', () => {
+    const context = new EvalContext(Registry.fromObject({ count: 2 }, CI), CI);
+    expect(render('{{ count }}/{{ COUNT }}', context, CI_OFF)).toBe('2/2');
+  });
+
+  it('reads an EvalContext over a plain object built with no option, compiled cs: COUNT prints nothing (contrast)', () => {
+    expect(render('{{ count }}/{{ COUNT }}', new EvalContext({ count: 2 }, {}), OFF)).toBe('2/');
+  });
+
+  it('does not read a lookup: one the caller added decides its own case, in either mode (contrast, SR44)', () => {
+    const anyCase = new EvalContext({}, {});
+    anyCase.lookups.push((key) => (typeof key === 'string' && key.toLowerCase() === 'count' ? 2 : undefined));
+    expect(render('{{ count }}/{{ COUNT }}', anyCase, OFF)).toBe('2/2');
+    const exactKey = new EvalContext(Registry.fromObject({}, CI), CI);
+    exactKey.lookups.push((key) => (key === 'count' ? 2 : undefined));
+    expect(render('{{ count }}/{{ COUNT }}', exactKey, CI_OFF)).toBe('2/');
+  });
+
+  it.each<[string, unknown]>([
+    ["'yes'", 'yes'],
+    ['1', 1],
+    ['null', null],
+  ])('throws for an EvalContext whose own caseInsensitive is %s, not a boolean, in either mode (P-1)', (_what, value) => {
+    const options = { caseInsensitive: value };
+    expect(render('{{ count }}/{{ COUNT }}', new EvalContext({ count: 2 }, options), OFF)).toBe(CONTEXT_NOT_BOOLEAN(false));
+    expect(
+      render('{{ count }}/{{ COUNT }}', new EvalContext(Registry.fromObject({ count: 2 }, CI), options), CI_OFF)
+    ).toBe(CONTEXT_NOT_BOOLEAN(true));
+  });
+
+  it('does not read a prior scope or a scope pushed before the render: each decides its own case (contrast, SR44)', () => {
+    const withPrior = new EvalContext({}, {});
+    withPrior.priorScopes.push(
+      new EvalScope(Registry.fromObject({ count: 2 }, CI), { global: true, caseInsensitive: true })
+    );
+    expect(render('{{ count }}/{{ COUNT }}', withPrior, OFF)).toBe('2/2');
+    const withPushed = new EvalContext({}, {});
+    withPushed.push(Registry.fromObject({ count: 2 }, CI));
+    expect(render('{{ count }}/{{ COUNT }}', withPushed, OFF)).toBe('2/2');
+    const ciPrior = new EvalContext(Registry.fromObject({}, CI), CI);
+    ciPrior.priorScopes.push(new EvalScope({ count: 2 }, { global: true }));
+    expect(render('{{ count }}/{{ COUNT }}', ciPrior, CI_OFF)).toBe('2/');
+    const ciPushed = new EvalContext(Registry.fromObject({}, CI), CI);
+    ciPushed.push({ count: 2 });
+    expect(render('{{ count }}/{{ COUNT }}', ciPushed, CI_OFF)).toBe('2/');
+  });
+
+  it('reads an EvalContext built with undefined for its options as case-sensitive, and throws for it compiled ci', () => {
+    const make = (store: object) => new EvalContext(store as Record<string, unknown>, undefined as unknown as EvalOptions);
+    expect(render('{{ count }}/{{ COUNT }}', make({ count: 2 }), OFF)).toBe('2/');
+    expect(render('{{ count }}/{{ COUNT }}', make(Registry.fromObject({ count: 2 }, CI)), CI_OFF)).toBe(
+      CONTEXT_OWN_OPTIONS(true)
+    );
   });
 });

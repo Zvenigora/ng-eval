@@ -26,6 +26,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   where the render's context is asked, as the option's documentation says, and an `EvalContext` as
   the context throws. It throws, whatever `onError` says, for a first argument `compileTemplate` did
   not return; for options that are not a plain object, an option it does not define, and an option
-  of the wrong type; for a context of another shape; and for a `Registry`, or an `EvalContext` whose
-  store is one, built in the other case mode, and, with `caseInsensitive` on, an `EvalContext` whose
-  store is not a `Registry`. Phase 17 step 5.
+  of the wrong type; for a context of another shape; and for a `Registry` or an `EvalContext` whose
+  case mode, read as the README says, is not the template's: a `Registry` by its
+  `options.caseInsensitive`, and an `EvalContext` by its store, read the same way, and by its own
+  `options.caseInsensitive`, which throws in either mode when it is set and is not a boolean.
+  Phase 17 step 5.

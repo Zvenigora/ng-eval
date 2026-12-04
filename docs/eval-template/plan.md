@@ -1,6 +1,6 @@
 # Phase 17 Plan — `@zvenigora/ng-eval-template` 0.1.0, text with expression macros (new module)
 
-**Status: Revision 8, active: steps 1 to 5 done, step 6 next.** The design is
+**Status: Revision 9, active: steps 1 to 5 done, step 6 next.** The design is
 [`design-session.md`](design-session.md), two sessions and questions Q1 to Q45, with ten readings
 the maintainer confirmed. This plan does not restate it: it cites a decision by its Q number, and
 adds what a plan needs: measurements, scope, steps, exit criteria, and what goes red.
@@ -94,6 +94,19 @@ JSDoc for three options, the README's line 8 and its `## Rendering a template`, 
 which step is next, and `CLAUDE.md`'s line on what the package exports. Its `Map#getOrInsert`
 criterion says how the row runs on a Node that has no such method. No error class is exported
 ([§ 5](#5-public-api-surface-added)).
+
+**Revision 9** is step 5's second commit, 17-5b, a one-commit item with its exit criteria in its
+prompt. [§ 3.5](#35-the-render-in-order)'s step 2 case check reads an `EvalContext` twice: its
+store, as Revision 8 read it, and its own `options.caseInsensitive`, which its lookups receive, each
+of which must give the template's mode (P-1, [SR51](../standing-rules.md#sr51)); an own
+`caseInsensitive` that is set and is not a boolean is refused in either mode (P-1, 17-5b's review,
+I-1). Revision 8 read the store alone, so a case-sensitive template accepted
+`new EvalContext({}, { caseInsensitive: true })`, whose lookup can read `COUNT` as `count`: the
+mixed mode § 8 q6 refused (step 5's review, I-2). A lookup, a prior scope and a scope pushed before
+the render each decide their own case, and the check reads none of them. The messages, the `caseInsensitive` JSDoc, the README and the CHANGELOG say what the check reads, not
+"built in the other mode", which the review's I-4 measured false where a `Registry`'s `options`
+change after it is built. [§ 3.8](#38-what-phase-18-needs-from-010s-shapes)'s first row is
+rewritten from 17-5b's measurement of `createSignalContext`.
 
 This phase ships **one release, 0.1.0**: `compileTemplate` and `renderTemplate`, plain functions.
 `eval-forms`' template, `class` and `style` properties are Phase 18, with a plan of its own. What
@@ -517,8 +530,14 @@ For one `renderTemplate(compiled, context?, { onError?, onErrorPrint? })`:
    `Set`, a `Date` and a class with its own `Symbol.toStringTag` among them. Second,
    `contextReadOnly`: with it on, a caller's own `EvalContext` throws, since this library reads
    such a context through and cannot guard it without copying it. Third, the case mode: a
-   `Registry`, or an `EvalContext` whose store, its `original`, is one, built in the other mode
-   throws, and under `caseInsensitive` so does an `EvalContext` whose store is not a `Registry`.
+   `Registry` whose mode is not the template's throws, and an `EvalContext` throws unless it
+   agrees twice, (a) by its store, its `original`, read as a `Registry` is, a store that is not a
+   `Registry` being case-sensitive, and (b) by its own `options.caseInsensitive === true`, which
+   its lookups receive (Revision 9, P-1). The store is read first, and each read has a message of
+   its own. An own `caseInsensitive` that is set and is not a boolean throws in either mode, with
+   a message of its own, since a lookup may read it either way (P-1); only `undefined` is absent,
+   and options that are `undefined` are read as case-sensitive. A lookup the caller added, a prior
+   scope and a scope pushed before the render each decide their own case, and none is read.
    A store's mode is `eval-core`'s own reading, `isCaseInsensitiveStore`
    (`modules/eval-core/src/lib/internal/classes/common/context.ts`), which the package does not
    export, reproduced: a `Registry` whose `options.caseInsensitive` is `true`. Where the walk asks
@@ -612,7 +631,7 @@ gate, and again in step 6 before the version is set.
 
 | Later need | What 0.1.0 must already be | Where |
 | :--- | :--- | :--- |
-| Phase 18: one `EvalSignal<string>` per template, recomputed when a value a macro read changes (Q13, Q26) | A synchronous render that reads a caller's `EvalContext` through, so a signal context's reads are the render's reads and an untaken branch reads nothing. Since § 8 q1 that is a template compiled with `contextReadOnly: false`, which Phase 18 does: its signal context refuses writes itself. Revision 8's case check refuses, under a `caseInsensitive` template, an `EvalContext` whose store is not a case-insensitive `Registry`, and `createSignalContext(…, { caseInsensitive: true })` builds one over `{}` (step 5's review, I-2, measured): Phase 18 over a case-insensitive form needs an `eval-template` minor that lifts that refusal first ([SR51](../standing-rules.md#sr51)) | Finding 16, § 3.5 step 2 |
+| Phase 18: one `EvalSignal<string>` per template, recomputed when a value a macro read changes (Q13, Q26) | A synchronous render that reads a caller's `EvalContext` through, so a signal context's reads are the render's reads and an untaken branch reads nothing. Since § 8 q1 that is a template compiled with `contextReadOnly: false`, which Phase 18 does: its signal context refuses writes itself. The case check reads an `EvalContext`'s store and its own options (Revision 9), measured on the built bundles in 17-5b (the pack `m17-5b`'s `signals-measure.log`): `createSignalContext({ count: signal(2) })` is over `{}` with options `{}`, and a case-sensitive template accepts it and prints `2/` for `{{ count }}/{{ COUNT }}`; with `{ caseInsensitive: true }` it is over `{}` with its own options case-insensitive, and a case-sensitive template refuses it by its options, a case-insensitive one by its store; with `{ caseInsensitive: 'yes' }`, which its lookup reads truthy, it is refused under both. So a case-sensitive signal context is accepted, and Phase 18 over a case-insensitive form needs an `eval-template` minor that lifts that refusal first ([SR51](../standing-rules.md#sr51)) | Finding 16, § 3.5 step 2 |
 | Phase 18: the template is parsed once | A compiled template that holds what `compile` returned, and a render that never calls `parse` | Step 5's parse-count row |
 | Phase 18: `eval-forms`' policy passed through | A type of the same shape (Q36) | § 5 |
 | Phase 18: a write to a signal context is never contained by a policy, as in `eval-forms` | A function policy whose throw leaves `renderTemplate`: Phase 18's function rethrows a `SignalContextWriteError` | Finding 13, § 3.5 step 8 |
@@ -1256,8 +1275,8 @@ renders twice: T4e's template reads the stranded name in the same render.
   that is no `Registry` beside the store built in the other mode. The three ways a `Registry`'s
   `options` can disagree with how it resolves (options reassigned, its caller's options object
   mutated, `caseInsensitive: 'yes'`) are rows of what the render does: the check reads the
-  `options`, as `eval-core` does. The shipped wording, "built in the other mode", is the
-  maintainer's, and on these paths it does not hold (review I-4, below).
+  `options`, as `eval-core` does. The shipped wording, "built in the other mode", is Claude's,
+  from the step's prompt, and on these paths it does not hold (review I-4, below).
 
   The rows: `eval-template` 789 to 1097, up 308. `render-template.spec.ts` 255,
   `template-context.spec.ts` 44, `escape.spec.ts` 7 and `render-template.parse-count.spec.ts` 1,
@@ -1308,8 +1327,9 @@ renders twice: T4e's template reads the stranded name in the same render.
   the README's "a `Registry` … built in the other mode" read the `Registry`'s `options`, so one
   built case-sensitive with its `options` reassigned throws that message (the row above pins it),
   and one built case-insensitive with `options` set to `{}` renders under a case-sensitive
-  template, `{{ count }}/{{ COUNT }}` printing `2/2`. The wording is the maintainer's, decided with
-  these rows; it is reported, not changed. M-3: § 3.8 said no output holds `[object Promise]`, and
+  template, `{{ count }}/{{ COUNT }}` printing `2/2`. The wording is Claude's, from the step's
+  prompt, decided with these rows; it is reported, not changed. M-3: § 3.8 said no output holds
+  `[object Promise]`, and
   `{{ [p] }}` does; the row is narrowed. Recorded and not fixed: M-1, under `caseInsensitive` a
   class instance is copied by its own enumerable keys (A57), so a getter on its class prints
   nothing, measured, which step 6's README can say; M-2, the two findings outside this package have
@@ -1319,6 +1339,80 @@ renders twice: T4e's template reads the stranded name in the same render.
   `eval-forms` 394, `eval-rules` 618 and `demo` 27, unchanged, and `eval-template` 1097, up 308
   from 789; doc-links 485 files, 3605 links, 0 dangling, read after the last prose edit;
   release-tags 58 rows, 68 tags, all annotated, 0 failing.
+
+  Ships in `eval-template` 0.1.0, under the CHANGELOG's `[Unreleased]`.
+
+- **Outcome of 17-5b** (2026-12-03, Revision 9), step 5's second commit. `template-context.ts`'
+  case check reads an `EvalContext` twice, its store first and then its own
+  `options.caseInsensitive === true`, a `TypeError` with a message of its own for each, whatever
+  `onError` says; a `Registry` is read as before. Every message, the `caseInsensitive` JSDoc, the
+  README's list and the CHANGELOG say what the check reads, and none says "built in the other
+  mode". Decisions of this commit, each with a row. An `EvalContext` whose own `caseInsensitive` is
+  set and is not a boolean, `'yes'`, `1` or `null`, throws in either mode, with a message of its
+  own, after its store is read: a lookup may read such a value either way, and `eval-signals`'
+  signal context reads it truthy, so neither mode is accepted (P-1,
+  [SR51](../standing-rules.md#sr51); the review's I-1, below). Only `undefined` is absent, as in
+  `compileTemplate`'s options. An `EvalContext` whose options are `undefined`, which TypeScript
+  does not allow and a caller outside it can pass, is read as case-sensitive, as `eval-core`'s own
+  `EvalContext.fromContext` reads absent options, where without the guard the check's own read of
+  `undefined` would throw a `TypeError` that is none of its messages. That acceptance is not P-1's
+  question: an absent option is the case-sensitive default everywhere it is read, so accepting it
+  admits no mode a lookup could read the other way.
+
+  The rows: `eval-template` 1097 to 1109, up 12, all in `template-context.spec.ts`: the SR44 row
+  (a `Registry` built case-insensitive whose `options` are then `{}` prints `2/2` under a
+  case-sensitive template, and throws under a case-insensitive one);
+  `new EvalContext({}, { caseInsensitive: true })` with a lookup that reads `COUNT` as `count`,
+  refused by its options under a case-sensitive template and by its store under a
+  case-insensitive one, the lookup never asked; a case-insensitive `Registry` under
+  `new EvalContext(…, {})`, refused by its store and by its options; the refusal under each
+  `onError`, no function called; two contrasts that agree twice; a lookup, which decides its own
+  case and is not read, in each mode; a prior scope and a pushed scope, likewise, in each mode;
+  `'yes'`, `1` and `null` as an `EvalContext`'s own option, three rows; and `undefined` as its
+  options. The existing rows that name a case message assert the new wording; none changed
+  otherwise. The type of the SR44 row's fixture was corrected after the first probes, for `tsc`,
+  with no change at run time.
+
+  The probes, each predicted in writing before its run, applied alone on the whole suite and
+  reverted by `git apply -R`, each file's hash then equal to its staged blob; the pack `m17-5b`
+  holds them. The first 9, on the tree the review read: (b) dropped, 5 red; (a) dropped for an
+  `EvalContext`, 7; the two messages swapped, 8; the order swapped, 5; a `Registry`'s mode read
+  from how it resolves, 3; (b) inverted, 18; (b) read as truthy, 1; (b) without its guard, 1; the
+  check reading lookups, 4; all as predicted. The fix round changed (b), so the 9 were made again
+  on its tree and re-run ([SR26](../standing-rules.md#sr26)), with four more: 7, 7, 7, 5, 3, 18,
+  0, 1 and 4 red, and the non-boolean refusal dropped, 3; it reading `null` as absent, 1; the
+  check reading prior scopes, 1, and pushed scopes, 1, each at its own arm. All 13 were as
+  predicted. (b) read as truthy turns nothing red now: a value that is truthy and not `true` is no
+  boolean, and is refused before (b) compares, so that probe is an equivalent mutant and the
+  refusal's own probes pin what it pinned. Each of the 12 new cases is red under at least one
+  probe of the second round.
+
+  `createSignalContext({ count: signal(2) }, …)` on the built bundles (the pack's
+  `signals-measure.mjs` and its log), as predicted: with `caseInsensitive`, refused under both
+  templates, by its options under the case-sensitive one and by its store under the other; without
+  it, `2/` under the case-sensitive template and refused under the case-insensitive one; with
+  `caseInsensitive: 'yes'`, added in the fix round, refused under both, by the non-boolean refusal
+  under the case-sensitive template and by its store under the other. § 3.8's first row says so.
+  `tsc --noEmit` over the lib and spec configurations prints F32's 26 `TS1205` each, all in
+  `eval-core`, nothing in this package; the built `.d.ts` is unchanged in what it exports, and
+  differs from step 5's only in the `caseInsensitive` JSDoc.
+
+  The review ran once, on the tree with this Outcome's first form written, and found no Critical;
+  its counterexamples were measured on the gate's bundles. I-1: (b) read as `=== true` let
+  `createSignalContext(…, { caseInsensitive: 'yes' })` render `2/2` under a case-sensitive
+  template, the mixed mode this commit refuses, since its lookup reads the option truthy; the
+  non-boolean refusal above is the fix. I-2: the sentences named a lookup as what the check does
+  not read, and a prior scope and a scope pushed before the render decide their own case as well
+  (a case-sensitive template over either printed `2/2`); the README, the JSDoc, § 3.5 step 2 and
+  the code's comment now name all three, and a row pins each mode. M-1: this Outcome said the
+  unguarded read of `undefined` would throw `eval-core`'s `TypeError`; it is this package's own
+  read, and the sentence is corrected. M-2: a line of step 5's Outcome, lengthened by this
+  commit's attribution edit, is rewrapped.
+
+  The gate on the final tree runs seven projects: `eval-core` 3566, `eval-signals` 478,
+  `eval-forms` 394, `eval-rules` 618 and `demo` 27, unchanged, and `eval-template` 1109, up 12 from
+  1097; doc-links 485 files, 3610 links, 0 dangling, read after the last prose edit; release-tags
+  58 rows, 68 tags, all annotated, 0 failing.
 
   Ships in `eval-template` 0.1.0, under the CHANGELOG's `[Unreleased]`.
 
@@ -1498,7 +1592,7 @@ type-check ([SR9](../standing-rules.md#sr9)): the specs' use of the public types
 | A host turns `contextReadOnly` off for a template an end user wrote | Nothing in the gate. The README states what that permits, and the default is on |
 | A host sets `stopOnErrorCount` so high that a hostile template's problem list is the cost | Nothing in the gate: the option is the host's, and the README says what it bounds |
 | A host forgets `colonIdentifiers` | Step 4's hint row |
-| A host passes a store built in the other case mode | Step 5's two throw rows |
+| A host passes a `Registry` or an `EvalContext` in the other case mode, an `EvalContext`'s own options among them | Step 5's throw rows, and 17-5b's |
 | A host expects `{{numberName}}` to print something | Step 5's function row: a failure, with a message that says a call was probably meant |
 | A value is read again as template text | Step 5's `{{ secret }}` row |
 | A shape published in 0.1.0 cannot carry what Phase 18 needs | Nothing in the gate. Held by § 3.8, read at step 1's gate and in step 6 |

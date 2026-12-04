@@ -2,7 +2,7 @@ import { EvalContext, Registry, fromContext, type EvalMemberWrite, type EvalOpti
 import type { TemplateSettings } from './template-options';
 
 // The render's context, settled once per render (docs/eval-template/plan.md
-// § 3.5 step 2, § 8 q1 and q6, Revision 8), by three checks in this order,
+// § 3.5 step 2, § 8 q1 and q6, Revisions 8 and 9), by three checks in this order,
 // each a `TypeError` with a message of its own (SR18) and each thrown whatever
 // `onError` says: the shape, then `contextReadOnly` against a caller's own
 // `EvalContext`, then the case mode. Nothing here is exported from the
@@ -64,23 +64,44 @@ const checkShape = (context: unknown): void => {
 const isCaseInsensitiveStore = (store: unknown): boolean =>
   store instanceof Registry && store.options['caseInsensitive'] === true;
 
-/** The case check (§ 8 q6): a `Registry`, or an `EvalContext`'s store, in the template's mode. */
+/**
+ * The case check (§ 8 q6, Revision 9): a `Registry` by its `options`; an
+ * `EvalContext` twice, by its store, its `original`, read as a `Registry` is,
+ * and then by its own `options.caseInsensitive`, which its lookups receive
+ * (P-1). Each must give the template's mode, and the message names which read
+ * disagreed: the store's first. An own `caseInsensitive` that is set and is not
+ * a boolean is refused in either mode (P-1). A lookup, a prior scope and a scope
+ * pushed before the render each decide their own case, and none is read.
+ */
 const checkCaseMode = (context: Registry<unknown, unknown> | EvalContext, caseInsensitive: boolean): void => {
-  const store = context instanceof EvalContext ? context.original : context;
-  if (isCaseInsensitiveStore(store) === caseInsensitive) {
-    return;
-  }
   const lead = `renderTemplate: the template was compiled with caseInsensitive: ${caseInsensitive}, and the context is`;
-  if (!(context instanceof EvalContext)) {
-    throw new TypeError(`${lead} a Registry built in the other mode.`);
+  const read = `options.caseInsensitive is ${caseInsensitive ? 'not true' : 'true'}`;
+  const store = context instanceof EvalContext ? context.original : context;
+  if (isCaseInsensitiveStore(store) !== caseInsensitive) {
+    if (!(context instanceof EvalContext)) {
+      throw new TypeError(`${lead} a Registry whose ${read}.`);
+    }
+    if (store instanceof Registry) {
+      throw new TypeError(`${lead} an EvalContext whose store is a Registry whose ${read}.`);
+    }
+    throw new TypeError(`${lead} an EvalContext whose store is not a Registry, which eval-core reads by exact key.`);
   }
-  if (store instanceof Registry) {
-    throw new TypeError(`${lead} an EvalContext whose store is a Registry built in the other mode.`);
+  if (context instanceof EvalContext) {
+    // Typed as always present; a caller outside TypeScript can pass none.
+    const own: EvalOptions | undefined = context.options;
+    const value = own?.['caseInsensitive'];
+    if (value !== undefined && typeof value !== 'boolean') {
+      // P-1 (SR51): a lookup may read such a value either way, as eval-signals'
+      // signal context reads it truthy, so neither mode is accepted for it.
+      throw new TypeError(
+        `${lead} an EvalContext whose own options.caseInsensitive is set and is not a boolean, which a lookup ` +
+          'may read in either mode.'
+      );
+    }
+    if ((value === true) !== caseInsensitive) {
+      throw new TypeError(`${lead} an EvalContext whose own ${read}.`);
+    }
   }
-  throw new TypeError(
-    `${lead} an EvalContext whose store is not a Registry built with caseInsensitive: eval-core reads such a ` +
-      'store by exact key.'
-  );
 };
 
 /**

@@ -137,9 +137,17 @@ It throws, whatever `onError` says and before any macro runs, for:
   `Object.prototype.toString` tag is not `[object Object]`, such as a `Map`, a `Set` or a `Date`;
 - with `contextReadOnly` on, the default, an `EvalContext`, which the render reads through and
   cannot guard: compile with `contextReadOnly: false` to render over one;
-- a `Registry`, or an `EvalContext` whose store is one, built in the other mode than the template's
-  `caseInsensitive`; and, with `caseInsensitive` on, an `EvalContext` whose store is not a
-  `Registry`.
+- a `Registry` or an `EvalContext` whose case mode is not the template's `caseInsensitive`. A
+  `Registry`'s mode is its `options.caseInsensitive`: `true` is case-insensitive, and anything else
+  is not. The check reads it as `eval-core` does, while a `Registry` resolves keys in the mode it
+  was built in, so changing its `options` after it is built makes the two disagree: one built
+  case-insensitive whose `options` are then set to `{}` is accepted by a case-sensitive template and
+  still reads `COUNT` as `count`. An `EvalContext` must agree with the template twice: by its
+  store, read the same way, a store that is not a `Registry` being read by exact key, and by its own
+  `options.caseInsensitive`, which its lookups receive. One whose own `options.caseInsensitive` is
+  set and is not a boolean throws whatever the template's mode, since a lookup may read it either
+  way. A lookup the caller added, a prior scope and a scope pushed before the render each decide
+  their own case, and the check reads none of them.
 
 ## Security
 

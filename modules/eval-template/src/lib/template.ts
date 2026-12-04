@@ -102,9 +102,17 @@ export interface CompileTemplateOptions {
   /**
    * Default `false`. With it on, a macro reads names and members in any case
    * over a plain object, which `renderTemplate` copies on each render. A
-   * `Registry`, or an `EvalContext` whose store is one, built in the other
-   * mode makes `renderTemplate` throw; so does, with it on, an `EvalContext`
-   * whose store is not a `Registry`, which `eval-core` reads by exact key.
+   * `Registry` or an `EvalContext` as the context whose mode is not this one
+   * makes `renderTemplate` throw. A `Registry`'s mode is its
+   * `options.caseInsensitive`: `true` is case-insensitive, and anything else is
+   * not. That is how `eval-core` reads it, while a `Registry` resolves keys in
+   * the mode it was built in, so `options` changed after it is built can
+   * disagree with how it resolves. An `EvalContext` must agree twice: by its
+   * store, read the same way, a store that is not a `Registry` being read by
+   * exact key, and by its own `options.caseInsensitive`; one whose own
+   * `options.caseInsensitive` is set and is not a boolean throws in either
+   * mode. A lookup the caller added, a prior scope and a scope pushed before
+   * the render each decide their own case, and none is read.
    */
   readonly caseInsensitive?: boolean;
   /**
