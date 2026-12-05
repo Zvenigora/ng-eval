@@ -257,3 +257,85 @@ It throws, whatever `onError` says and before any macro runs, for:
   set and is not a boolean throws whatever the template's mode, since a lookup may read it either
   way. A lookup the caller added, a prior scope and a scope pushed before the render each decide
   their own case, and the check reads none of them.
+
+## Limits
+
+- **An Angular build is required.** `eval-core`, which a render evaluates on, is an Angular library,
+  and this release promises nothing about plain Node
+  ([A63](https://github.com/zvenigora/ng-eval/blob/master/docs/backlog.md#a63)).
+- **Escaping guards against data, not against the author.** Under `output: 'html'` what is escaped
+  is the value a value macro prints. The template's own text, `<script>` included, a `#raw` macro's
+  value and `onErrorPrint` are printed as written. An escaped value is inert only where those five
+  characters are what matters: in element text other than a `<script>` or `<style>` element's, and
+  inside a quoted attribute that is not a URL, an event handler or a style. `href="{{ url }}"` is
+  not made safe, since a `javascript:` URL holds none of them, and neither are
+  `onclick="{{ v }}"`, `style="{{ v }}"` and `<script>{{ v }}</script>`, where `alert(1)` prints
+  as written. In an unquoted attribute, `title={{ v }}`, a value with a space in it adds an
+  attribute.
+- **Where the result goes decides what it can do.** In an Angular page, bind it to `[innerHTML]`,
+  where Angular's sanitizer reads it, rather than writing it into the page by another route. Do not
+  count on sanitizing to keep a value private: a value a template puts in a URL, such as an image's
+  `src`, goes to the server that URL names when the page loads it.
+- **With `contextReadOnly` on, the default, a write is refused where the render's context is
+  asked.** The context the render builds refuses an assignment or update to a name, other than a
+  parameter of an arrow function the expression made: `{{ x = 5 }}` fails, and
+  `{{ ((y) => y = 5)(1) }}` prints `5`. `eval-core`'s write policy, which that context answers,
+  refuses an assignment or update to a member, and a call the expression makes of a built-in in
+  `eval-core`'s table of writers, unless the object written is one the expression made, as the
+  option's documentation says: `{{ o.k = 1 }}`, `{{ arr.push(1) }}` and `{{ arr.slice().sort() }}`
+  fail, and `{{ [3, 1, 2].sort() }}` prints `1,2,3`. Each refusal is a failure, which `onError`
+  handles, over a plain object, a class instance and a `Registry` alike, in either case mode. A
+  caller's `EvalContext` is not rendered at all: `renderTemplate` throws for it, as the list under
+  Rendering says.
+- **A write by any other route is not asked about**, and no list of those routes is complete
+  ([A64](https://github.com/zvenigora/ng-eval/blob/master/docs/backlog.md#a64)). A function the
+  host supplied, when `eval-core` calls it, runs as the host wrote it, its writes included: over a
+  context holding `setK: (t) => (t.k = 9)` and `o`, `{{ setK(o) }}` sets the caller's `o.k`, and
+  with `Reflect` given as `R`, so does `{{ R.set(o, 'k', 9) }}`. A built-in outside `eval-core`'s
+  table changes what it is handed: a global regex's `test` moves its `lastIndex`, a `DataView`'s
+  `setUint8` writes its buffer, and an iterator's `next` advances it. And `delete` is not refused.
+- **A refused assignment may have run its right side.** `{{ o.k = bump() }}` fails after `bump`
+  has run once, and `o.k` is unchanged.
+- **With `contextReadOnly` off, a template writes what the host gives it.** A plain object, a class
+  instance or a `Registry` is written as `eval-core` writes it, and a caller's `EvalContext` keeps
+  the write policy it was built with. A name write lands on the object, or in the `Registry` and
+  not in the object it was built from; under `caseInsensitive` a plain object or a class instance
+  is copied, as the limit on `caseInsensitive` below says, so a name write lands on the copy and
+  not on the caller's object. A member write lands on the caller's own nested object, in either
+  case mode. Turn the option off only for a template whose author may change what the context
+  holds.
+- **Evaluation time and memory are not bounded, and neither is compile work.** `stopOnErrorCount`
+  counts the problems one compile lists, `maxNestedLevel` how deep blocks nest with `nestedBlocks`
+  on, and a fixed 100, which is not an option, the possible ends tried in one tag; whatever they
+  say, a text with more tags, or a longer expression, takes more work to compile. Nothing bounds a
+  regular expression's backtracking or an allocation: `(/^(a+)+$/).test(text)` can take time
+  exponential in the length of `text`
+  ([A62](https://github.com/zvenigora/ng-eval/blob/master/docs/backlog.md#a62)).
+- **`${` cannot be a `start`**, by the rule the list under Compilation gives for both delimiters.
+- **A context key named `await` cannot be read by its name.** A macro is parsed so that an `await`
+  expression, `{{ await a }}`, is an `async-expression` problem, and a bare `{{ await }}` is a
+  `parse-error`. `{{ this.await }}` reads the key, and a member named `await` is read as any other:
+  `{{ o.await }}`.
+- **A block comment in a macro prints nothing, and a line comment is a problem.** After an
+  expression's start a block comment may stand, an `end` inside it included: `{{ a /* }} */ }}`
+  prints the value of `a`. A value macro cannot start with one: `{{ /* note */ a }}` starts with
+  `/`, so it is read as a close tag, an `unknown-tag` problem. A line comment is a `line-comment`
+  problem wherever it stands in a macro, in a template literal's substitution or a `#case` list
+  among them, and JavaScript's `<!--`, and its `-->` at the start of a line, are line comments.
+- **Under `caseInsensitive` a plain object or a class instance is copied, once per render.** A
+  plain object or a class instance as the context is copied into a case-insensitive store when a
+  render starts, by its own enumerable string keys
+  ([A57](https://github.com/zvenigora/ng-eval/blob/master/docs/backlog.md#a57)). A getter among
+  them is read once per render, and every macro reads the value it gave. One that throws makes
+  `renderTemplate` throw, whatever `onError` says and before any macro runs, whether a macro reads
+  it or not. A non-enumerable or
+  symbol-keyed property, and a getter or a method a class instance inherits, are not copied: over
+  such an instance `{{ g }}` prints `''` and `{{ m() }}` is a failure. Of two keys that differ only
+  in case, the one listed last is read. The copy is shallow, so a nested object is the caller's
+  own. A `Registry` and an `EvalContext` are not copied.
+- **A `Date` prints in the local time zone**, as `String(date)` gives it.
+- **A name the context lacks prints `''`**, and so does a member of `undefined` or `null`, while
+  `{{ missing + 1 }}` prints `NaN`: a mistyped name read as a value is silent. A call of one,
+  `{{ fomrat(1) }}`, is a failure, which `onError` handles. A name `eval-core` refuses as it
+  renders, such as `prototype`, is a failure, whether the context holds it or not, and one
+  `compileTemplate` refuses, such as `toString`, is a `prototype-name` problem.

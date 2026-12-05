@@ -1,9 +1,10 @@
 import * as fs from 'fs';
 import * as path from 'path';
+import { EvalContext, Registry } from '@zvenigora/ng-eval-core';
 // Through `../public-api` rather than `@zvenigora/ng-eval-template`: the
 // published specifier is what the README prints, and from inside this project
 // it is an `@nx/enforce-module-boundaries` error (substitution 1 below).
-import { compileTemplate, renderTemplate, type CompileTemplateOptions } from '../public-api';
+import { compileTemplate, renderTemplate, type CompileTemplateOptions, type RenderTemplateOptions } from '../public-api';
 import { compileTemplate as compileTemplateModule } from './compile-template';
 import { renderTemplate as renderTemplateModule } from './render-template';
 
@@ -41,6 +42,18 @@ const README_TS_BLOCKS = 3;
  * `#switch` and their branch order; what may stand between `#switch` and its
  * first branch; where an expression ends; and `nestedBlocks`, `maxNestedLevel`
  * and `nestedValues`.
+ *
+ * `## Limits` has no block either. Its cases witness the limits no other row
+ * runs: what escaping leaves as written, in the template's text and in an
+ * event handler, a style or a `<script>`; under `contextReadOnly`, the writes
+ * refused over a class instance, the parameter and the array literal that are
+ * not, and the host function and `Reflect.set` that write; with it off, where a
+ * write over a class instance lands; an `await` expression and a key named
+ * `await`; the block and line comments; what the `caseInsensitive` copy holds,
+ * when it is made, and a getter that throws as it is made; and what a name the
+ * context lacks prints, that a call of one fails, and that one `eval-core`
+ * refuses fails. The witnesses of the other limits are named in the Phase 17
+ * plan's step 6.
  *
  * `## Install`, `## Sibling packages`, `## Security` and `## Problem codes`
  * have no block and no case here: `src/public-api.spec.ts` reads `## Install`
@@ -250,6 +263,292 @@ describe('documented examples', () => {
     it('runs its import block: compileTemplate and renderTemplate are the functions the package exports', () => {
       expect(renderTemplate).toBe(renderTemplateModule);
       expect(compileTemplate).toBe(compileTemplateModule);
+    });
+  });
+
+  describe('Limits', () => {
+    const CI = { caseInsensitive: true } as const;
+    const MODES = [{}, CI] as const;
+    const OFF = { contextReadOnly: false } as const;
+    const THROW = { onError: 'throw' } as const;
+
+    /** What a render gives: the text, or `THREW` and the error's message. */
+    const outcome = (
+      source: string,
+      context: object | undefined,
+      compile?: CompileTemplateOptions,
+      options?: RenderTemplateOptions
+    ): string => {
+      try {
+        return renderTemplate(compiled(source, compile), context, options);
+      } catch (error) {
+        return `THREW ${(error as Error).message}`;
+      }
+    };
+
+    /** The problems `compileTemplate` returns, each by code and offset. */
+    const problems = (source: string, options?: CompileTemplateOptions): [string, number][] =>
+      compileTemplate(source, options).problems.map((problem) => [problem.code, problem.offset]);
+
+    const READ_ONLY_NAME = (key: string) =>
+      `THREW Cannot assign to '${key}': the template was compiled with contextReadOnly, and its context is read-only.`;
+    const READ_ONLY_MEMBER = (key: string) =>
+      `THREW Cannot assign to member '${key}': the template was compiled with contextReadOnly, and an expression ` +
+      'writes only into objects it created.';
+    const READ_ONLY_METHOD = (method: string) =>
+      `THREW Cannot call ${method}: the template was compiled with contextReadOnly, and an expression writes only ` +
+      'into objects it created.';
+
+    it("escapes a value only: the template's own <script> prints as written, a value in an event handler, a style or a <script> prints alert(1) as written, and in an unquoted attribute a value with a space adds an attribute", () => {
+      expect(outcome('<script>{{ x }}</script>', { x: '<b>' })).toBe('<script>&lt;b&gt;</script>');
+      for (const mode of MODES) {
+        expect(outcome('<a onclick="{{ v }}">x</a>', { v: 'alert(1)' }, mode)).toBe('<a onclick="alert(1)">x</a>');
+        expect(outcome('<p style="{{ v }}">', { v: 'alert(1)' }, mode)).toBe('<p style="alert(1)">');
+        expect(outcome('<script>{{ v }}</script>', { v: 'alert(1)' }, mode)).toBe('<script>alert(1)</script>');
+      }
+      expect(outcome('<p title={{ v }}>', { v: 'x onmouseover=alert(1)' })).toBe('<p title=x onmouseover=alert(1)>');
+    });
+
+    it('under contextReadOnly refuses a write to a name or a member, and a call of a built-in in the table, over a class instance in both modes, and the instance is unchanged', () => {
+      class Holder {
+        x = 1;
+        o = { k: 0 };
+        arr = [3, 1, 2];
+      }
+      const rows: [string, string][] = [
+        ['x = 5', READ_ONLY_NAME('x')],
+        ['x++', READ_ONLY_NAME('x')],
+        ['o.k = 1', READ_ONLY_MEMBER('k')],
+        ['o.k++', READ_ONLY_MEMBER('k')],
+        ['arr.push(1)', READ_ONLY_METHOD('Array.prototype.push')],
+        ['arr.slice().sort()', READ_ONLY_METHOD('Array.prototype.sort')],
+      ];
+      for (const mode of MODES) {
+        for (const [form, message] of rows) {
+          const holder = new Holder();
+          expect([form, outcome(`{{ ${form} }}`, holder, mode, THROW)]).toEqual([form, message]);
+          expect({ x: holder.x, o: holder.o, arr: holder.arr }).toEqual({ x: 1, o: { k: 0 }, arr: [3, 1, 2] });
+        }
+      }
+    });
+
+    it("under contextReadOnly prints a write to an arrow function's parameter, and sorts an array literal, over a plain object, a class instance and a Registry in both modes", () => {
+      for (const mode of MODES) {
+        const contexts = [() => ({ x: 1 }), () => new (class { x = 1; })(), () => Registry.fromObject({ x: 1 }, mode)];
+        for (const make of contexts) {
+          expect(outcome('{{ ((y) => y = 5)(1) }}', make(), mode, THROW)).toBe('5');
+          expect(outcome('{{ [3, 1, 2].sort() }}', make(), mode, THROW)).toBe('1,2,3');
+        }
+      }
+    });
+
+    it("under contextReadOnly a host function that writes what it is handed, and Reflect.set given as R, change the caller's object, in both modes", () => {
+      for (const mode of MODES) {
+        const withSetK = { o: { k: 0 }, setK: (target: { k: number }) => (target.k = 9) };
+        expect(outcome('{{ setK(o) }}', withSetK, mode, THROW)).toBe('9');
+        expect(withSetK.o.k).toBe(9);
+        const withReflect = { o: { k: 0 }, R: Reflect };
+        expect(outcome("{{ R.set(o, 'k', 9) }}", withReflect, mode, THROW)).toBe('true');
+        expect(withReflect.o.k).toBe(9);
+      }
+    });
+
+    it('with contextReadOnly off, a name write lands on a class instance case-sensitively and on the copy under caseInsensitive, and a member write on its nested object in both', () => {
+      class Holder {
+        x = 1;
+        o = { k: 0 };
+      }
+      const sensitive = new Holder();
+      expect(outcome('{{ x = 5 }}', sensitive, OFF, THROW)).toBe('5');
+      expect(sensitive.x).toBe(5);
+      const insensitive = new Holder();
+      expect(outcome('{{ x = 5 }}', insensitive, { ...CI, ...OFF }, THROW)).toBe('5');
+      expect(insensitive.x).toBe(1);
+      for (const mode of MODES) {
+        const holder = new Holder();
+        expect(outcome('{{ o.k = 1 }}', holder, { ...mode, ...OFF }, THROW)).toBe('1');
+        expect(holder.o.k).toBe(1);
+      }
+    });
+
+    it('gives async-expression for an await expression and a parse-error for a key named await read by its name, and reads it by this.await and as a member, in both parser modes and over each shape in both case modes', () => {
+      for (const colonIdentifiers of [false, true]) {
+        expect(problems('{{ await a }}', { colonIdentifiers })).toEqual([['async-expression', 3]]);
+        expect(problems('{{ await }}', { colonIdentifiers })).toEqual([['parse-error', 9]]);
+        for (const mode of MODES) {
+          const options = { ...mode, colonIdentifiers };
+          const contexts: [object, CompileTemplateOptions][] = [
+            [{ await: 1 }, options],
+            [new (class { await = 1; })(), options],
+            [Registry.fromObject({ await: 1 }, mode), options],
+            [
+              mode === CI ? new EvalContext(Registry.fromObject({ await: 1 }, CI), CI) : new EvalContext({ await: 1 }, {}),
+              { ...options, ...OFF },
+            ],
+          ];
+          for (const [context, compile] of contexts) {
+            expect(outcome('{{ this.await }}', context, compile, THROW)).toBe('1');
+          }
+          expect(outcome('{{ o.await }}', { o: { await: 2 } }, options, THROW)).toBe('2');
+        }
+      }
+    });
+
+    it("prints nothing for a block comment after an expression's start, an end inside it included, in both parser modes", () => {
+      for (const colonIdentifiers of [false, true]) {
+        expect(outcome('{{ a /* note */ }}', { a: 1 }, { colonIdentifiers })).toBe('1');
+        expect(outcome('{{ a /* }} */ }}', { a: 1 }, { colonIdentifiers })).toBe('1');
+      }
+    });
+
+    it("gives line-comment for a line comment in a template literal's substitution and in a #case list, and for <!-- and a --> at a line's start, in both parser modes", () => {
+      for (const colonIdentifiers of [false, true]) {
+        const options = { colonIdentifiers };
+        expect(problems('{{ `x${ a // c\n }` }}', options)).toEqual([['line-comment', 10]]);
+        // The #case whose expression is a problem joins no block, so the #switch has no #case.
+        expect(problems('{{#switch s }}{{#case 1, // c\n 2 }}A{{/switch}}', options)).toEqual([
+          ['line-comment', 25],
+          ['empty-switch', 0],
+        ]);
+        expect(problems('{{ a <!-- c }}', options)).toEqual([['line-comment', 5]]);
+        expect(problems('{{ a\n--> c\n }}', options)).toEqual([['line-comment', 5]]);
+      }
+    });
+
+    it('under caseInsensitive reads an own enumerable getter once per render, the value every macro reads, and case-sensitively at each read', () => {
+      const counted = () => {
+        const state = { reads: 0 };
+        const context = {
+          get g(): number {
+            return ++state.reads;
+          },
+        };
+        return { state, context };
+      };
+      const insensitive = counted();
+      const template = compiled('{{ g }}/{{ g }}', CI);
+      expect(renderTemplate(template, insensitive.context)).toBe('1/1');
+      expect(insensitive.state.reads).toBe(1);
+      expect(renderTemplate(template, insensitive.context)).toBe('2/2');
+      expect(insensitive.state.reads).toBe(2);
+      const sensitive = counted();
+      expect(renderTemplate(compiled('{{ g }}/{{ g }}'), sensitive.context)).toBe('1/2');
+      expect(sensitive.state.reads).toBe(2);
+    });
+
+    it('under caseInsensitive does not copy a non-enumerable or a symbol-keyed property, which a case-sensitive render reads', () => {
+      const hidden = () => Object.defineProperty({}, 'h', { value: 3, enumerable: false });
+      expect(outcome('[{{ h }}]', hidden(), CI, THROW)).toBe('[]');
+      expect(outcome('[{{ h }}]', hidden(), {}, THROW)).toBe('[3]');
+      const s = Symbol('s');
+      expect(outcome('[{{ this[s] }}]', { s, [s]: 2 }, CI, THROW)).toBe('[]');
+      expect(outcome('[{{ this[s] }}]', { s, [s]: 2 }, {}, THROW)).toBe('[2]');
+    });
+
+    it('under caseInsensitive reads the key listed last of two that differ only in case, and case-sensitively the one named', () => {
+      expect(outcome('[{{ k }}]', { k: 1, K: 2 }, CI, THROW)).toBe('[2]');
+      expect(outcome('[{{ k }}]', { K: 2, k: 1 }, CI, THROW)).toBe('[1]');
+      expect(outcome('[{{ k }}]', { k: 1, K: 2 }, {}, THROW)).toBe('[1]');
+    });
+
+    it('under caseInsensitive does not copy what a class instance inherits: its getter prints nothing and a call of its method fails, which a case-sensitive render reads (M-1)', () => {
+      class Base {
+        get g(): number {
+          return 7;
+        }
+        m(): string {
+          return 'm';
+        }
+      }
+      class Instance extends Base {
+        own = 1;
+      }
+      expect(outcome('[{{ own }}|{{ g }}]', new Instance(), CI, THROW)).toBe('[1|]');
+      expect(outcome('[{{ m() }}]', new Instance(), CI, THROW)).toBe('THREW Cannot call undefined or null function');
+      expect(outcome('[{{ m() }}]', new Instance(), CI)).toBe('[]');
+      expect(outcome('[{{ own }}|{{ g }}|{{ m() }}]', new Instance(), {}, THROW)).toBe('[1|7|m]');
+    });
+
+    it("copies shallowly under caseInsensitive: a nested object's getter is read at each read", () => {
+      const state = { reads: 0 };
+      const src = {
+        get g(): number {
+          return ++state.reads;
+        },
+      };
+      expect(outcome('{{ src.g }}/{{ src.g }}', { src }, CI, THROW)).toBe('1/2');
+      expect(state.reads).toBe(2);
+    });
+
+    it('under caseInsensitive throws for a getter that throws as it is copied, whatever onError says and before any macro runs, whether a macro reads it or not, over a plain object and a class instance; case-sensitively a read of it is a failure onError handles', () => {
+      const shapes = (calls: { count: number }): (() => object)[] => [
+        () => ({
+          a: 1,
+          before: () => ++calls.count,
+          get bad(): number {
+            throw new Error('getter threw');
+          },
+        }),
+        () =>
+          Object.defineProperty(new (class { a = 1; before = () => ++calls.count; })(), 'bad', {
+            enumerable: true,
+            get: (): number => {
+              throw new Error('getter threw');
+            },
+          }),
+      ];
+      const seen: unknown[] = [];
+      const policies: RenderTemplateOptions[] = [
+        {},
+        { onErrorPrint: '?' },
+        { onError: (error) => seen.push(error), onErrorPrint: '!' },
+        THROW,
+      ];
+      for (const compile of [CI, { ...CI, ...OFF }]) {
+        for (const options of policies) {
+          for (const source of ['{{ before() }}{{ a }}', '{{ before() }}[{{ bad }}]']) {
+            const calls = { count: 0 };
+            for (const make of shapes(calls)) {
+              expect([source, outcome(source, make(), compile, options)]).toEqual([source, 'THREW getter threw']);
+            }
+            expect(calls.count).toBe(0);
+          }
+        }
+      }
+      expect(seen).toEqual([]);
+      for (const make of shapes({ count: 0 })) {
+        expect(outcome('[{{ a }}|{{ bad }}]', make(), {}, { onErrorPrint: '?' })).toBe('[1|?]');
+      }
+    });
+
+    it("prints '' for a name the context lacks and for a member of undefined or null, and NaN for missing + 1, and fails for a call of a missing name, which onError handles, over a plain object, a class instance, a Registry and an EvalContext in both modes", () => {
+      const source = '[{{ missing }}|{{ missing.x }}|{{ missing + 1 }}|{{ n.x }}]';
+      for (const mode of MODES) {
+        const contexts: [object, CompileTemplateOptions][] = [
+          [{ n: null }, mode],
+          [new (class { n = null; })(), mode],
+          [Registry.fromObject({ n: null }, mode), mode],
+          [
+            mode === CI ? new EvalContext(Registry.fromObject({ n: null }, CI), CI) : new EvalContext({ n: null }, {}),
+            { ...mode, ...OFF },
+          ],
+        ];
+        for (const [context, compile] of contexts) {
+          expect(outcome(source, context, compile, THROW)).toBe('[||NaN|]');
+          expect(outcome('[{{ fomrat(1) }}]', context, compile, THROW)).toBe('THREW Cannot call undefined or null function');
+          expect(outcome('[{{ fomrat(1) }}]', context, compile, { onErrorPrint: '?' })).toBe('[?]');
+        }
+      }
+    });
+
+    it('fails for a name eval-core refuses as it renders, prototype, whether the context holds it or not, in both modes; and compileTemplate refuses toString', () => {
+      const refused = 'THREW Access to dangerous property "prototype" is blocked for security reasons';
+      for (const mode of MODES) {
+        expect(outcome('[{{ prototype }}]', {}, mode, THROW)).toBe(refused);
+        expect(outcome('[{{ prototype }}]', { prototype: 1 }, mode, THROW)).toBe(refused);
+        expect(outcome('[{{ prototype }}]', { prototype: 1 }, mode, { onErrorPrint: '?' })).toBe('[?]');
+      }
+      expect(codes('{{ toString }}')).toEqual(['prototype-name']);
     });
   });
 });
