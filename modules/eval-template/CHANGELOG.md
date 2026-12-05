@@ -14,9 +14,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   text and a `message`, up to `stopOnErrorCount` and one more saying the rest was not checked; the
   README lists the codes. It does not throw for a problem in the text; it throws for its argument and
   its options: a text that is not a string, options that are not a plain object (an array or a
-  class instance throws), an option it does not
-  define, `onError` among them, an option of the wrong type, a refused delimiter, and a bound that
-  is not a positive integer in range. The package peers `acorn-walk ^8.3.0`. Phase 17 step 4.
+  class instance throws), an option it does not define, `onError` among them, an option of the
+  wrong type, a refused delimiter, and a bound that is not a positive integer in range. The package
+  peers `acorn-walk ^8.3.0`. Phase 17 step 4.
 - **`renderTemplate`.** `renderTemplate(template, context?, options?)` renders a template
   `compileTemplate` returned over a plain object, a class instance, a `Registry` or an
   `EvalContext`, to one string, and parses nothing. `onError`, `'undefined'` by default, `'throw'`
@@ -29,5 +29,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   of the wrong type; for a context of another shape; and for a `Registry` or an `EvalContext` whose
   case mode, read as the README says, is not the template's: a `Registry` by its
   `options.caseInsensitive`, and an `EvalContext` by its store, read the same way, and by its own
-  `options.caseInsensitive`, which throws in either mode when it is set and is not a boolean.
-  Phase 17 step 5.
+  `options.caseInsensitive`, which throws in either mode when it is set and is not a boolean. A
+  throw from the caller's own code as the render reads the options or the context before any macro
+  runs, such as a getter the `caseInsensitive` copy reads, leaves `renderTemplate` as it was thrown,
+  whatever `onError` says. Phase 17 step 5.

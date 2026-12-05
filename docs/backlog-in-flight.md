@@ -7,13 +7,16 @@ This was the "Work in flight" section of `backlog.md` until 2026-11-15. It moved
 that the register's preamble and its entries are read without it. Only its links to the live
 entries changed, from `#a56` to `backlog.md#a56`.
 
-**The [Phase 17 plan](eval-template/plan.md) is active**, at Revision 9: `@zvenigora/ng-eval-template`
-0.1.0, a new package. Steps 1 to 5 are done and step 6 is next; steps 2 to 5 opened and fixed no entry.
-Step 1 fixed no entry and opened two,
-each not scheduled ([SR48](standing-rules.md#sr48)): [E11](backlog.md#e11), the parts of the
-template design that no phase has; and [E12](backlog.md#e12), what 0.1.0 refuses and a later minor
-can admit. At the phase boundary before it, the backlog batch is [A70](backlog.md#a70), chosen at
-Phase 12's boundary for `eval-rules`' next release.
+**The [Phase 17 plan](eval-template/plan.md) is active**, at Revision 9:
+`@zvenigora/ng-eval-template` 0.1.0, a new package. Steps 1 to 6 are done and step 7 is next. Steps
+2 to 6 fixed no entry and opened none in their own commits; three findings outside this package
+were opened by docs commits of their own: [A71](backlog.md#a71), from step 4's review, and
+[A72](backlog.md#a72) and [A73](backlog.md#a73), from step 5.
+Step 1 fixed no entry and opened two, each not scheduled ([SR48](standing-rules.md#sr48)):
+[E11](backlog.md#e11), the parts of the template design that no phase has; and
+[E12](backlog.md#e12), what 0.1.0 refuses and a later minor can admit. At the phase boundary before
+it, the backlog batch is [A70](backlog.md#a70), chosen at Phase 12's boundary for `eval-rules`' next
+release.
 
 **The [Phase 12 plan](eval-rules/plan.md) is complete**, at Revision 7, steps 1 to 11:
 `@zvenigora/ng-eval-rules` 0.1.0, a new package, published 2026-11-30. A64's track is done, and

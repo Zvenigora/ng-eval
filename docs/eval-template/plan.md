@@ -1,6 +1,6 @@
 # Phase 17 Plan — `@zvenigora/ng-eval-template` 0.1.0, text with expression macros (new module)
 
-**Status: Revision 9, active: steps 1 to 5 done, step 6 next.** The design is
+**Status: Revision 9, active: steps 1 to 6 done, step 7 next.** The design is
 [`design-session.md`](design-session.md), two sessions and questions Q1 to Q45, with ten readings
 the maintainer confirmed. This plan does not restate it: it cites a decision by its Q number, and
 adds what a plan needs: measurements, scope, steps, exit criteria, and what goes red.
@@ -405,10 +405,10 @@ One pass over the text, left to right, with a stack of open blocks.
 1. Find the next `start`. The text before it is template text, printed as written.
 2. Count the backslashes directly before it (Q38). Each pair is one backslash of text. If one is
    left over, the delimiter is text and the scan goes on after it.
-3. Otherwise a tag begins. After any whitespace: `#` and a name, `/` and a name, or neither. A
-   name is the letters that follow the mark, compared as written against the eight lowercase
-   names (Q39). `#else`, `#default`, `/if` and `/switch` take no expression: after whitespace,
-   `end` is required (Q40).
+3. Otherwise a tag begins. After any whitespace: `#` and a name, `/` and a name, or neither. A name
+   is the letters that follow the mark, and the mark and the name are compared as written against
+   the nine tags, `#raw` among them (Q39). `#else`, `#default`, `/if` and `/switch` take no
+   expression: after whitespace, `end` is required (Q40).
 4. Every other tag holds an expression, from the first character after the name to where
    [§ 3.3](#33-where-a-macro-ends) ends it.
 5. After a problem in a tag, the scan resumes directly after that tag's `start`, so a later tag is
@@ -545,6 +545,10 @@ For one `renderTemplate(compiled, context?, { onError?, onErrorPrint? })`:
    A `Registry`'s `options` is public and can disagree with how it resolves, which is
    `eval-core`'s limit and step 5's Outcome records. A plain object has nothing to check: the
    render builds its context in the template's mode (Revision 8).
+   A throw from the caller's own code as step 1 or this step reads the options or the context, the
+   `caseInsensitive` copy among those reads, such as a getter or a proxy's trap, is no check's
+   failure: it leaves the render as it was thrown, whatever `onError` says and before any macro
+   runs (17-6d, after 17-6c's review, R2).
    Then:
    - With `contextReadOnly` on, the default, a plain object or a `Registry` is put behind this
      library's own `EvalContext` subclass, whose `set` and `checkMemberWrite` refuse
@@ -1445,7 +1449,10 @@ at most for each). Step 6 is four commits, each with its gate:
   getter on its class prints nothing.
 - **17-6d**, the CHANGELOG entry read against the README, § 3.8 read again against the built
   `.d.ts`, the claim → witness table completed for the CHANGELOG entry, this step's Outcome, and
-  the progress sweep.
+  the progress sweep. Added after 17-6c: the list under Rendering, the CHANGELOG and § 3.5 name a
+  throw from the caller's own code as the render reads the options or the context (17-6c's
+  review, R2); the escaping limit names an `<iframe>`'s `srcdoc`; three short lines are
+  rewrapped; and § 3.2's count of tags is corrected to nine (17-6b's review).
 
 **The headings**, in order, fixed here so that step 7's pages can name one a later commit adds:
 Install; Sibling packages; Security; Quick start; The template format; Compilation —
@@ -1632,6 +1639,138 @@ and it stays.
 | A call of one, `{{ fomrat(1) }}`, is a failure, which `onError` handles | The same case, its `'throw'` arm (P31) and its `onErrorPrint: '?'` arm (P33); `review-measure.log`, R3 |
 | A name `eval-core` refuses as it renders, such as `prototype`, is a failure, whether the context holds it or not, and one `compileTemplate` refuses, such as `toString`, is a `prototype-name` problem | "fails for a name eval-core refuses as it renders, prototype, whether the context holds it or not, in both modes; and compileTemplate refuses toString" (P21, P22) |
 | (Not a README sentence) `## Limits`' cases are listed in the spec's header | The header's Coverage paragraph; held by review |
+
+**Claim → witness, 17-6d** ([SR21](../standing-rules.md#sr21)). The README sentences this commit
+adds or changes, then every clause of the CHANGELOG's `[Unreleased]` entry. A title in quotes is a
+case of `src/lib/readme-examples.spec.ts` unless another file is named, and every quoted title was
+checked by script against the literals of every spec of this package (the pack `m17-6d`'s
+`titles.py` and `titles.log`). Two cases are new. Case A is "throws a throw from the caller's own
+code as the options or the context are read, as it was thrown, whatever onError says and before any
+macro runs: a Symbol.toStringTag getter, a proxy's getPrototypeOf or get trap, a Registry's options,
+an EvalContext's original, onError and onErrorPrint; a proxy's ownKeys trap under caseInsensitive
+only", and Case B is "escapes a value in an <iframe>'s srcdoc, whose page is read with its entities
+decoded, so an escaped <script> is a <script> again, in both modes". Each row was re-measured
+before it was written (the prompt's R-1 to R-5 and S-1), and P1 to P12 and PB1 are the pack's
+probes (`probes.md`), each predicted in writing, with no miss. 17-6c's case for R-1, "under
+caseInsensitive throws for a getter that throws as it is copied, whatever onError says and before
+any macro runs, whether a macro reads it or not, over a plain object and a class instance;
+case-sensitively a read of it is a failure onError handles", is called the copy case below.
+
+| README sentence | Witness |
+| :--- | :--- |
+| The list under Rendering, its last item: it throws, whatever `onError` says and before any macro runs, for a throw from the caller's own code, such as a getter or a proxy's trap, as the render reads the options or the context | Case A, each arm under `{}`, `'throw'` and a function policy: a class and a plain object with a throwing `Symbol.toStringTag` getter, a proxy whose `getPrototypeOf` or `get` trap throws, a `Registry` whose `options` getter throws, an `EvalContext` subclass whose `original` getter throws, a proxy whose `ownKeys` trap throws under `caseInsensitive`, and an `onError` or an `onErrorPrint` getter (P3 to P6, P8 to P10); the policy function never called (P2, red at the first arm under `{}`, and P12, at `seen`); no host function called (P11, at `calls.host`, where the options are read after the macros). The words "such as" name examples and claim no full list |
+| … under `caseInsensitive` a getter the copy reads, as the limit on `caseInsensitive` below says | The copy case (17-6c's P30; P2, P10 and P12 red it too); Case A's `ownKeys` arm, a trap the copy runs (P10), and its contrast, where case-sensitively nothing is copied and the same proxy prints `11` (P7) |
+| … and in either mode a `Symbol.toStringTag` getter, which the shape check reads | Case A's first arm, a class, in both modes, and its second, a plain object's own getter (P3, red at the first) |
+| The error leaves `renderTemplate` as it was thrown | Case A, each arm by `toBe` against the error the caller's code threw ([SR41](../standing-rules.md#sr41)): P1 rethrows it as a new `Error` with the same message, and only the `toBe` line goes red |
+| An escaped value is inert only … inside a quoted attribute that is not a URL, an event handler, a style or an `<iframe>`'s `srcdoc` | 17-6c's rows for the rest of the sentence; for `srcdoc`, Case B (PB1) |
+| A `srcdoc` attribute's value is the frame's page, read with its entities decoded, so in `<iframe srcdoc="{{ v }}">` an escaped `<script>` is a `<script>` again | Case B: `<iframe srcdoc="&lt;script&gt;alert(1)&lt;/script&gt;"></iframe>` by `toBe` in both modes, and `DOMParser` decoding the attribute to `<script>alert(1)</script>` under the jsdom Jest loads, 26.1.0; the pack's `srcdoc-30.log`, the same under the root jsdom, 30.0.1. That the attribute is the frame's page is HTML's, held by review: jsdom decodes it and loads no frame |
+| One that throws makes `renderTemplate` throw, …, whether a macro reads it or not, as the list under Rendering says | 17-6c's row for the sentence; the pointer names the list's last item, the first row above |
+| (Not a README sentence) The plan's status line says steps 1 to 6 done, and the in-flight sentence names [A71](../backlog.md#a71) beside A72 and A73: the review's I-1 and I-2 | `git grep -n "steps 1 to 5 done, step 6 next"` over the plan, which matched its line 3 only before the fix; 1f70581's body, "Found by Phase 17 step 4's review (I1, out of scope)" |
+| Rewrapped with no word changed: `## Security`'s last sentence, the escaping limit's sentences from `href` to `title`, and the `caseInsensitive` limit's from "A non-enumerable" on | `git diff --word-diff=porcelain` over the README and the CHANGELOG (the pack's `worddiff.txt`): on those lines no word is added or removed. Its only other change outside the rows above is the case-mode item's last word, `them.` to `them;`, before the new item |
+
+| CHANGELOG clause | README sentence it restates | Witness |
+| :--- | :--- | :--- |
+| `compileTemplate(text, options?)` reads a template's text and returns either the compiled template or every problem it found, each with a `code`, an `offset` into the text and a `message` | Compilation's paragraph on `compileTemplate(text, options?)` and the result's two forms, and its `TemplateProblem` sentence (moved by 17-6a; step 4's rows) | `compile-template.spec.ts`, "gives its problems, by code, offset and message, in order, and no template" over T3's templates; `public-api.spec.ts`, "compiles a template, each value typed by a type the barrel exports" |
+| … up to `stopOnErrorCount` and one more saying the rest was not checked | Problem codes' first sentence | `compile-template.spec.ts`, "stopOnErrorCount at its default: 100 problems are listed, and nothing more" and "stopOnErrorCount set: at it, and past it" |
+| … the README lists the codes | Problem codes' table | `public-api.spec.ts`, "lists every code the source can give, and no other, once each" |
+| It does not throw for a problem in the text | "For a problem in the text, `compileTemplate` does not throw" | `template-options.spec.ts`, "returns problems for a text full of them" |
+| It throws for its argument and its options: a text that is not a string | Compilation's list, its first item | `template-options.spec.ts`, "throws for a text that is not a string, naming the argument" |
+| … options that are not a plain object (an array or a class instance throws) | Its second item | `template-options.spec.ts`, "throws for %s", its array and class-instance rows, and "accepts an object with no prototype" |
+| … an option it does not define, `onError` among them | Its third item | `template-options.spec.ts`, "names the key, and lists the ten" and "says %s is renderTemplate's" |
+| … an option of the wrong type | Its fourth item | `template-options.spec.ts`, "%s is a boolean", "output is html or text, not %p" and "%s is a string" |
+| … a refused delimiter | Its fifth item | `template-options.spec.ts`, "throws when it %s" and "throws when start and end are equal, naming both" |
+| … a bound that is not a positive integer in range | Its sixth item | `template-options.spec.ts`, "stopOnErrorCount: %s", "stopOnErrorCount: a string", "maxNestedLevel: %s" and "maxNestedLevel: a string" |
+| The package peers `acorn-walk ^8.3.0` | Install's peers sentence (17-6a) | `public-api.spec.ts`, "quotes every peer in ## Install, and every quoted range as the manifest declares it" |
+| Phase 17 step 4 | None: an attribution | `git log --diff-filter=A` on `compile-template.ts`: 9f66d9a, "(Phase 17 step 4)" |
+| `renderTemplate(template, context?, options?)` renders a template `compileTemplate` returned over a plain object, a class instance, a `Registry` or an `EvalContext`, to one string | Rendering's first paragraph (moved by 17-6a; step 5's rows) | `template-context.spec.ts`, "reads %s, under contextReadOnly", "reads a Registry built in the template's mode, under contextReadOnly" and "reads an EvalContext, with contextReadOnly off" |
+| … and parses nothing | "It parses nothing: `compileTemplate` compiled each expression once" | `render-template.parse-count.spec.ts`, "compiles each expression of a template once, and two renders of it parse and compile none" |
+| `onError`, `'undefined'` by default, `'throw'` or a function, says what a failure does, and `onErrorPrint`, `''` by default, is what it prints, as written | `RenderTemplateOptions`' sentence, and the list under each policy | `render-template.spec.ts`, T4b's rows, "%s" under "renderTemplate: a failure under each policy (T4b, finding 13)"; "prints onErrorPrint as written, not escaped, under html, text and #raw (§ 2, Q37)"; "accepts each of onError's three forms and a string onErrorPrint" |
+| Under `output: 'html'` a value macro's `&`, `<`, `>`, `"` and `'` are escaped, unless the macro is `#raw` | Rendering's first paragraph, its last sentence | `render-template.spec.ts`, "escapes the five characters in a value, which is then inert in a quoted attribute" and "escapes nothing under #raw, nor under output text"; `escape.spec.ts`, "escapes each of the five where it stands, and nothing else" |
+| With `contextReadOnly` on, the default, a write by an expression is refused where the render's context is asked, as the option's documentation says | The `contextReadOnly` limit (17-6c) | 17-6c's rows for that limit: T4c's rows, and "under contextReadOnly refuses a write to a name or a member, and a call of a built-in in the table, over a class instance in both modes, and the instance is unchanged" |
+| … and an `EvalContext` as the context throws | The list under Rendering, its `contextReadOnly` item | `template-context.spec.ts`, "throws before any macro runs, whatever onError says, with a message that names the option" |
+| It throws, whatever `onError` says, for a first argument `compileTemplate` did not return | The list's first item | `render-template.spec.ts`, "throws for a first argument compileTemplate did not return: %s" and "checks the first argument, then the options, then the context, each whatever onError says and before any macro runs" |
+| … for options that are not a plain object, an option it does not define, and an option of the wrong type | The list's second to fourth items | `render-template.spec.ts`, "throws for options that are not a plain object: %s", "throws for an unknown key, a symbol or a non-enumerable one included", "throws for the compile option %s, and says it is compileTemplate's", "throws for an onError that is none of the three forms: %s" and "throws for an onErrorPrint that is not a string: %s" |
+| … for a context of another shape | The list's fifth item | `template-context.spec.ts`, "throws for %s, in each case mode" and "throws for a refused shape whatever onError says, and before any macro runs" |
+| … and for a `Registry` or an `EvalContext` whose case mode, read as the README says, is not the template's: a `Registry` by its `options.caseInsensitive`, and an `EvalContext` by its store, read the same way, and by its own `options.caseInsensitive` | The list's case-mode item (17-5b) | `template-context.spec.ts`, T4d's "%s: as written %s, by variant %s"; "reads a Registry built case-insensitive whose options were then set to {} as case-sensitive: compiled cs, COUNT prints 2 (SR44)"; "throws for an EvalContext over {} built with caseInsensitive and a lookup that answers in any case: compiled cs by its options, compiled ci by its store"; "throws for an EvalContext over a case-insensitive Registry built with no option: compiled cs by its store, compiled ci by its options" |
+| … which throws in either mode when it is set and is not a boolean | The same item: "One whose own `options.caseInsensitive` is set and is not a boolean throws whatever the template's mode" | `template-context.spec.ts`, "throws for an EvalContext whose own caseInsensitive is %s, not a boolean, in either mode (P-1)" |
+| A throw from the caller's own code as the render reads the options or the context before any macro runs, such as a getter the `caseInsensitive` copy reads, leaves `renderTemplate` as it was thrown, whatever `onError` says | The list's last item, this commit's | Case A and the copy case, the rows above |
+| Phase 17 step 5 | None: an attribution | `git log --diff-filter=A` on `render-template.ts`: 9a30133, "(Phase 17 step 5)" |
+
+- **Outcome** (2026-12-05, Revision 9). Step 6 is four commits, each with its gate: 17-6a, d1aa39f,
+  the opening and the sections; 17-6b, df7d170, `## Quick start` and `## The template format`;
+  17-6c, 4b67235, `## Limits`; and 17-6d, this commit, the CHANGELOG entry read against the README,
+  § 3.8 read against the built `.d.ts`, this Outcome and the progress sweep. The README's headings
+  are fixed, in order: Install; Sibling packages; Security; Quick start; The template format;
+  Compilation — `compileTemplate`; Problem codes; Rendering — `renderTemplate`; Limits.
+
+  What 17-6d closes. 17-6c's review (R2) measured a getter that throws as the `caseInsensitive` copy
+  reads it leaving the render whatever `onError` says, and left "the gap is 17-6d's to weigh with
+  the CHANGELOG", since neither list of what the render throws for named it. It is closed in three
+  places: the list under Rendering gains a last item, the CHANGELOG's `renderTemplate` entry a
+  sentence, and § 3.5 step 2 a sentence, each saying that a throw from the caller's own code as the
+  render reads the options or the context, such as a getter or a proxy's trap, leaves
+  `renderTemplate` as it was thrown, before any macro runs. The escaping limit names an `<iframe>`'s
+  `srcdoc`, whose value is decoded back. § 3.2's count of tags, which 17-6b's review found
+  disagreeing with `scan.ts`' `TAGS`, is corrected to nine, `#raw` among them. Step 5's M-2, two
+  findings outside this package with no register entry, is closed by 86c2177, which opened
+  [A72](../backlog.md#a72) and [A73](../backlog.md#a73). The README, CHANGELOG and plan text of the
+  patch was written Claude-side as an exact patch (the pack `m17-6d`'s `17-6d-prose.patch`), applied
+  through the index before any other edit, its tree ab2fa9e8 as predicted.
+
+  The rows. `readme-examples.spec.ts` gains Case A and Case B, eval-template 1148 to 1150, and its
+  Coverage header names both; `README_TS_BLOCKS` stays 3. The prompt's rows R-1 to R-5 and S-1,
+  measured Claude-side on bundles built from 4b67235, gave the same results here. The first run of
+  Case A was red, and the miss was the spec's: an options row written as a spread with a getter
+  beside it is compiled by the spec's transform to `Object.assign`, which calls the getter while the
+  row is built; the getter is now defined with `Object.defineProperty` (the pack's `probes.md`, runs
+  0 and 0b). Jest loads its own jsdom, 26.1.0, not the root's 30.0.1, which S-1 named; the pack's
+  `srcdoc-30.log` reads S-1's attribute under 30.0.1, with the same value. 13 probes, each predicted
+  in writing before its run, applied alone, reverted by `git apply -R`, each target's hash equal
+  before and after: Case A red under 12, Case B under 1, each at the arm predicted, no miss.
+
+  § 3.8 read against the built `types/zvenigora-ng-eval-template.d.ts`, SHA-256
+  4c345c22a32cc9ac6a2c91ea5d4d2a37ac20727bc3048416b8514daf5e734edd. It carries four rows. Row 1:
+  `renderTemplate` is typed
+  `(template: CompiledTemplate, context?: object, options?: RenderTemplateOptions) => string`,
+  synchronous, its context an optional `object`. The policy row: `TemplateErrorPolicy` is
+  `'throw' | 'undefined' | ((error: unknown) => unknown)`, member for member `eval-forms`'
+  `ExpressionErrorPolicy` in `error-policy.ts`. The code row: `TemplateProblem`'s `code` is a
+  `string`. The option row: each of the ten keys of `CompileTemplateOptions` and the two of
+  `RenderTemplateOptions` is optional. The other rows are behaviour, which a type does not carry,
+  held by their own witnesses: that the render reads a caller's `EvalContext` through (T4g) and
+  parses nothing (step 5's parse-count row); "a function policy that throws stops the render with
+  its own throw"; the unwind after each macro (T4e); a `Promise` refused as a value and as a
+  condition (step 5's rows, and its review's M-3); an unknown tag, an unknown option and each
+  refusal of § 8, refused today; and the list of codes, documented as open under Problem codes. The
+  `.d.ts` contradicts none.
+
+  Recorded and not fixed: 17-6b's review's M-7, that `SECURITY.md` does not name `eval-template`,
+  which step 8's `SECURITY.md` change adds; and 17-6c's R4, a name write through `this` with the
+  option off under `caseInsensitive`, which lands on the copy, while the limit's member-write
+  sentence speaks of a nested object; and its R5, a refusal through a host function's argument, so
+  the list of refusals is not every refusal, which it does not claim. This commit opened and fixed
+  no register entry.
+
+  The review (the pack's `review.md`) ran once, alone, after the green gate, on the tree with this
+  Outcome's first form written, and found no Critical and no shipped sentence false. Its one fix
+  round folded in two measured one-line findings, each in no package. I-1: the plan's status line
+  still said step 6 was next, the only such line `git grep` found; it now says steps 1 to 6 done,
+  step 7 next. I-2: the in-flight sentence named A72 and A73 and not [A71](../backlog.md#a71),
+  which 1f70581 opened from step 4's review; it now names all three. Recorded and not fixed, each
+  read or reasoned, not measured: M-1, no row runs a proxy's trap as the options, which the new
+  item's "such as" covers and the code's path, with no `catch`, keeps; M-2, § 3.5's new sentence
+  names the `caseInsensitive` copy, which § 3.5 does not introduce, and its "such as" follows the
+  reads rather than the caller's code; M-3, "the list under Rendering" may read as the policy list,
+  and the two pointers name each other, while each place states the behaviour; M-4, an SVG
+  `<animate>` whose `values` animate an `href` may hold a URL the escaping limit does not name,
+  untested, since jsdom runs no SMIL; and M-5, 17-6c's R4, above, has no register entry.
+
+  The gate on the final tree runs seven projects: `eval-core` 3566, `eval-signals` 478, `eval-forms`
+  394, `eval-rules` 618 and `demo` 27, unchanged, and `eval-template` 1150, up 2 from 1148;
+  doc-links 486 files, 3646 links, 0 dangling, read after the last prose edit; release-tags 58
+  rows, 68 tags, all annotated, 0 failing.
+
+  Ships in `eval-template` 0.1.0, under the CHANGELOG's `[Unreleased]`.
 
 ### Step 7 — The demo pages
 

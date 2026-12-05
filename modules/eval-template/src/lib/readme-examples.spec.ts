@@ -35,6 +35,14 @@ const README_TS_BLOCKS = 3;
  * 3. `## Rendering — renderTemplate`, its one block, an import line only: one
  *    case, as for the second.
  *
+ * `## Rendering — renderTemplate`'s list of what the render throws for has one
+ * case here, for its last item: a throw from the caller's own code as the
+ * options or the context are read, which leaves the render as it was thrown,
+ * whatever `onError` says and before any macro runs, from a `Symbol.toStringTag`
+ * getter, a proxy's trap, a `Registry`'s `options`, an `EvalContext`'s
+ * `original`, and `onError` or `onErrorPrint`; a proxy's `ownKeys` trap only
+ * under `caseInsensitive`.
+ *
  * `## The template format` has no block. Its cases below witness each of its
  * sentences, an inline example among them: the text outside the macros and
  * the backslashes before a `start`; the delimiters an option sets; `#raw`; how
@@ -45,7 +53,8 @@ const README_TS_BLOCKS = 3;
  *
  * `## Limits` has no block either. Its cases witness the limits no other row
  * runs: what escaping leaves as written, in the template's text and in an
- * event handler, a style or a `<script>`; under `contextReadOnly`, the writes
+ * event handler, a style or a `<script>`, and what an `<iframe>`'s `srcdoc`
+ * decodes; under `contextReadOnly`, the writes
  * refused over a class instance, the parameter and the array literal that are
  * not, and the host function and `Reflect.set` that write; with it off, where a
  * write over a class instance lands; an `await` expression and a key named
@@ -264,6 +273,109 @@ describe('documented examples', () => {
       expect(renderTemplate).toBe(renderTemplateModule);
       expect(compileTemplate).toBe(compileTemplateModule);
     });
+
+    it("throws a throw from the caller's own code as the options or the context are read, as it was thrown, whatever onError says and before any macro runs: a Symbol.toStringTag getter, a proxy's getPrototypeOf or get trap, a Registry's options, an EvalContext's original, onError and onErrorPrint; a proxy's ownKeys trap under caseInsensitive only", () => {
+      const CI = { caseInsensitive: true } as const;
+      const byCaller = new Error('the caller threw');
+      const thrower = (): never => {
+        throw byCaller;
+      };
+      const calls = { host: 0 };
+      const host = (): number => ++calls.host;
+      const seen: unknown[] = [];
+      const policies: RenderTemplateOptions[] = [{}, { onError: 'throw' }, { onError: (error) => seen.push(error) }];
+      const source = '{{ before() }}{{ a }}';
+      /** What the render threw, or `undefined` when it returned. */
+      const thrown = (context: object, compile: CompileTemplateOptions, options?: RenderTemplateOptions): unknown => {
+        try {
+          renderTemplate(compiled(source, compile), context, options);
+        } catch (error) {
+          return error;
+        }
+        return undefined;
+      };
+      class Tagged {
+        a = 1;
+        before = host;
+        get [Symbol.toStringTag](): string {
+          return thrower();
+        }
+      }
+      class Stranded extends EvalContext {
+        public override get original(): never {
+          return thrower();
+        }
+      }
+      // Each context, the case modes it runs in, and the compile options beyond the mode.
+      const contexts: [string, readonly boolean[], (ci: boolean) => object, CompileTemplateOptions][] = [
+        ['a class whose Symbol.toStringTag getter throws', [false, true], () => new Tagged(), {}],
+        [
+          'a plain object whose own Symbol.toStringTag getter throws',
+          [false],
+          () => ({
+            a: 1,
+            before: host,
+            get [Symbol.toStringTag](): string {
+              return thrower();
+            },
+          }),
+          {},
+        ],
+        ['a proxy whose getPrototypeOf trap throws', [false], () => new Proxy({ a: 1, before: host }, { getPrototypeOf: thrower }), {}],
+        ['a proxy whose get trap throws', [false], () => new Proxy({ a: 1, before: host }, { get: thrower }), {}],
+        [
+          'a Registry whose options getter throws',
+          [false, true],
+          (ci) => Object.defineProperty(Registry.fromObject({ a: 1, before: host }, ci ? CI : {}), 'options', { get: thrower }),
+          {},
+        ],
+        [
+          'an EvalContext whose original getter throws',
+          [false, true],
+          (ci) => new Stranded({ a: 1, before: host }, ci ? CI : {}),
+          { contextReadOnly: false },
+        ],
+        ['a proxy whose ownKeys trap throws', [true], () => new Proxy({ a: 1, before: host }, { ownKeys: thrower }), {}],
+      ];
+      for (const [label, modes, make, extra] of contexts) {
+        for (const ci of modes) {
+          for (const policy of policies) {
+            const value = thrown(make(ci), { ...(ci ? CI : {}), ...extra }, policy);
+            expect([label, ci, value]).toEqual([label, ci, byCaller]);
+            expect(value).toBe(byCaller);
+          }
+        }
+      }
+      const options: [string, RenderTemplateOptions][] = [
+        [
+          'an onError getter',
+          {
+            get onError(): 'throw' {
+              return thrower();
+            },
+          },
+        ],
+        // Defined, not spread beside the policy: the spec's build turns a spread into Object.assign, which reads a getter.
+        ...policies.map((policy, index): [string, RenderTemplateOptions] => [
+          `an onErrorPrint getter beside policy ${index}`,
+          Object.defineProperty({ ...policy }, 'onErrorPrint', { enumerable: true, get: thrower }),
+        ]),
+      ];
+      for (const [label, option] of options) {
+        for (const ci of [false, true]) {
+          const value = thrown({ a: 1, before: host }, ci ? CI : {}, option);
+          expect([label, ci, value]).toEqual([label, ci, byCaller]);
+          expect(value).toBe(byCaller);
+        }
+      }
+      expect(calls.host).toBe(0);
+      expect(seen).toEqual([]);
+      // The contrast: case-sensitively the context is not copied, so its keys are never listed.
+      const own = { host: 0 };
+      const keyless = new Proxy({ a: 1, before: (): number => ++own.host }, { ownKeys: thrower });
+      expect(renderTemplate(compiled(source), keyless)).toBe('11');
+      expect(own.host).toBe(1);
+    });
   });
 
   describe('Limits', () => {
@@ -307,6 +419,15 @@ describe('documented examples', () => {
         expect(outcome('<script>{{ v }}</script>', { v: 'alert(1)' }, mode)).toBe('<script>alert(1)</script>');
       }
       expect(outcome('<p title={{ v }}>', { v: 'x onmouseover=alert(1)' })).toBe('<p title=x onmouseover=alert(1)>');
+    });
+
+    it("escapes a value in an <iframe>'s srcdoc, whose page is read with its entities decoded, so an escaped <script> is a <script> again, in both modes", () => {
+      for (const mode of MODES) {
+        const out = outcome('<iframe srcdoc="{{ v }}"></iframe>', { v: '<script>alert(1)</script>' }, mode, THROW);
+        expect(out).toBe('<iframe srcdoc="&lt;script&gt;alert(1)&lt;/script&gt;"></iframe>');
+        const frame = new DOMParser().parseFromString(out, 'text/html').querySelector('iframe');
+        expect(frame?.getAttribute('srcdoc')).toBe('<script>alert(1)</script>');
+      }
     });
 
     it('under contextReadOnly refuses a write to a name or a member, and a call of a built-in in the table, over a class instance in both modes, and the instance is unchanged', () => {

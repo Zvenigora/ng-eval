@@ -72,7 +72,7 @@ summary of every phase.
 | 10 | Documentation restructure, repository-wide | All three, as docs-only patches | [`documentation/phase-10-plan.md`](docs/documentation/phase-10-plan.md) | [`documentation/phase-10-summary.md`](docs/documentation/phase-10-summary.md) |
 | 11 | `eval-forms`' README by entry point | `@zvenigora/ng-eval-forms`, a docs-only patch | [`documentation/phase-11-plan.md`](docs/documentation/phase-11-plan.md) | [Its § 10](docs/documentation/phase-11-plan.md#10-retrospect) |
 | 12 | `@zvenigora/ng-eval-rules`, a new module: pure rule evaluation | `@zvenigora/ng-eval-rules` 0.1.0, published 2026-11-30 | [`eval-rules/plan.md`](docs/eval-rules/plan.md) | [Its § 10](docs/eval-rules/plan.md#10-retrospect) |
-| 17 | `@zvenigora/ng-eval-template`, a new module: the pure template compiler | Not shipped: planned as `@zvenigora/ng-eval-template` 0.1.0 | [`eval-template/plan.md`](docs/eval-template/plan.md), steps 1 to 5 done | — |
+| 17 | `@zvenigora/ng-eval-template`, a new module: the pure template compiler | Not shipped: planned as `@zvenigora/ng-eval-template` 0.1.0 | [`eval-template/plan.md`](docs/eval-template/plan.md), steps 1 to 6 done | — |
 | 19 | A demo application at `apps/demo` | Ships in no package: an application at `apps/demo` and the site at [`zvenigora.github.io/ng-eval`](https://zvenigora.github.io/ng-eval/) | [`demo/plan.md`](docs/demo/plan.md) | [Its § 10](docs/demo/plan.md#10-retrospect) |
 
 Phases 1 to 12 and 19 are complete, Phase 12 the last of them. Phase 11 shipped as `eval-forms` 0.7.1 and
@@ -128,7 +128,7 @@ phase per release, as above:
 
 | Phase | Release | Subject | State |
 | :--- | :--- | :--- | :--- |
-| 17 | `@zvenigora/ng-eval-template` 0.1.0 | The pure template compiler: `compileTemplate` and `renderTemplate`, value macros, `#if` and `#switch` blocks, escaped output | [Plan](docs/eval-template/plan.md), active: steps 1 to 5 done, step 6 next |
+| 17 | `@zvenigora/ng-eval-template` 0.1.0 | The pure template compiler: `compileTemplate` and `renderTemplate`, value macros, `#if` and `#switch` blocks, escaped output | [Plan](docs/eval-template/plan.md), active: steps 1 to 6 done, step 7 next |
 | 18 | An `eval-forms` minor | A template property at both adapters, and the `class` and `style` properties | Agreed in outline, no design |
 
 Phase 12 ran before both and is complete, and Phase 17 runs before 18, which needs it; Phase 19,

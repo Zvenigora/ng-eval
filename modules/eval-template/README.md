@@ -39,9 +39,8 @@ model, the protections the code has, and where they stop.
 
 **Template text is untrusted.** A template's macros are `eval-core` expressions, and `SECURITY.md`
 applies to them as to any; what a render is given reaches them as the context. **The context is
-the boundary**: each function it holds is the host's own code, whose own
-writes the render does not refuse, so give a template only the context you would let its author
-use.
+the boundary**: each function it holds is the host's own code, whose own writes the render does
+not refuse, so give a template only the context you would let its author use.
 
 ## Quick start
 
@@ -256,7 +255,11 @@ It throws, whatever `onError` says and before any macro runs, for:
   `options.caseInsensitive`, which its lookups receive. One whose own `options.caseInsensitive` is
   set and is not a boolean throws whatever the template's mode, since a lookup may read it either
   way. A lookup the caller added, a prior scope and a scope pushed before the render each decide
-  their own case, and the check reads none of them.
+  their own case, and the check reads none of them;
+- a throw from the caller's own code, such as a getter or a proxy's trap, as the render reads the
+  options or the context before any macro runs: under `caseInsensitive` a getter the copy reads,
+  as the limit on `caseInsensitive` below says, and in either mode a `Symbol.toStringTag` getter,
+  which the shape check reads. The error leaves `renderTemplate` as it was thrown.
 
 ## Limits
 
@@ -267,11 +270,12 @@ It throws, whatever `onError` says and before any macro runs, for:
   is the value a value macro prints. The template's own text, `<script>` included, a `#raw` macro's
   value and `onErrorPrint` are printed as written. An escaped value is inert only where those five
   characters are what matters: in element text other than a `<script>` or `<style>` element's, and
-  inside a quoted attribute that is not a URL, an event handler or a style. `href="{{ url }}"` is
-  not made safe, since a `javascript:` URL holds none of them, and neither are
-  `onclick="{{ v }}"`, `style="{{ v }}"` and `<script>{{ v }}</script>`, where `alert(1)` prints
-  as written. In an unquoted attribute, `title={{ v }}`, a value with a space in it adds an
-  attribute.
+  inside a quoted attribute that is not a URL, an event handler, a style or an `<iframe>`'s
+  `srcdoc`. `href="{{ url }}"` is not made safe, since a `javascript:` URL holds none of them, and
+  neither are `onclick="{{ v }}"`, `style="{{ v }}"` and `<script>{{ v }}</script>`, where
+  `alert(1)` prints as written. A `srcdoc` attribute's value is the frame's page, read with its
+  entities decoded, so in `<iframe srcdoc="{{ v }}">` an escaped `<script>` is a `<script>` again.
+  In an unquoted attribute, `title={{ v }}`, a value with a space in it adds an attribute.
 - **Where the result goes decides what it can do.** In an Angular page, bind it to `[innerHTML]`,
   where Angular's sanitizer reads it, rather than writing it into the page by another route. Do not
   count on sanitizing to keep a value private: a value a template puts in a URL, such as an image's
@@ -328,11 +332,11 @@ It throws, whatever `onError` says and before any macro runs, for:
   ([A57](https://github.com/zvenigora/ng-eval/blob/master/docs/backlog.md#a57)). A getter among
   them is read once per render, and every macro reads the value it gave. One that throws makes
   `renderTemplate` throw, whatever `onError` says and before any macro runs, whether a macro reads
-  it or not. A non-enumerable or
-  symbol-keyed property, and a getter or a method a class instance inherits, are not copied: over
-  such an instance `{{ g }}` prints `''` and `{{ m() }}` is a failure. Of two keys that differ only
-  in case, the one listed last is read. The copy is shallow, so a nested object is the caller's
-  own. A `Registry` and an `EvalContext` are not copied.
+  it or not, as the list under Rendering says. A non-enumerable or symbol-keyed property, and a
+  getter or a method a class instance inherits, are not copied: over such an instance `{{ g }}`
+  prints `''` and `{{ m() }}` is a failure. Of two keys that differ only in case, the one listed
+  last is read. The copy is shallow, so a nested object is the caller's own. A `Registry` and an
+  `EvalContext` are not copied.
 - **A `Date` prints in the local time zone**, as `String(date)` gives it.
 - **A name the context lacks prints `''`**, and so does a member of `undefined` or `null`, while
   `{{ missing + 1 }}` prints `NaN`: a mistyped name read as a value is silent. A call of one,
