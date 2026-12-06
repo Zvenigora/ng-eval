@@ -55,8 +55,7 @@ site is `https://zvenigora.github.io/ng-eval/`, deployed by hand
 Phases 1 to 6, 9 to 12 and 19 are complete, and so is every track `docs/README.md` lists with a
 release; their plan documents are design records rather than active work. **Phase 17's plan is
 active** (`docs/eval-template/plan.md`): `@zvenigora/ng-eval-template` 0.1.0, a new package at
-`modules/eval-template`. Its steps 1 to 6 are done and step 7, its demo step, is next
-(`docs/demo/plan.md` § 9).
+`modules/eval-template`. Its steps 1 to 7 are done and step 8, the release commit, is next.
 `ROADMAP.md` has the phases, and says which of them are reserved without a specification.
 
 Which release each completed phase and track shipped as, and what each plan is the reference for,
@@ -133,7 +132,7 @@ than one commit ([SR1](docs/standing-rules.md#sr1)) — as in `docs/a8/`, `docs/
 [SR2](docs/standing-rules.md#sr2)–[SR4](docs/standing-rules.md#sr4),
 [SR8](docs/standing-rules.md#sr8) and [SR33](docs/standing-rules.md#sr33)–[SR35](docs/standing-rules.md#sr35).
 
-- The active plan is Phase 17's, `docs/eval-template/plan.md`: steps 1 to 6 are done and step 7 is next.
+- The active plan is Phase 17's, `docs/eval-template/plan.md`: steps 1 to 7 are done and step 8 is next.
   `.claude/skills/step/SKILL.md` is retargeted with each new plan and names this one; while none
   is active it names none, and stops at its § 1 if invoked.
 - The completed plans are design records, not work in progress, and each remains the

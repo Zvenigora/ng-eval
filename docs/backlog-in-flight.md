@@ -8,8 +8,8 @@ that the register's preamble and its entries are read without it. Only its links
 entries changed, from `#a56` to `backlog.md#a56`.
 
 **The [Phase 17 plan](eval-template/plan.md) is active**, at Revision 9:
-`@zvenigora/ng-eval-template` 0.1.0, a new package. Steps 1 to 6 are done and step 7 is next. Steps
-2 to 6 fixed no entry and opened none in their own commits; four findings outside this package
+`@zvenigora/ng-eval-template` 0.1.0, a new package. Steps 1 to 7 are done and step 8 is next. Steps
+2 to 7 fixed no entry and opened none in their own commits; four findings outside this package
 were opened by docs commits of their own: [A71](backlog.md#a71), from step 4's review,
 [A72](backlog.md#a72) and [A73](backlog.md#a73), from step 5, and [A75](backlog.md#a75), from
 step 6. The commit that opened A75 opened [A74](backlog-retired.md#a74) too, from step 6: the

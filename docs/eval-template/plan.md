@@ -1,6 +1,6 @@
 # Phase 17 Plan — `@zvenigora/ng-eval-template` 0.1.0, text with expression macros (new module)
 
-**Status: Revision 9, active: steps 1 to 6 done and A74 fixed (17-6e), step 7 next.** The design is
+**Status: Revision 9, active: steps 1 to 7 done and A74 fixed (17-6e), step 8 next.** The design is
 [`design-session.md`](design-session.md), two sessions and questions Q1 to Q45, with ten readings
 the maintainer confirmed. This plan does not restate it: it cites a decision by its Q number, and
 adds what a plan needs: measurements, scope, steps, exit criteria, and what goes red.
@@ -680,7 +680,7 @@ step's list also holds this document and the skill, whose recorded counts move w
 | 5 | `renderTemplate` | `render-template.ts`, `template-context.ts`, `escape.ts`, their specs, `render-template.parse-count.spec.ts`, the barrel and its specs, `CHANGELOG.md` | `eval-template` 0.1.0 |
 | 6 | The README | `modules/eval-template/README.md`, `readme-examples.spec.ts`, `CHANGELOG.md`, `tools/published-links.txt`; 17-6d's progress sweep: `CLAUDE.md`, `ROADMAP.md`, `docs/README.md`, `docs/backlog-in-flight.md`, `docs/release-history.md` | `eval-template` 0.1.0 |
 | — | [A74](../backlog-retired.md#a74) fix — 17-6e | `modules/eval-template/README.md`'s `## Limits`, `readme-examples.spec.ts`, this plan, `docs/backlog.md`, `docs/backlog-retired.md`, `docs/backlog-history.md`, `docs/backlog-in-flight.md` | `eval-template` 0.1.0 |
-| 7 | The demo pages | Under `apps/demo/src/app/`: `features/template/` (new, three examples and their specs), `use-cases/` (one example and its spec), `registry.ts`, `app.ts`, `app.spec.ts`, `footer.ts`, `footer.spec.ts`; `apps/demo/project.json`; the root `eslint.config.mjs` | No package: the demo ships in none |
+| 7 | The demo pages | Under `apps/demo/src/app/`: `features/template/` (new, three examples and their specs), `use-cases/` (one example and its spec), `registry.ts`, `app.ts`, `app.spec.ts`, `footer.ts`, `footer.spec.ts`; `apps/demo/project.json`; the root `eslint.config.mjs`; 17-7b's Outcome and progress sweep: this plan, `CLAUDE.md`, `ROADMAP.md`, `docs/README.md`, `docs/backlog-in-flight.md`, `docs/release-history.md` | No package: the demo ships in none |
 | 8 | The release commit | `modules/eval-template/package.json`, `CHANGELOG.md` and `README.md` (the demo link, and the "not published" paragraph removed), `SECURITY.md`, `CONTRIBUTING.md`, `tools/published-links.txt`, the root `README.md` and `CHANGELOG.md`, `docs/release-history.md`, `CLAUDE.md`; `docs/backlog.md`, `docs/backlog-history.md` (the *Unreleased* row), this plan, `ROADMAP.md`, `docs/README.md`, `docs/backlog-in-flight.md`; added by Revision 4: `docs/standing-rules.md` | The release, `eval-template` 0.1.0 |
 | 9 | The post-publish record | `docs/backlog.md` (the Publication status row), `docs/backlog-history.md`, `docs/release-history.md`, `ROADMAP.md`, `CLAUDE.md`, `docs/README.md`, `CONTRIBUTING.md`; this plan and `docs/backlog-in-flight.md` | No package |
 | 10 | The retrospect | This document's § 9 and § 10, `docs/standing-rules.md` if a rule is promoted, `CLAUDE.md`, the skill, `ROADMAP.md`, `docs/README.md`, `docs/release-history.md`, `docs/backlog-in-flight.md` | No package |
@@ -1959,7 +1959,8 @@ no getter, and the write is refused by the `undefined` rule instead (`claude-row
 **Files**: under `apps/demo/src/app/`, `features/template/` (new: three `*.example.ts` and their
 `*.example.spec.ts`), one `*.example.ts` and its spec under `use-cases/`, `registry.ts`, `app.ts`,
 `app.spec.ts`, `footer.ts` and `footer.spec.ts`; `apps/demo/project.json`; the root
-`eslint.config.mjs`.
+`eslint.config.mjs`; 17-7b's Outcome and progress sweep: this plan, `CLAUDE.md`, `ROADMAP.md`,
+`docs/README.md`, `docs/backlog-in-flight.md` and `docs/release-history.md`.
 
 Written by step 1, by [`demo/plan.md` § 9](../demo/plan.md#9-contract-after-this-lands), which
 is the reference for every item below; this step corrects § 9 where a place it names is missing
@@ -1996,6 +1997,30 @@ step 9's.
 **The wrong implementation**: a page whose example is not its README section's code, which the
 registry's cases do not catch; so the review reads each example beside the section its entry
 names.
+
+- **Outcome** (2026-12-05, Revision 9). The demo pages, in two commits: 17-7a (da42b1c) and 17-7b.
+  Chosen at the gate, which 17-7a's prompt answered: three feature pages under
+  `features/template/`, for the README's Quick start (`quick-start`), its section's template in
+  code, rendered over the data box's context; Problem codes (`problem-codes`), which compiles the
+  expression box's text with the data box as `compileTemplate`'s options and lists each problem's
+  `code`, `offset` and `message`; and Rendering — `renderTemplate` (`rendering--rendertemplate`),
+  which renders the expression box's text over the data with an `onError` function and
+  `onErrorPrint` set to `?`. The use case, `use-cases/survey-message`, compiles the data's
+  `template` under `colonIdentifiers`, renders it over the data's `answers`, keyed `name` and
+  `Q1:1`, binds the result to an element's `innerHTML`, and links Compilation — `compileTemplate`
+  (`compilation--compiletemplate`). The lint boundary, the footer and the navigation are as § 9
+  says; every place § 9 names was there, and § 9 needed no correction. `demo` 27 → 31, one smoke
+  case per page; the footer's and the navigation's specs each gained a list element and no row.
+  The gate on 17-7a ran seven projects: `eval-core` 3566, `eval-signals` 478, `eval-forms` 394,
+  `eval-rules` 618 and `eval-template` 1151, unchanged, and `demo` 31; doc-links 494 files, 3669
+  links, 0 dangling, read again on the committed tree; release-tags 58 rows, 68 tags, 0 failing.
+  `git status --porcelain modules/ tools/` was empty, and the gate's build of `demo`, from a
+  deleted `.angular`, was green. The `code-reviewer` read the root `eslint.config.mjs`'s diff
+  alone and found nothing. The maintainer read the four pages under `npx nx serve demo` before
+  the commit. The step fixed no register entry and opened none. The root `README.md`'s "the four
+  packages' examples" and "fifteen feature pages and four use cases" describe the site, which does
+  not change until step 9's deploy; step 8 takes them up, as its bullet says. This bullet and the
+  progress sweep are 17-7b's.
 
 ### Step 8 — The release commit
 
