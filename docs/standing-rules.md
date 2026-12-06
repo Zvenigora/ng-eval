@@ -260,6 +260,15 @@ imports this file, so every session loads it; the `code-reviewer`, which does no
   directional word pointing the wrong way. A grep for `above` or `below` finds the last of these
   only. *Origin*: [Phase 11 § 10](documentation/phase-11-plan.md#10-retrospect). *Red*: nothing —
   held by review.
+- <a id="sr52"></a>**SR52 — Prose does not count what a release changes.** A document that is not a
+  plan or a record does not count the packages, libraries, entry points or demo pages: it names
+  them, or says "each" or "every". A figure that must stay, a gate count or a table total, is read
+  from its source where the release changes it. *Origin*: the
+  [Phase 12 plan's § 10.4](eval-rules/plan.md#104-process-traps), where this file's opening and SR12
+  said three packages through 12.9a and 12.10a; the
+  [Phase 17 plan's § 10.4](eval-template/plan.md#104-predictions-that-missed-and-process-traps),
+  where 17-8a and 17-9a made the counts count-free and step 10 found five more. *Red*: nothing —
+  held by review.
 - <a id="sr40"></a>**SR40 — A claim about what the caller receives is measured at the entry point.**
   Measure it where the caller stands, through every layer between the changed code and the caller,
   not at the layer being changed, and through every entry path the package's README documents: a
@@ -385,3 +394,4 @@ Design records keep their own numbering ([SR6](#sr6)); this resolves it.
 | Phase 10 § 6.1: the README mirror; the document probe; vacuous removal; the F13 count | SR30; SR30; SR14; SR30 |
 | [Phase 19 plan § 0](demo/plan.md#0-rules-the-plan-adds): D-1; D-2 | SR49; SR50 |
 | [Phase 12 plan § 0](eval-rules/plan.md#0-rules-the-plan-adds): P-1 | SR51 |
+| [Phase 17 plan § 0](eval-template/plan.md#0-rules-the-plan-adds): P-1 | SR51 |

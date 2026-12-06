@@ -1,7 +1,7 @@
 # Phase 17 Plan — `@zvenigora/ng-eval-template` 0.1.0, text with expression macros (new module)
 
-**Status: Revision 9, active: steps 1 to 9 done and A74 fixed (17-6e); `eval-template` 0.1.0 is
-published 2026-12-06, and step 10 is next.** The design is
+**Status: Revision 9, complete: steps 1 to 10 done and A74 fixed (17-6e); `eval-template` 0.1.0
+is published 2026-12-06, and [§ 10](#10-retrospect) is the retrospect.** The design is
 [`design-session.md`](design-session.md), two sessions and questions Q1 to Q45, with ten readings
 the maintainer confirmed. This plan does not restate it: it cites a decision by its Q number, and
 adds what a plan needs: measurements, scope, steps, exit criteria, and what goes red.
@@ -684,7 +684,7 @@ step's list also holds this document and the skill, whose recorded counts move w
 | 7 | The demo pages | Under `apps/demo/src/app/`: `features/template/` (new, three examples and their specs), `use-cases/` (one example and its spec), `registry.ts`, `app.ts`, `app.spec.ts`, `footer.ts`, `footer.spec.ts`; `apps/demo/project.json`; the root `eslint.config.mjs`; 17-7b's Outcome and progress sweep: this plan, `CLAUDE.md`, `ROADMAP.md`, `docs/README.md`, `docs/backlog-in-flight.md`, `docs/release-history.md` | No package: the demo ships in none |
 | 8 | The release commit | `modules/eval-template/package.json`, `CHANGELOG.md` and `README.md` (the demo link in place of the "not published" paragraph, and `## Install`'s first sentence), `SECURITY.md`, `CONTRIBUTING.md`, `tools/published-links.txt` (checked, no line), the root `README.md` and `CHANGELOG.md`, `docs/release-history.md`, `CLAUDE.md`; `docs/backlog.md` (read, no line), `docs/backlog-history.md` (the *Unreleased* row), this plan, `ROADMAP.md`, `docs/README.md`, `docs/backlog-in-flight.md`; added by Revision 4: `docs/standing-rules.md` | The release, `eval-template` 0.1.0 |
 | 9 | The post-publish record | `docs/backlog.md` (the Publication status row and its preamble), `docs/backlog-history.md`, `docs/release-history.md`, `ROADMAP.md`, `CLAUDE.md`, `docs/README.md`, `CONTRIBUTING.md`; this plan and `docs/backlog-in-flight.md` | No package |
-| 10 | The retrospect | This document's § 9 and § 10, `docs/standing-rules.md` if a rule is promoted, `CLAUDE.md`, the skill, `ROADMAP.md`, `docs/README.md`, `docs/release-history.md`, `docs/backlog-in-flight.md` | No package |
+| 10 | The retrospect | This document's § 9 and § 10, `docs/standing-rules.md` if a rule is promoted, `CLAUDE.md`, the skill, `ROADMAP.md`, `docs/README.md`, `docs/release-history.md`, `docs/backlog-in-flight.md`; 17-10a: this document's status line, and `docs/backlog.md`, the statuses of the backlog batch chosen at the phase boundary | No package |
 
 File names under `src/lib/` are proposals until the step that writes them.
 
@@ -2148,6 +2148,31 @@ sentence names it once it reads `public` (step 8's Outcome).
 § 9 and § 10: the contract after it landed, each P-1 use and whether it stood, each prediction
 that missed, and the rules that stand ([SR7](../standing-rules.md#sr7)).
 
+- **Outcome (2026-12-06).** Done with one commit, 17-10a: Claude's exact patch, applied and gated by
+  Antigravity; no file under `modules/` or `tools/` changes, so no code review
+  ([SR33](../standing-rules.md#sr33)). After 17-9a's push the maintainer started the `Pages`
+  workflow from `master`, and the reviewing chat read the site in his browser on 2026-12-06. The
+  footer says "Built from commit 71ca2de." and lists `@zvenigora/ng-eval-template` 0.1.0 among the
+  packages, and the navigation holds the four template pages, each of which renders: the quick start
+  prints "Hello, Ann! 3 new."; the problems page lists `branch-order` at 21, `prototype-name` at 42
+  and `comma` at 58; the error policy prints "ANN has 3 items."; and the survey message shows the
+  data's `name`, `<b>Ann</b>`, escaped before `[innerHTML]`, as designed. The site's routes are hash
+  routes, `#/features/template/quick-start`. § 9 is the contract after this lands, and § 10 the
+  retrospect: P-1 was used 15 times (§ 10.2), and [SR51](../standing-rules.md#sr51) already holds
+  it. One rule is promoted, [SR52](../standing-rules.md#sr52), prose that does not count what a
+  release changes, its text approved by the maintainer in the reviewing chat; the working agreements
+  of 2026-11-25 stay agreements (§ 10.5). Two count words false now, in files this step changes, are
+  corrected ([SR31](../standing-rules.md#sr31)): `docs/README.md`'s "all three libraries", for the
+  standing rules, and `CLAUDE.md`'s "The two downstream libraries". At this phase boundary the
+  maintainer chose the backlog batch ([SR48](../standing-rules.md#sr48)): [A70](../backlog.md#a70),
+  [A71](../backlog.md#a71) and [A72](../backlog.md#a72), for `eval-rules`' next release, so A72's
+  status is no longer "not scheduled". No plan is active: `CLAUDE.md`, the skill and
+  `docs/README.md` name none, and `ROADMAP.md`, `docs/README.md` and `docs/release-history.md` list
+  Phase 17 as complete. The step fixed no register entry and opened none. The gate: `eval-core`
+  3566, `eval-signals` 478, `eval-forms` 394, `eval-rules` 618, `demo` 31 and `eval-template` 1151,
+  7 projects; doc-links 494 files, 3761 links, 27 published, 0 dangling; release-tags 59 rows, 69
+  tags, all annotated, 0 failing.
+
 ## 5. Public API surface added
 
 All from `@zvenigora/ng-eval-template`. Names are proposals until step 4 writes them; from 0.1.0
@@ -2293,8 +2318,196 @@ maintainer's: Phase 12 ran first and is complete, and Phase 17 runs before 18.
 
 ## 9. Contract after this lands
 
-Written by step 10.
+Written by step 10, from the code at `384c9ca`, which the tag `eval-template@0.1.0` names. It is
+what Phase 18's plan starts from, and what a release of `eval-template` before Phase 18 keeps.
+
+**What there is.** `@zvenigora/ng-eval-template` 0.1.0 on npm, published 2026-12-06, whose peers are
+`@zvenigora/ng-eval-core` `>=0.16.2 <0.17.0` and `acorn-walk` `^8.3.0`; the names of
+[§ 5](#5-public-api-surface-added), `compileTemplate` and `renderTemplate` with their six types,
+whose shapes are bound from 0.1.0 ([SR12](../standing-rules.md#sr12)); its README, whose sentences
+have their claim → witness rows in the plan's steps 6 and 8 and in 17-6e's commit; and four pages of
+the demo, three under `features/template/` and one at `use-cases/survey-message` (step 7), on the
+site since its deploy from `71ca2de`.
+
+**What a later phase adds to, and cannot change**, is
+[§ 3.8](#38-what-phase-18-needs-from-010s-shapes)'s ten rows: 17-6d read the four a type carries
+against the built `.d.ts`, which contradicts none, and the others are held by their own witnesses. A
+problem's `code` is documented as open, so a new code is additive; an unknown tag, and an unknown
+option at either function, is refused, so a new tag or option is additive; a `CompiledTemplate` is a
+handle with no public field. A refusal of 0.1.0 can be lifted by a later minor, and an acceptance
+cannot be withdrawn: [§ 10.2](#102-p-1-counted) lists the refusals P-1 made, and which of them a
+later need already asks to lift.
+
+**What Phase 18 inherits** (§ 3.8's first row). A template compiled with `contextReadOnly` on
+refuses a caller's own `EvalContext`, so Phase 18 compiles with it off, and its signal context
+refuses writes itself. A case-sensitive signal context is accepted, and a case-insensitive one is
+refused by either template: a case-sensitive one by its options, a case-insensitive one by its
+store. So Phase 18 over a case-insensitive form needs an `eval-template` minor that lifts that
+refusal first ([SR51](../standing-rules.md#sr51)).
+
+**A release of `eval-template`** follows
+[CONTRIBUTING's Releasing](../../CONTRIBUTING.md#releasing), as the other packages' do. Its
+`eval-core` peer stops below 0.17.0, as `eval-rules`' does, so an `eval-core` 0.17.0 releases both
+in the same commit, with each range raised ([SR42](../standing-rules.md#sr42)).
+
+**Left open.** The entries this phase opened and did not fix, each in the register:
+[E11](../backlog.md#e11) and [E12](../backlog.md#e12), from step 1, not scheduled;
+[A71](../backlog.md#a71), from step 4's review, and [A72](../backlog.md#a72) and
+[A73](../backlog.md#a73), from step 5, each outside this package, the first two in the backlog batch
+of `eval-rules`' next release (step 10's Outcome) and A73 not scheduled; and
+[A75](../backlog.md#a75), `eval-core`'s, from step 6, not scheduled.
+[A74](../backlog-retired.md#a74), from step 6, was fixed for 0.1.0 by 17-6e. The reviews' Minors
+recorded and not fixed are in the Outcomes: 17-6c's R5, 17-6d's M-1 to M-5, the second review's M1
+in 17-6e's commit, and 17-8a's M2 to M5.
 
 ## 10. Retrospect
 
-Written by step 10.
+Written in step 10, 2026-12-06 ([SR7](../standing-rules.md#sr7)). Like the Phase 12 plan's, it keeps
+what a later plan can reuse; each step's Outcome in § 4 says what that step did.
+
+### 10.1 What landed
+
+`@zvenigora/ng-eval-template` 0.1.0, a new package, published 2026-12-06 and tagged at `384c9ca`, in
+nine steps and 15 commits from 2026-12-01 to 2026-12-06, and this record. Beside the plan ran five
+commits of their own: [F36](../backlog-retired.md#f36)'s fix, `441c13b`, before step 1;
+[F16](../backlog.md#f16)'s re-audit, `ff6d3dd`; and three that opened register entries from this
+plan's reviews and measurements, `1f70581`, `86c2177` and `9144739`.
+
+| Step | Commits | Trailer | `eval-template` cases |
+| :--- | :--- | :--- | ---: |
+| 1 | `d3935ca` | Claude Opus 5.5 | — |
+| 2 | `a9ef025` | Claude Opus 5.5 and Gemini 4 Neon | 35 |
+| 3 | `c1bc954` | Claude Opus 5.5 | 469 |
+| 4 | `9f66d9a` | Claude Opus 5.5 | 789 |
+| 5 | `9a30133`, and 17-5b, `819b5c1` | Claude Opus 5.5 | 1097 → 1109 |
+| 6 | Four, 17-6a to 17-6d, `d1aa39f` to `b352dc4`, and 17-6e, `9398169`, A74's fix | Claude Opus 5.5, with Gemini 4 Neon for 17-6a | 1109 → 1151 |
+| 7 | 17-7a, `da42b1c`, and 17-7b, `1a08f86` | Claude Opus 5.5, with Gemini 4 Neon for 17-7b | 1151; `demo` 27 → 31 |
+| 8 | 17-8a, `384c9ca` | Claude Opus 5.5 | 1151 |
+| 9 | 17-9a, `71ca2de` | Claude Opus 5.5 and Gemini 4 Neon | 1151 |
+| 10 | This commit | This commit's | 1151 |
+
+The other libraries' counts moved in no step ([SR10](../standing-rules.md#sr10)): `eval-core` 3566,
+`eval-signals` 478, `eval-forms` 394 and `eval-rules` 618 from step 1 to this commit, and `demo`'s
+moved in step 7 alone. The register's live entries went from 33 to 39: the plan opened seven,
+[E11](../backlog.md#e11) and [E12](../backlog.md#e12) in step 1 and, by commits of their own,
+[A71](../backlog.md#a71) to [A75](../backlog.md#a75), and fixed one,
+[A74](../backlog-retired.md#a74), before the release.
+
+### 10.2 P-1, counted
+
+[§ 0](#0-rules-the-plan-adds)'s rule, which is [SR51](../standing-rules.md#sr51), was used 15 times,
+each marked where it was made. A use is a refusal that a later minor can lift without a breaking
+release. Seven are § 8's readings of Revision 1, of which the maintainer's decisions of 2026-11-14
+kept three as read and changed four; the steps made eight, each in a revision or a review.
+
+| # | What 0.1.0 refuses | Where | Decided | Asked to lift by |
+| ---: | :--- | :--- | :--- | :--- |
+| 1 | A write in a macro, to a name or a member, while `contextReadOnly` is on, its default; and with it on, a caller's own `EvalContext`, which throws | § 8 q1 | Otherwise: an option, on by default | — |
+| 2 | A `start` or an `end` led by a letter, a digit, `_`, `$`, `.`, `:` or a character outside ASCII, which throws | § 8 q2 | As read, widened to `start` | — |
+| 3 | A line comment in a macro | § 8 q3 | Otherwise: a block comment is permitted | — |
+| 4 | A function as a value macro's value, a failure | § 8 q4 | As read | — |
+| 5 | Past a fixed bound of 100: problems in one compile, candidate ends in one tag, levels of nesting | § 8 q5 | Otherwise: two are options, `stopOnErrorCount`, default 100, and `maxNestedLevel`, default 2; the candidate ends stay fixed at 100 | — |
+| 6 | A `Registry` or an `EvalContext` in the other case mode, and an object `eval-core` does not read, which throw | § 8 q6 | As read | Phase 18, over a case-insensitive form (§ 9) |
+| 7 | A `Promise` as an `#if` condition, a `#switch` subject or a `#case` value, a failure | § 8 q7 | As read | A later minor's async render (§ 3.8, [E11](../backlog.md#e11)) |
+| 8 | `compileTemplate`'s options that are not a plain object, or an option of the wrong type, which throw | Revision 7 | — | — |
+| 9 | A template text that is not a string, which throws | Revision 7 | — | — |
+| 10 | `null` for a `compileTemplate` option, of the wrong type and not absent | Step 4's review, I1 | — | — |
+| 11 | A first argument to `renderTemplate` that `compileTemplate` did not return, which throws | Revision 8 | — | — |
+| 12 | `null` for `onError` or `onErrorPrint`, of the wrong type and not absent | Revision 8 | — | — |
+| 13 | A context that is `null`, a function, an array, or an object whose tag is not `[object Object]`, a `Map` among them, which throws | Revision 8 | — | — |
+| 14 | An `EvalContext` whose own `options.caseInsensitive` does not give the template's mode, whatever its store | Revision 9, 17-5b | — | Phase 18, over a case-insensitive form (§ 9) |
+| 15 | An `EvalContext` whose own `caseInsensitive` is set and is not a boolean, in either mode | 17-5b's review, I-1 | — | — |
+
+Three are already asked to lift by a later need: rows 6 and 14, for their case check, by Phase 18,
+whose form in the case-insensitive mode either template refuses today (§ 9), and row 7 by an async
+render, which [E11](../backlog.md#e11) holds. [E12](../backlog.md#e12) records § 8's refusals for a
+later minor, each waiting for a host that needs it. None is lifted yet: 0.1.0 is the package's first
+release, so this table is what the next retrospect counts from.
+
+Once the rule was weighed and not applied. 17-5b accepts an `EvalContext` whose options are
+`undefined`, read as case-sensitive, as `eval-core` reads absent options: an absent option admits no
+mode a lookup could read the other way (17-5b's Outcome).
+
+### 10.3 How the commits ran
+
+**Every commit but one had at most one review and one fix round**, under the agreements of
+2026-11-25 (§ 10.5). Step 3's review found a Critical, C1, folded with I1 and I2 in the same commit
+as Revision 6. Step 4's and step 5's found none, and each fix round folded what the review measured.
+Step 5's I-2 showed a design wrong, the case check reading an `EvalContext`'s store alone, so it
+became the step's second commit, 17-5b, with its own review. In step 6, 17-6b's review stopped one
+sentence and 17-6c's two, each by a measured counterexample, and each was fixed in one round. The
+exception is 17-6e, A74's fix: its review stopped Claude's dictated sentence by a measured
+counterexample, an arrow function whose parameter shares the name, and a second review stopped the
+re-cut one, for a name `eval-core` blocks. The text was then cut to the contract, "may refuse", with
+no third review (agreements 1 and 4).
+
+**The commits were split by what they needed.** Of the 20 commits from `441c13b` to `71ca2de`, nine
+name Antigravity's Gemini 4 Neon in their message. Claude's exact patches, written and measured in
+the reviewing chat's sandbox and applied through the index with the tree compared, carried 17-6a,
+17-6d's prose, 17-6e's text, 17-7b, 17-8a, 17-9a and this commit. Claude Code on Opus ran the
+commits that needed a new spec case, a probe sweep on the maintainer's tree or the `code-reviewer`,
+steps 3 to 5 and 17-6b to 17-6e among them; 17-7a, whose pages the maintainer read before the commit
+([SR49](../standing-rules.md#sr49)); and 17-8a's application and review, whose M1 an amend folded in
+Antigravity.
+
+### 10.4 Predictions that missed, and process traps
+
+- **Probe predictions** ([SR16](../standing-rules.md#sr16)). Step 2's probes missed once: P6a also
+  turned the F11 cross-package case red. Step 3's missed three times in its first round and three in
+  the review's, among them T2's 4,000-term chain, which raises no `RangeError` from the parse on
+  this host (Revision 5). In step 4 no prediction was written before a run from P20 on; the review
+  round's eleven were, and ten were as predicted. Step 5's 79 missed five, and 17-5b's 13 none. From
+  17-6c on every probe was predicted in writing, with no miss: 33 in 17-6c, 13 in 17-6d and 22 runs
+  in 17-6e.
+- **The plan's argument missed a case the tokenizer creates.** An `end` that the guided parse reads
+  as a comment's start was no candidate, the plan's own `<!--` / `-->` pair among them (step 3's
+  review, C1; Revision 6). It is § 7's second risk.
+- **A check written for one place missed a second.** Revision 8 read an `EvalContext`'s store alone,
+  so a case-sensitive template accepted `new EvalContext({}, { caseInsensitive: true })`, whose
+  lookups read the other way: the mixed mode § 8 q6 refused (step 5's review, I-2; 17-5b).
+- **A throw sentence is a claim over every key.** The README and the CHANGELOG said an option of the
+  wrong type throws, and five keys read `null` as absent through `??` (step 4's review, I1).
+- **Claude's dictated wording is under the review's bar.** 17-6e's sentence on where a write through
+  `this` lands was stopped twice by measured counterexamples, then cut to "may refuse" (§ 10.3).
+- **A package README's publication sentences can sit outside the paragraph the plan names.** Step
+  8's bullet named the README's "not published" paragraph and missed `## Install`'s "The package is
+  not on npm yet", which 17-8a's pre-flight grep found.
+- **A count outlives a release sweep, again.** 17-8a and 17-9a replaced the package and page counts
+  in the root README, `CONTRIBUTING.md`, `CLAUDE.md` and [SR12](../standing-rules.md#sr12) with
+  words that do not count, and 17-8a's review found one they had missed, `CONTRIBUTING.md`'s "the
+  demo may depend on the first four", false since step 7 (M1). Step 10 found five more: two that
+  step 2's review had recorded, `docs/README.md`'s "all three libraries" and `CLAUDE.md`'s "The two
+  downstream libraries", which this commit corrects ([SR31](../standing-rules.md#sr31)); and the
+  "other two packages" on line 3 of `eval-core`'s, `eval-signals`' and `eval-forms`' CHANGELOGs,
+  which ship in their packages and wait for each one's next release. Hence
+  [SR52](../standing-rules.md#sr52).
+- **A spec row built with an object spread runs its getters.** 17-6d's Case A was red on its first
+  run: the spec's transform compiles a spread beside a getter to `Object.assign`, which calls the
+  getter as the row is built. And Jest loads its own jsdom, 26.1.0, not the root's 30.0.1.
+- **A git option after `--` is read as a path.** A prompt's `git diff -- <path> --output=…` printed
+  the diff and wrote no file; the option goes before `--`.
+- **What npm holds is the maintainer's checkout**, as in Phase 12: the tarball's seven files equal
+  the build of `384c9ca` after the CRLF line ends of `core.autocrlf`, and npm lists its
+  `0.0.0-stage` placeholder, which is no release of this repository and has no tag (step 9).
+
+What held: step 1's run of § 1.3 on `eval-core` 0.16.2 changed no finding; the built `.d.ts`
+contradicted none of § 3.8's rows when 17-6d read it; and 17-7a's prediction that the survey message
+shows its data's markup escaped before `[innerHTML]` is what the live page shows.
+
+### 10.5 Rules weighed
+
+Each rule of § 0, and the agreements of § 10.3, were weighed against the steps they governed. The
+rule texts are in `docs/standing-rules.md`, each with its *Origin* and *Red*.
+
+| Candidate | Decision | Reason | *Origin* in this plan |
+| :--- | :--- | :--- | :--- |
+| P-1, where the design leaves a reading open, 0.1.0 ships the stricter one | **Stands as [SR51](../standing-rules.md#sr51)**, unchanged | Used 15 times, each found by its mark, three already asked to lift by a later need (§ 10.2). The rule as Phase 12 promoted it needed no change here | § 0; § 10.2 |
+| Prose that does not count what a release changes | **Promote, [SR52](../standing-rules.md#sr52)** | A count outlived a release sweep in Phase 12 ([its § 10.4](../eval-rules/plan.md#104-process-traps)) and again here: 17-8a and 17-9a replaced the package and page counts with words that do not count, and step 10 found five more (§ 10.4). The maintainer's decision at this step, its text approved in the reviewing chat | § 10.4 |
+| The working agreements of 2026-11-25 | **Kept as agreements**, as Phase 12's [§ 10.5](../eval-rules/plan.md#105-rules-weighed) decided | They held through this plan's commits but 17-6e, which had a second review and was then cut to the contract with no third (§ 10.3). They govern how the reviewing chat and the local agents divide a commit, outside this repository | § 10.3 |
+| A release commit greps its package's README for every publication sentence | **Declined**, recorded here | Agreement 2's pre-flight holds it, and [SR3](../standing-rules.md#sr3) and [SR4](../standing-rules.md#sr4) widen a Files line in the step that finds it, as 17-8a did | § 10.4 |
+
+At this phase boundary the maintainer chose the backlog batch ([SR48](../standing-rules.md#sr48)):
+[A70](../backlog.md#a70), [A71](../backlog.md#a71) and [A72](../backlog.md#a72), each `eval-rules`',
+for its next release. A70 was the batch chosen at Phase 12's boundary, which had not run; A71, a
+published sentence false now, was already for that release. The next phase is the maintainer's
+choice; Phase 18 waits on § 9's refusal if its form needs the case-insensitive mode.
