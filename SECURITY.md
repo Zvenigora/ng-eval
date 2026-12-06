@@ -2,8 +2,8 @@
 
 This document covers what `@zvenigora/ng-eval-core`'s evaluator protects against, how it does so, and
 where the protection stops. The other packages in this repository, `@zvenigora/ng-eval-signals`,
-`@zvenigora/ng-eval-forms` and `@zvenigora/ng-eval-rules`, evaluate through it; the first two add
-the write policies described below.
+`@zvenigora/ng-eval-forms`, `@zvenigora/ng-eval-rules` and `@zvenigora/ng-eval-template`, evaluate
+through it; `eval-signals`, `eval-forms` and `eval-template` add the write policies described below.
 
 **ng-eval is not a sandbox.** Read the threat model and the documented limits before you evaluate an
 expression you did not write.
@@ -346,6 +346,18 @@ evaluation's trace can take. Implemented in
   after an own property of `Object.prototype`, at both entry points. Implemented in
   [guard-identifiers.ts](modules/eval-forms/src/lib/guard-identifiers.ts); pinned by
   [guard-identifiers.spec.ts](modules/eval-forms/signals/src/lib/guard-identifiers.spec.ts).
+- **`eval-template`**: with `contextReadOnly` on, the default, the context a render builds refuses
+  an assignment or update to a name, other than a parameter of an arrow function the expression
+  made. Where `eval-core` asks it, above, it refuses an assignment or update to a member, a write
+  through `this` among them, and a call the expression makes of a built-in in `eval-core`'s table
+  of writers, unless the object written is one the expression made. Each refusal is a failure, which
+  the render's `onError` handles. A caller's `EvalContext` is not rendered under the option:
+  `renderTemplate` throws for it. A write by any other route is not asked about
+  ([A64](docs/backlog.md#a64)). Implemented in
+  [template-context.ts](modules/eval-template/src/lib/template-context.ts); pinned by
+  [render-template.spec.ts](modules/eval-template/src/lib/render-template.spec.ts),
+  [template-context.spec.ts](modules/eval-template/src/lib/template-context.spec.ts) and
+  [readme-examples.spec.ts](modules/eval-template/src/lib/readme-examples.spec.ts).
 
 ## Documented limits
 
@@ -403,6 +415,13 @@ evaluation's trace can take. Implemented in
   ([A62](docs/backlog.md#a62)).
 - **Calls and arrow functions are marked potentially unsafe** in the list of supported syntax, for
   the reasons above.
+- **`eval-template`'s escaping guards against data, not against the template's author.** Under
+  `output: 'html'` a render escapes five characters in the value a value macro prints, other than
+  a #raw macro's, and prints the template's own text and `onErrorPrint` as written. An escaped
+  value is inert only where those characters are what matters: in element text other than a script
+  or style element's, and inside a quoted attribute that is not a URL, an event handler, a style or
+  an iframe's srcdoc. Its README's [Limits](modules/eval-template/README.md#limits) gives the
+  cases, and where the result should go.
 - **Open register entry that bears on this**: [A54](docs/backlog.md#a54), under
   `caseInsensitive` a cached hit can answer a case variant with an own name that a fresh lookup
   would not choose, and a fresh lookup's refusal is then skipped; the blocked property's value is

@@ -1,6 +1,7 @@
 # Phase 17 Plan — `@zvenigora/ng-eval-template` 0.1.0, text with expression macros (new module)
 
-**Status: Revision 9, active: steps 1 to 7 done and A74 fixed (17-6e), step 8 next.** The design is
+**Status: Revision 9, active: steps 1 to 8 done and A74 fixed (17-6e); `eval-template` 0.1.0 is
+released, pending publish, and step 9 is next.** The design is
 [`design-session.md`](design-session.md), two sessions and questions Q1 to Q45, with ten readings
 the maintainer confirmed. This plan does not restate it: it cites a decision by its Q number, and
 adds what a plan needs: measurements, scope, steps, exit criteria, and what goes red.
@@ -681,8 +682,8 @@ step's list also holds this document and the skill, whose recorded counts move w
 | 6 | The README | `modules/eval-template/README.md`, `readme-examples.spec.ts`, `CHANGELOG.md`, `tools/published-links.txt`; 17-6d's progress sweep: `CLAUDE.md`, `ROADMAP.md`, `docs/README.md`, `docs/backlog-in-flight.md`, `docs/release-history.md` | `eval-template` 0.1.0 |
 | — | [A74](../backlog-retired.md#a74) fix — 17-6e | `modules/eval-template/README.md`'s `## Limits`, `readme-examples.spec.ts`, this plan, `docs/backlog.md`, `docs/backlog-retired.md`, `docs/backlog-history.md`, `docs/backlog-in-flight.md` | `eval-template` 0.1.0 |
 | 7 | The demo pages | Under `apps/demo/src/app/`: `features/template/` (new, three examples and their specs), `use-cases/` (one example and its spec), `registry.ts`, `app.ts`, `app.spec.ts`, `footer.ts`, `footer.spec.ts`; `apps/demo/project.json`; the root `eslint.config.mjs`; 17-7b's Outcome and progress sweep: this plan, `CLAUDE.md`, `ROADMAP.md`, `docs/README.md`, `docs/backlog-in-flight.md`, `docs/release-history.md` | No package: the demo ships in none |
-| 8 | The release commit | `modules/eval-template/package.json`, `CHANGELOG.md` and `README.md` (the demo link, and the "not published" paragraph removed), `SECURITY.md`, `CONTRIBUTING.md`, `tools/published-links.txt`, the root `README.md` and `CHANGELOG.md`, `docs/release-history.md`, `CLAUDE.md`; `docs/backlog.md`, `docs/backlog-history.md` (the *Unreleased* row), this plan, `ROADMAP.md`, `docs/README.md`, `docs/backlog-in-flight.md`; added by Revision 4: `docs/standing-rules.md` | The release, `eval-template` 0.1.0 |
-| 9 | The post-publish record | `docs/backlog.md` (the Publication status row), `docs/backlog-history.md`, `docs/release-history.md`, `ROADMAP.md`, `CLAUDE.md`, `docs/README.md`, `CONTRIBUTING.md`; this plan and `docs/backlog-in-flight.md` | No package |
+| 8 | The release commit | `modules/eval-template/package.json`, `CHANGELOG.md` and `README.md` (the demo link in place of the "not published" paragraph, and `## Install`'s first sentence), `SECURITY.md`, `CONTRIBUTING.md`, `tools/published-links.txt` (checked, no line), the root `README.md` and `CHANGELOG.md`, `docs/release-history.md`, `CLAUDE.md`; `docs/backlog.md` (read, no line), `docs/backlog-history.md` (the *Unreleased* row), this plan, `ROADMAP.md`, `docs/README.md`, `docs/backlog-in-flight.md`; added by Revision 4: `docs/standing-rules.md` | The release, `eval-template` 0.1.0 |
+| 9 | The post-publish record | `docs/backlog.md` (the Publication status row and its preamble), `docs/backlog-history.md`, `docs/release-history.md`, `ROADMAP.md`, `CLAUDE.md`, `docs/README.md`, `CONTRIBUTING.md`; this plan and `docs/backlog-in-flight.md` | No package |
 | 10 | The retrospect | This document's § 9 and § 10, `docs/standing-rules.md` if a rule is promoted, `CLAUDE.md`, the skill, `ROADMAP.md`, `docs/README.md`, `docs/release-history.md`, `docs/backlog-in-flight.md` | No package |
 
 File names under `src/lib/` are proposals until the step that writes them.
@@ -2024,10 +2025,11 @@ names.
 
 ### Step 8 — The release commit
 
-**Files**: `modules/eval-template/package.json`, `CHANGELOG.md` and `README.md` (the demo link,
-and the "not published" paragraph removed), `SECURITY.md`, `CONTRIBUTING.md`,
-`tools/published-links.txt`, the root `README.md` and `CHANGELOG.md`, `docs/release-history.md`,
-`CLAUDE.md`; `docs/backlog.md`, `docs/backlog-history.md` (the *Unreleased* row), this plan, and
+**Files**: `modules/eval-template/package.json`, `CHANGELOG.md` and `README.md` (the demo link
+in place of the "not published" paragraph, and `## Install`'s first sentence), `SECURITY.md`,
+`CONTRIBUTING.md`, `tools/published-links.txt` (checked, no line), the root `README.md` and
+`CHANGELOG.md`, `docs/release-history.md`, `CLAUDE.md`; `docs/backlog.md` (read, no line: its
+Publication status is step 9's), `docs/backlog-history.md` (the *Unreleased* row), this plan, and
 the progress sweep's `ROADMAP.md`, `docs/README.md` and `docs/backlog-in-flight.md`: the
 `eval-rules` release commit's list (8b8f577), adapted. Added by Revision 4:
 `docs/standing-rules.md`, whose SR12 says "All four packages are published", false once a fifth is.
@@ -2036,15 +2038,72 @@ the progress sweep's `ROADMAP.md`, `docs/README.md` and `docs/backlog-in-flight.
   [CONTRIBUTING's Releasing](../../CONTRIBUTING.md#releasing), whose table and publish commands
   gain the fifth package; Releasing is followed for a first release.
 - The README links the demo site, as Releasing's step 1 says, in place of its "not published"
-  paragraph; the sentence and its link gain a row in step 6's claim → witness table.
+  paragraph, and `## Install`'s "The package is not on npm yet" gives way to the install command,
+  in a code span, since the README's fences are `ts` only; each sentence has a row in this step's
+  claim → witness table, below, which joins step 6's.
 - `SECURITY.md` names the package, and its change gains rows in that table. The root `README.md`
-  and `CHANGELOG.md` list the package, and the root README's demo paragraph counts step 7's pages.
+  and `CHANGELOG.md` list the package, and the root README's demo paragraph no longer counts the
+  packages or the pages, a count that a page added would make false again.
 - `docs/release-history.md` gains the release's line, and `CLAUDE.md` says 0.1.0 is released,
-  pending publish; its "Published at" version is step 9's.
+  pending publish; its "Published at" version is step 9's, and so are the sentences that count
+  the packages published: `CLAUDE.md`'s "What this is" and "Published is a constraint",
+  `docs/backlog.md`'s Publication status preamble, and `CONTRIBUTING.md`'s
+  `npm access get status` sentence.
 
 **Exit criteria**: the gate green on the committed tree; the README counts still pinned; each line
 under the dated heading checked again under [SR45](../standing-rules.md#sr45); the review finds no
 shipped sentence wider than its witnesses.
+
+**Claim → witness, 17-8a** ([SR21](../standing-rules.md#sr21)). The sentences the release adds to
+the README, the CHANGELOG and `SECURITY.md`. A `SECURITY.md` sentence taken from the README's
+`## Limits` keeps that sentence's witness in step 6's tables (17-6c, 17-6d, 17-6e), and a title in
+quotes is a case of `src/lib/readme-examples.spec.ts` unless another file is named.
+
+| Sentence | Witness |
+| :--- | :--- |
+| README: the demo site runs examples of this package in the browser, each page with a link to the README section that documents it | `apps/demo/src/app/registry.ts`' four entries whose `readme` is this README, at `quick-start`, `problem-codes`, `rendering--rendertemplate` and `compilation--compiletemplate` (step 7); `registry.spec.ts`, "links each entry to a heading of its README". The site serves them from step 9's `Pages` run |
+| README `## Install`: `npm install @zvenigora/ng-eval-template @zvenigora/ng-eval-core` installs it with the package it is built on | The manifest's `name` and its `@zvenigora/ng-eval-core` peer; the registry holds the package from step 9's publish, read with `npm view` |
+| CHANGELOG `[0.1.0]`: the first release, text with macros, each macro an `eval-core` expression, compiled once and rendered to a string | The Quick start case, "prints Ann's unread count from the #if branch, and Bob's #else branch"; `render-template.parse-count.spec.ts`, "compiles each expression of a template once, and two renders of it parse and compile none" |
+| `SECURITY.md`: the package evaluates through `eval-core` | `render-template.ts` imports `EvalState` and `call` from `@zvenigora/ng-eval-core`; the manifest's peer |
+| `SECURITY.md`: `eval-template` adds a write policy described below | The new bullet under Write policies |
+| `SECURITY.md`, Write policies: with `contextReadOnly` on, the default, the render's context refuses a name write other than an arrow function's parameter; where `eval-core` asks it, a member write, `this` among them, and a call of a built-in in `eval-core`'s table of writers, unless the object is one the expression made; each refusal a failure `onError` handles; a caller's `EvalContext` not rendered under the option; other routes not asked, with A64's link | The README's `contextReadOnly` limit and its limit on other routes: 17-6c's rows for each clause, and 17-6e's arm (a) for `this`; `template-options.ts`' default `contextReadOnly: true` |
+| `SECURITY.md`, Write policies: implemented in `template-context.ts`, pinned by `render-template.spec.ts`, `template-context.spec.ts` and `readme-examples.spec.ts` | `template-context.ts`' `checkMemberWrite` override and its name refusal; the three specs hold the cases 17-6c's and 17-6e's rows cite |
+| `SECURITY.md`, Documented limits: escaping guards against data, not the author; five characters escaped in a value macro's value under `output: 'html'`, other than a #raw macro's, the template's own text and `onErrorPrint` printed as written; an escaped value inert only in element text other than a script or style element's, and in a quoted attribute that is not a URL, an event handler, a style or an iframe's srcdoc | The README's escaping limit: 17-6c's rows and 17-6d's Case B for `srcdoc` |
+| (Not a sentence) `tools/published-links.txt` | Checked, no line: the README's new link is not a link into the repository, and `SECURITY.md` is not a package README |
+
+- **Outcome (2026-12-06).** Done with one commit, 17-8a: Claude's exact patch, applied, gated and
+  committed by Claude Code (Opus), which ran the `code-reviewer` once; no code changes. The version
+  is 0.1.0, and `[Unreleased]` moves under `[0.1.0] - 2026-12-06`, npm's UTC date for a publish
+  before 2026-12-07 00:00 UTC; the post-publish commit corrects it if npm's differs. The README
+  links the demo site in place of its "not published" paragraph, and `## Install` gives the install
+  command in place of "The package is not on npm yet", a sentence this step's bullet did not name
+  and Claude's pre-flight found; each has a row in the table above. `SECURITY.md` names the package
+  in its opening, and gives it a bullet under Write policies and one under Documented limits, each
+  sentence taken from the README's `## Limits`: 17-6b's review's M-7. `CONTRIBUTING.md`'s Releasing
+  lists and publishes the fifth package, its two counts of the packages are count-free, and its
+  `npm access get status` sentence names the four it was read for. The root `README.md` lists and
+  installs the package and says "the libraries below" for "four", and its demo paragraph counts
+  neither packages nor pages, which describes the site after step 9's deploy; the root
+  `CHANGELOG.md` lists it, and `CLAUDE.md`'s rule on the root changelog is count-free. SR12 no
+  longer counts the packages published: a published package's exported symbols are its contract,
+  Claude's wording, which the maintainer approved in the reviewing chat. `tools/published-links.txt`
+  gains no line. `CLAUDE.md` says 0.1.0 is released, pending publish; its "Published at", its "What
+  this is" and its "Published is a constraint", with `docs/backlog.md`'s Publication status
+  preamble and `CONTRIBUTING.md`'s `npm access get status` sentence, are step 9's. The gate on
+  17-8a: `eval-core` 3566, `eval-signals` 478, `eval-forms` 394, `eval-rules` 618, `demo` 31 and
+  `eval-template` 1151, 7 projects; doc-links 494 files,
+  3680 links (3668 at 1a08f86), 27 published, 0 dangling; release-tags 58 rows, 68 tags, 0 failing.
+  The step fixed no register entry and opened none.
+  The review (the pack's `review.md`) ran once, alone, after the green gate, and found no Critical
+  and no shipped sentence false. M1, `CONTRIBUTING.md`'s "the demo may depend on the first four",
+  false since step 7 (`eslint.config.mjs` gives `scope:demo` all five libraries' tags), is folded
+  into this commit under SR31 as the one fix round: "on each library",
+  gated in the pack `m17-8a2`. The other Minors are recorded and not fixed: M2,
+  `SECURITY.md`'s write-policy bullet drops the README's store shapes, measured and not false; M3,
+  its escaping bullet does not name the five characters; M4, the two READMEs' demo sentences
+  describe the site after step 9's deploy; M5, this Outcome's "once" holds only without a second
+  review; M6, `CLAUDE.md`'s list of depth-mark unwinds lacks `eval-template`'s `render-template.ts`;
+  M7, A64's Package line lacks the template.
 
 ### Step 9 — The post-publish record
 
@@ -2053,7 +2112,10 @@ package list and "Published at" version, the register history's *Unreleased* row
 release's, and the phase's row in [`docs/release-history.md`](../release-history.md), which holds
 what `CLAUDE.md` held of the release history until 2026-11-14. Then the maintainer starts the
 `Pages` workflow from `master` and reads the footer
-([CONTRIBUTING's Releasing](../../CONTRIBUTING.md#releasing), step 7).
+([CONTRIBUTING's Releasing](../../CONTRIBUTING.md#releasing), step 7). `CLAUDE.md`'s "What this
+is" and "Published is a constraint" say five packages are published, `docs/backlog.md`'s
+Publication status preamble counts the fifth, and `CONTRIBUTING.md`'s `npm access get status`
+sentence names it once it reads `public` (step 8's Outcome).
 **Exit criterion**: `release-tags.mjs` green with the row present.
 
 ### Step 10 — The retrospect

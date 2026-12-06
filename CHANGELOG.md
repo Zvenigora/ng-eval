@@ -8,6 +8,7 @@ Each published package keeps its own changelog, beside its source:
 | `@zvenigora/ng-eval-signals` | [`modules/eval-signals/CHANGELOG.md`](modules/eval-signals/CHANGELOG.md) |
 | `@zvenigora/ng-eval-forms` | [`modules/eval-forms/CHANGELOG.md`](modules/eval-forms/CHANGELOG.md) |
 | `@zvenigora/ng-eval-rules` | [`modules/eval-rules/CHANGELOG.md`](modules/eval-rules/CHANGELOG.md) |
+| `@zvenigora/ng-eval-template` | [`modules/eval-template/CHANGELOG.md`](modules/eval-template/CHANGELOG.md) |
 
 Until 2026-09-28 all three shared this file, and a heading named its package. Every entry moved
 to its package's file with its text unchanged. What changed is the heading, which lost that

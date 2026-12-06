@@ -15,7 +15,7 @@ code and the state of the work, and cites a rule rather than restating it.
 
 An Nx monorepo containing five Angular libraries under `modules/`, versioned
 independently. The first four are **published to npm** under the `@zvenigora` scope, each with a
-`<name>@<version>` git tag, and the fifth is being built:
+`<name>@<version>` git tag, and the fifth's 0.1.0 is released, pending publish:
 
 - **`@zvenigora/ng-eval-core`** (`modules/eval-core`) — a JavaScript expression
   parser/evaluator built on `acorn` + `acorn-walk`, exposed as Angular DI services.
@@ -35,7 +35,7 @@ independently. The first four are **published to npm** under the `@zvenigora` sc
   `evaluateRule` and `evaluateInit` (step 4), the trace (step 5), and `runRuleTest` and
   `RuleRegistry` (step 6).
 - **`@zvenigora/ng-eval-template`** (`modules/eval-template`) — text with expression macros, each
-  macro an `eval-core` expression. At **0.0.0, not published**: Phase 17 builds its 0.1.0. It
+  macro an `eval-core` expression. At **0.1.0, released, pending publish** (Phase 17's step 8). It
   depends on `eval-core` only, and exports `compileTemplate`, `renderTemplate` and their types
   (steps 4 and 5).
 
@@ -55,7 +55,8 @@ site is `https://zvenigora.github.io/ng-eval/`, deployed by hand
 Phases 1 to 6, 9 to 12 and 19 are complete, and so is every track `docs/README.md` lists with a
 release; their plan documents are design records rather than active work. **Phase 17's plan is
 active** (`docs/eval-template/plan.md`): `@zvenigora/ng-eval-template` 0.1.0, a new package at
-`modules/eval-template`. Its steps 1 to 7 are done and step 8, the release commit, is next.
+`modules/eval-template`. Its steps 1 to 8 are done, and `eval-template` 0.1.0 is released, pending
+publish; step 9, the post-publish record, is next.
 `ROADMAP.md` has the phases, and says which of them are reserved without a specification.
 
 Which release each completed phase and track shipped as, and what each plan is the reference for,
@@ -132,7 +133,8 @@ than one commit ([SR1](docs/standing-rules.md#sr1)) — as in `docs/a8/`, `docs/
 [SR2](docs/standing-rules.md#sr2)–[SR4](docs/standing-rules.md#sr4),
 [SR8](docs/standing-rules.md#sr8) and [SR33](docs/standing-rules.md#sr33)–[SR35](docs/standing-rules.md#sr35).
 
-- The active plan is Phase 17's, `docs/eval-template/plan.md`: steps 1 to 7 are done and step 8 is next.
+- The active plan is Phase 17's, `docs/eval-template/plan.md`: steps 1 to 8 are done,
+  `eval-template` 0.1.0 is released, pending publish, and step 9 is next.
   `.claude/skills/step/SKILL.md` is retargeted with each new plan and names this one; while none
   is active it names none, and stops at its § 1 if invoked.
 - The completed plans are design records, not work in progress, and each remains the
@@ -366,7 +368,7 @@ These apply to all five libraries.
   every change states where it ships ([SR11](docs/standing-rules.md#sr11)). A package's entry
   goes in **its own `modules/<name>/CHANGELOG.md`**, headed `## [<version>] - <date>` with no
   package prefix and npm's publish date in UTC, by `CONTRIBUTING.md`'s Releasing. The root
-  `CHANGELOG.md` only lists the four, plus workspace changes that ship in no package.
+  `CHANGELOG.md` only lists the packages, plus workspace changes that ship in no package.
 - When the workspace's `eval-core` leaves a downstream package's peer range, that package releases
   in the same commit ([SR42](docs/standing-rules.md#sr42)): the workspace lint reads the range
   against the workspace version.

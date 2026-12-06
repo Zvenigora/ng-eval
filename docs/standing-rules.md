@@ -88,10 +88,11 @@ imports this file, so every session loads it; the `code-reviewer`, which does no
   `modules/<name>/CHANGELOG.md` in the same commit; or as the release, by
   [CONTRIBUTING's Releasing](../CONTRIBUTING.md#releasing), whose headings carry npm's publish date in
   UTC. *Origin*: none recorded. *Red*: nothing — held by review.
-- <a id="sr12"></a>**SR12 — A changed shape is a breaking release.** All four packages are published,
-  so changing an exported symbol's shape needs an explicit callout, a version bump and an entry in that
-  package's own CHANGELOG. Prefer additive changes. *Origin*: none recorded. *Red*: nothing in the gate:
-  `export-list.spec.ts` and `public-api.spec.ts` catch an undocumented export, not a changed shape.
+- <a id="sr12"></a>**SR12 — A changed shape is a breaking release.** A published package's exported
+  symbols are its contract, so changing one's shape needs an explicit callout, a version bump and an
+  entry in that package's own CHANGELOG. Prefer additive changes. *Origin*: none recorded. *Red*:
+  nothing in the gate: `export-list.spec.ts` and `public-api.spec.ts` catch an undocumented export,
+  not a changed shape.
 - <a id="sr42"></a>**SR42 — A downstream package releases in the same commit as the `eval-core` that
   leaves its range.** If the workspace's `eval-core` version falls outside a downstream package's
   peer range, that package releases in the same commit, with its range raised. The workspace lint

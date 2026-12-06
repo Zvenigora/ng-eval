@@ -3,15 +3,15 @@
 Text templates for [`@zvenigora/ng-eval-core`](https://github.com/zvenigora/ng-eval/tree/master/modules/eval-core#readme)
 expressions: text with macros, each macro an expression.
 
-**This package is not published.** It is at version 0.0.0 while it is built, and its first release
-will be 0.1.0. Until then this file describes what is built so far, which compiles and renders a
-template.
+The [demo site](https://zvenigora.github.io/ng-eval/) runs examples of this package in the browser,
+each page with a link to the README section that documents it.
 
 ## Install
 
-The package is not on npm yet. Its peer dependencies are `@zvenigora/ng-eval-core >=0.16.2 <0.17.0`
-and `acorn-walk ^8.3.0`. `@angular/core` is not one: this package imports nothing from it, and it
-is `eval-core`'s peer.
+`npm install @zvenigora/ng-eval-template @zvenigora/ng-eval-core` installs it with the package it
+is built on. Its peer dependencies are `@zvenigora/ng-eval-core >=0.16.2 <0.17.0` and
+`acorn-walk ^8.3.0`. `@angular/core` is not one: this package imports nothing from it, and it is
+`eval-core`'s peer.
 
 ## Sibling packages
 

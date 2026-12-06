@@ -8,6 +8,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+---
+
+## [0.1.0] - 2026-12-06
+
+Phase 17 of the [roadmap](../../ROADMAP.md): the first release of `@zvenigora/ng-eval-template`,
+text with macros, each macro an `eval-core` expression, compiled once and rendered to a string.
+Design and rationale in `docs/eval-template/plan.md`; consumer documentation in the
+[package README](README.md).
+
 ### Added
 - **`compileTemplate`.** `compileTemplate(text, options?)` reads a template's text and returns
   either the compiled template or every problem it found, each with a `code`, an `offset` into the

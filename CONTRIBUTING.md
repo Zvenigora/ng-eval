@@ -56,7 +56,7 @@ chosen here. What the configs add is `@nx/enforce-module-boundaries`, which uses
 `scope:signals` / `scope:forms` / `scope:rules` / `scope:template` project tags so that `eval-core`
 depends on no downstream library, `eval-signals` does not depend on `eval-forms`, and `eval-rules`
 and `eval-template` each depend on `eval-core` alone, and the `scope:demo` tag so that the demo may
-depend on the first four; the `zvenigora` prefix for component and directive selectors in the
+depend on each library; the `zvenigora` prefix for component and directive selectors in the
 modules, and `demo` in the demo; and `@nx/dependency-checks` over each module's `package.json`.
 Read the config files for the exact rule set. `npm run lint` lints the five libraries and the demo;
 before committing, run the gate ([SR8](docs/standing-rules.md#sr8)), which includes it.
@@ -85,7 +85,7 @@ Nothing parses this field. Versions are bumped by hand (see Releasing below), so
 reaching for `nx release publish`. Versions are **independent per package**, not one shared
 number.
 
-All four packages publish to the public npm registry under the `@zvenigora` scope:
+Every package publishes to the public npm registry under the `@zvenigora` scope:
 
 | Package | Source | Built to |
 | ------- | ------ | -------- |
@@ -93,13 +93,14 @@ All four packages publish to the public npm registry under the `@zvenigora` scop
 | `@zvenigora/ng-eval-signals` | `modules/eval-signals` | `dist/modules/eval-signals` |
 | `@zvenigora/ng-eval-forms` | `modules/eval-forms` | `dist/modules/eval-forms` |
 | `@zvenigora/ng-eval-rules` | `modules/eval-rules` | `dist/modules/eval-rules` |
+| `@zvenigora/ng-eval-template` | `modules/eval-template` | `dist/modules/eval-template` |
 
 ### Procedure
 
 1. Bump the `version` field in the package's own `modules/<name>/package.json` by hand, and
    add the matching entry to that package's own `modules/<name>/CHANGELOG.md`, moving its
    `[Unreleased]` items under the new version's heading. Each package has its own changelog,
-   as it has its own version. The root `CHANGELOG.md` only lists the four, and records
+   as it has its own version. The root `CHANGELOG.md` only lists the packages, and records
    workspace changes that ship in no package. A package README that does not yet link the demo
    site, `https://zvenigora.github.io/ng-eval/`, gains the link in this commit: no release is made
    only to add it ([the demo plan's § 9](docs/demo/plan.md#9-contract-after-this-lands)).
@@ -115,6 +116,7 @@ All four packages publish to the public npm registry under the `@zvenigora` scop
    npm publish dist/modules/eval-signals
    npm publish dist/modules/eval-forms
    npm publish dist/modules/eval-rules
+   npm publish dist/modules/eval-template
    ```
 
    No `--registry` or `--access` flag should be needed. If either is, treat it as a
@@ -172,11 +174,12 @@ Two things were previously supplied on the command line and are now configuratio
 - **Access.** A *scoped* package defaults to `restricted` on its **first** publish, which is
   why both new packages needed `--access public`. `modules/eval-signals/package.json` and
   `modules/eval-forms/package.json` now carry `"publishConfig": { "access": "public" }`, and
-  ng-packagr copies it verbatim into the built manifest; `modules/eval-rules/package.json`
-  carries it too, for its first publish. `eval-core` does not need it — it
-  has been public since `0.1.102`, its earliest version on the registry, and access is sticky
-  once set, so its `0.3.0` publish needed no flag. `npm access get status @zvenigora/<name>`
-  reports `public` for all four.
+  ng-packagr copies it verbatim into the built manifest; `modules/eval-rules/package.json` and
+  `modules/eval-template/package.json` carry it too, each for its first publish. `eval-core` does
+  not need it — it has been public since `0.1.102`, its earliest version on the registry, and
+  access is sticky once set, so its `0.3.0` publish needed no flag.
+  `npm access get status @zvenigora/<name>` reports `public` for `eval-core`, `eval-signals`,
+  `eval-forms` and `eval-rules`.
 
 ### Versioning is independent, per package
 

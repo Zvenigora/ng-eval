@@ -1,6 +1,6 @@
 {
   "name": "@zvenigora/ng-eval-template",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Text templates for ng-eval expressions: text with macros, each an expression",
   "repository": {
     "type": "git",
