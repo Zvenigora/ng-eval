@@ -178,8 +178,7 @@ Two things were previously supplied on the command line and are now configuratio
   `modules/eval-template/package.json` carry it too, each for its first publish. `eval-core` does
   not need it — it has been public since `0.1.102`, its earliest version on the registry, and
   access is sticky once set, so its `0.3.0` publish needed no flag.
-  `npm access get status @zvenigora/<name>` reports `public` for `eval-core`, `eval-signals`,
-  `eval-forms` and `eval-rules`.
+  `npm access get status @zvenigora/<name>` reports `public` for each package.
 
 ### Versioning is independent, per package
 

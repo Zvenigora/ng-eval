@@ -1,7 +1,7 @@
 # Phase 17 Plan — `@zvenigora/ng-eval-template` 0.1.0, text with expression macros (new module)
 
-**Status: Revision 9, active: steps 1 to 8 done and A74 fixed (17-6e); `eval-template` 0.1.0 is
-released, pending publish, and step 9 is next.** The design is
+**Status: Revision 9, active: steps 1 to 9 done and A74 fixed (17-6e); `eval-template` 0.1.0 is
+published 2026-12-06, and step 10 is next.** The design is
 [`design-session.md`](design-session.md), two sessions and questions Q1 to Q45, with ten readings
 the maintainer confirmed. This plan does not restate it: it cites a decision by its Q number, and
 adds what a plan needs: measurements, scope, steps, exit criteria, and what goes red.
@@ -2117,6 +2117,31 @@ is" and "Published is a constraint" say five packages are published, `docs/backl
 Publication status preamble counts the fifth, and `CONTRIBUTING.md`'s `npm access get status`
 sentence names it once it reads `public` (step 8's Outcome).
 **Exit criterion**: `release-tags.mjs` green with the row present.
+
+- **Outcome (2026-12-06).** Done with one commit, 17-9a: Claude's exact patch, applied and gated by
+  Antigravity; no file under `modules/` or `tools/` changes, so no code review
+  ([SR33](../standing-rules.md#sr33)). `eval-template` 0.1.0 is on npm, published
+  2026-12-06T15:10:47.012Z, so the CHANGELOG heading's 2026-12-06 stands and nothing under
+  `modules/` changes; `latest` is 0.1.0, and `npm access get status` reads `public`. Claude built
+  `eval-template` from 384c9ca's tree and compared it with the published tarball: its seven files
+  are equal file for file, the README, the CHANGELOG and the source map's embedded sources after
+  the CRLF line ends of the maintainer's autocrlf checkout. npm also lists `0.0.0-stage`, created
+  at 15:09:31Z and described as a placeholder for staged publishing: npm's, not a release of this
+  repository, recorded in the row's notes with no tag. The maintainer tagged 384c9ca, annotated,
+  `eval-template@0.1.0`. Publication status gains 0.1.0's row, first, its preamble no longer counts
+  the packages, and its tag paragraph reads fifty-nine and sixty-nine. The register history's
+  *Unreleased* row becomes 0.1.0's (384c9ca, 33 → 39), and a new *Unreleased* row opens empty
+  (39 → 39). `CLAUDE.md`'s "What this is" and "Published is a constraint" no longer count the
+  packages published, and `eval-template` gains its "Published at"; `CONTRIBUTING.md`'s
+  `npm access get status` sentence reads "each package". 17-8a's review's M6 and M7 ride here:
+  `CLAUDE.md`'s depth-mark unwinds name `eval-template`'s `render-template.ts`, which unwinds after
+  each expression it evaluates, and A64's Package line, in its entry and its index row, adds
+  `template`. The "pending publish" statuses read published 2026-12-06, step 10 next. The `Pages`
+  deploy and the footer read follow the push; step 10 records them. The gate on 17-9a:
+  `eval-core` 3566, `eval-signals` 478, `eval-forms` 394, `eval-rules` 618, `demo` 31 and
+  `eval-template` 1151, 7 projects; doc-links 494 files, 3682 links
+  (3680 at 384c9ca), 27 published, 0 dangling; release-tags 59 rows, 69 tags, all
+  annotated, 0 failing. The step fixed no register entry and opened none.
 
 ### Step 10 — The retrospect
 

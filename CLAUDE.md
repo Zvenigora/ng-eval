@@ -14,8 +14,8 @@ code and the state of the work, and cites a rule rather than restating it.
 ## What this is
 
 An Nx monorepo containing five Angular libraries under `modules/`, versioned
-independently. The first four are **published to npm** under the `@zvenigora` scope, each with a
-`<name>@<version>` git tag, and the fifth's 0.1.0 is released, pending publish:
+independently. Each is **published to npm** under the `@zvenigora` scope, with a
+`<name>@<version>` git tag:
 
 - **`@zvenigora/ng-eval-core`** (`modules/eval-core`) — a JavaScript expression
   parser/evaluator built on `acorn` + `acorn-walk`, exposed as Angular DI services.
@@ -35,14 +35,13 @@ independently. The first four are **published to npm** under the `@zvenigora` sc
   `evaluateRule` and `evaluateInit` (step 4), the trace (step 5), and `runRuleTest` and
   `RuleRegistry` (step 6).
 - **`@zvenigora/ng-eval-template`** (`modules/eval-template`) — text with expression macros, each
-  macro an `eval-core` expression. At **0.1.0, released, pending publish** (Phase 17's step 8). It
+  macro an `eval-core` expression. Published at **0.1.0**; Phase 17 shipped it. It
   depends on `eval-core` only, and exports `compileTemplate`, `renderTemplate` and their types
   (steps 4 and 5).
 
 **Published is a constraint, not a status line.** No exported symbol's shape can change
-without a breaking release, in any of the four published; "nothing has shipped yet" no longer
-applies to any of them, `eval-rules` included since its 0.1.0. It applies to `eval-template` until
-its 0.1.0, from which the same holds.
+without a breaking release, in any of them; "nothing has shipped yet" no longer applies to any of
+them, `eval-rules` included since its 0.1.0 and `eval-template` since its own.
 
 Beside them is one application, **`demo`** (`apps/demo`, tag `scope:demo`), which ships in no
 package. It compiles the libraries' source through the path aliases of `tsconfig.base.json`, not
@@ -55,8 +54,8 @@ site is `https://zvenigora.github.io/ng-eval/`, deployed by hand
 Phases 1 to 6, 9 to 12 and 19 are complete, and so is every track `docs/README.md` lists with a
 release; their plan documents are design records rather than active work. **Phase 17's plan is
 active** (`docs/eval-template/plan.md`): `@zvenigora/ng-eval-template` 0.1.0, a new package at
-`modules/eval-template`. Its steps 1 to 8 are done, and `eval-template` 0.1.0 is released, pending
-publish; step 9, the post-publish record, is next.
+`modules/eval-template`. Its steps 1 to 9 are done, and `eval-template` 0.1.0 is published
+2026-12-06; step 10, the retrospect, is next.
 `ROADMAP.md` has the phases, and says which of them are reserved without a specification.
 
 Which release each completed phase and track shipped as, and what each plan is the reference for,
@@ -133,8 +132,8 @@ than one commit ([SR1](docs/standing-rules.md#sr1)) — as in `docs/a8/`, `docs/
 [SR2](docs/standing-rules.md#sr2)–[SR4](docs/standing-rules.md#sr4),
 [SR8](docs/standing-rules.md#sr8) and [SR33](docs/standing-rules.md#sr33)–[SR35](docs/standing-rules.md#sr35).
 
-- The active plan is Phase 17's, `docs/eval-template/plan.md`: steps 1 to 8 are done,
-  `eval-template` 0.1.0 is released, pending publish, and step 9 is next.
+- The active plan is Phase 17's, `docs/eval-template/plan.md`: steps 1 to 9 are done,
+  `eval-template` 0.1.0 is published 2026-12-06, and step 10 is next.
   `.claude/skills/step/SKILL.md` is retargeted with each new plan and names this one; while none
   is active it names none, and stops at its § 1 if invoked.
 - The completed plans are design records, not work in progress, and each remains the
@@ -239,10 +238,12 @@ A visitor that pushes without a `finally` is latent in `eval-core` only because 
 call builds a fresh context per evaluation. It is not latent for a caller that reuses one —
 `@zvenigora/ng-eval-signals` does, by design, and the downstream libraries carry a depth-mark
 unwind at their recompute or run boundary against it: `eval-signals`' `eval-signal.ts`,
-`eval-forms`' `evaluate-rule.ts`, and `eval-rules`' `evaluate-rule.ts`, which unwinds after each
-field of a run as well (its plan's finding 22). Those guards are **retained, not redundant**: `EvalContext.push` / `pop`
-are public methods on a published class, so a scope can be stranded with no visitor involved
-at all. A second reason expired, for the two adapters, when `eval-signals` and `eval-forms`
+`eval-forms`' `evaluate-rule.ts`, `eval-rules`' `evaluate-rule.ts`, which unwinds after each
+field of a run as well (its plan's finding 22), and `eval-template`'s `render-template.ts`, which
+unwinds after each expression it evaluates. Those guards are **retained, not redundant**:
+`EvalContext.push` / `pop` are public methods on a published class, so a scope can be stranded
+with no visitor involved at all. A second reason expired, for the two adapters, when
+`eval-signals` and `eval-forms`
 raised their `eval-core` floor to 0.10.0 (`eval-signals` 0.3.0, `eval-forms` 0.3.0): the range used to admit the pre-fix 0.3.0.
 
 The second one has a safety net and the first does not, which is the trap. `EvalHooks.exit`
