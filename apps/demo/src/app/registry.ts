@@ -218,6 +218,40 @@ export const REGISTRY: readonly RegistryEntry[] = [
     readme: { file: 'modules/eval-rules/README.md', anchor: 'testing--runruletest' },
   },
   {
+    path: 'features/template/quick-start',
+    title: 'Compile and render a template',
+    summary: 'Compiles the README\'s Quick start template with `compileTemplate`, and renders it '
+      + 'with `renderTemplate` over the data.',
+    file: 'features/template/quick-start.example.ts',
+    load: () => import('./features/template/quick-start.example').then((m) => m.TemplateQuickStartExample),
+    expression: null,
+    data: '{ "user": { "name": "Ann", "unread": 3 } }',
+    readme: { file: 'modules/eval-template/README.md', anchor: 'quick-start' },
+  },
+  {
+    path: 'features/template/problems',
+    title: 'Compile problems',
+    summary: 'Compiles the expression box\'s text with `compileTemplate`, with the data as its '
+      + 'options, and lists each problem\'s `code`, `offset` and `message`, or says there are none.',
+    file: 'features/template/problems.example.ts',
+    load: () => import('./features/template/problems.example').then((m) => m.TemplateProblemsExample),
+    expression: '{{#if a }}x{{#else}}y{{#else}}z{{/if}} {{ toString }} {{ a, b }}',
+    data: '{}',
+    readme: { file: 'modules/eval-template/README.md', anchor: 'problem-codes' },
+  },
+  {
+    path: 'features/template/error-policy',
+    title: 'Render with an error policy',
+    summary: 'Compiles the expression box\'s text with `compileTemplate`, and renders it over the '
+      + 'data with `renderTemplate`, with an `onError` function that lists each failure\'s message '
+      + 'and `onErrorPrint` set to `?`.',
+    file: 'features/template/error-policy.example.ts',
+    load: () => import('./features/template/error-policy.example').then((m) => m.TemplateErrorPolicyExample),
+    expression: '{{ name.toUpperCase() }} has {{ count }} items.',
+    data: '{ "name": "Ann", "count": 3 }',
+    readme: { file: 'modules/eval-template/README.md', anchor: 'rendering--rendertemplate' },
+  },
+  {
     path: 'use-cases/configured-form',
     title: 'A form driven by configuration',
     summary: 'Builds a form from the field list in the data box, as it would arrive from a server: '
@@ -298,6 +332,22 @@ export const REGISTRY: readonly RegistryEntry[] = [
   "answers": { "Q1:1": 4, "Q2:12": 1 }
 }`,
     readme: { file: 'modules/eval-rules/README.md', anchor: 'problem-codes' },
+  },
+  {
+    path: 'use-cases/survey-message',
+    title: 'A survey message over colon-joined answers',
+    summary: 'Compiles the data\'s `template` with `compileTemplate` and `colonIdentifiers: true`. '
+      + 'With problems, it lists each one\'s `code`, `offset` and `message`; otherwise it renders '
+      + 'the template with `renderTemplate` over the data\'s `answers`, and binds the result to an '
+      + 'element\'s `innerHTML`.',
+    file: 'use-cases/survey-message.example.ts',
+    load: () => import('./use-cases/survey-message.example').then((m) => m.SurveyMessageExample),
+    expression: null,
+    data: `{
+  "template": "Thanks, {{ name }}. {{#switch Q1:1 }}{{#case 1, 2 }}We are sorry to hear that.{{#case 4, 5 }}Glad you liked it!{{#default}}Noted.{{/switch}}",
+  "answers": { "name": "<b>Ann</b>", "Q1:1": 5 }
+}`,
+    readme: { file: 'modules/eval-template/README.md', anchor: 'compilation--compiletemplate' },
   },
 ];
 

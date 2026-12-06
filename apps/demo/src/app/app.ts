@@ -10,6 +10,7 @@ const FEATURE_GROUPS: Readonly<Record<string, string>> = {
   'features/forms-reactive': 'forms, /reactive',
   'features/forms-signals': 'forms, /signals',
   'features/rules': 'rules',
+  'features/template': 'template',
 };
 
 interface NavGroup {

@@ -10,7 +10,7 @@ declare const NG_EVAL_COMMIT: string | undefined;
 const REPOSITORY = 'https://github.com/Zvenigora/ng-eval';
 
 /** The libraries whose manifests the build copies to `packages/<folder>/package.json`. */
-const FOLDERS = ['eval-core', 'eval-signals', 'eval-forms', 'eval-rules'];
+const FOLDERS = ['eval-core', 'eval-signals', 'eval-forms', 'eval-rules', 'eval-template'];
 
 function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error);

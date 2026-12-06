@@ -43,6 +43,7 @@ export default [
                 'scope:signals',
                 'scope:forms',
                 'scope:rules',
+                'scope:template',
               ],
             },
           ],
