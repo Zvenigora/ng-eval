@@ -287,7 +287,8 @@ It throws, whatever `onError` says and before any macro runs, for:
   refuses an assignment or update to a member, and a call the expression makes of a built-in in
   `eval-core`'s table of writers, unless the object written is one the expression made, as the
   option's documentation says: `{{ o.k = 1 }}`, `{{ arr.push(1) }}` and `{{ arr.slice().sort() }}`
-  fail, and `{{ [3, 1, 2].sort() }}` prints `1,2,3`. Each refusal is a failure, which `onError`
+  fail, and `{{ [3, 1, 2].sort() }}` prints `1,2,3`. A write through `this` is a write to a member:
+  `{{ this.x = 5 }}` fails too. Each refusal is a failure, which `onError`
   handles, over a plain object, a class instance and a `Registry` alike, in either case mode. A
   caller's `EvalContext` is not rendered at all: `renderTemplate` throws for it, as the list under
   Rendering says.
@@ -306,8 +307,14 @@ It throws, whatever `onError` says and before any macro runs, for:
   not in the object it was built from; under `caseInsensitive` a plain object or a class instance
   is copied, as the limit on `caseInsensitive` below says, so a name write lands on the copy and
   not on the caller's object. A member write lands on the caller's own nested object, in either
-  case mode. Turn the option off only for a template whose author may change what the context
-  holds.
+  case mode. Over a plain object, a class instance or a `Registry`, a write through `this` goes
+  to that object, never to an arrow function's parameter: to the object, to the copy under
+  `caseInsensitive`, or into the `Registry`. `{{ this.x = 5 }}|{{ x }}` over `{ x: 1 }` prints
+  `5|5`, and so does `{{ ((x) => this.x = 5)(1) }}|{{ x }}`, where `{{ ((x) => x = 5)(1) }}|{{ x }}`
+  prints `5|1`. `eval-core` may refuse such a write, and it does, in either case mode, where the
+  object's value for the name is `undefined`, such as for a name the object does not hold: a
+  refusal is a failure, and `{{ this.y = 1 }}` fails where `{{ y = 1 }}` writes `y`. Turn the
+  option off only for a template whose author may change what the context holds.
 - **Evaluation time and memory are not bounded, and neither is compile work.** `stopOnErrorCount`
   counts the problems one compile lists, `maxNestedLevel` how deep blocks nest with `nestedBlocks`
   on, and a fixed 100, which is not an option, the possible ends tried in one tag; whatever they

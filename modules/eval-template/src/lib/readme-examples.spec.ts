@@ -57,7 +57,10 @@ const README_TS_BLOCKS = 3;
  * decodes; under `contextReadOnly`, the writes
  * refused over a class instance, the parameter and the array literal that are
  * not, and the host function and `Reflect.set` that write; with it off, where a
- * write over a class instance lands; an `await` expression and a key named
+ * write over a class instance lands; a write through `this`, refused as a
+ * member write under the option, and with it off written to the object, never
+ * to an arrow function's parameter, or refused where the object's value is
+ * `undefined`, a failure; an `await` expression and a key named
  * `await`; the block and line comments; what the `caseInsensitive` copy holds,
  * when it is made, and a getter that throws as it is made; and what a name the
  * context lacks prints, that a call of one fails, and that one `eval-core`
@@ -490,6 +493,121 @@ describe('documented examples', () => {
         expect(outcome('{{ o.k = 1 }}', holder, { ...mode, ...OFF }, THROW)).toBe('1');
         expect(holder.o.k).toBe(1);
       }
+    });
+
+    it("a write through this: refused as a member write under contextReadOnly; with it off written to the object, never to an arrow function's parameter, or refused where the object's value is undefined, over a plain object, a class instance and a Registry in both modes", () => {
+      class Holder {
+        x = 1;
+      }
+      const BLOCKED = 'THREW Write to the evaluation context is blocked for security reasons';
+      const shapes = (mode: (typeof MODES)[number]): [string, () => object][] => [
+        ['plain object', () => ({ x: 1 })],
+        ['class instance', () => new Holder()],
+        ['Registry', () => Registry.fromObject({ x: 1 }, mode)],
+      ];
+      /** The caller's value for `key`: a `Registry`'s by `get`, an object's by its property. */
+      const held = (context: object, key: string): unknown =>
+        context instanceof Registry ? context.get(key) : (context as Record<string, unknown>)[key];
+      /** Whether the caller's store holds `key` at all. */
+      const holds = (context: object, key: string): boolean =>
+        context instanceof Registry ? context.has(key) : key in context;
+
+      // Every row on a context of its own, each arm measured before any is
+      // asserted, so that a probe's red is read row by row in each arm's diff.
+      const a: unknown[][] = [];
+      const b: unknown[][] = [];
+      const c: unknown[][] = [];
+      const d: unknown[][] = [];
+      const expectedA: unknown[][] = [];
+      const expectedB: unknown[][] = [];
+      const expectedC: unknown[][] = [];
+      const expectedD: unknown[][] = [];
+      for (const mode of MODES) {
+        const m = mode === CI ? 'ci' : 'cs';
+        const off = { ...mode, ...OFF };
+        for (const [shape, make] of shapes(mode)) {
+          // (a) The option on: a member write, refused, the caller's `x`
+          // unchanged, inside an arrow function whose parameter is `x` too.
+          const on = make();
+          a.push([m, shape, 'this.x = 5', outcome('{{ this.x = 5 }}', on, mode, THROW), held(on, 'x')]);
+          expectedA.push([m, shape, 'this.x = 5', READ_ONLY_MEMBER('x'), 1]);
+          const onArrow = make();
+          a.push([m, shape, 'arrow', outcome('{{ ((x) => this.x = 5)(1) }}', onArrow, mode, THROW), held(onArrow, 'x')]);
+          expectedA.push([m, shape, 'arrow', READ_ONLY_MEMBER('x'), 1]);
+
+          // (b) The option off: written to the object, the caller's object
+          // case-sensitively, and under caseInsensitive the copy of a plain
+          // object or a class instance, and a Registry itself.
+          const written = make();
+          b.push([m, shape, outcome('{{ this.x = 5 }}|{{ x }}', written, off, THROW), held(written, 'x')]);
+          expectedB.push([m, shape, '5|5', m === 'ci' && shape !== 'Registry' ? 1 : 5]);
+
+          // (c) The option off: a name no receiver holds is refused, and
+          // nothing is written; a name write writes it; the refusal is a failure.
+          const refused = make();
+          c.push([m, shape, 'this.y = 1', outcome('{{ this.y = 1 }}', refused, off, THROW), held(refused, 'x'), holds(refused, 'y')]);
+          expectedC.push([m, shape, 'this.y = 1', BLOCKED, 1, false]);
+          c.push([m, shape, 'y = 1', outcome('{{ y = 1 }}|{{ y }}', make(), off, THROW)]);
+          expectedC.push([m, shape, 'y = 1', '1|1']);
+          c.push([m, shape, 'onErrorPrint', outcome('[{{ this.y = 1 }}]', make(), off, { onErrorPrint: '?' })]);
+          expectedC.push([m, shape, 'onErrorPrint', '[?]']);
+
+          // (d) The option off, inside an arrow function whose parameter
+          // shares the name: a write through `this` goes to the object, as in
+          // (b), never to the parameter, which a name write there writes; and
+          // it is refused by the object's value, not by the parameter's.
+          const arrow = make();
+          d.push([m, shape, '((x) => this.x = 5)(1)', outcome('{{ ((x) => this.x = 5)(1) }}|{{ x }}', arrow, off, THROW), held(arrow, 'x')]);
+          expectedD.push([m, shape, '((x) => this.x = 5)(1)', '5|5', m === 'ci' && shape !== 'Registry' ? 1 : 5]);
+          const parameter = make();
+          d.push([m, shape, '((x) => x = 5)(1)', outcome('{{ ((x) => x = 5)(1) }}|{{ x }}', parameter, off, THROW), held(parameter, 'x')]);
+          expectedD.push([m, shape, '((x) => x = 5)(1)', '5|1', 1]);
+          const unbound = make();
+          d.push([m, shape, '((x) => this.x = 5)(undefined)', outcome('{{ ((x) => this.x = 5)(undefined) }}|{{ x }}', unbound, off, THROW), held(unbound, 'x')]);
+          expectedD.push([m, shape, '((x) => this.x = 5)(undefined)', '5|5', m === 'ci' && shape !== 'Registry' ? 1 : 5]);
+          const zero = make();
+          d.push([m, shape, '((y) => this.y = 1)(0)', outcome('{{ ((y) => this.y = 1)(0) }}', zero, off, THROW), held(zero, 'x'), holds(zero, 'y')]);
+          expectedD.push([m, shape, '((y) => this.y = 1)(0)', BLOCKED, 1, false]);
+        }
+
+        if (mode === CI) {
+          const variant = { x: 1 };
+          b.push([m, 'plain object', 'this.X', outcome('{{ this.X = 7 }}|{{ x }}', variant, off, THROW), variant.x]);
+          expectedB.push([m, 'plain object', 'this.X', '7|7', 1]);
+        } else {
+          const variant: Record<string, unknown> = { x: 1 };
+          c.push([m, 'plain object', 'this.X = 7', outcome('{{ this.X = 7 }}', variant, off, THROW), variant['x'], 'X' in variant]);
+          expectedC.push([m, 'plain object', 'this.X = 7', BLOCKED, 1, false]);
+
+          // Refusals the object's value does not decide (review 2): a name
+          // eval-core blocks, though the object's value there is a function,
+          // and a getter with no setter, though its value is 1.
+          const blocked: [string, object][] = [['plain object', { x: 1 }], ['class instance', new Holder()]];
+          for (const [shape, context] of blocked) {
+            c.push([m, shape, 'this.toString = 5', outcome('{{ this.toString = 5 }}', context, off, THROW), held(context, 'x')]);
+            expectedC.push([m, shape, 'this.toString = 5', 'THREW Access to dangerous property "toString" is blocked for security reasons', 1]);
+          }
+          class GetterOnly {
+            x = 1;
+            get g(): number {
+              return 1;
+            }
+          }
+          const getterOnly = new GetterOnly();
+          const SETTER = 'THREW Failed to set property "g"';
+          const refusal = outcome('{{ this.g = 5 }}', getterOnly, off, THROW);
+          c.push([m, 'getter only', 'this.g = 5', refusal.slice(0, SETTER.length), getterOnly.x, getterOnly.g]);
+          expectedC.push([m, 'getter only', 'this.g = 5', SETTER, 1, 1]);
+        }
+        const unset: Record<string, unknown> = { x: 1, u: undefined };
+        c.push([m, 'plain object', 'this.u = 3', outcome('{{ this.u = 3 }}', unset, off, THROW), unset['u']]);
+        expectedC.push([m, 'plain object', 'this.u = 3', BLOCKED, undefined]);
+      }
+
+      expect(a).toEqual(expectedA);
+      expect(b).toEqual(expectedB);
+      expect(c).toEqual(expectedC);
+      expect(d).toEqual(expectedD);
     });
 
     it('gives async-expression for an await expression and a parse-error for a key named await read by its name, and reads it by this.await and as a member, in both parser modes and over each shape in both case modes', () => {

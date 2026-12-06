@@ -4419,6 +4419,65 @@ expected any `RangeError` and now expects that message; a pair at depth 100 that
 that differs there; a pair at depth 101 under `calc`, and one under `effects`, that throw; and a
 name only the test holds at depth 101, a difference. Probes P1 to P5 of 12.6e turn each red.
 
+<a id="a74"></a>
+## A74 — `eval-template`'s README did not say where a write through `this` goes
+
+**Package** template · **Kind** docs · **Status** **Retired — fixed 2026-12-05** by 17-6e, its own
+commit after the [Phase 17 plan](eval-template/plan.md)'s step 6, for `eval-template` 0.1.0; no
+published version had the gap. Opened 2026-12-04 by its own docs commit, from that plan's step 6
+(17-6c's review, R4, and 17-6d's review, M-5)
+
+As opened: the README's limits on writes, under `## Limits`, spoke of a name write and of a member
+write to a nested object. A write through `this` is neither: its target is the context's own
+object, or under `caseInsensitive` the copy of it, so `this.x = 5` writes where `x = 5` would,
+while `this.y = 1`, for a name no receiver holds, is refused by `eval-core`
+([A56](backlog.md#a56)), where `y = 1` writes `y`.
+
+- With `contextReadOnly` on, `{{ this.x = 5 }}` is a member write, and it is refused over a plain
+  object, a class instance and a `Registry`, in both case modes, the caller's `x` unchanged. Under
+  `caseInsensitive`, for a name the context does not hold, the refusal names `'undefined'`:
+  `{{ this.y = 1 }}` fails with `Cannot assign to member 'undefined'` ([A75](backlog.md#a75)).
+- With it off, `{{ this.x = 5 }}|{{ x }}|{{ this.x }}` over `{ x: 1 }` prints `5|5|5`.
+  Case-sensitively the caller's `x` becomes `5`, over a plain object, a class instance, a `Registry`
+  and a caller's `EvalContext`. Under `caseInsensitive`, over a plain object or a class instance,
+  the copy's `x` does and the caller's stays `1`; over a `Registry`, the `Registry`'s does. Under
+  `caseInsensitive` `{{ this.X = 7 }}` writes `x`; case-sensitively it is refused.
+- With it off, `{{ this.y = 1 }}` fails with
+  `Write to the evaluation context is blocked for security reasons` in both modes, while
+  `{{ y = 1 }}|{{ y }}` prints `1|1`, writing `y` to the caller's object case-sensitively and to the
+  copy under `caseInsensitive`.
+
+Verified 2026-12-04 by the reviewing chat, under `onError: 'throw'`, on bundles built from
+4b67235, `eval-template` `01132b53…` and `eval-core` `e37e53f3…`, Node 22 (`ma74`'s `thiswrite.mjs`,
+`namewrite.mjs` and `thiswrite.log`).
+
+**Two corrections, 17-6e.** The rule is the object's value, not the name's: `EvalContext.getThis`
+answers the object only where its value for the key is not `undefined`, so `this.u = 3` over
+`{ x: 1, u: undefined }` is refused too, in both case modes, and the refusal is a failure, which
+`onErrorPrint` prints (`ma74b`'s `claude-rows.log`). And a write through `this` never reads a
+pushed scope, so inside an arrow function whose parameter shares the name it still writes the
+object, or is refused by the object's value, while a name write there writes the parameter:
+`{{ ((x) => this.x = 5)(1) }}|{{ x }}` prints `5|5` and `{{ ((x) => x = 5)(1) }}|{{ x }}` `5|1`;
+`((y) => this.y = 1)(0)` is refused and `((x) => this.x = 5)(undefined)` writes (`ma74b`'s
+`arrow.log`, 17-6e's review, C1). "Writes where `x = 5` would", above, holds only outside an
+arrow function that binds the name. 17-6e's second review (C1 of `review-2.md`) measured that the
+`undefined` rule is one of `eval-core`'s refusals, not all of them: `this.toString = 5` and
+`this.constructor = 5` are refused as dangerous properties in every shape and mode, and
+case-sensitively over a plain object or a class instance the object's value is a function there;
+over a class instance a getter with no setter refuses `this.g = 5`. Each refusal is a failure,
+which `onErrorPrint` prints (`ma74b`'s `review2-paths-b.log` and `claude-rows-3.log`).
+
+**The fix** (17-6e): the `contextReadOnly` limit says that a write through `this` is a write to a
+member, `{{ this.x = 5 }}` failing too (inside an arrow function as well, 17-6e's review measured);
+the limit for the option off says that over a plain object, a class instance or a `Registry` a
+write through `this` goes to that object, the copy or the `Registry`, never to an arrow function's
+parameter, and that `eval-core` may refuse it, as it does in either case mode where the object's
+value for the name is `undefined`, a refusal being a failure. Verified by
+`readme-examples.spec.ts`' case "a write through this: refused as a member write under
+contextReadOnly; with it off written to the object, never to an arrow function's parameter, or
+refused where the object's value is undefined, over a plain object, a class instance and a
+Registry in both modes"; 17-6e's record in the plan names its probes.
+
 # B. `eval-core` — security and hygiene
 
 <a id="b1"></a>

@@ -9,9 +9,12 @@ entries changed, from `#a56` to `backlog.md#a56`.
 
 **The [Phase 17 plan](eval-template/plan.md) is active**, at Revision 9:
 `@zvenigora/ng-eval-template` 0.1.0, a new package. Steps 1 to 6 are done and step 7 is next. Steps
-2 to 6 fixed no entry and opened none in their own commits; three findings outside this package
-were opened by docs commits of their own: [A71](backlog.md#a71), from step 4's review, and
-[A72](backlog.md#a72) and [A73](backlog.md#a73), from step 5.
+2 to 6 fixed no entry and opened none in their own commits; four findings outside this package
+were opened by docs commits of their own: [A71](backlog.md#a71), from step 4's review,
+[A72](backlog.md#a72) and [A73](backlog.md#a73), from step 5, and [A75](backlog.md#a75), from
+step 6. The commit that opened A75 opened [A74](backlog-retired.md#a74) too, from step 6: the
+README's write limits did not name a write through `this`. 17-6e, its own commit after step 6,
+fixed it for `eval-template` 0.1.0.
 Step 1 fixed no entry and opened two, each not scheduled ([SR48](standing-rules.md#sr48)):
 [E11](backlog.md#e11), the parts of the template design that no phase has; and
 [E12](backlog.md#e12), what 0.1.0 refuses and a later minor can admit. At the phase boundary before

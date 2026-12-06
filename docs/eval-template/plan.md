@@ -1,6 +1,6 @@
 # Phase 17 Plan — `@zvenigora/ng-eval-template` 0.1.0, text with expression macros (new module)
 
-**Status: Revision 9, active: steps 1 to 6 done, step 7 next.** The design is
+**Status: Revision 9, active: steps 1 to 6 done and A74 fixed (17-6e), step 7 next.** The design is
 [`design-session.md`](design-session.md), two sessions and questions Q1 to Q45, with ten readings
 the maintainer confirmed. This plan does not restate it: it cites a decision by its Q number, and
 adds what a plan needs: measurements, scope, steps, exit criteria, and what goes red.
@@ -590,7 +590,10 @@ regex's `lastIndex` through `test`, a `DataView`'s `setUint8`, and an array iter
 write is refused, since `delete` is not; that a refused write's right side did not run
 (the `eval-rules` plan's M2); or anything about writes with `contextReadOnly` off. There a plain
 context is written as `eval-core` writes it, which under `caseInsensitive` means an identifier
-write lands on the copy and a member write on the caller's own nested object (finding 10), and a
+write lands on the copy and a member write on the caller's own nested object (finding 10); a
+write through `this` goes to that object, never to an arrow function's parameter, and
+`eval-core` may refuse it, as it does where the object's value for the name is `undefined`
+([A74](../backlog-retired.md#a74)); and a
 caller's own `EvalContext` keeps the policy the caller gave it
 ([SR40](../standing-rules.md#sr40)).
 
@@ -676,6 +679,7 @@ step's list also holds this document and the skill, whose recorded counts move w
 | 4 | `compileTemplate` | `template-options.ts`, `scan.ts`, `compile-template.ts`, `template.ts` (the types), their specs, the barrel and its two specs, `package.json`, `README.md`, `CHANGELOG.md`; `modules/eval-core/src/public-api.spec.ts`; added by Revision 7: `CLAUDE.md`, `ROADMAP.md`, `docs/README.md`, `docs/backlog-in-flight.md`, `docs/release-history.md`, the skill's line on the `eval-core` spec, and the README's export section and `## Problem codes` | `eval-template` 0.1.0 |
 | 5 | `renderTemplate` | `render-template.ts`, `template-context.ts`, `escape.ts`, their specs, `render-template.parse-count.spec.ts`, the barrel and its specs, `CHANGELOG.md` | `eval-template` 0.1.0 |
 | 6 | The README | `modules/eval-template/README.md`, `readme-examples.spec.ts`, `CHANGELOG.md`, `tools/published-links.txt`; 17-6d's progress sweep: `CLAUDE.md`, `ROADMAP.md`, `docs/README.md`, `docs/backlog-in-flight.md`, `docs/release-history.md` | `eval-template` 0.1.0 |
+| — | [A74](../backlog-retired.md#a74) fix — 17-6e | `modules/eval-template/README.md`'s `## Limits`, `readme-examples.spec.ts`, this plan, `docs/backlog.md`, `docs/backlog-retired.md`, `docs/backlog-history.md`, `docs/backlog-in-flight.md` | `eval-template` 0.1.0 |
 | 7 | The demo pages | Under `apps/demo/src/app/`: `features/template/` (new, three examples and their specs), `use-cases/` (one example and its spec), `registry.ts`, `app.ts`, `app.spec.ts`, `footer.ts`, `footer.spec.ts`; `apps/demo/project.json`; the root `eslint.config.mjs` | No package: the demo ships in none |
 | 8 | The release commit | `modules/eval-template/package.json`, `CHANGELOG.md` and `README.md` (the demo link, and the "not published" paragraph removed), `SECURITY.md`, `CONTRIBUTING.md`, `tools/published-links.txt`, the root `README.md` and `CHANGELOG.md`, `docs/release-history.md`, `CLAUDE.md`; `docs/backlog.md`, `docs/backlog-history.md` (the *Unreleased* row), this plan, `ROADMAP.md`, `docs/README.md`, `docs/backlog-in-flight.md`; added by Revision 4: `docs/standing-rules.md` | The release, `eval-template` 0.1.0 |
 | 9 | The post-publish record | `docs/backlog.md` (the Publication status row), `docs/backlog-history.md`, `docs/release-history.md`, `ROADMAP.md`, `CLAUDE.md`, `docs/README.md`, `CONTRIBUTING.md`; this plan and `docs/backlog-in-flight.md` | No package |
@@ -1771,6 +1775,184 @@ case-sensitively a read of it is a failure onError handles", is called the copy 
   rows, 68 tags, all annotated, 0 failing.
 
   Ships in `eval-template` 0.1.0, under the CHANGELOG's `[Unreleased]`.
+
+**Claim → witness, 17-6e** ([SR21](../standing-rules.md#sr21)). The sentences
+[A74](../backlog-retired.md#a74)'s fix adds to `## Limits`, as the third re-cut has them: one in
+the `contextReadOnly` limit and three in the limit for the option off, where the first patch had
+two. Each was written from rows measured before it was written (the pack `ma74b`'s
+`claude-rows.log`, for the arrow function's parameter `arrow.log`, and for the refusals the
+object's value does not decide `claude-rows-3.log`). A title in quotes is a case of
+`src/lib/readme-examples.spec.ts` unless another file is named, each checked by script against the
+literals of that spec. "The new case" is "a write through this: refused as a member write under
+contextReadOnly; with it off written to the object, never to an arrow function's parameter, or
+refused where the object's value is undefined, over a plain object, a class instance and a
+Registry in both modes"; its arms (a) to (d) are its four assertions, each over rows measured on a
+context of their own before any is asserted, and P1 to P11 are the pack's probes (`probes.md`).
+
+| README sentence | Witness |
+| :--- | :--- |
+| A write through `this` is a write to a member: `{{ this.x = 5 }}` fails too | The new case, arm (a): under `'throw'` `{{ this.x = 5 }}` gives `Cannot assign to member 'x': …` over a plain object, a class instance and a `Registry` in both modes, the caller's `x` 1, a `Registry`'s read by `get`, and so does `{{ ((x) => this.x = 5)(1) }}`, inside an arrow function whose parameter is `x` (P1). Its contrast, `{{ this.y = 1 }}` under `caseInsensitive`, names `'undefined'` and is not asserted: that is [A75](../backlog.md#a75)'s defect, not a contract |
+| Over a plain object, a class instance or a `Registry`, a write through `this` goes to that object, never to an arrow function's parameter: to the object, to the copy under `caseInsensitive`, or into the `Registry` | "To the object, to the copy, or into the `Registry`": the new case, arm (b), `{{ this.x = 5 }}\|{{ x }}` over each shape in both modes, the caller's `x` 5 case-sensitively over all three, and under `caseInsensitive` 1 over a plain object and a class instance, whose copy is written, and 5 by the `Registry`'s `get`; under `caseInsensitive` `{{ this.X = 7 }}\|{{ x }}` over a plain object prints `7\|7` (P2a, P2b, P6). "Never to an arrow function's parameter": arm (d), the option off over each shape in both modes, `{{ ((x) => this.x = 5)(1) }}\|{{ x }}` and `{{ ((x) => this.x = 5)(undefined) }}\|{{ x }}` landing as in arm (b) (P8, which answers a pushed scope first) |
+| `{{ this.x = 5 }}\|{{ x }}` over `{ x: 1 }` prints `5\|5`, and so does `{{ ((x) => this.x = 5)(1) }}\|{{ x }}`, where `{{ ((x) => x = 5)(1) }}\|{{ x }}` prints `5\|1` | Arm (b)'s `5\|5` over each shape in both modes (P2a, P2b, P6 move its state slots); arm (d)'s `5\|5` for the arrow function (P8) and `5\|1` for the name write in it, the caller keeping `x` 1 (P9, which sends a name write past the scope) |
+| `eval-core` may refuse such a write, and it does, in either case mode, where the object's value for the name is `undefined`, such as for a name the object does not hold: a refusal is a failure, and `{{ this.y = 1 }}` fails where `{{ y = 1 }}` writes `y` | The `undefined` rows, the new case, arm (c): `{{ this.y = 1 }}` under `'throw'` gives `Write to the evaluation context is blocked for security reasons` over each shape in both modes, and the caller's store holds no `y` and keeps `x` 1 (P3, P5b); case-sensitively `{{ this.X = 7 }}` over a plain object, the same (P3, P5b); `{{ this.u = 3 }}` over `{ x: 1, u: undefined }`, the same in both modes, a name the object holds whose value is `undefined` (P5a, the value rule's own probe; P3, P5b); and the value is the object's, not the name's in the expression: arm (d)'s `{{ ((y) => this.y = 1)(0) }}`, refused the same way though `y` is `0` where it is written, and its `((x) => this.x = 5)(undefined)` row, written though `x` is `undefined` there (P8). "May refuse": arm (c)'s contrast rows, case-sensitive, refusals the object's value does not decide: `{{ this.toString = 5 }}` over `{ x: 1 }` and over a class instance, `Access to dangerous property "toString" is blocked for security reasons`, `x` 1, though the object's value there is a function (P10, the blocklist); `{{ this.g = 5 }}` over a class instance whose getter `g` has no setter, `Failed to set property "g": …`, `g` 1 (P11). "A refusal is a failure": `[{{ this.y = 1 }}]` with `{ onErrorPrint: '?' }` and no `onError` prints `[?]` over each shape in both modes (P3, P4, P5b). The contrast, `{{ y = 1 }}\|{{ y }}`, prints `1\|1` over each shape in both modes (P7); T4c's rows for `fresh = 1` with the option off, a name write of a name the context lacks |
+
+**17-6e, A74's fix** (its own commit after the step, before step 7; `ng-eval-ma74b.zip`, the pack
+`ma74b`). The README's two write limits name a write through `this`: with `contextReadOnly` on it
+is a write to a member, `{{ this.x = 5 }}` failing too; with it off it goes to the object, never to
+an arrow function's parameter, and `eval-core` may refuse it, as it does where the object's value is
+`undefined`, a refusal being a failure. The README, the register, the history, the in-flight paragraph and this plan's status
+line, § 4 row and § 3.5 sentence were written Claude-side as an exact patch, `ma74b-prose.patch`,
+applied through the index before any other edit, its tree a59adc33 as predicted, and not reworded.
+Its sentences were written from rows Claude measured on bundles built from 9144739,
+`eval-template` `01132b53…` and `eval-core` `e37e53f3…`, Node 22 (`claude-rows.log`, from
+`rows.mjs` and `rows2.mjs`); the new case, run from source under Jest, gave the same results here,
+green on its first run.
+
+The review stopped that first patch on a Critical, C1 (below): its limit for the option off put a
+write through `this` where a name write goes, which is false inside an arrow function whose
+parameter shares the name. Claude re-cut its own text, `ma74b-recut.patch`, for a miss in its own
+pre-flight, which had measured no arrow function; the re-cut is not a fix round. It changes the
+README's limit for the option off, § 3.5's sentence and the retired A74 entry, and nothing else.
+It was applied through the index over the first patch, after this record was saved as a patch
+against the index and before it was staged again; the tree was 20c6b4f5, as predicted, and the text
+was not reworded. The re-cut keeps the opening entry's body and its Verified paragraph in the retired
+entry, as history, which answers the review's M2. One clause of the same claim was left in the
+register's A74 index row ("written where a name write is, and for a name whose value is `undefined`
+`eval-core` refuses it"), which the re-cut did not reach; reported before the gate, it was re-cut
+the same way by a second patch, `ma74b-recut2.patch`, applied through the index: `docs/backlog.md`'s
+blob 49fca664 as predicted, and Claude's text alone, 20c6b4f5 with that patch, the tree e89017a7,
+rebuilt here in an index of its own.
+
+The second review stopped the commit again, on a Critical against Claude's text (below): the
+sentence that a write through `this` lands on the object wherever the object's value for the name
+is not `undefined` was false for a name `eval-core` blocks. Under the 2026-11-25 agreements, 1 and
+4, a second review that still stops the commit means the text is cut to the contract, the finding
+recorded, and the commit made, with no third review. Claude's third re-cut, `ma74b-recut3.patch`,
+does that in the README, § 3.5, the A74 index row and the retired entry: `eval-core` may refuse such
+a write, and the `undefined` rule is one of its refusals. It was applied through the index as the
+second was, after this record was saved as a patch against Claude's tree e89017a7
+(`record-wip-3.patch`): `docs/backlog.md`'s blob afd07220 as predicted, and Claude's text alone,
+e89017a7 with that patch, the tree ee3daf45, rebuilt in an index of its own; the real index
+differs from it only in this plan and the spec. Nothing was reworded.
+
+"Where the object's value is `undefined`" is `EvalContext.getThis`'s rule. A write through `this`
+takes its receiver from `getThis`, which answers the context's original for a key only when the
+original's value for it is not `undefined`; with no receiver, `resolveMemberTarget` gives the
+context itself, and `safeSetProperty`'s `refuseContextWrite` refuses it. So `{{ this.u = 3 }}` over
+`{ x: 1, u: undefined }` is refused as `{{ this.y = 1 }}` is, which a rule by presence would not
+refuse: the README's "such as for a name the object does not hold" gives an example, not the rule.
+`getThis` reads the original and the prior scopes, never a pushed scope, which is why the write goes
+to the object inside an arrow function whose parameter shares the name, and why the value tested is
+the object's: `((y) => this.y = 1)(0)` is refused and `((x) => this.x = 5)(undefined)` writes. A name
+write is scope-first (`assignToBinding`), so `((x) => x = 5)(1)` writes the parameter; `eval-core`
+records the difference at its own layer as [A56](../backlog.md#a56). Under `caseInsensitive` the key
+is first resolved by `getKey`, which gives `undefined` for a key bound to `undefined`, so the same
+test is asked with no key, A75's path; P5a, which answers by presence instead of value, therefore
+turns the case-sensitive row red and leaves the case-insensitive one refused. With the option on,
+the policy is asked before the write, so the refusal is the template's own, `Cannot assign to
+member …`, inside an arrow function as well. The `undefined` rule is not `eval-core`'s only refusal
+of such a write: `resolveMemberTarget` refuses a blocked name before `getThis` is asked, and
+`safeSetProperty` asks again before it assigns, so `{{ this.toString = 5 }}` is refused though a
+plain object's or a class instance's value there is the inherited function; and an object may
+refuse the assignment itself, as a getter with no setter does, which `safeSetProperty` reports as
+`Failed to set property …`. Hence "may refuse".
+
+`readme-examples.spec.ts` gains the new case, after the name-write case, and its Coverage header's
+`## Limits` paragraph names it; `README_TS_BLOCKS` stays 3: eval-template 1150 → 1151, the other
+projects unchanged. After the re-cut the case is renamed to the title above. Arm (a) gains
+`{{ ((x) => this.x = 5)(1) }}` over each shape in both modes, and arm (d) is new, the option off,
+four rows over each shape in both modes: `{{ ((x) => this.x = 5)(1) }}|{{ x }}` and
+`{{ ((x) => this.x = 5)(undefined) }}|{{ x }}` print `5|5` and land as in arm (b);
+`{{ ((x) => x = 5)(1) }}|{{ x }}` prints `5|1`, the caller unchanged; and
+`{{ ((y) => this.y = 1)(0) }}` is refused, the caller keeping `x` 1 and holding no `y`. Each was
+predicted from `arrow.log` and was green on its first run. After the third re-cut arm (c) gains its
+contrast rows, case-sensitive, the option off, under `'throw'`, each on a context of its own:
+`{{ this.toString = 5 }}` over `{ x: 1 }` and over a class instance, refused as a dangerous
+property, `x` 1; and `{{ this.g = 5 }}` over a class instance whose getter `g` has no setter, whose
+outcome starts `THREW Failed to set property "g"`, `x` and `g` 1. They were predicted from
+`claude-rows-3.log` and were green on their first run; the title is unchanged, and eval-template
+stays at 1151.
+
+Probes. The first patch's nine, P1 to P7 with P2 and P5 each in two forms (the pack's `P1.patch` to
+`P7.patch`, their SHA-256 in `probes.md`), each predicted in writing before any ran, applied alone,
+reverted by `git apply -R`, each target's SHA-256 equal before and after: each turned red what its
+prediction names, with no miss, and every arm is red under at least one; P2a and P2b also turn red
+the seven existing cases that pin the `caseInsensitive` copy, as predicted. One reading note: P2b's
+red in Case A is reported at line 282, the `thrower` that raised it, since the contrast's
+`renderTemplate` call is not inside an `expect`. After the re-cut all nine were run again, since
+each prediction names the line of its red and every line of the case moved, and two were added for
+arm (d), each predicted in writing before it ran (`probes.md`'s second part, `probe2-*.json`): P8,
+`EvalContext.getThis` answering a pushed scope that holds the key before the original, turns red
+arm (d)'s eighteen write-through-`this` rows, the two `this.x` rows printing `5|1` and the
+`this.y` row printing `1`; P9, `assignToBinding` never writing a pushed scope, turns red its six
+`((x) => x = 5)(1)` rows, `5|5`, and the arrow-parameter case at line 463, as predicted. P1's
+re-run adds the six arrow rows of arm (a); the other eight re-runs gave the same failing titles and
+rows as their first runs, by script, at the moved lines. No miss in the eleven runs. For the
+contrast rows, two more, predicted in writing before they ran (`probes.md`'s third part,
+`probe3-*.json`): P10, `isDangerousProperty` answering false for `"toString"`, turns red the two
+`this.toString = 5` rows, which print `5`; and P11, `safeSetProperty` swallowing a write the object
+refuses, turns red the getter row, which prints `5`. P10 changes the blocklist rather than its read
+in `resolveMemberTarget` alone, since `safeSetProperty` reads it again before it assigns, and a
+probe of one read would leave the refusal in place. No earlier probe was re-run: the contrast rows
+give under each of them what they give without it, or sit in an arm the probe leaves unobserved,
+so only their lines moved, by 20. No miss in the three runs. A74 is retired to
+[`backlog-retired.md`](../backlog-retired.md#a74), its index row repointed and A75's two links with
+it; `backlog-history.md`'s *Unreleased* row closes it, live 40 → 39, closed 109 in all; and
+`backlog-in-flight.md`'s Phase 17 paragraph names A75 and A74.
+
+The gate on the final tree runs seven projects: `eval-core` 3566, `eval-signals` 478, `eval-forms`
+394, `eval-rules` 618 and `demo` 27, unchanged, and `eval-template` 1151, up 1 from 1150;
+doc-links 486 files, 3669 links, 0 dangling, read after the last prose edit; release-tags 58 rows,
+68 tags, all annotated, 0 failing (`gate-3.log`, after `gate.log` and `gate-2.log` on the earlier
+trees). Ships in `eval-template` 0.1.0, under the CHANGELOG's
+`[Unreleased]`, whose entry is unchanged: its clause that with `contextReadOnly` on a write is
+refused where the render's context is asked holds for a write through `this`, arm (a).
+
+**17-6e's review.** The `code-reviewer` ran once, alone, after the first patch's green gate, on the
+full diff against 9144739 (`review.md`). It found one Critical, C1, against the text of Claude's
+patch: the limit for the option off put a write through `this` where a name write goes, and said
+that `eval-core` refuses it for a name whose value is `undefined`, and inside an arrow function
+whose parameter shares the name both were false. It was measured on the gate's dist
+bundles, `eval-template` `01132b53…` and `eval-core` `e37e53f3…`, Node v26.4.0, under
+`onError: 'throw'`, the option off and on, over each shape in both modes (`arrow.mjs`, with
+`arrow-hooks.mjs`, into `arrow.log`): `{{ ((x) => this.x = 5)(1) }}|{{ x }}` prints `5|5` and
+writes the object where `{{ ((x) => x = 5)(1) }}|{{ x }}` prints `5|1`;
+`((x) => this.x = 5)(undefined)` writes; and `((y) => this.y = 1)(0)` is refused, while
+`((y) => y = 1)(0)` writes the parameter. With the option on every such row is refused as a member
+write, so the `contextReadOnly` sentence held. The same claim stood in § 3.5, in the retired A74
+entry, and in this record's first text, rows 2 and 3 and its summary. As the prompt said for a
+finding against Claude's text, the commit stopped, unreworded, and no fix round was run. The re-cut
+above answers it: the sentences now say the write goes to the object, never to an arrow function's
+parameter, and is refused where the object's value is `undefined`, and arm (d) witnesses them, with
+P8 and P9 as its probes. Two Minors: M1, `probes.md`'s target hashes were of the CRLF working-tree
+files and did not say so ([SR47](../standing-rules.md#sr47)), now said below its first table; M2,
+the retired A74 entry dropped the opening entry's Verified paragraph, which the re-cut restores.
+
+The second review ran once, alone, after the re-cuts' green gate (`gate-2.log`), on the full diff
+against 9144739 (`review-2.md`). It found the arrow-parameter claim true on every path it measured
+(a nested arrow, an arrow called after its parameter's call returned, a parameter spelled in
+another case, `+=` and `++`), recounted every `probe2-*.json` against `probes.md`, and checked the
+register and this record's quotations. It found one Critical, C1, again against Claude's text: "Where
+the object's value for the name is not `undefined`, it lands on the object" was false for a name
+`eval-core` blocks. Measured on the same bundles (`review2-paths-b.mjs` into `review2-paths-b.log`),
+case-sensitively over `{ x: 1 }` and over a class instance, `{{ this.toString = 5 }}` and
+`{{ this.constructor = 5 }}` are refused as dangerous properties, though the object's value there
+is a function. Its answer is the cut to the contract under agreements 1 and 4, above
+(`ma74b-recut3.patch`, Claude's text tree ee3daf45): `eval-core` "may refuse" such a write, and the
+`undefined` rule is one refusal. No third review runs. Its Minors: M1, a getter with no setter
+refuses `{{ this.g = 5 }}` over a class instance though its value is 1; the new text's "may refuse"
+covers it. The README's earlier "A name write lands on the object" has the same gap, since
+`{{ g = 5 }}` throws the same way; it is recorded here and not fixed. M2, the same claim stood
+unqualified in § 3.5, the retired entry's "The fix", and the A74 index row; the third re-cut answers
+it in all four places, the README included. M3, the claim → witness row for the refusal needed a
+contrast: arm (c)'s `this.toString` and getter rows, with P10 and P11 as their probes.
+
+Before the commit, each sentence the third re-cut adds was checked mechanically against
+`claude-rows-3.log`, `arrow.log`, `claude-rows.log` and the case, not reviewed: none is shown false.
+One reading is recorded. The retired entry's "over a class instance a getter with no setter refuses
+`this.g = 5`" holds case-sensitively, the getter's refusal. Under `caseInsensitive` the copy holds
+no getter, and the write is refused by the `undefined` rule instead (`claude-rows-3.log`'s
+`ci true getter` row): refused in both modes, by the getter in one.
 
 ### Step 7 — The demo pages
 
