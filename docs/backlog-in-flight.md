@@ -13,7 +13,8 @@ fixed these: [A70](backlog-retired.md#a70), the README says what the `{}` in an 
 declaration is; [A71](backlog-retired.md#a71), `compileRule` throws for a `null` `functions` or
 `effects` option, and `RuleRegistry` for one among its `compile` options; and
 [A72](backlog-retired.md#a72), `checkFacts`' comment gives the measured reason for its refusals,
-and the [Phase 12 plan](eval-rules/plan.md)'s finding 26 gains a note.
+and the [Phase 12 plan](eval-rules/plan.md)'s finding 26 gains a note. r011b, the release commit,
+released them as `eval-rules` 0.1.1, a patch, pending publish; the record waits on the publish.
 
 **The [Phase 17 plan](eval-template/plan.md) is complete**, at Revision 9, steps 1 to 10:
 `@zvenigora/ng-eval-template` 0.1.0, a new package, published 2026-12-06. Steps 2 to 10 fixed no

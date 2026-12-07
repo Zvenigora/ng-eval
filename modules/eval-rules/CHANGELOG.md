@@ -8,6 +8,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+---
+
+## [0.1.1] - 2026-12-07
+
+**A patch that fixes [A71](../../docs/backlog-retired.md#a71)**, a `null` `functions` or `effects`
+option read as absent, and documents [A70](../../docs/backlog-retired.md#a70), what the `{}` of
+an effect's declaration is. A caller that passed `null` for either now gets a `TypeError`. The
+`eval-core` peer stays `>=0.16.2 <0.17.0`.
+
 ### Fixed
 - **`compileRule` throws for a `null` `functions` or `effects` option**
   ([A71](../../docs/backlog-retired.md#a71)). 0.1.0 read `null` there as an absent option, and the
