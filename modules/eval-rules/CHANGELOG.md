@@ -8,6 +8,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+- **`compileRule` throws for a `null` `functions` or `effects` option**
+  ([A71](../../docs/backlog-retired.md#a71)). 0.1.0 read `null` there as an absent option, and the
+  rule compiled, where its entry says that `compileRule` throws for an option of the wrong type;
+  `RuleRegistry` read its `compile` options the same way. Each now throws its option's
+  `TypeError`, as `functions: 5` and `effects: []` do.
+
+### Changed
+- **The README says what the `{}` in an effect's declaration is**
+  ([A70](../../docs/backlog-retired.md#a70)): the declaration, an object that takes no key in this
+  release; a key in it throws, as an unknown option does.
+
 ---
 
 ## [0.1.0] - 2026-11-30

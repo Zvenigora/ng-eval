@@ -228,6 +228,19 @@ describe('RuleRegistry: the compile options', () => {
     );
   });
 
+  it('throws compileRule\'s TypeError for a null functions or effects among them (A71)', () => {
+    throwsExactly(
+      () => new RuleRegistry({ compile: { functions: null } as never }),
+      TypeError,
+      'compileRule: the option functions is an array of names'
+    );
+    throwsExactly(
+      () => new RuleRegistry({ compile: { effects: null } as never }),
+      TypeError,
+      'compileRule: the option effects is an object, from each name to its declaration'
+    );
+  });
+
   it('throws compileRule\'s TypeError for compile options that are not an object', () => {
     throwsExactly(
       () => new RuleRegistry({ compile: 5 as never }),

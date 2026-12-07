@@ -735,7 +735,8 @@ second line names the bundle it ran on.
   policy is asked, step 5 gains four contrast rows, and A64 records the run. The register gains [E11](../backlog.md#e11), the parts of the template design that no
   phase has, and [E12](../backlog.md#e12), what 0.1.0 refuses and a later minor can admit; each is
   not scheduled ([SR48](../standing-rules.md#sr48)), and the live entries go from 33 to 35. At this
-  phase boundary the backlog batch is [A70](../backlog.md#a70), chosen at Phase 12's boundary for
+  phase boundary the backlog batch is [A70](../backlog-retired.md#a70), chosen at Phase 12's
+  boundary for
   `eval-rules`' next release. The demo step is step 7, and the README and the release commit are
   steps 6 and 8. `design-session.md`'s § 6 rows 8 and 9 and its last sentence say where the order
   and the register entries went; its record of the seven answers needed no correction.
@@ -1670,7 +1671,7 @@ case-sensitively a read of it is a failure onError handles", is called the copy 
 | An escaped value is inert only … inside a quoted attribute that is not a URL, an event handler, a style or an `<iframe>`'s `srcdoc` | 17-6c's rows for the rest of the sentence; for `srcdoc`, Case B (PB1) |
 | A `srcdoc` attribute's value is the frame's page, read with its entities decoded, so in `<iframe srcdoc="{{ v }}">` an escaped `<script>` is a `<script>` again | Case B: `<iframe srcdoc="&lt;script&gt;alert(1)&lt;/script&gt;"></iframe>` by `toBe` in both modes, and `DOMParser` decoding the attribute to `<script>alert(1)</script>` under the jsdom Jest loads, 26.1.0; the pack's `srcdoc-30.log`, the same under the root jsdom, 30.0.1. That the attribute is the frame's page is HTML's, held by review: jsdom decodes it and loads no frame |
 | One that throws makes `renderTemplate` throw, …, whether a macro reads it or not, as the list under Rendering says | 17-6c's row for the sentence; the pointer names the list's last item, the first row above |
-| (Not a README sentence) The plan's status line says steps 1 to 6 done, and the in-flight sentence names [A71](../backlog.md#a71) beside A72 and A73: the review's I-1 and I-2 | `git grep -n "steps 1 to 5 done, step 6 next"` over the plan, which matched its line 3 only before the fix; 1f70581's body, "Found by Phase 17 step 4's review (I1, out of scope)" |
+| (Not a README sentence) The plan's status line says steps 1 to 6 done, and the in-flight sentence names [A71](../backlog-retired.md#a71) beside A72 and A73: the review's I-1 and I-2 | `git grep -n "steps 1 to 5 done, step 6 next"` over the plan, which matched its line 3 only before the fix; 1f70581's body, "Found by Phase 17 step 4's review (I1, out of scope)" |
 | Rewrapped with no word changed: `## Security`'s last sentence, the escaping limit's sentences from `href` to `title`, and the `caseInsensitive` limit's from "A non-enumerable" on | `git diff --word-diff=porcelain` over the README and the CHANGELOG (the pack's `worddiff.txt`): on those lines no word is added or removed. Its only other change outside the rows above is the case-mode item's last word, `them.` to `them;`, before the new item |
 
 | CHANGELOG clause | README sentence it restates | Witness |
@@ -1718,7 +1719,8 @@ case-sensitively a read of it is a failure onError handles", is called the copy 
   `srcdoc`, whose value is decoded back. § 3.2's count of tags, which 17-6b's review found
   disagreeing with `scan.ts`' `TAGS`, is corrected to nine, `#raw` among them. Step 5's M-2, two
   findings outside this package with no register entry, is closed by 86c2177, which opened
-  [A72](../backlog.md#a72) and [A73](../backlog.md#a73). The README, CHANGELOG and plan text of the
+  [A72](../backlog-retired.md#a72) and [A73](../backlog.md#a73). The README, CHANGELOG and plan text
+  of the
   patch was written Claude-side as an exact patch (the pack `m17-6d`'s `17-6d-prose.patch`), applied
   through the index before any other edit, its tree ab2fa9e8 as predicted.
 
@@ -1760,7 +1762,8 @@ case-sensitively a read of it is a failure onError handles", is called the copy 
   Outcome's first form written, and found no Critical and no shipped sentence false. Its one fix
   round folded in two measured one-line findings, each in no package. I-1: the plan's status line
   still said step 6 was next, the only such line `git grep` found; it now says steps 1 to 6 done,
-  step 7 next. I-2: the in-flight sentence named A72 and A73 and not [A71](../backlog.md#a71),
+  step 7 next. I-2: the in-flight sentence named A72 and A73 and not
+  [A71](../backlog-retired.md#a71),
   which 1f70581 opened from step 4's review; it now names all three. Recorded and not fixed, each
   read or reasoned, not measured: M-1, no row runs a proxy's trap as the options, which the new
   item's "such as" covers and the code's path, with no `catch`, keeps; M-2, § 3.5's new sentence
@@ -2164,8 +2167,10 @@ that missed, and the rules that stand ([SR7](../standing-rules.md#sr7)).
   of 2026-11-25 stay agreements (§ 10.5). Two count words false now, in files this step changes, are
   corrected ([SR31](../standing-rules.md#sr31)): `docs/README.md`'s "all three libraries", for the
   standing rules, and `CLAUDE.md`'s "The two downstream libraries". At this phase boundary the
-  maintainer chose the backlog batch ([SR48](../standing-rules.md#sr48)): [A70](../backlog.md#a70),
-  [A71](../backlog.md#a71) and [A72](../backlog.md#a72), for `eval-rules`' next release, so A72's
+  maintainer chose the backlog batch ([SR48](../standing-rules.md#sr48)):
+  [A70](../backlog-retired.md#a70),
+  [A71](../backlog-retired.md#a71) and [A72](../backlog-retired.md#a72), for `eval-rules`' next
+  release, so A72's
   status is no longer "not scheduled". No plan is active: `CLAUDE.md`, the skill and
   `docs/README.md` name none, and `ROADMAP.md`, `docs/README.md` and `docs/release-history.md` list
   Phase 17 as complete. The step fixed no register entry and opened none. The gate: `eval-core`
@@ -2352,7 +2357,7 @@ in the same commit, with each range raised ([SR42](../standing-rules.md#sr42)).
 
 **Left open.** The entries this phase opened and did not fix, each in the register:
 [E11](../backlog.md#e11) and [E12](../backlog.md#e12), from step 1, not scheduled;
-[A71](../backlog.md#a71), from step 4's review, and [A72](../backlog.md#a72) and
+[A71](../backlog-retired.md#a71), from step 4's review, and [A72](../backlog-retired.md#a72) and
 [A73](../backlog.md#a73), from step 5, each outside this package, the first two in the backlog batch
 of `eval-rules`' next release (step 10's Outcome) and A73 not scheduled; and
 [A75](../backlog.md#a75), `eval-core`'s, from step 6, not scheduled.
@@ -2390,7 +2395,7 @@ The other libraries' counts moved in no step ([SR10](../standing-rules.md#sr10))
 `eval-signals` 478, `eval-forms` 394 and `eval-rules` 618 from step 1 to this commit, and `demo`'s
 moved in step 7 alone. The register's live entries went from 33 to 39: the plan opened seven,
 [E11](../backlog.md#e11) and [E12](../backlog.md#e12) in step 1 and, by commits of their own,
-[A71](../backlog.md#a71) to [A75](../backlog.md#a75), and fixed one,
+[A71](../backlog-retired.md#a71) to [A75](../backlog.md#a75), and fixed one,
 [A74](../backlog-retired.md#a74), before the release.
 
 ### 10.2 P-1, counted
@@ -2507,7 +2512,8 @@ rule texts are in `docs/standing-rules.md`, each with its *Origin* and *Red*.
 | A release commit greps its package's README for every publication sentence | **Declined**, recorded here | Agreement 2's pre-flight holds it, and [SR3](../standing-rules.md#sr3) and [SR4](../standing-rules.md#sr4) widen a Files line in the step that finds it, as 17-8a did | § 10.4 |
 
 At this phase boundary the maintainer chose the backlog batch ([SR48](../standing-rules.md#sr48)):
-[A70](../backlog.md#a70), [A71](../backlog.md#a71) and [A72](../backlog.md#a72), each `eval-rules`',
+[A70](../backlog-retired.md#a70), [A71](../backlog-retired.md#a71) and
+[A72](../backlog-retired.md#a72), each `eval-rules`',
 for its next release. A70 was the batch chosen at Phase 12's boundary, which had not run; A71, a
 published sentence false now, was already for that release. The next phase is the maintainer's
 choice; Phase 18 waits on § 9's refusal if its form needs the case-insensitive mode.

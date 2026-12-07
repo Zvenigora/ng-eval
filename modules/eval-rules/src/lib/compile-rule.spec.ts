@@ -868,6 +868,20 @@ describe('compileRule\'s options (§ 8 q21)', () => {
     );
   });
 
+  it('throws for a null option of each key, null being of the wrong type (A71)', () => {
+    const cases: readonly (readonly [string, string])[] = [
+      ['statements', 'compileRule: the option statements is a boolean'],
+      ['colonIdentifiers', 'compileRule: the option colonIdentifiers is a boolean'],
+      ['functions', 'compileRule: the option functions is an array of names'],
+      ['effects', 'compileRule: the option effects is an object, from each name to its declaration'],
+    ];
+    for (const [key, message] of cases) {
+      const attempt = (): unknown => compileRule(ORDER, { [key]: null } as unknown as CompileRuleOptions);
+      expect(attempt).toThrow(TypeError);
+      expect(attempt).toThrow(message);
+    }
+  });
+
   it('throws for an own option key it does not define, a symbol or a non-enumerable one (step 4 ninth review, M-1)', () => {
     expect(() => compileRule(ORDER, { [Symbol('s')]: 1 } as unknown as CompileRuleOptions)).toThrow(
       'compileRule: unknown option "Symbol(s)". The options are statements, colonIdentifiers, functions and effects.'

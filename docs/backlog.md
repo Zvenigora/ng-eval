@@ -236,9 +236,9 @@ and `v0.2.3`: lightweight tags from before the `<project>@<version>` names, whic
 | [A66](#a66) | `eval-core` 0.16.1's CHANGELOG leaves out two consequences of its key conversion: an object literal's computed key that is not a string or number now creates the property, where 0.16.0 dropped it; and a read hook and a write policy receive the converted key, where they received the array | core | docs | Open — opened 2026-11-22 by 0.16.1's post-publish commit, from 188c0d9's code review; for `eval-core`'s next release |
 | [A67](#a67) | A write of a name on `eval-core`'s blocklist of dangerous names is refused with `eval-core`'s own `Error` before the context is asked, for a bare name and for a member key on an object or array, so `eval-signals`' and `eval-forms`' write bypass, which matches `SignalContextWriteError` by class, routes it through `onError` like a runtime failure: under `'undefined'`, `eval-forms`' default, `o.constructor = 1` renders a blank. Nothing is written | core, signals, forms | fix | Open — not scheduled ([SR48](standing-rules.md#sr48)): a refused write, nothing written, and the READMEs say so. Opened 2026-11-25 by [A64](#a64)'s first commit, from its sweep |
 | [A68](#a68) | With a read hook installed, a fact's getter read by bare name runs twice per read: `fact + 1` calls it twice and `fact + fact` four times, against once and twice without the hook; a member read, `obj.fact + 1`, calls it once either way | core | fix | Open, not scheduled ([SR48](standing-rules.md#sr48)). Opened 2026-11-26 by the [Phase 12 plan](eval-rules/plan.md)'s step 5, from its second commit's review (M-2) |
-| [A70](#a70) | `eval-rules`' README never says what the `{}` in `effects: { notify: {} }` is: an effect's declaration, which takes no key in 0.1.0 | rules | docs | Open — opened 2026-11-30 by the [Phase 12 plan](eval-rules/plan.md)'s step 11, from a reader's question on the Quick start; the backlog batch chosen at Phase 12's boundary ([SR48](standing-rules.md#sr48)), and again at Phase 17's, with [A71](#a71) and [A72](#a72), for `eval-rules`' next release |
-| [A71](#a71) | `compileRule` reads `null` as an absent `functions` or `effects` option, and so does `RuleRegistry` for its `compile` options, where `eval-rules`' 0.1.0 CHANGELOG says it throws for an option of the wrong type | rules | fix | Open — opened 2026-12-03 by its own docs commit, from the [Phase 17 plan](eval-template/plan.md)'s step 4 review (I1, reported out of scope); at the fix bar ([SR48](standing-rules.md#sr48)), a published sentence false now, for `eval-rules`' next release, in the backlog batch chosen at Phase 17's boundary with [A70](#a70) and [A72](#a72) |
-| [A72](#a72) | The comment on `eval-rules`' internal `checkFacts` and the [Phase 12 plan](eval-rules/plan.md)'s finding 26 say that `eval-core` reads nothing from an array, a `Map`, a `Date` or a function, so refusing them as the facts loses nothing; it reads an array's and a function's own keys and `length`, a `Map`'s `size`, and inherited members such as an array's `map` and a `Date`'s `getTime` | rules | docs | Open — opened 2026-12-04 by its own docs commit, from the [Phase 17 plan](eval-template/plan.md)'s step 5; the comment ships in `eval-rules` 0.1.0's bundle and in no `.d.ts`, README or CHANGELOG; the backlog batch chosen at Phase 17's boundary ([SR48](standing-rules.md#sr48)), for `eval-rules`' next release |
+| [A70](backlog-retired.md#a70) | `eval-rules`' README did not say what the `{}` in `effects: { notify: {} }` is: an effect's declaration, which takes no key in 0.1.0 | rules | docs | **Retired — fixed** by r011a, the fix commit of `eval-rules`' backlog batch, for `eval-rules` 0.1.1: the Quick start says that the `{}` is the effect's declaration and takes no key. Opened 2026-11-30 by the [Phase 12 plan](eval-rules/plan.md)'s step 11, from a reader's question on the Quick start |
+| [A71](backlog-retired.md#a71) | `compileRule` read `null` as an absent `functions` or `effects` option, and so did `RuleRegistry` for its `compile` options, where `eval-rules`' 0.1.0 CHANGELOG says it throws for an option of the wrong type | rules | fix | **Retired — fixed** by r011a, the fix commit of `eval-rules`' backlog batch, for `eval-rules` 0.1.1: `null` throws each option's `TypeError`. Opened 2026-12-03 by its own docs commit, from the [Phase 17 plan](eval-template/plan.md)'s step 4 review (I1, reported out of scope) |
+| [A72](backlog-retired.md#a72) | The comment on `eval-rules`' internal `checkFacts` and the [Phase 12 plan](eval-rules/plan.md)'s finding 26 said that `eval-core` reads nothing from an array, a `Map`, a `Date` or a function, so refusing them as the facts loses nothing; it reads an array's and a function's own keys and `length`, a `Map`'s `size`, and inherited members such as an array's `map` and a `Date`'s `getTime` | rules | docs | **Retired — fixed** by r011a, the fix commit of `eval-rules`' backlog batch, for `eval-rules` 0.1.1: the comment gives the measured reason, and finding 26 gains a note. Opened 2026-12-04 by its own docs commit, from the [Phase 17 plan](eval-template/plan.md)'s step 5 |
 | [A73](#a73) | `caseInsensitive` is read in places that can disagree: a `Registry` fixes its mode when built and keeps its `options` public and changeable, which `eval-core`'s store test reads at each call; the evaluation options are read truthy, a `Registry`'s only as a boolean; an `EvalContext`'s own `options` reach only its lookups; `createSignalContext` reads the option truthy | core, signals | decision | Open, not scheduled ([SR48](standing-rules.md#sr48)). Opened 2026-12-04 by its own docs commit, from the [Phase 17 plan](eval-template/plan.md)'s step 5 (17-5b); no published sentence is false: each README sentence describes `caseInsensitive: true` |
 | [A74](backlog-retired.md#a74) | `eval-template`'s README did not say where a write through `this` goes: with `contextReadOnly` on it is a member write, refused; with it off it goes to the object, never to an arrow function's parameter, and `eval-core` may refuse it, as it does where the object's value for the name is `undefined` | template | docs | **Retired — fixed 2026-12-05** by 17-6e, before `eval-template` 0.1.0: the README's write limits name a write through `this`. Opened 2026-12-04 by its own docs commit, from the [Phase 17 plan](eval-template/plan.md)'s step 6 (17-6c's review, R4) |
 | [A75](#a75) | Under `caseInsensitive`, a write through `this` to a name no receiver holds reaches the write policy with `key` undefined, so `eval-template`'s `contextReadOnly` refusal names `'undefined'` | core | fix | Open, not scheduled ([SR48](standing-rules.md#sr48)). Opened 2026-12-04 by its own docs commit, from the [Phase 17 plan](eval-template/plan.md)'s step 6 (measured for A74); below the fix bar: the walk refuses the write, and no property is written |
@@ -1378,85 +1378,6 @@ A fix leaves two rows of `eval-rules`' `rule-trace.spec.ts` without their witnes
 counts the second call: the row on a field's read hook removed after the run (step 5's second
 commit's review, I-2), and the row on a fact's getter with the rule's `debug` off (step 5's fifth
 commit's review, I-2), which counts 4 under a read hook and 2 without. The fix gives each another.
-
-<a id="a70"></a>
-## A70 — `eval-rules`' README never says what the `{}` in an effect's declaration is
-
-**Package** rules · **Kind** docs · **Status** Open. Opened 2026-11-30 by the [Phase 12 plan](eval-rules/plan.md)'s step 11, from a reader's question on the Quick start; the backlog batch chosen at Phase 12's boundary ([SR48](standing-rules.md#sr48)), and again at Phase 17's, with [A71](#a71) and [A72](#a72), for `eval-rules`' next release
-
-The README's Quick start declares its effect as `compileRule(…, { effects: { notify: {} } })`, and
-no sentence of the README says what the `{}` is. A reader of the Quick start asked whether `notify`
-should be a function or an object. It is the effect's declaration, which takes no key in 0.1.0: a
-key throws, as an unknown option does. Only `CompileRuleOptions.effects`' JSDoc, which reaches the
-`.d.ts`, and the 0.1.0 CHANGELOG entry say so. The declaration is an object so that a later phase
-can give it a property, Phase 13's `key(args)` (the plan's § 8 q6 and § 3.8). No sentence is false.
-
-**The fix**: one README sentence after the Quick start's example, saying that the `{}` is the
-effect's declaration and takes no key in this release, with its claim → witness row,
-`compile-rule.spec.ts`' "throws for a key in an effect's declaration, which this release does not
-define"; and a CHANGELOG line at that release. Its wording is measured when it is written.
-
-<a id="a71"></a>
-## A71 — `compileRule` reads `null` as an absent `functions` or `effects` option
-
-**Package** rules · **Kind** fix · **Status** Open. Opened 2026-12-03 by its own docs commit, from the [Phase 17 plan](eval-template/plan.md)'s step 4 review (I1, reported out of scope); at the fix bar ([SR48](standing-rules.md#sr48)), a published sentence false now, for `eval-rules`' next release, in the backlog batch chosen at Phase 17's boundary with [A70](#a70) and [A72](#a72)
-
-`compileRule`'s options reader takes `functions` and `effects` with `??`, so `null` gives the
-default, no functions and no effects, and the rule compiles; `statements: null` and
-`colonIdentifiers: null` throw. `RuleRegistry` reads its `compile` options through the same reader.
-The 0.1.0 CHANGELOG entry, which the npm package ships, says that `compileRule` throws for the
-caller's options, among them "one of the wrong type": for these two, `null` is a wrong type that
-does not throw. `CompileRuleOptions` admits no `null` for either, so a caller meets it only
-outside TypeScript's strict null checks, or with options read from JSON. No README sentence says
-that an option of the wrong type throws.
-
-**Verified** 2026-12-03 by the reviewing chat, on `@zvenigora/ng-eval-rules` 0.1.0 installed from
-npm, with a rule of one calculation: `compileRule(rule, { functions: null })` and
-`compileRule(rule, { effects: null })` each return `ok: true`, and so do
-`new RuleRegistry({ compile: { functions: null } })` and the same with `effects`, which return a
-registry; `{ statements: null }` and `{ colonIdentifiers: null }` throw a `TypeError`, as do
-`{ functions: 5 }` and `{ effects: [] }`. Phase 17's step 4 review found it by reading
-`compile-rule.ts`, where `eval-template`'s options reader, written as `compileRule`'s, had
-inherited it; `compileTemplate` refuses `null` from that step (9f66d9a).
-
-**The fix**: the reader takes only `undefined` as absent for the two options, so `null` throws
-each option's existing `TypeError`; a row for each in `compile-rule.spec.ts`, beside the
-wrong-type rows, and one through `RuleRegistry`; and a CHANGELOG line at that release. A caller
-that passes `null` today then throws, as the 0.1.0 entry said it would. The other reading, `null`
-as absent, would leave that entry false for 0.1.0 and need a sentence of its own, and it could
-not be withdrawn later; it is not taken.
-
-<a id="a72"></a>
-## A72 — `checkFacts`' comment and finding 26 say `eval-core` reads nothing from an array, a `Map`, a `Date` or a function
-
-**Package** rules · **Kind** docs · **Status** Open. Opened 2026-12-04 by its own docs commit, from the [Phase 17 plan](eval-template/plan.md)'s step 5 (`m17-5a`'s `shapes.log`); below the fix bar: no README, CHANGELOG or `.d.ts` sentence is false; the backlog batch chosen at Phase 17's boundary ([SR48](standing-rules.md#sr48)), with [A70](#a70) and [A71](#a71), for `eval-rules`' next release
-
-The comment on `checkFacts` in `modules/eval-rules/src/lib/rule-context.ts` and finding 26 of the
-[Phase 12 plan](eval-rules/plan.md) say that `eval-core` reads nothing from a null-prototype
-object, an object of another realm, an array, a `Map`, a `Date` or a function, so refusing them as
-the facts loses nothing. For the last four it is false: given one as the context, `eval-core`
-reads an array's and a function's own keys and `length`, a `Map`'s `size`, and inherited members,
-such as an array's `map` and a `Date`'s `getTime`; under `caseInsensitive` it copies the object's
-own enumerable keys and reads those alone. For a null-prototype object and an object of another
-realm the sentence holds. The refusals stand, by the plan's decision; the reason given for them is
-what is false. `checkFacts` is not exported, so its comment reaches no `.d.ts`; it ships as a
-comment in `eval-rules` 0.1.0's bundle, `fesm2022/zvenigora-ng-eval-rules.mjs`, and its source map.
-
-**Verified** 2026-12-04 by the reviewing chat, on `@zvenigora/ng-eval-core` 0.16.2 installed from
-npm, through `EvalService.simpleEval` with each shape as the context (`ma72`'s `a7273.log`, from
-`a7273.mjs`): an array with an own `k` of `5` reads `k` as `5`, `length` as `3` and `typeof map`
-as `"function"`; a function with the same `k` reads `k` as `5` and `length` as `0`;
-`new Map([['a', 1]])` reads `size` as `1` and `a` as `undefined`; `typeof getTime` over a `Date`
-is `"function"`. Under `caseInsensitive` the array's and the function's `k` read `5`, `length` and
-`size` read `undefined`, and `typeof getTime` is `"undefined"`. A null-prototype object and an
-object from `vm.runInNewContext` read their own `k` as `undefined` in both modes. Phase 17's
-step 5 measured the array, function and `Map` reads on built bundles (`m17-5a`'s `shapes.log`),
-and another realm's (`realm.log`).
-
-**The fix**: the comment gives the measured reason, that refusing these shapes costs what
-`eval-core` would read from them, as it costs a class instance's, in `eval-rules`' next release,
-beside [A70](#a70) and [A71](#a71); its wording is measured when it is written. Finding 26 is a
-dated record of a closed plan, so it gains a note pointing here and keeps its text.
 
 <a id="a73"></a>
 ## A73 — `caseInsensitive` is read in places that can disagree

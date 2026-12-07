@@ -561,6 +561,12 @@ step 2 measured them, and each says how.
     it reads a class instance, a `Registry` and `Object.create({ a: 1 })`, which is what the
     refusal costs today and a later minor can admit. An `EvalContext` passed as the facts read
     `undefined`, since this library wraps the facts in a context of its own.
+    *A note added after the plan closed ([A72](../backlog-retired.md#a72)):* for an array, a
+    `Map`, a `Date` and a function, "reads nothing" is false. Measured on `eval-core` 0.16.2, it
+    reads an array's and a function's own keys and `length`, a `Map`'s `size`, and inherited
+    members such as an array's `map` and a `Date`'s `getTime`, so refusing them costs those reads,
+    as it costs a class instance's. The refusals stand, and `checkFacts`' comment gives this
+    reason. The finding keeps its text.
 27. **`instanceof Promise` is not "is a promise"** (M13). It is true for a promise, an async
     function's result and a subclass, and false for a thenable, for a function with a `then`, and
     for a promise of another realm. § 8 q14's rule therefore fails a run for the first three and
@@ -2587,7 +2593,7 @@ which a later phase has already asked to lift.
   and is promoted as [SR51](../standing-rules.md#sr51); the working agreements of 2026-11-25 were
   weighed and kept as agreements, by the maintainer's decision. `docs/standing-rules.md`'s opening
   and SR12 say four packages ([SR31](../standing-rules.md#sr31)). At this phase boundary the
-  maintainer chose one backlog batch, [A70](../backlog.md#a70) alone
+  maintainer chose one backlog batch, [A70](../backlog-retired.md#a70) alone
   ([SR48](../standing-rules.md#sr48)): the README's `{}` in an effect's declaration, opened here,
   for `eval-rules`' next release; live 33 → 34. No plan is active: `CLAUDE.md`, the skill and
   `docs/README.md` name none. The gate on 12.11a: `eval-core` 3566, `eval-signals` 478,
@@ -2824,7 +2830,8 @@ one.
 **A release of `eval-rules`** follows [CONTRIBUTING's Releasing](../../CONTRIBUTING.md#releasing),
 as the other three packages' do. Its `eval-core` peer stops below 0.17.0, so an `eval-core` 0.17.0
 releases `eval-rules` in the same commit, with the range raised
-([SR42](../standing-rules.md#sr42)). Its next release carries [A70](../backlog.md#a70), the backlog
+([SR42](../standing-rules.md#sr42)). Its next release carries [A70](../backlog-retired.md#a70), the
+backlog
 batch chosen at this phase's boundary ([SR48](../standing-rules.md#sr48)).
 
 **Left open.** The entries this phase opened and did not fix, each in the register and each but
@@ -2864,7 +2871,7 @@ The other libraries' counts moved with `eval-core`'s work beside the plan, and i
 ([SR10](../standing-rules.md#sr10)): `eval-core` 3533 → 3553 in 0.16.1, then 3566, `eval-signals`
 462 → 478 and `eval-forms` 391 → 394 in A64's track. The register's live entries went from 21 to 34:
 the plan opened twelve, [A62](../backlog.md#a62) to [A64](../backlog.md#a64),
-[A67](../backlog.md#a67) to [A70](../backlog.md#a70), [E7](../backlog.md#e7) to
+[A67](../backlog.md#a67) to [A70](../backlog-retired.md#a70), [E7](../backlog.md#e7) to
 [E10](../backlog.md#e10) and [F35](../backlog.md#f35), and fixed one, A69, before the release;
 0.16.1's post-publish commit opened [A66](../backlog.md#a66) and [F36](../backlog-retired.md#f36), and A65,
 which it retired.

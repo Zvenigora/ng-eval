@@ -86,8 +86,9 @@ evaluateRule(compiled.rule, {
 The first order matches the filter, so the calculations run in order, the decision takes the
 label of its first case whose `if` is truthy, and the output, on that label, runs its item.
 `notify` is declared to `compileRule` as an effect, so its call is recorded in `effects` and not
-performed: performing it is the host's. The second order's `status` does not match the filter,
-and the run is skipped.
+performed: performing it is the host's. The `{}` is the effect's declaration, an object that
+takes no key in this release: a key in it throws, as an unknown option does. The second order's
+`status` does not match the filter, and the run is skipped.
 
 ## The rule format
 

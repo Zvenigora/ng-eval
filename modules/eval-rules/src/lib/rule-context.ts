@@ -131,10 +131,13 @@ export const describeShape = (value: unknown): string => {
  * `JSON.parse` and `structuredClone` return, a frozen object, a `Proxy` over
  * a plain object, and an object with an own getter pass; everything else
  * throws a `TypeError` that names the shape. `eval-core` reads nothing from a
- * null-prototype object, an object of another realm, an array, a `Map`, a
- * `Date` or a function (finding 26), so refusing them loses nothing; a class
- * instance, a `Registry` and an object whose prototype is another object it
- * reads, and a later minor can admit them.
+ * null-prototype object or an object of another realm (finding 26). From the
+ * other refused shapes it reads, case-sensitively as this library runs it:
+ * an array's and a function's own keys and `length`, a `Map`'s `size`,
+ * inherited members such as an array's `map` and a `Date`'s `getTime` (A72),
+ * and a class instance, a `Registry` and an object whose prototype is
+ * another object. Refusing each costs what `eval-core` would read from it,
+ * and a later minor can admit them.
  */
 export const checkFacts = (facts: unknown, caller: string): Record<string, unknown> => {
   if (typeof facts === 'object' && facts !== null && Object.getPrototypeOf(facts) === Object.prototype) {

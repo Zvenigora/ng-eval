@@ -7,21 +7,31 @@ This was the "Work in flight" section of `backlog.md` until 2026-11-15. It moved
 that the register's preamble and its entries are read without it. Only its links to the live
 entries changed, from `#a56` to `backlog.md#a56`.
 
+**The backlog batch for `eval-rules` 0.1.1**, chosen at Phase 17's boundary
+([SR48](standing-rules.md#sr48)), runs without a plan. r011a, its fix commit, opened no entry and
+fixed these: [A70](backlog-retired.md#a70), the README says what the `{}` in an effect's
+declaration is; [A71](backlog-retired.md#a71), `compileRule` throws for a `null` `functions` or
+`effects` option, and `RuleRegistry` for one among its `compile` options; and
+[A72](backlog-retired.md#a72), `checkFacts`' comment gives the measured reason for its refusals,
+and the [Phase 12 plan](eval-rules/plan.md)'s finding 26 gains a note.
+
 **The [Phase 17 plan](eval-template/plan.md) is complete**, at Revision 9, steps 1 to 10:
 `@zvenigora/ng-eval-template` 0.1.0, a new package, published 2026-12-06. Steps 2 to 10 fixed no
 entry and opened none in their own commits; four findings outside this package
-were opened by docs commits of their own: [A71](backlog.md#a71), from step 4's review,
-[A72](backlog.md#a72) and [A73](backlog.md#a73), from step 5, and [A75](backlog.md#a75), from
+were opened by docs commits of their own: [A71](backlog-retired.md#a71), from step 4's review,
+[A72](backlog-retired.md#a72) and [A73](backlog.md#a73), from step 5, and [A75](backlog.md#a75),
+from
 step 6. The commit that opened A75 opened [A74](backlog-retired.md#a74) too, from step 6: the
 README's write limits did not name a write through `this`. 17-6e, its own commit after step 6,
 fixed it for `eval-template` 0.1.0.
 Step 1 fixed no entry and opened two, each not scheduled ([SR48](standing-rules.md#sr48)):
 [E11](backlog.md#e11), the parts of the template design that no phase has; and
 [E12](backlog.md#e12), what 0.1.0 refuses and a later minor can admit. At the phase boundary before
-it, the backlog batch was [A70](backlog.md#a70), chosen at Phase 12's boundary for `eval-rules`'
+it, the backlog batch was [A70](backlog-retired.md#a70), chosen at Phase 12's boundary for
+`eval-rules`'
 next release. At the boundary after it, step 10, the retrospect, records the batch the
-maintainer chose ([SR48](standing-rules.md#sr48)): A70, [A71](backlog.md#a71) and
-[A72](backlog.md#a72), each `eval-rules`', for its next release.
+maintainer chose ([SR48](standing-rules.md#sr48)): A70, [A71](backlog-retired.md#a71) and
+[A72](backlog-retired.md#a72), each `eval-rules`', for its next release.
 
 **The [Phase 12 plan](eval-rules/plan.md) is complete**, at Revision 7, steps 1 to 11:
 `@zvenigora/ng-eval-rules` 0.1.0, a new package, published 2026-11-30. A64's track is done, and
@@ -45,7 +55,8 @@ Step 6's second commit, 12.6b, opened [A69](backlog-retired.md#a69), from its re
 reads to a depth of 100, and throws its own `RangeError` where it reaches a value both sides hold
 deeper. Step 7, the README, fixed no entry and opened none, and step 8, the demo pages, the
 same, as did steps 9 and 10, the release and its record. Step 11, the retrospect, opened
-[A70](backlog.md#a70), the README's `{}` in an effect's declaration: at the phase boundary, the
+[A70](backlog-retired.md#a70), the README's `{}` in an effect's declaration: at the phase boundary,
+the
 backlog batch the maintainer chose, alone, for `eval-rules`' next release.
 Step 1 fixed no entry and opened four,
 each not scheduled ([SR48](standing-rules.md#sr48)): [A62](backlog.md#a62), evaluation time and

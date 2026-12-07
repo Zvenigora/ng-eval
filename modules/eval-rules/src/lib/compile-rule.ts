@@ -274,6 +274,7 @@ export const compileWithSettings = (rule: unknown, settings: Settings): CompileR
 
 /**
  * The options, checked. A mistake here is the caller's code, so it throws.
+ * Only `undefined` is an absent option: `null` is of the wrong type (A71).
  * Exported to `rule-registry.ts`, and not from the barrel.
  */
 export const readOptions = (options: CompileRuleOptions | undefined): Settings => {
@@ -301,11 +302,11 @@ export const readOptions = (options: CompileRuleOptions | undefined): Settings =
     }
     return value ?? false;
   };
-  const functions = options['functions'] ?? [];
+  const functions = options['functions'] === undefined ? [] : options['functions'];
   if (!Array.isArray(functions) || functions.some((name) => typeof name !== 'string')) {
     throw new TypeError('compileRule: the option functions is an array of names');
   }
-  const effects = options['effects'] ?? {};
+  const effects = options['effects'] === undefined ? {} : options['effects'];
   if (!isPlainObject(effects)) {
     throw new TypeError('compileRule: the option effects is an object, from each name to its declaration');
   }
