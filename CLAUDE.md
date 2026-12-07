@@ -30,7 +30,7 @@ independently. Each is **published to npm** under the `@zvenigora` scope, with a
   `@zvenigora/ng-eval-forms/reactive`, and the Signal Forms adapter at
   `@zvenigora/ng-eval-forms/signals`, which requires Angular 22.
 - **`@zvenigora/ng-eval-rules`** (`modules/eval-rules`) — rules over `eval-core` expressions: a
-  rule compiled once and evaluated to a result. Published at **0.1.0**; Phase 12 shipped
+  rule compiled once and evaluated to a result. Published at **0.1.1**; Phase 12 shipped
   it. It depends on `eval-core` only, and exports the rule format and `compileRule` (step 3),
   `evaluateRule` and `evaluateInit` (step 4), the trace (step 5), and `runRuleTest` and
   `RuleRegistry` (step 6).

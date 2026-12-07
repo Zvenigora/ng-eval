@@ -4422,9 +4422,10 @@ name only the test holds at depth 101, a difference. Probes P1 to P5 of 12.6e tu
 <a id="a70"></a>
 ## A70 — `eval-rules`' README did not say what the `{}` in an effect's declaration is
 
-**Package** rules · **Kind** docs · **Status** **Retired — fixed** by r011a, the fix commit of
-`eval-rules`' backlog batch, its own commit after the [Phase 17 plan](eval-template/plan.md);
-released in `eval-rules` 0.1.1, pending publish. Opened 2026-11-30 by the
+**Package** rules · **Kind** docs · **Status** **Retired — fixed 2026-12-06** by r011a
+(6c54a6e), the fix commit of `eval-rules`' backlog batch, its own commit after the
+[Phase 17 plan](eval-template/plan.md); released in `eval-rules` 0.1.1, published 2026-12-07,
+tagged at a65a5ef. Opened 2026-11-30 by the
 [Phase 12 plan](eval-rules/plan.md)'s step 11, from a
 reader's question on the Quick start; the backlog batch chosen at Phase 12's boundary
 ([SR48](standing-rules.md#sr48)), and again at Phase 17's, with [A71](#a71) and [A72](#a72)
@@ -4451,9 +4452,10 @@ it". The CHANGELOG's Unreleased section says so, under Changed.
 <a id="a71"></a>
 ## A71 — `compileRule` read `null` as an absent `functions` or `effects` option
 
-**Package** rules · **Kind** fix · **Status** **Retired — fixed** by r011a, the fix commit of
-`eval-rules`' backlog batch, its own commit after the [Phase 17 plan](eval-template/plan.md);
-released in `eval-rules` 0.1.1, pending publish. Opened 2026-12-03 by its own docs commit, from the
+**Package** rules · **Kind** fix · **Status** **Retired — fixed 2026-12-06** by r011a
+(6c54a6e), the fix commit of `eval-rules`' backlog batch, its own commit after the
+[Phase 17 plan](eval-template/plan.md); released in `eval-rules` 0.1.1, published 2026-12-07,
+tagged at a65a5ef. Opened 2026-12-03 by its own docs commit, from the
 [Phase 17 plan](eval-template/plan.md)'s step 4 review (I1, reported out of scope); at the fix bar
 ([SR48](standing-rules.md#sr48)), a published sentence false, in the backlog batch chosen at Phase
 17's boundary with [A70](#a70) and [A72](#a72)
@@ -4492,9 +4494,10 @@ them (A71)". The CHANGELOG's Unreleased section says so, under Fixed.
 <a id="a72"></a>
 ## A72 — `checkFacts`' comment and finding 26 said `eval-core` reads nothing from an array, a `Map`, a `Date` or a function
 
-**Package** rules · **Kind** docs · **Status** **Retired — fixed** by r011a, the fix commit of
-`eval-rules`' backlog batch, its own commit after the [Phase 17 plan](eval-template/plan.md);
-released in `eval-rules` 0.1.1, pending publish. Opened 2026-12-04 by its own docs commit, from the
+**Package** rules · **Kind** docs · **Status** **Retired — fixed 2026-12-06** by r011a
+(6c54a6e), the fix commit of `eval-rules`' backlog batch, its own commit after the
+[Phase 17 plan](eval-template/plan.md); released in `eval-rules` 0.1.1, published 2026-12-07,
+tagged at a65a5ef. Opened 2026-12-04 by its own docs commit, from the
 [Phase 17 plan](eval-template/plan.md)'s step 5 (`m17-5a`'s `shapes.log`); below the fix bar: no
 README, CHANGELOG or `.d.ts` sentence is false; the backlog batch chosen at Phase 17's boundary
 ([SR48](standing-rules.md#sr48)), with [A70](#a70) and [A71](#a71)

@@ -8,13 +8,21 @@ that the register's preamble and its entries are read without it. Only its links
 entries changed, from `#a56` to `backlog.md#a56`.
 
 **The backlog batch for `eval-rules` 0.1.1**, chosen at Phase 17's boundary
-([SR48](standing-rules.md#sr48)), runs without a plan. r011a, its fix commit, opened no entry and
+([SR48](standing-rules.md#sr48)), ran without a plan and is complete. r011a (6c54a6e), its fix
+commit, opened no entry and
 fixed these: [A70](backlog-retired.md#a70), the README says what the `{}` in an effect's
 declaration is; [A71](backlog-retired.md#a71), `compileRule` throws for a `null` `functions` or
 `effects` option, and `RuleRegistry` for one among its `compile` options; and
 [A72](backlog-retired.md#a72), `checkFacts`' comment gives the measured reason for its refusals,
-and the [Phase 12 plan](eval-rules/plan.md)'s finding 26 gains a note. r011b, the release commit,
-released them as `eval-rules` 0.1.1, a patch, pending publish; the record waits on the publish.
+and the [Phase 12 plan](eval-rules/plan.md)'s finding 26 gains a note. r011b (a65a5ef), the
+release commit, released them as `eval-rules` 0.1.1, a patch, published 2026-12-07 and tagged
+`eval-rules@0.1.1`. The published tarball equals a build of a65a5ef's tree file for file, after
+line ends, and its `.d.ts` is 0.1.0's. r011a's code review recorded three Minors, not fixed: M1,
+the note in finding 26 is an edit to a completed plan beyond the kinds
+[SR6](standing-rules.md#sr6) allows, as A72's entry chose; M2, the re-pointed links left one- or
+two-word lines in plan and register files, which render the same; M3, the A71 case's
+`statements` and `colonIdentifiers` arms pin behaviour that already held, and no probe has shown
+them able to fail.
 
 **The [Phase 17 plan](eval-template/plan.md) is complete**, at Revision 9, steps 1 to 10:
 `@zvenigora/ng-eval-template` 0.1.0, a new package, published 2026-12-06. Steps 2 to 10 fixed no
