@@ -312,11 +312,11 @@ and `v0.2.3`: lightweight tags from before the `<project>@<version>` names, whic
 | [F28](backlog-retired.md#f28) | The consumer documents Phase 10 left out: whether the package READMEs split into guides, where a guide lives and whether it ships; `eval-forms`' README, at 893 lines, by entry point first | repo, core, signals, forms | decision | **Retired — decided 2026-10-27, released 2026-10-29** as Phase 11: one README per package and no guide files; `eval-forms`' ordered by entry point, with a contents list, in `eval-forms` 0.7.1, docs-only |
 | [F29](backlog-retired.md#f29) | The README's "a rule that does not parse throws at registration, whatever the policy" is witnessed at both adapters under the default policy only; a function policy, the other one that swallows an error, is unwitnessed | forms | test gap | **Retired — fixed 2026-11-07**, as step 6 of the [A48 plan](a48/plan.md); tests only, ships in no package. Opened 2026-10-28 by Phase 11 step 2's code review |
 | [F30](backlog-retired.md#f30) | `eval-signals` 0.8.0's `await` claims — the sync signal's throw on a refused `await` and its operand by identity, the async signal resolving an accepted one, a rejection as raised — are measured through the package once, and witnessed by no row of it | signals | test gap | **Retired — fixed 2026-10-31**, in no package: five rows, `eval-signals` 444 → 449, committed after the release commit 67486ab and before the publish. Opened the same day by the A24 plan's step 7a code review |
-| [F31](#f31) | `eval-core` 0.16.0's A55 at `eval-forms`' `/signals` — a rule over a getter that throws now sees its throw under `'throw'` or a function policy — is witnessed by no row; `/reactive`'s three rows witness it there | forms | test gap | Open — opened 2026-11-08 by the [A48 plan](a48/plan.md)'s step 9, from step 8's code review |
+| [F31](#f31) | `eval-core` 0.16.0's A55 at `eval-forms`' `/signals` — a rule over a getter that throws now sees its throw under `'throw'` or a function policy — is witnessed by no row; `/reactive`'s three rows witness it there | forms | test gap | Open — opened 2026-11-08 by the [A48 plan](a48/plan.md)'s step 9, from step 8's code review; in the backlog batch chosen 2026-12-07 with [F34](backlog-retired.md#f34) and [F35](#f35), an exception to [SR48](standing-rules.md#sr48) |
 | [F32](#f32) | `eval-core`'s barrels re-export 26 types without `export type`, so its source does not compile under `isolatedModules` (`TS1205`); an application that compiles the source, as the demo does, turns the option off | core | fix | Open, not scheduled ([SR48](standing-rules.md#sr48)) — opened 2026-11-15 by the [Phase 19 plan](demo/plan.md)'s step 1, from its M2 |
 | [F33](#f33) | Two of `eval.service.memory-leaks.spec.ts`' collector cases have failed in a full gate, (1.5) once and the positive control (2.3) twice, and each passed on the next, with no edit | core | test gap | Open, not scheduled ([SR48](standing-rules.md#sr48)) — opened 2026-11-18 by the [Phase 19 plan](demo/plan.md)'s step 8, from the reviewing chat's gates |
-| [F34](#f34) | `tools/doc-links.mjs` exits with an unhandled `ENOENT` on a tracked file deleted from the working tree and not staged, where it reports a dangling link once the deletion is staged | repo | fix | Open, not scheduled ([SR48](standing-rules.md#sr48)) — opened 2026-11-18 by the [Phase 19 plan](demo/plan.md)'s step 8, noticed at its step 3 |
-| [F35](#f35) | `eval-rules`' and `eval-signals`' `test-setup.ts` do not type-check under their spec configs: `tsc` reports `TS2353` for `errorOnUnknownElements`, which ts-jest never sees | rules, signals | fix | Open, not scheduled ([SR48](standing-rules.md#sr48)) — opened 2026-11-20 by the [Phase 12 plan](eval-rules/plan.md)'s step 4; noticed at its step 3 |
+| [F34](backlog-retired.md#f34) | `tools/doc-links.mjs` exited with an unhandled `ENOENT` on a tracked file deleted from the working tree and not staged, where it reports a dangling link once the deletion is staged | repo | fix | **Retired — fixed 2026-12-08** by f34a, the first commit of the backlog batch F34, F35 and F31, an exception to [SR48](standing-rules.md#sr48); ships in no package: the file is not read, and each link to it dangles, as once the deletion is staged. Opened 2026-11-18 by the [Phase 19 plan](demo/plan.md)'s step 8, noticed at its step 3 |
+| [F35](#f35) | `eval-rules`' and `eval-signals`' `test-setup.ts` do not type-check under their spec configs: `tsc` reports `TS2353` for `errorOnUnknownElements`, which ts-jest never sees | rules, signals | fix | Open — opened 2026-11-20 by the [Phase 12 plan](eval-rules/plan.md)'s step 4; noticed at its step 3; in the backlog batch chosen 2026-12-07 with [F34](backlog-retired.md#f34) and [F31](#f31), an exception to [SR48](standing-rules.md#sr48) |
 | [F36](backlog-retired.md#f36) | A case of the demo's `dependencies.example.spec.ts` reached Jest's 5 s timeout under a full gate's load and passed on the next run | demo | test gap | **Retired — fixed 2026-12-01**: the case's timeout is 20 s, with its reason beside it; ships in no package. Opened 2026-11-22 by 0.16.1's post-publish commit, from two step 4 reports |
 | [R1](backlog-retired.md#r1) | `ASYNC_HOOK_MESSAGE`'s dangling `{@link}` | core | — | **Retired — fixed** |
 | [R2](backlog-retired.md#r2) | `model-source.spec.ts`'s "registrars are stubs" comment | forms | — | **Retired — fixed** |
@@ -2252,7 +2252,7 @@ rejections unhandled turned both red through the hook, with the control green.
 <a id="f31"></a>
 ## F31 — A55 at `eval-forms`' `/signals` is witnessed by no row
 
-**Package** forms · **Kind** test gap · **Status** Open. Opened 2026-11-08 by the [A48 plan](a48/plan.md)'s step 9, from step 8's code review (its M3)
+**Package** forms · **Kind** test gap · **Status** Open. Opened 2026-11-08 by the [A48 plan](a48/plan.md)'s step 9, from step 8's code review (its M3); in the backlog batch the maintainer chose 2026-12-07, with [F34](backlog-retired.md#f34) and [F35](#f35), an exception to [SR48](standing-rules.md#sr48): a second batch between two feature releases, which releases nothing
 
 `eval-core` 0.16.0's [A55](backlog-retired.md#a55) fix lets a member read's getter throw reach the
 caller. At `/reactive` three rows in `field-schema.spec.ts` witness it through a rule: over a
@@ -2354,34 +2354,10 @@ again, with no edit, and red twice is a stop.
 next time, then decide whether `collect` waits differently or the positive control holds its
 reference differently. No row's subject changes.
 
-<a id="f34"></a>
-## F34 — doc-links exits with `ENOENT` on a tracked file deleted and not staged
-
-**Package** repo · **Kind** fix · **Status** Open, not scheduled ([SR48](standing-rules.md#sr48)). Opened 2026-11-18 by the [Phase 19 plan](demo/plan.md)'s step 8; noticed at its step 3
-
-`tools/doc-links.mjs` lists the files it reads with git, and reads each with `readFileSync`. A file
-git still tracks but that is gone from the working tree, deleted without `git rm`, makes that read
-throw, and the script exits 1 with Node's stack trace: `Error: ENOENT: no such file or directory`,
-at `tools/doc-links.mjs` line 219. It names the file, and no link. Once the deletion is staged, the
-same tree gives the gate's ordinary report: each link to the file dangles, named by file and line.
-
-**Verified** at 72585db by the reviewing chat, on Linux and Node 22.23.5: with
-`docs/demo/design-session.md` deleted by `rm`, the script printed the trace and exited 1; after
-`git rm` of the same file it reported `docs/demo/plan.md:4` and `:140` among 4 dangling links.
-
-**Not scheduled**, by SR48: the gate still fails, so nothing false passes, and the message names the
-file. A step that deletes a file does so with `git rm`, and the prompts say so.
-
-**What reopens it**: a deletion the trace hides, or a change to `tools/doc-links.mjs` for another
-reason, which takes this with it ([SR33](standing-rules.md#sr33) runs the reviewer there).
-
-**The fix**: skip a listed file that does not exist, or report it as deleted and not staged, and
-then check the links to it as the staged case does.
-
 <a id="f35"></a>
 ## F35 — Two `test-setup.ts` files do not type-check under their spec configs
 
-**Package** rules, signals · **Kind** fix · **Status** Open, not scheduled ([SR48](standing-rules.md#sr48)). Opened 2026-11-20 by the [Phase 12 plan](eval-rules/plan.md)'s step 4; noticed at its step 3
+**Package** rules, signals · **Kind** fix · **Status** Open. Opened 2026-11-20 by the [Phase 12 plan](eval-rules/plan.md)'s step 4; noticed at its step 3; in the backlog batch the maintainer chose 2026-12-07, with [F34](backlog-retired.md#f34) and [F31](#f31), an exception to [SR48](standing-rules.md#sr48): a second batch between two feature releases, which releases nothing
 
 `modules/eval-rules/src/test-setup.ts` and `modules/eval-signals/src/test-setup.ts` pass
 `errorOnUnknownElements` and `errorOnUnknownProperties` to `jest-preset-angular` 17.0.1's

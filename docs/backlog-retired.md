@@ -8886,6 +8886,46 @@ The Register history counts the release at 67486ab, where this entry was open, a
 *Recorded*: the entry; the A24 plan's step 7a Outcome, its claim → witness table, and the record of
 this commit there.
 
+<a id="f34"></a>
+## F34 — doc-links exited with `ENOENT` on a tracked file deleted and not staged
+
+**Package** repo · **Kind** fix · **Status** **Retired — fixed 2026-12-08** by f34a, the first
+commit of the backlog batch F34, F35 and F31, which the maintainer chose 2026-12-07, at Phase 17's
+boundary, as an exception to [SR48](standing-rules.md#sr48): a second batch between two feature
+releases, which releases nothing; it runs without a plan, and ships in no package. Opened 2026-11-18
+by the [Phase 19 plan](demo/plan.md)'s step 8; noticed at its step 3
+
+As opened: `tools/doc-links.mjs` lists the files it reads with git, and reads each with
+`readFileSync`. A file git still tracks but that is gone from the working tree, deleted without
+`git rm`, makes that read throw, and the script exits 1 with Node's stack trace:
+`Error: ENOENT: no such file or directory`, at `tools/doc-links.mjs` line 219. It names the file,
+and no link. Once the deletion is staged, the same tree gives the gate's ordinary report: each link
+to the file dangles, named by file and line.
+
+**Verified** at 72585db by the reviewing chat, on Linux and Node 22.23.5: with
+`docs/demo/design-session.md` deleted by `rm`, the script printed the trace and exited 1; after
+`git rm` of the same file it reported `docs/demo/plan.md:4` and `:140` among 4 dangling links.
+
+**Not scheduled**, by SR48: the gate still fails, so nothing false passes, and the message names the
+file. A step that deletes a file does so with `git rm`, and the prompts say so.
+
+**What reopens it**: a deletion the trace hides, or a change to `tools/doc-links.mjs` for another
+reason, which takes this with it ([SR33](standing-rules.md#sr33) runs the reviewer there).
+
+**The fix**: skip a listed file that does not exist, or report it as deleted and not staged, and
+then check the links to it as the staged case does.
+
+**Fixed** (f34a): the script lists a tracked file deleted and not staged with
+`git ls-files --deleted` and does not read it, as it does not once the deletion is staged, so each
+link to it dangles, named by file and line; the summary line names the file after the untracked
+ones. Measured on f34a's tree by the reviewing chat, on Linux and Node 22.23.5, and by f34a's
+probes, on Windows and Node 26.4.0: with `docs/demo/design-session.md` deleted by `rm`, the script
+reported the same four dangling links and the same counts as after `git rm`, and exited 1; with a
+`.ts` file that no link reaches deleted by `rm`, it exited 0. At eeb1956, before the change, the
+first still printed the trace (f34a's probe P0). The two files it reads by name,
+`tools/published-links.txt` and `docs/README.md`, are not skipped: without either, staged or not, it
+exits with Node's `ENOENT`, as before, and its header comment says so.
+
 <a id="f36"></a>
 ## F36 — The demo's `dependencies.example.spec.ts` times out under a full gate's load
 

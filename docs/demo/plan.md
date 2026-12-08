@@ -887,7 +887,8 @@ active.
     skill names none and stops at its § 1; `docs/README.md`'s Active plan says none, and this plan's
     row moves from Completed tracks to Completed phases; `ROADMAP.md`'s row 19 and its section, and
     `docs/release-history.md`, record the phase complete.
-  - **The register.** [F33](../backlog.md#f33) and [F34](../backlog.md#f34) are opened, both not
+  - **The register.** [F33](../backlog.md#f33) and [F34](../backlog-retired.md#f34) are opened, both
+    not
     scheduled ([SR48](../standing-rules.md#sr48)), for two things this plan noticed and had not
     recorded ([SR5](../standing-rules.md#sr5)): two collector cases in `eval-core`'s memory-leaks spec
     have each failed once and passed on the next gate, and doc-links exits with `ENOENT` on a tracked
@@ -1045,7 +1046,8 @@ under `modules/` or `tools/`.
 The trailer names the model the step's prompt said ran it; step 3's was taken from its prompt as
 written. The libraries' counts stayed at 3533, 462 and 391 throughout
 ([SR10](../standing-rules.md#sr10)). The register opened [F32](../backlog.md#f32) in step 1 and
-[F33](../backlog.md#f33) and [F34](../backlog.md#f34) in step 8, all three not scheduled, and fixed
+[F33](../backlog.md#f33) and [F34](../backlog-retired.md#f34) in step 8, all three not scheduled,
+and fixed
 none.
 
 **How the steps ran.** From step 2 on, the reviewing chat measured each step in its sandbox first,
@@ -1103,7 +1105,7 @@ added or changed a page.
   failed once in a sandbox gate and passed on the next, with no edit: [F33](../backlog.md#f33).
   The rule the prompts carried held: read the `●` line, run the gate again, and stop on red twice.
 - **A tool's own crash.** doc-links exits with `ENOENT` on a tracked file deleted and not staged
-  ([F34](../backlog.md#f34)); the prompts say to delete by `git rm`.
+  ([F34](../backlog-retired.md#f34)); the prompts say to delete by `git rm`.
 - **The sweep's grep** has to carry the older steps' phrasing too, since a sentence written by step
   3 can survive into step 7 in its own words; from step 6 on, each sweep's pattern carried the
   earlier ones.

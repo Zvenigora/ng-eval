@@ -7,6 +7,16 @@ This was the "Work in flight" section of `backlog.md` until 2026-11-15. It moved
 that the register's preamble and its entries are read without it. Only its links to the live
 entries changed, from `#a56` to `backlog.md#a56`.
 
+**The backlog batch [F34](backlog-retired.md#f34), [F35](backlog.md#f35) and
+[F31](backlog.md#f31)**, which the maintainer chose 2026-12-07, at Phase 17's boundary, runs without
+a plan and releases nothing. It is a second batch between two feature releases, after `eval-rules`
+0.1.1's, and so an exception to [SR48](standing-rules.md#sr48), which allows one; he chose it as an
+exception. f34a, its first commit, opened no entry and fixed F34: doc-links does not read a tracked
+file deleted and not staged, as it does not once the deletion is staged, so each link to it dangles,
+where it exited with Node's `ENOENT`. f34a's code review recorded one Minor, not fixed: M-3, the
+re-pointed links left one- or two-word lines in the Phase 19 plan, which render the same; its other
+findings were folded into the commit before the push.
+
 **The backlog batch for `eval-rules` 0.1.1**, chosen at Phase 17's boundary
 ([SR48](standing-rules.md#sr48)), ran without a plan and is complete. r011a (6c54a6e), its fix
 commit, opened no entry and
@@ -78,7 +88,7 @@ chosen.
 application at `apps/demo`, which ships in no package, and its site at
 `https://zvenigora.github.io/ng-eval/`, first deployed 2026-11-18. It fixed no entry. Step 1 opened
 [F32](backlog.md#f32), `eval-core`'s barrels under `isolatedModules`, and step 8 opened
-[F33](backlog.md#f33), two collector cases that each failed once, and [F34](backlog.md#f34),
+[F33](backlog.md#f33), two collector cases that each failed once, and [F34](backlog-retired.md#f34),
 doc-links' `ENOENT` on an unstaged deletion; all three are not scheduled
 ([SR48](standing-rules.md#sr48)). Its retrospect, § 10, promotes § 0's D-1 and D-2 as
 [SR49](standing-rules.md#sr49) and [SR50](standing-rules.md#sr50), and amends

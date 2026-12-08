@@ -104,7 +104,8 @@ no project's lint.
 F9). It fails on a relative link in any `*.md`, or in a comment line of any `*.ts`, whose file or
 `#anchor` does not resolve, so a doc-only or comment-only edit can turn `npm test`, CI and the gate
 red. It scans tracked files and untracked ones git does not ignore, naming the untracked ones in its
-summary line. A `.ts` line counts as a comment only if it starts with `*`, `/**` or `//`; code
+summary line; a tracked file deleted and not staged is named there too and not read, as once the
+deletion is staged. A `.ts` line counts as a comment only if it starts with `*`, `/**` or `//`; code
 lines are never parsed. Since F25 it also resolves an absolute link into the repository's tree at
 `master` against the tree; fails on any link a published README prints, listed in
 `tools/published-links.txt`, that stops resolving, and on a package README link of that form the

@@ -1,4 +1,4 @@
-// Document cross-reference gate (docs/backlog-retired.md F9, F25).
+// Document cross-reference gate (docs/backlog-retired.md F9, F25, F34).
 //
 // Resolves every relative markdown link in the *.md files, and in the comment lines of the *.ts
 // files: the target file must exist relative to the linking file, and a `#anchor` must exist in the
@@ -7,7 +7,11 @@
 //
 // The files are the tracked ones and the untracked ones git does not ignore (`git ls-files --others
 // --exclude-standard`), so a new document is checked before it is added. The summary line names each
-// untracked file; being untracked fails nothing. An ignored file is never scanned.
+// untracked file; being untracked fails nothing. An ignored file is never scanned. A tracked file
+// deleted from the working tree and not staged (`git ls-files --deleted`) is not read, as it is not
+// once the deletion is staged: each link to it dangles. The summary line names it too. The two files
+// read by name, `tools/published-links.txt` and `docs/README.md`, are not skipped: without either,
+// staged or not, the script exits with Node's `ENOENT`.
 //
 // A .ts comment line is one whose first non-space characters are `*`, `/**` or `//`. Every other
 // .ts line is code and is never parsed, since `fns[i](x)` has a link's shape.
@@ -40,8 +44,9 @@ const gitFiles = (...args) => execFileSync('git', ['ls-files', ...args, '*.md', 
   .split('\n')
   .filter(Boolean);
 const tracked = gitFiles();
+const deleted = new Set(gitFiles('--deleted'));
 const untracked = gitFiles('--others', '--exclude-standard').filter((f) => !tracked.includes(f));
-const files = [...tracked, ...untracked];
+const files = [...tracked.filter((f) => !deleted.has(f)), ...untracked];
 
 const publishedList = 'tools/published-links.txt';
 const repoUrl = /^https:\/\/github\.com\/zvenigora\/ng-eval(?=[/#?]|$)/i;
@@ -257,7 +262,9 @@ for (const document of documents) {
 const ms = Number(process.hrtime.bigint() - started) / 1e6;
 for (const error of errors) console.error(error);
 const untrackedNote = untracked.length ? `${untracked.length} untracked: ${untracked.join(', ')}` : '0 untracked';
-console.log(`doc-links: ${files.length} files (${untrackedNote}), ${checked} links (${checkedTs} in .ts comments, `
+const deletedNote = deleted.size ? `; ${deleted.size} deleted and not staged: ${[...deleted].join(', ')}` : '';
+const filesNote = `${untrackedNote}${deletedNote}`;
+console.log(`doc-links: ${files.length} files (${filesNote}), ${checked} links (${checkedTs} in .ts comments, `
   + `${checkedAbsolute} absolute into the tree), ${skippedRepo} other repository URLs skipped, `
   + `${published.size} published links, ${documents.length} docs/ files checked against the index, `
   + `${errors.length} dangling (${Math.round(ms)} ms)`);

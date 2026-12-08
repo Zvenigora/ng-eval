@@ -89,6 +89,10 @@ Workspace tooling: nothing here reaches a consumer, so nothing here is versioned
   published package depended on either.
 
 ### Fixed
+- **`tools/doc-links.mjs` reads no tracked file deleted and not staged**, 2026-12-08. Such a file,
+  deleted without `git rm`, made the script exit with Node's `ENOENT` trace, which named the file
+  and no link. It is now not read, as once its deletion is staged: each link to it dangles, named by
+  file and line, and the summary line names the file. `docs/backlog-retired.md` F34.
 - **`CODE_OF_CONDUCT.md` names this project's maintainer**, 2026-10-22. Its enforcement contact was
   an email address of the upstream `jse-eval` author, carried over with the file. Reports now go to
   the maintainer's GitHub account, [@Zvenigora](https://github.com/Zvenigora), or, when they must
