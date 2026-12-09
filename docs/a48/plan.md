@@ -1440,7 +1440,8 @@ Q10 is a new row, so supplement 7 re-measures every probe's red set with it in p
   run case-sensitively twice, rerun with `{ eval }` and a mode check (`K` over `{ k: 7 }` reads `7`
   under `caseInsensitive` and `undefined` case-sensitively), both modes giving the earlier results on
   0.8.0 over 0.15.1 and on 0.16.0, so the shipped sentences stand; the fourth stop's bullet corrected.
-  Its M3: [F31](../backlog.md#f31) opened, A55 at `eval-forms`' `/signals` witnessed by no row. Its M4:
+  Its M3: [F31](../backlog-retired.md#f31) opened, A55 at `eval-forms`' `/signals` witnessed by no
+  row. Its M4:
   the second and third stops' bullets in the past tense. Its M1, "first" read with "create" in both
   downstream CHANGELOGs, and M2, `eval-signals`' README floor sentence naming no entry point: wording in
   published text, not false on a path it names; left for each package's next release. The pinned
@@ -1546,7 +1547,7 @@ leaves open.
 | `eval-forms`: at `/reactive` a `text` rule over a getter that throws, under each policy | `field-schema.spec.ts`' three rows | code-at-9e88d18; P6-9 |
 
 **Left open by this contract**: [A54](../backlog.md#a54), [A56](../backlog.md#a56) to
-[A61](../backlog.md#a61), unscheduled, and [F31](../backlog.md#f31), A55 at `eval-forms`'
+[A61](../backlog.md#a61), unscheduled, and [F31](../backlog-retired.md#f31), A55 at `eval-forms`'
 `/signals`, which no row runs. The caller's-context path of `eval-signals` is measured, not pinned
 by a row.
 
@@ -1564,7 +1565,8 @@ decided a documented limit, F29's two cases in no package. Tagged annotated: `ev
 tarball's code, `.d.ts` and manifest are byte-identical to the build of 7d9d488's tree.
 
 - **Closed**: A55, A48, A50, A51, A49 and F29. **Opened**: A55 to A61 by steps 1 to 5, A55 closed
-  again in step 2, and [F31](../backlog.md#f31) by step 9. The register's history row reads 16 live
+  again in step 2, and [F31](../backlog-retired.md#f31) by step 9. The register's history row reads
+  16 live
   before, 7 opened, 6 closed, 17 at 7d9d488; the *Unreleased* row after it, 17 → 18.
 - **The rows**: 3303 / 450 / 386 to 3533 / 462 / 391. `eval-core` gained 30 in step 1, 86 in step 2,
   48 in step 3, 52 in step 4, 8 in step 5 and 6 in step 6; `eval-signals` 12 and `eval-forms` 5 in

@@ -8886,6 +8886,39 @@ The Register history counts the release at 67486ab, where this entry was open, a
 *Recorded*: the entry; the A24 plan's step 7a Outcome, its claim → witness table, and the record of
 this commit there.
 
+<a id="f31"></a>
+## F31 — A55 at `eval-forms`' `/signals` was witnessed by no row
+
+**Package** forms · **Kind** test gap · **Status** **Retired — fixed 2026-12-09** by f31a, the third
+and last commit of the backlog batch F34, F35 and F31, which the maintainer chose 2026-12-07, at
+Phase 17's boundary, as an exception to [SR48](standing-rules.md#sr48): a second batch between two
+feature releases, which releases nothing; it runs without a plan, and ships in no package. Opened
+2026-11-08 by the [A48 plan](a48/plan.md)'s step 9, from step 8's code review (its M3)
+
+As opened: `eval-core` 0.16.0's [A55](#a55) fix lets a member read's getter throw reach the caller.
+At `/reactive` three rows in `field-schema.spec.ts` witness it through a rule: over a control whose
+value has an inherited getter `t` that throws, a `text` rule `user.t` renders `''` under the default
+policy, throws under `'throw'` and hands a function policy its error. At `/signals` no row runs a
+rule over a getter that throws. `/signals` evaluates a rule with `eval-core` over a context from
+`createSignalContext`, and `applyErrorPolicy` is its only `catch`, so the behaviour should be the
+same, but that is read from the code, not measured. `eval-forms` 0.9.0's CHANGELOG states the change
+at `/reactive` only.
+
+**The fix**: a row at `/signals`, a rule over a getter that throws under each policy, red on
+0.15.1's `eval-core` code, and a clause in the next `eval-forms` CHANGELOG if it ships with a
+release.
+
+**Fixed** (f31a): `eval-forms`' `signals/src/lib/rules.spec.ts` holds the three rows `/reactive`'s
+`field-schema.spec.ts` holds, under the same title: over a model whose `user` holds an object with
+an inherited getter `t` that throws, a rule `user.t` registered by `evalText` renders `''` under the
+default policy, throws an error with the getter's message, `boom`, from the metadata read under
+`'throw'`, and hands a function policy an error with that message; no row asserts that it is the
+getter's own error object, here or at `/reactive`. f31a's probes, pinned in its pack `mf31a`: with
+`safeGetProperty`'s `catch` from `eval-core` 0.15.1 restored, the `'throw'` and function-policy rows
+went red at both entry points and the default rows stayed green; with `applyErrorPolicy`'s default
+set to `'throw'`, the default row at `/signals` alone went red. `eval-forms` 394 → 397. Nothing
+ships, so `eval-forms`' CHANGELOG gains no clause: the entry asked for one only with a release.
+
 <a id="f34"></a>
 ## F34 — doc-links exited with `ENOENT` on a tracked file deleted and not staged
 

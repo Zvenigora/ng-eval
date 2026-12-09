@@ -89,6 +89,10 @@ Workspace tooling: nothing here reaches a consumer, so nothing here is versioned
   published package depended on either.
 
 ### Fixed
+- **`eval-forms`' `/signals` witnesses A55 through a rule**, 2026-12-09. `rules.spec.ts` holds the
+  three rows `/reactive`'s `field-schema.spec.ts` holds: a rule over a getter that throws renders
+  `''` under the default policy, throws under `'throw'` and hands a function policy an error with
+  the getter's message. `docs/backlog-retired.md` F31.
 - **`eval-rules`' and `eval-signals`' spec configs resolve modules as `bundler`**, 2026-12-08, as
   `eval-forms`' and `eval-template`'s do. Under `node10`,
   `tsc -p <project>/tsconfig.spec.json --noEmit` reported `TS2353` at line 4 of each

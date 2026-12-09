@@ -31,6 +31,7 @@ interface Model {
   address?: { name: string };
   tags?: string[];
   boom?: () => unknown;
+  user?: unknown;
 }
 
 describe('createExpressionRules', () => {
@@ -468,6 +469,65 @@ describe('createExpressionRules', () => {
       );
 
       expect(f.city().hidden()).toBe(true);
+    });
+
+    describe('a getter that throws, under each policy (eval-core 0.16.0, docs/backlog-retired.md A55)', () => {
+
+      // Up to eval-core 0.15.1 an inherited getter's throw read `undefined`
+      // under every policy, so `'throw'` rendered `''` and a function policy
+      // never saw it. The default is unchanged. `/reactive`'s
+      // `field-schema.spec.ts` holds the same three rows (F31).
+      class ThrowingGetter {
+        get t(): unknown {
+          throw new Error('boom');
+        }
+      }
+      const holdingThrowingGetter = (): WritableSignal<Model> =>
+        signal<Model>({ city: 'Boston', user: new ThrowingGetter() });
+
+      it('should render an empty text under the default policy', () => {
+        const model = holdingThrowingGetter();
+        const rules = createExpressionRules(model);
+
+        const f = buildForm(
+          model,
+          schema<Model>((p) => {
+            rules.evalText(p.city, 'user.t');
+          })
+        );
+
+        expect(f.city().metadata(TEXT)?.()).toBe('');
+      });
+
+      it('should throw the getter\'s error under throw', () => {
+        const model = holdingThrowingGetter();
+        const rules = createExpressionRules(model);
+
+        const f = buildForm(
+          model,
+          schema<Model>((p) => {
+            rules.evalText(p.city, 'user.t', { onError: 'throw' });
+          })
+        );
+
+        expect(() => f.city().metadata(TEXT)?.()).toThrow('boom');
+      });
+
+      it('should pass the getter\'s error to a function policy', () => {
+        const model = holdingThrowingGetter();
+        const rules = createExpressionRules(model);
+
+        const f = buildForm(
+          model,
+          schema<Model>((p) => {
+            rules.evalText(p.city, 'user.t', {
+              onError: (error: unknown) => `handled:${(error as Error).message}`,
+            });
+          })
+        );
+
+        expect(f.city().metadata(TEXT)?.()).toBe('handled:boom');
+      });
     });
   });
 

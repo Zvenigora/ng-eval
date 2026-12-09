@@ -8,18 +8,29 @@ that the register's preamble and its entries are read without it. Only its links
 entries changed, from `#a56` to `backlog.md#a56`.
 
 **The backlog batch [F34](backlog-retired.md#f34), [F35](backlog-retired.md#f35) and
-[F31](backlog.md#f31)**, which the maintainer chose 2026-12-07, at Phase 17's boundary, runs without
-a plan and releases nothing. It is a second batch between two feature releases, after `eval-rules`
-0.1.1's, and so an exception to [SR48](standing-rules.md#sr48), which allows one; he chose it as an
-exception. f34a, its first commit, opened no entry and fixed F34: doc-links does not read a tracked
-file deleted and not staged, as it does not once the deletion is staged, so each link to it dangles,
-where it exited with Node's `ENOENT`. f34a's code review recorded one Minor, not fixed: M-3, the
-re-pointed links left one- or two-word lines in the Phase 19 plan, which render the same; its other
-findings were folded into the commit before the push. f35a, its second commit, opened no entry and
-fixed F35: `eval-rules`' and `eval-signals`' spec configs resolve modules as `bundler`, so `tsc` no
-longer reports `TS2353` in their `test-setup.ts`. f35a's code review recorded one Minor, not fixed:
-M-5, the re-pointed links left short lines in the Phase 12 and Phase 17 plans, which render the
-same; its other findings were folded into the commit before the push.
+[F31](backlog-retired.md#f31)**, which the maintainer chose 2026-12-07, at Phase 17's boundary, ran
+without a plan, released nothing and is complete. It is a second batch between two feature releases,
+after `eval-rules` 0.1.1's, and so an exception to [SR48](standing-rules.md#sr48), which allows one;
+he chose it as an exception. f34a, its first commit, opened no entry and fixed F34: doc-links does
+not read a tracked file deleted and not staged, as it does not once the deletion is staged, so each
+link to it dangles, where it exited with Node's `ENOENT`. f34a's code review recorded one Minor, not
+fixed: M-3, the re-pointed links left one- or two-word lines in the Phase 19 plan, which render the
+same; its other findings were folded into the commit before the push. f35a, its second commit,
+opened no entry and fixed F35: `eval-rules`' and `eval-signals`' spec configs resolve modules as
+`bundler`, so `tsc` no longer reports `TS2353` in their `test-setup.ts`. f35a's code review recorded
+one Minor, not fixed: M-5, the re-pointed links left short lines in the Phase 12 and Phase 17 plans,
+which render the same; its other findings were folded into the commit before the push. f31a, its
+third and last commit, opened no entry and fixed F31: `rules.spec.ts` at `/signals` holds
+`/reactive`'s three rows for a getter that throws under each policy; its `'throw'` and
+function-policy rows go red with `eval-core` 0.15.1's `catch` restored in `safeGetProperty`. f31a's
+code review recorded one Minor, not fixed: M8, the re-pointed links left short lines in the A48 plan
+and here, which render the same; its other findings were folded into the commit before the push.
+f31a's first gate timed out one demo case, the template problems page's zoneless "problems: lists
+the three problems, and none after the expression box holds one #else", at Jest's 5 s timeout
+(`apps/demo/src/app/features/template/problems.example.spec.ts`), and its re-run, alone on the same
+tree, was green: the first recorded timeout of that case, kept here and not as an entry, as
+[F36](backlog-retired.md#f36) was opened at its second. The register's history keeps its Unreleased
+row for the next release.
 
 **The backlog batch for `eval-rules` 0.1.1**, chosen at Phase 17's boundary
 ([SR48](standing-rules.md#sr48)), ran without a plan and is complete. r011a (6c54a6e), its fix
@@ -107,7 +118,8 @@ timing in step 7, and the release in step 8: `eval-core` 0.16.0, a minor by beha
 published 2026-11-08. Step 1 opened A55, [A56](backlog.md#a56), [A57](backlog.md#a57) and [A58](backlog.md#a58); step 3 opened
 [A59](backlog.md#a59), step 4 [A60](backlog.md#a60) and step 5 [A61](backlog.md#a61). Step 8's review stopped its commit four
 times, each on a shipped sentence false on a path it names, and the fifth placement landed. Step 9
-recorded the publish and opened [F31](backlog.md#f31), from step 8's last review: no row witnesses A55 at
+recorded the publish and opened [F31](backlog-retired.md#f31), from step 8's last review: no row
+witnesses A55 at
 `eval-forms`' `/signals`. Its retrospect, § 10, finds one cause behind the twelve stops, a shipped
 sentence stated more widely than its witnesses run: SR45 is new, § 0's three rules are SR46 and
 SR47, and SR19 and SR40 are amended.
