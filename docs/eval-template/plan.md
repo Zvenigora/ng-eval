@@ -795,7 +795,8 @@ colour.
   `eval-signals`' committed file, identical; its other configuration files are `eval-rules`' with
   the name changed, but for `tsconfig.spec.json`'s `moduleResolution`, `bundler` as in
   `eval-forms`': under `eval-rules`' `node10`,
-  `tsc -p modules/eval-template/tsconfig.spec.json --noEmit` reported [F35](../backlog.md#f35)'s
+  `tsc -p modules/eval-template/tsconfig.spec.json --noEmit` reported
+  [F35](../backlog-retired.md#f35)'s
   `TS2353` at `src/test-setup.ts`, and under `bundler` it reports nothing. The build emits
   `types/zvenigora-ng-eval-template.d.ts`, which exports the
   placeholder alone. The probes, each alone and reverted (the pack `m17-2a`): P1, a scratch

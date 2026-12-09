@@ -89,6 +89,11 @@ Workspace tooling: nothing here reaches a consumer, so nothing here is versioned
   published package depended on either.
 
 ### Fixed
+- **`eval-rules`' and `eval-signals`' spec configs resolve modules as `bundler`**, 2026-12-08, as
+  `eval-forms`' and `eval-template`'s do. Under `node10`,
+  `tsc -p <project>/tsconfig.spec.json --noEmit` reported `TS2353` at line 4 of each
+  `test-setup.ts`, and for `eval-signals` eight `TS2307`s, "Cannot find module
+  '@angular/core/testing'"; it reports neither now. `docs/backlog-retired.md` F35.
 - **`tools/doc-links.mjs` reads no tracked file deleted and not staged**, 2026-12-08. Such a file,
   deleted without `git rm`, made the script exit with Node's `ENOENT` trace, which named the file
   and no link. It is now not read, as once its deletion is staged: each link to it dangles, named by

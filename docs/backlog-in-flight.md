@@ -7,7 +7,7 @@ This was the "Work in flight" section of `backlog.md` until 2026-11-15. It moved
 that the register's preamble and its entries are read without it. Only its links to the live
 entries changed, from `#a56` to `backlog.md#a56`.
 
-**The backlog batch [F34](backlog-retired.md#f34), [F35](backlog.md#f35) and
+**The backlog batch [F34](backlog-retired.md#f34), [F35](backlog-retired.md#f35) and
 [F31](backlog.md#f31)**, which the maintainer chose 2026-12-07, at Phase 17's boundary, runs without
 a plan and releases nothing. It is a second batch between two feature releases, after `eval-rules`
 0.1.1's, and so an exception to [SR48](standing-rules.md#sr48), which allows one; he chose it as an
@@ -15,7 +15,11 @@ exception. f34a, its first commit, opened no entry and fixed F34: doc-links does
 file deleted and not staged, as it does not once the deletion is staged, so each link to it dangles,
 where it exited with Node's `ENOENT`. f34a's code review recorded one Minor, not fixed: M-3, the
 re-pointed links left one- or two-word lines in the Phase 19 plan, which render the same; its other
-findings were folded into the commit before the push.
+findings were folded into the commit before the push. f35a, its second commit, opened no entry and
+fixed F35: `eval-rules`' and `eval-signals`' spec configs resolve modules as `bundler`, so `tsc` no
+longer reports `TS2353` in their `test-setup.ts`. f35a's code review recorded one Minor, not fixed:
+M-5, the re-pointed links left short lines in the Phase 12 and Phase 17 plans, which render the
+same; its other findings were folded into the commit before the push.
 
 **The backlog batch for `eval-rules` 0.1.1**, chosen at Phase 17's boundary
 ([SR48](standing-rules.md#sr48)), ran without a plan and is complete. r011a (6c54a6e), its fix
@@ -61,7 +65,7 @@ follow-up opened [E9](backlog.md#e9),
 the table's built-ins, so other routes write what it was given, at the fix bar and scheduled before
 step 5, on its own track, its first commit correcting the published packages' sentences false now;
 [E10](backlog.md#e10), a field's function running after the run against the facts; and
-[F35](backlog.md#f35), two `test-setup.ts` files that do not type-check; the last two not
+[F35](backlog-retired.md#f35), two `test-setup.ts` files that do not type-check; the last two not
 scheduled. A64's first commit, 2026-11-25, corrected the published packages' sentences false on
 `eval-core` 0.16.1 about where a write policy is asked and which error a refused write throws,
 fixed no entry, and opened one: [A67](backlog.md#a67), a write of a name on `eval-core`'s blocklist

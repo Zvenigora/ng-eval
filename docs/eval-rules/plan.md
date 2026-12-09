@@ -1265,7 +1265,8 @@ by their own keys, with rows in `compile-rule.spec.ts` (the eleventh and twelfth
 manifest's `eval-core` peer and the README's Install line, raised to 0.16.1 (the twelfth pin,
 § 3.7). By [SR5](../standing-rules.md#sr5) it widens to the register:
 `docs/backlog.md` and `docs/backlog-history.md` for [A64](../backlog.md#a64),
-[E10](../backlog.md#e10) and [F35](../backlog.md#f35), with `tools/published-links.txt`, which
+[E10](../backlog.md#e10) and [F35](../backlog-retired.md#f35), with `tools/published-links.txt`,
+which
 binds the README's link to E10. Pins six to nine also widened it, by
 [SR31](../standing-rules.md#sr31), to the published packages' sentences that A64 found false:
 `SECURITY.md`, both adapters' READMEs and CHANGELOGs, and JSDoc in `eval-core` and
@@ -1392,7 +1393,7 @@ witness finding 8 turn red. What it measured, and the readings it took:
   [E10](../backlog.md#e10), not scheduled. `evaluateInit`'s inactive rule has the row
   `evaluateRule`'s has (M-2). The README and the CHANGELOG name the throw from the facts as
   `match` reads them (M-3). The carried `tsc` error in two `test-setup.ts` files is
-  [F35](../backlog.md#f35), not scheduled.
+  [F35](../backlog-retired.md#f35), not scheduled.
 - **Its third review** (of the fourth pin, 12.4d; no Critical, not safe to commit) found the
   same claim still overstated in summaries of the table, I-1 and I-2, fixed here:
   `EvalContext.checkMemberWrite`'s JSDoc, which ships in `eval-core`'s types, still said every
@@ -2051,7 +2052,7 @@ at most for each). Step 7 is seven commits, each with its gate:
   its own: `public-api.spec.ts` reads its table by that heading. No spec changes.
 - **12.7t**, between 12.7a and 12.7b: `evaluate-rule.spec.ts`' getter among the functions typed
   as a function, the one `TS2322` that `tsc` on the spec config printed for this package's specs
-  on 2026-11-28 ([F35](../backlog.md#f35) records the run). No row changes.
+  on 2026-11-28 ([F35](../backlog-retired.md#f35) records the run). No row changes.
 - **12.7b**, the format and the quick start, with `readme-examples.spec.ts`: a case for each
   block, and the block counts. Its review reads 12.7a's new sentences too, since 12.7a was
   applied without the `code-reviewer`.
@@ -2837,7 +2838,7 @@ batch chosen at this phase's boundary ([SR48](../standing-rules.md#sr48)).
 **Left open.** The entries this phase opened and did not fix, each in the register and each but
 A70 not scheduled: [A62](../backlog.md#a62), [A63](../backlog.md#a63), [A64](../backlog.md#a64),
 [A67](../backlog.md#a67), [A68](../backlog.md#a68), [E7](../backlog.md#e7), [E8](../backlog.md#e8),
-[E9](../backlog.md#e9), [E10](../backlog.md#e10) and [F35](../backlog.md#f35).
+[E9](../backlog.md#e9), [E10](../backlog.md#e10) and [F35](../backlog-retired.md#f35).
 
 ## 10. Retrospect
 
@@ -2872,7 +2873,8 @@ The other libraries' counts moved with `eval-core`'s work beside the plan, and i
 462 → 478 and `eval-forms` 391 → 394 in A64's track. The register's live entries went from 21 to 34:
 the plan opened twelve, [A62](../backlog.md#a62) to [A64](../backlog.md#a64),
 [A67](../backlog.md#a67) to [A70](../backlog-retired.md#a70), [E7](../backlog.md#e7) to
-[E10](../backlog.md#e10) and [F35](../backlog.md#f35), and fixed one, A69, before the release;
+[E10](../backlog.md#e10) and [F35](../backlog-retired.md#f35), and fixed one, A69, before the
+release;
 0.16.1's post-publish commit opened [A66](../backlog.md#a66) and [F36](../backlog-retired.md#f36), and A65,
 which it retired.
 

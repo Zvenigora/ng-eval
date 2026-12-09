@@ -41,8 +41,8 @@ already retired.
 | `eval-rules` 0.1.0. A68 opened by the Phase 12 plan's step 5, from its second commit's review (M-2), and A69 by its step 6, from 12.6b's review (I-2), both marked not scheduled; A69 fixed by 12.6e, its own commit after step 6, for `eval-rules` 0.1.0 | `8b8f577` | 2026-11-30 | 32 | 2: A68, A69 | 1: A69 | 33 |
 | `eval-template` 0.1.0. A70 opened by the Phase 12 plan's step 11, from a reader's question on the README, for `eval-rules`' next release; F36 fixed 2026-12-01 in no package: the demo case's timeout is 20 s; E11 and E12 opened by the Phase 17 plan's step 1, both marked not scheduled; A71 opened 2026-12-03 by its own docs commit, from the Phase 17 plan's step 4 review, at the fix bar, for `eval-rules`' next release; A72 and A73 opened 2026-12-04 by their own docs commit, from the Phase 17 plan's step 5, both marked not scheduled; A74 and A75 opened 2026-12-04 by their own docs commit, from the Phase 17 plan's step 6, A74 for `eval-template` 0.1.0 and A75 marked not scheduled; A74 fixed 2026-12-05 by 17-6e, its own commit after the Phase 17 plan's step 6, for `eval-template` 0.1.0 | `384c9ca` | 2026-12-06 | 33 | 8: A70, E11, E12, A71, A72, A73, A74, A75 | 2: F36, A74 | 39 |
 | `eval-rules` 0.1.1. A70, A71 and A72 fixed by r011a (6c54a6e), the fix commit of the backlog batch chosen at Phase 17's boundary, released in 0.1.1 | `a65a5ef` | 2026-12-07 | 39 | 0 | 3: A70, A71, A72 | 36 |
-| *Unreleased*. F34 fixed by f34a, the first commit of the backlog batch F34, F35 and F31, chosen 2026-12-07, in no package | | | 36 | 0 | 1: F34 | 35 |
-| **Since the register opened** | | | **42** | **106** | **113** | **35** |
+| *Unreleased*. F34 and F35 fixed by f34a and f35a, the first two commits of the backlog batch F34, F35 and F31, chosen 2026-12-07, in no package | | | 36 | 0 | 2: F34, F35 | 34 |
+| **Since the register opened** | | | **42** | **106** | **114** | **34** |
 
 **How a row is counted.** Each row compares the index at the previous row's commit (the first, at
 `ef5ac2b`) with the index at that release's tag commit. *Live* is a Status that starts with Open,

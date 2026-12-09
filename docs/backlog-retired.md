@@ -8926,6 +8926,49 @@ first still printed the trace (f34a's probe P0). The two files it reads by name,
 `tools/published-links.txt` and `docs/README.md`, are not skipped: without either, staged or not, it
 exits with Node's `ENOENT`, as before, and its header comment says so.
 
+<a id="f35"></a>
+## F35 — Two `test-setup.ts` files did not type-check under their spec configs
+
+**Package** rules, signals · **Kind** fix · **Status** **Retired — fixed 2026-12-08** by f35a, the
+second commit of the backlog batch F34, F35 and F31, which the maintainer chose 2026-12-07, at Phase
+17's boundary, as an exception to [SR48](standing-rules.md#sr48): a second batch between two feature
+releases, which releases nothing; it runs without a plan, and ships in no package. Opened 2026-11-20
+by the [Phase 12 plan](eval-rules/plan.md)'s step 4; noticed at its step 3
+
+As opened: `modules/eval-rules/src/test-setup.ts` and `modules/eval-signals/src/test-setup.ts` pass
+`errorOnUnknownElements` and `errorOnUnknownProperties` to `jest-preset-angular` 17.0.1's
+`setupZoneTestEnv`, and `tsc -p <project>/tsconfig.spec.json --noEmit` reports `TS2353` at line 4 of
+each: `'errorOnUnknownElements' does not exist in type 'SetupOptions'`. `SetupOptions` extends
+`@angular/core/testing`'s `TestEnvironmentOptions`, which declares both, so the type is not resolved
+there under those configs. `eval-forms`' identical file reports nothing, under a spec config whose
+`moduleResolution` is `bundler`, and neither does the demo's. The gate does not see it: ts-jest does
+not type-check, and lint runs no `tsc`. Whether the two options take effect under Jest is not
+measured.
+
+**Verified** on step 4's fifth pin by the reviewing chat: `tsc` on the four spec configs
+(`tsc-spec.log` in step 4's fifth pack). The runs print other errors too, which this entry does not
+examine. On 2026-11-28, `tsc -p modules/eval-rules/tsconfig.spec.json --noEmit` printed this entry's
+line 4, [F32](backlog.md#f32)'s 26 `TS1205`, and one more, `evaluate-rule.spec.ts` line 166
+(`TS2322`: a getter typed `unknown` among the functions), which 12.7t typed as the function its
+first read gives.
+
+**Not scheduled**, by SR48: nothing ships from a test setup, no sentence states it, it is no route
+past a guard, and it blocks no plan. **What reopens it**: a step that type-checks the specs, or a
+test that relies on the two options. **The fix**: the two spec configs' module resolution, as
+`eval-forms`' is, measured then.
+
+**Fixed** (f35a): both spec configs resolve modules as `bundler`, as `eval-forms`' and `eval-core`'s
+do and as the [Phase 17 plan](eval-template/plan.md)'s step 2 gave `eval-template`'s, where they had
+`node10`. Measured by f35a's `tsc` runs, on Windows, Node 26.4.0 and TypeScript 6.0.3, pinned in its
+pack `mf35a` (`tsc-0-*.log` on bfb317e's tree, `tsc-1-*.log` on f35a's), with the counts the
+reviewing chat's runs on Linux gave: `tsc -p <project>/tsconfig.spec.json --noEmit` no longer
+reports `TS2353` at line 4 of either `test-setup.ts`; for `eval-signals` it no longer reports the
+eight `TS2307`s, "Cannot find module '@angular/core/testing'", that it reported under `node10`; and
+it reports no new error. Left, and not this entry's: [F32](backlog.md#f32)'s 26 `TS1205`s in each,
+and `eval-signals`' 12 `TS2304`s, "Cannot find name 'WeakRef'", under the `lib` that
+`tsconfig.base.json` gives, `es2020` and `dom`. The gate's counts did not move. Whether the two
+options take effect under Jest is still not measured.
+
 <a id="f36"></a>
 ## F36 — The demo's `dependencies.example.spec.ts` times out under a full gate's load
 
