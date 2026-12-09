@@ -37,15 +37,15 @@ true: a different maintainer/team takes ownership of it, it needs a release cade
 that's decoupled from core, or its CI/build cost starts materially slowing down the
 shared workspace. None of that applies yet.
 
-### Proposed layout
+### Layout
 
 | Package | Module dir | Depends on | Purpose |
 |---|---|---|---|
-| `@zvenigora/ng-eval-core` | `modules/eval-core` (existing) | — | Parsing, evaluation engine, visitors |
-| `@zvenigora/ng-eval-signals` | `modules/eval-signals` (new) | `eval-core` | Reactive/signal-backed expression evaluation |
-| `@zvenigora/ng-eval-forms` | `modules/eval-forms` (new) | `eval-core`, `eval-signals` | Expression-driven dynamic form metadata |
-| `@zvenigora/ng-eval-rules` | `modules/eval-rules` (planned) | `eval-core`; `eval-signals` for its `/signals` entry point only | A rule engine: rules stored as JSON, evaluated as expressions |
-| `@zvenigora/ng-eval-template` | `modules/eval-template` (planned) | `eval-core` | Text templates: macros in text, each an expression |
+| `@zvenigora/ng-eval-core` | `modules/eval-core` | — | Parsing, evaluation engine, visitors |
+| `@zvenigora/ng-eval-signals` | `modules/eval-signals` | `eval-core` | Reactive/signal-backed expression evaluation |
+| `@zvenigora/ng-eval-forms` | `modules/eval-forms` | `eval-core`, `eval-signals` | Expression-driven dynamic form metadata |
+| `@zvenigora/ng-eval-rules` | `modules/eval-rules` | `eval-core`; `eval-signals` for its `/signals` entry point only, from Phase 15 | A rule engine: rules stored as JSON, evaluated as expressions |
+| `@zvenigora/ng-eval-template` | `modules/eval-template` | `eval-core` | Text templates: macros in text, each an expression |
 
 ## Phases
 
@@ -165,10 +165,9 @@ A phase becomes real when it gets a plan document, as above.
 
 ## Deferred work
 
-Everything recorded-and-not-done lives in **[`docs/backlog.md`](docs/backlog.md)**: two
-`eval-core` decisions; the `eval-signals` write-policy gaps; the `eval-forms` asymmetries,
-accepted limitations and doc debt; the features deferred to phases not yet specified; and the
-tooling and documentation gaps.
+Everything recorded-and-not-done lives in **[`docs/backlog.md`](docs/backlog.md)**: defects left
+unfixed, decisions logged rather than made, accepted limitations, the features deferred to phases
+not yet specified, and gaps in tooling, tests and documentation.
 
 It moved out of this file on 2026-09-06. Until then these were nine sections here, six plan
 and step documents under `docs/`, and several code comments — and the most serious entry

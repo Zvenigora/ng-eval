@@ -108,8 +108,10 @@ checks:
   counted against the cases that run them ([F13](backlog-retired.md#f13)):
   [`eval-core`](../modules/eval-core/src/lib/readme-examples.spec.ts),
   [`eval-signals`](../modules/eval-signals/src/lib/readme-examples.spec.ts),
-  [`eval-forms/reactive`](../modules/eval-forms/reactive/src/lib/readme-examples.spec.ts) and
-  [`eval-forms/signals`](../modules/eval-forms/signals/src/lib/readme-examples.spec.ts).
+  [`eval-forms/reactive`](../modules/eval-forms/reactive/src/lib/readme-examples.spec.ts),
+  [`eval-forms/signals`](../modules/eval-forms/signals/src/lib/readme-examples.spec.ts),
+  [`eval-rules`](../modules/eval-rules/src/lib/readme-examples.spec.ts) and
+  [`eval-template`](../modules/eval-template/src/lib/readme-examples.spec.ts).
 - Each project's `export-list.spec.ts` and `public-api.spec.ts` — a README imports only what its
   package exports ([F3](backlog-retired.md#f3), [F11](backlog-retired.md#f11)), and every export is
   documented or allowlisted with a reason ([F10](backlog-retired.md#f10)). Phase 10 added three more
