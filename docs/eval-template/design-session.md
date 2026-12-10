@@ -7,7 +7,8 @@ first had left unasked, Q34 to Q45, before a plan was written. The third, on 202
 Phase 18, `eval-forms`' template, `class` and `style` properties, Q46 to Q54, from the outline
 session 1 had recorded. It is **not a plan**: Phase 17's plan, [`plan.md`](plan.md), built § 2, and
 nothing of § 3 is built. It is the record to review, and the input to Phase 18's plan,
-`docs/forms/phase-18-plan.md`, not yet written ([`ROADMAP.md`](../../ROADMAP.md)).
+[`docs/forms/phase-18-plan.md`](../forms/phase-18-plan.md), at Revision 1, no step run
+([`ROADMAP.md`](../../ROADMAP.md)).
 
 - "Settled" means the maintainer answered the question. "Reading" means this record's own reading
   of a point no question asked, which the maintainer confirmed in one block at the end of its
@@ -25,6 +26,10 @@ nothing of § 3 is built. It is the record to review, and the input to Phase 18'
   no objection. Q46 as asked named `class` and `style` rules too, which `eval-core` evaluates
   without `eval-template`; the maintainer confirmed on 2026-12-09 that its refusal covers a template
   rule only.
+- On 2026-12-09 the maintainer also decided the seven questions Phase 18's plan raised from its
+  measurements, P8 to P14 here, numbered P1 to P7 where they were asked. P8 corrects Q47's wording,
+  which named two of the three keys the `template` object leaves out, and P9 makes Q46 exact; § 3 is
+  written to them, and [§ 4](#4-the-questionnaire) lists them last.
 - The form follows the `eval-rules` record,
   [`docs/eval-rules/design-session.md`](../eval-rules/design-session.md).
 
@@ -241,8 +246,9 @@ Each is additive later, since an unknown tag is a compile problem today (Q15, Q2
 ## 3. Phase 18 — an `eval-forms` minor
 
 Agreed in outline in session 1 (Q5, Q13, Q21, Q26), and designed in session 3, on 2026-12-09 (Q46 to
-Q54, readings 11 to 18). The plan is not written; [§ 6](#6-what-the-plans-measure-and-decide) lists
-what session 3 leaves to it.
+Q54, readings 11 to 18). The plan is [`phase-18-plan.md`](../forms/phase-18-plan.md), and its
+questions are P8 to P14; [§ 6](#6-what-the-plans-measure-and-decide) lists what session 3 left to
+it, and where each point went.
 
 ### 3.1 The release
 
@@ -265,11 +271,12 @@ what session 3 leaves to it.
   template, recomputed when a value a macro actually read changes (Q13, Q26). It is compiled once
   per binding at `/reactive` and once per registration at `/signals`, which Angular runs once per
   `form()`; a render never parses (reading 13).
-- Its options are one `template` object: `compileTemplate`'s options other than `contextReadOnly`
-  and `caseInsensitive`, which Phase 18 sets, and `onErrorPrint`. At `/reactive` it is an option of
-  `bindFieldProperties`, so the descriptor stays strings only; at `/signals` it is an option of the
-  factory and of a registration, and a registration's object replaces the factory's whole, as `eval`
-  does (Q47).
+- Its options are one `template` object: `compileTemplate`'s options other than `contextReadOnly`,
+  `caseInsensitive` and `colonIdentifiers`, which Phase 18 sets, and `onErrorPrint`; any of the
+  three set to a value other than `undefined` throws at binding or registration, naming the key
+  (P8). At `/reactive` it is an option of `bindFieldProperties`, so the descriptor stays strings
+  only; at `/signals` it is an option of the factory and of a registration, and a registration's
+  object replaces the factory's whole, as `eval` does (Q47).
 - Its colon-identifier setting is the one the rules follow at the same entry point: the provider's
   at `/reactive`, `colonIdentifiers` at `/signals` (reading 15).
 - A template with compile problems is refused when it is bound or registered, by an `Error` whose
@@ -277,21 +284,25 @@ what session 3 leaves to it.
   (Q48).
 - It is compiled with `contextReadOnly: false`, and the field's signal context refuses a write
   itself: a `SignalContextWriteError` leaves every policy, as it does in `eval-forms` today.
-  `onError` is passed through, with `eval-forms`' default, `'undefined'` (reading 14).
+  `onError` is passed through, with `eval-forms`' default, `'undefined'` (reading 14): as a policy
+  `eval-forms` builds, under which a `SignalContextWriteError` leaves the render, and a function
+  policy observes, its return not printed, as `eval-template` defines it (P14).
 - At `/reactive`, `eval-forms` builds the template's `EvalSignal` itself: a `computed` over the
   render, a version signal for `invalidate()`, and `destroy()`. Its `dependencies` is empty, as the
   other properties' are there, which do not track. `eval-signals` is not released (reading 16).
 - A case-insensitive form at `/signals` is refused for a template: a template rule whose resolved
-  `eval` sets `caseInsensitive` throws at registration with a message, because `eval-template` 0.1.0
-  refuses a case-insensitive signal context (Phase 17's [§ 9](plan.md#9-contract-after-this-lands)).
-  The plan opens a register entry for lifting it by an `eval-template` minor
-  ([SR51](../standing-rules.md#sr51)) (Q46). `/reactive` has no case-insensitive mode
+  `eval.caseInsensitive` is anything but `undefined` or `false` throws at registration with a
+  message (P9), because `eval-template` 0.1.0 refuses a case-insensitive signal context (Phase 17's
+  [§ 9](plan.md#9-contract-after-this-lands)), and one whose own `caseInsensitive` is not a boolean.
+  The plan's step 1 opens a register entry, E13, for lifting it by an `eval-template` minor
+  ([SR51](../standing-rules.md#sr51)) (Q46, P13). `/reactive` has no case-insensitive mode
   ([§ 5](#5-facts-found-about-the-existing-code)).
 
 ### 3.3 The `class` property
 
 - An expression whose value becomes a `readonly string[]`, without duplicates, in the order the
-  names first appear (Q49). A string is split on whitespace; an array of strings has each element
+  names first appear (Q49). A string is split on HTML's ASCII whitespace, TAB, LF, FF, CR and
+  space, and an empty name is dropped (P11); an array of strings has each element
   split the same way; an object gives each key whose value is truthy, as `toVisible` reads
   truthiness; `null` and `undefined` give `[]`. Any other value, an array holding anything but
   strings among them, gives `[]` for the whole value.
@@ -309,7 +320,10 @@ what session 3 leaves to it.
 - A string value is kept, a number becomes `String(value)` with no unit, and a key with any other
   value is dropped. The coercion never throws (Q50).
 - The allow-list is the host's, empty by default. A `style` rule with none gives `{}` at both entry
-  points and does not throw (Q51).
+  points and does not throw (Q51). It is `styleProperties`, a `readonly string[]`, an option of
+  `bindFieldProperties` and of `/signals`' factory and registration, a registration's replacing the
+  factory's; a value that is not an array, or an entry that is not a string, throws at binding or
+  registration (P10).
 - The allow-list names properties, not values: an allowed property takes any string value. An
   allowed `background-image` holding a `url(…)` may send a request to that URL's server, as the
   template's `<img src>` can, and the README states it as a limit (Q52).
@@ -406,8 +420,8 @@ maintainer approved each recommendation in one block, and the readings were stat
 
 | Q | Subject | Answer | State |
 | :--- | :--- | :--- | :--- |
-| Q46 | A case-insensitive form at `/signals` | A template rule whose resolved `eval` sets `caseInsensitive` throws at registration, and the plan opens a register entry for an `eval-template` minor that lifts the refusal. The alternative released that minor first, in this phase. As asked, the question named `class` and `style` rules too; it covers a template rule only (§ 3.2) | Settled |
-| Q47 | The template's options | One `template` object: `compileTemplate`'s options other than `contextReadOnly` and `caseInsensitive`, and `onErrorPrint`. At `/reactive` an option of `bindFieldProperties`; at `/signals` of the factory and of a registration, whose object replaces the factory's whole. The alternative put an object on each field of the descriptor | Settled |
+| Q46 | A case-insensitive form at `/signals` | A template rule whose resolved `eval` sets `caseInsensitive` throws at registration, and the plan opens a register entry for an `eval-template` minor that lifts the refusal. The alternative released that minor first, in this phase. As asked, the question named `class` and `style` rules too; it covers a template rule only (§ 3.2) | Settled; made exact by P9 |
+| Q47 | The template's options | One `template` object: `compileTemplate`'s options other than `contextReadOnly` and `caseInsensitive`, and `onErrorPrint`. At `/reactive` an option of `bindFieldProperties`; at `/signals` of the factory and of a registration, whose object replaces the factory's whole. The alternative put an object on each field of the descriptor | Settled; narrowed by P8 |
 | Q48 | A template with compile problems | Refused at binding or registration by an `Error` whose message lists every problem; no new error class. The alternative printed `onErrorPrint` and sent the problems to `onError` | Settled |
 | Q49 | What `class` gives | A `readonly string[]`, without duplicates, in first-seen order, from a string, an array of strings or an object's truthy keys; `[]` for `null`, `undefined` and any other shape, and the coercion never throws. The alternative made a wrong shape a failure through `onError` | Settled |
 | Q50 | `style`'s keys and values | A `Readonly<Record<string, string>>` from an object only; keys matched exactly against the allow-list, any other dropped silently; a string kept, a number as `String(value)` with no unit, any other value dropped. The alternative converted keys to `kebab-case`, or made an unlisted key a failure | Settled |
@@ -424,6 +438,27 @@ maintainer approved each recommendation in one block, and the readings were stat
 | — | Reading 17 | A `class` list or `style` map equal to the previous one does not notify | Reading |
 | — | Reading 18 | This record's session 3, and the plan at `docs/forms/phase-18-plan.md`; the record's commit holds no plan and no code | Reading |
 
+Phase 18's plan's questions, decided on 2026-12-09. The plan's measurements, its
+[§ 1.3](../forms/phase-18-plan.md#13-mechanism-questions-measured), answered what session 3 left to
+it, and two findings read from the source after them, F-a and F-b, are its findings 5 and 6. Claude
+put seven questions, each with a recommendation and an alternative, numbered P1 to P7 in the
+reviewing chat; the maintainer approved P8 to P13 in one block at 20:26 and P14 at 20:28, each as
+recommended, and three readings stated with them drew no objection. The wording of each is Claude's.
+P8 is a slip in Q47's wording, found after its approval and put to the maintainer before this record
+states it. P13's approved wording had the plan's first commit open the entry; that was written
+before the plan's Revision 1 became a commit of its own, and the maintainer confirmed step 1.
+
+| Q | Subject | Answer | State |
+| :--- | :--- | :--- | :--- |
+| P8 | The keys the `template` object leaves out | `contextReadOnly`, `caseInsensitive` and `colonIdentifiers`; any of them set to a value other than `undefined` throws at binding or registration, naming the key. The alternative was a per-template override | Settled; corrects Q47's wording |
+| P9 | Which `caseInsensitive` a template rule refuses | Anything but `undefined` or `false` in the resolved `eval`, since `eval-template` refuses `0`, `null` and `1` at every render. The alternative refused a truthy value only and stripped a falsy one | Settled; makes Q46 exact |
+| P10 | The `style` allow-list | `styleProperties: readonly string[]`, on `bindFieldProperties` and on `/signals`' factory and registration, a registration's replacing the factory's; `toStyleMap(value, allowed)`; absent gives `{}`; a value that is not an array, or a non-string entry, throws at binding or registration. The alternatives were a `ReadonlySet`, or a wrong type read as `{}` | Settled |
+| P11 | The whitespace a `class` string splits on | HTML's ASCII whitespace, TAB, LF, FF, CR and space; empty names dropped. The alternatives were Angular's `≤ U+0020` and JavaScript's `\s` | Settled |
+| P12 | The demo's pages | Two new pages, "template, class and style", under `forms-reactive` and under `forms-signals`. The alternative was a configured-form use case | Settled |
+| P13 | The refusal's message, and its entry | Claude writes the message; step 1 opens E13, the lift by an `eval-template` minor | Settled; the maintainer confirmed step 1 |
+| P14 | `onError` at a template | Passed through as `eval-template` defines it, wrapped so that a `SignalContextWriteError` leaves it: at a template a function policy observes, its return ignored, and the failed macro prints `onErrorPrint`. The alternative rendered with `'throw'` inside `eval-forms`' policy, the function's return replacing the whole text | Settled; makes reading 14 exact |
+| — | Readings with them | `/reactive` reads `ParserService.parserOptions.colonIdentifiers === true` once per bind; at `/signals` a template rule's `eval` reaches only its context; the README's `url(…)` sentence stands as Q52 has it | Reading |
+
 ## 5. Facts found about the existing code
 
 Read on 2026-11-12, at the commit that wrote this file.
@@ -439,7 +474,9 @@ Read on 2026-11-12, at the commit that wrote this file.
 - `eval-core`'s `parse` hands the whole string to acorn's `parse`, through its own parser subclass
   under `colonIdentifiers`. Nothing in it parses one expression at an offset.
 - Not verified: that Angular applies no sanitizer to a style binding. Q5's allow-list does not rest
-  on it, and Phase 18's plan measures it.
+  on it, and Phase 18's plan measures it. Its
+  [§ 1.3](../forms/phase-18-plan.md#13-mechanism-questions-measured), M4, measured that none
+  applies.
 
 Run on 2026-11-13, for session 2's Q34, on the installed acorn 8.18.0 alone, not on the `eval-core`
 bundle and not under `colonIdentifiers`:
@@ -494,14 +531,18 @@ seven on 2026-11-14, P1 to P7 in [§ 4](#4-the-questionnaire), four of them othe
 had read. Nothing of Phase 17's design is open, and since 2026-12-01 neither is the order among
 Phases 12, 17 and 18.
 
-Session 3 leaves these to Phase 18's plan:
+Session 3 left these to Phase 18's plan, and the plan's Revision 1 took them up:
 
-| # | Point | From |
-| :--- | :--- | :--- |
-| 1 | Whether `ParserService` exposes the provider's colon-identifier setting, which `/reactive` needs | Reading 15 |
-| 2 | Whether a case-sensitive template accepts `/signals`' rule context, which `createModelSource` builds, as 17-5b measured it accepts `createSignalContext`'s | Q46, reading 14 |
-| 3 | The refusal's message under `caseInsensitive`, and the register entry for its lift | Q46 |
-| 4 | What Angular's style binding does with a `url(…)` value, and whether a sanitizer applies to it, which § 5 left unverified | Q52 |
-| 5 | Where the `style` allow-list is given, and its type | Q51 |
-| 6 | The whitespace a `class` string is split on | Q49 |
-| 7 | The demo's pages | Q54 |
+| # | Point | From | Where it went |
+| :--- | :--- | :--- | :--- |
+| 1 | Whether `ParserService` exposes the provider's colon-identifier setting, which `/reactive` needs | Reading 15 | It does: the plan's M1, and the reading stated with P8 to P14 |
+| 2 | Whether a case-sensitive template accepts `/signals`' rule context, which `createModelSource` builds, as 17-5b measured it accepts `createSignalContext`'s | Q46, reading 14 | It does while the rule's `eval` leaves `caseInsensitive` absent or `false`: the plan's M2, and P9 |
+| 3 | The refusal's message under `caseInsensitive`, and the register entry for its lift | Q46 | P13 |
+| 4 | What Angular's style binding does with a `url(…)` value, and whether a sanitizer applies to it, which § 5 left unverified | Q52 | None applies: the plan's M4; Q52's README sentence stands |
+| 5 | Where the `style` allow-list is given, and its type | Q51 | P10 |
+| 6 | The whitespace a `class` string is split on | Q49 | The plan's M6, and P11 |
+| 7 | The demo's pages | Q54 | P12 |
+
+The plan's measurements raised two points no session had asked, F-a and F-b: what an
+`eval-forms` policy does at a template, which became P14, and which metadata key holds reading 17
+at `/signals`, the plan's M8, which its § 3.7 answers with a managed key.

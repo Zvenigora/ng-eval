@@ -1,0 +1,615 @@
+# Phase 18 Plan — `@zvenigora/ng-eval-forms` 0.10.0, the template, `class` and `style` properties
+
+**Status: Revision 1, no step run.** Step 1 runs this plan's measurements again on the maintainer's
+machine, makes the plan active and opens [E13](../backlog.md). Until then no plan is active
+([`CLAUDE.md`](../../CLAUDE.md)).
+
+The design is [`design-session.md`](../eval-template/design-session.md)'s
+[§ 3](../eval-template/design-session.md#3-phase-18--an-eval-forms-minor), session 3 of 2026-12-09,
+questions Q46 to Q54 and readings 11 to 18, and the plan's own questions P8 to P14, decided on
+2026-12-09 and recorded in that file's
+[§ 4](../eval-template/design-session.md#4-the-questionnaire). This plan does not restate the
+design: it cites a decision by its number, and adds what a plan needs: measurements, scope, steps,
+exit criteria, and what goes red.
+
+A statement here about how `eval-core`, `eval-template`, `eval-forms` or Angular behaves is a row of
+[§ 1.3](#13-mechanism-questions-measured), or it says it is a prediction. Revision 1's rows ran in
+the reviewing chat's sandbox, on bundles built from d3366da, and are not pinned
+([SR47](../standing-rules.md#sr47)): step 1 runs the same scripts on the maintainer's machine and
+pins their output in the pack `m18-1a`.
+
+**No question is open.** Session 3 left seven points to this plan (the record's
+[§ 6](../eval-template/design-session.md#6-what-the-plans-measure-and-decide)); Revision 1's
+measurements answered them, and two findings, F-a and F-b, came from reading the source after the
+decisions. The maintainer decided P8 to P14 on 2026-12-09, each as recommended, and
+[§ 2](#2-decisions--recorded-not-reopened) holds the decisions. In the reviewing chat they were
+numbered P1 to P7; the record numbers them P8 to P14, after Phase 17's P1 to P7, at the maintainer's
+choice.
+
+This phase ships **one release, `eval-forms` 0.10.0**, and no other package's (Q54). It has a demo
+step before its release step.
+
+## 0. Rules the plan adds
+
+- **P-1** is [SR51](../standing-rules.md#sr51), not restated here. Each use is marked **P-1** where
+  it is made. Revision 1 makes none of its own: the refusals this phase ships are decisions of the
+  design (Q46, Q48) and of § 2 (P8, P9, P10).
+
+## 1. Current state
+
+### 1.1 What exists today
+
+- Published: `eval-core` 0.16.2, `eval-signals` 0.9.0, `eval-forms` 0.9.0, `eval-rules` 0.1.1 and
+  `eval-template` 0.1.0. `eval-forms`' peers are `@angular/core` and `@angular/forms` `>=19.0.0`,
+  `rxjs` `^7.8.0`, `acorn-walk` `^8.3.0`, `@zvenigora/ng-eval-core` `>=0.16.0 <0.17.0` and
+  `@zvenigora/ng-eval-signals` `>=0.9.0 <0.10.0`. Its `/signals` entry point requires Angular 22,
+  and its README says so; the manifest cannot.
+- `/reactive`: `bindFieldProperties(schema, group, { injector, onError })`, where a `FieldSchema`
+  holds `name`, `visible` and `text`, and a field's `FieldProperties` hold an `EvalSignal<boolean>`
+  and an `EvalSignal<string>`. Each property is `createEvalSignal` over the field's context,
+  `createFieldContext(formSource, {})` with its field lookup removed, put behind a coercion by
+  `coerce`, a `computed` that keeps `invalidate`, `destroy` and `dependencies`. The check,
+  `validate`, parses each rule through the injector's `ParserService` and runs `guardIdentifiers` on
+  it.
+- `/signals`: `createExpressionRules(model, { eval, onError, colonIdentifiers })` returns
+  `evalVisible`, `evalText` and `evalDisabled`. A registration's options replace the factory's per
+  key, and its `eval` whole. `prepare` parses with `eval-core`'s `parse`, runs `guardIdentifiers`,
+  compiles, and builds the rule's context by `createRuleContext(resolved.eval)`; the closure calls
+  `applyErrorPolicy` outermost. `evalText` writes `metadata(path, TEXT, …)`, `TEXT` a plain key
+  created once at module scope.
+- The shared core, `@zvenigora/ng-eval-forms`, exports `toVisible`, `toText`,
+  `ExpressionErrorPolicy`, `applyErrorPolicy`, `createFieldContext` and `guardIdentifiers`.
+  `applyErrorPolicy` rethrows a `SignalContextWriteError` before any policy, and returns a function
+  policy's return.
+- `eval-template` 0.1.0, Phase 17's [§ 9](../eval-template/plan.md#9-contract-after-this-lands):
+  `compileTemplate(text, options?)` and
+  `renderTemplate(template, context?, { onError, onErrorPrint })`; a template compiled with
+  `contextReadOnly` on refuses a caller's `EvalContext`, and its case check refuses a
+  case-insensitive signal context whichever mode the template was compiled in. Its
+  [§ 3.8](../eval-template/plan.md#38-what-phase-18-needs-from-010s-shapes) is what this phase
+  builds on.
+- The gate at d3366da: `eval-core` 3566, `eval-signals` 478, `eval-forms` 397, `eval-rules` 620,
+  `demo` 31 and `eval-template` 1151, 7 projects; doc-links 494 files, 3787 links, 27 published, 0
+  dangling; release-tags 60 rows, 70 tags, 0 failing.
+
+### 1.2 Findings that shape the plan
+
+Each names the row of [§ 1.3](#13-mechanism-questions-measured) it is read from.
+
+1. **`ParserService` says whether the provider is on** (M1). `parserOptions.colonIdentifiers` is
+   `true` under `provideColonIdentifiers()`, and the key is absent without it. So `/reactive` can
+   give the template the setting its rules are compiled under (reading 15) by reading
+   `parserOptions.colonIdentifiers === true` once per bind.
+2. **A case-sensitive template accepts `/signals`' rule context, and only while the rule's `eval`
+   leaves `caseInsensitive` absent or `false`** (M2). `createRuleContext` builds the context
+   `createFieldContext({}, {}, ruleOptions)` builds, its lookups replaced, and over it a
+   case-sensitive template rendered for `eval` `undefined`, `{}` and `{ caseInsensitive: false }`,
+   and threw for `true`, `0`, `null` and `1`: `eval-template` refuses at every render an own
+   `caseInsensitive` that is set and not a boolean. A case-insensitive template threw for every one,
+   since the store is not a `Registry`. Over an `EvalContext`, a template compiled with the default
+   `contextReadOnly` threw. So P9: a template rule throws at registration for any resolved
+   `eval.caseInsensitive` but `undefined` and `false`.
+3. **No sanitizer applies to a style binding** (M4). Angular compiles `[style]` to its style-map
+   instruction and `[style.background-image]` to its style-property instruction, neither passed a
+   sanitizer; only `[attr.style]` is passed one, `ɵɵsanitizeStyle`. And
+   `DomSanitizer.sanitize(SecurityContext.STYLE, …)` returned `url(javascript:alert(1))` and
+   `url(https://x.test/a.png)` unchanged. So the allow-list of Q50 is the only restriction a `style`
+   map passes through, and Q52's README sentence on `url(…)` stands as written.
+4. **Three sets of whitespace differ** (M6). JavaScript's `\s` takes NBSP, U+3000, U+2028 and the
+   BOM, and not U+0085, U+200B, U+001F or NUL. A test of `≤ U+0020`, the alternative P11 weighed as
+   Angular's, takes U+001F and NUL and nothing above the space; the script computes it, and does not
+   run Angular's class parser. HTML's ASCII whitespace is TAB, LF, FF, CR and space, and not VT. P11
+   takes HTML's.
+5. **A function policy at a template observes, and `'undefined'` contains a write error** (F-a, read
+   from the source). `eval-forms`' function policy returns the property's value; `eval-template`'s
+   is called and its return is not printed, `onErrorPrint` is. And `eval-template`'s `'undefined'`
+   contains every failure, a `SignalContextWriteError` among them, where `applyErrorPolicy` rethrows
+   one before any policy. So reading 14's "passed through" needs `eval-forms` to hand the render a
+   policy of its own, P14 ([§ 3.5](#35-the-error-policy-at-a-template)). Phase 17's § 3.8 row 4
+   anticipated the rethrow.
+6. **A plain metadata key notifies on an equal list; a managed key need not** (F-b, M8). Each of the
+   seven Angular 22 releases read builds a plain key's value as `computed(() => logic.compute(ctx))`
+   with the default equality, so a fresh array equal to the last one notifies.
+   `createManagedMetadataKey(create)`, public since 22.0, hands `create` that `computed` once per
+   field node, in the node's injection context, and the key reads as what `create` returns: a
+   `computed` over it with an equality of its own holds reading 17, for each item of an array field
+   separately. A memo in the rule's logic does not: one logic serves every item of an array
+   registration, and the items' lists displace each other ([§ 3.7](#37-equal-values-do-not-notify)).
+
+### 1.3 Mechanism questions, measured
+
+**Revision 1's run**, 2026-12-09, in the reviewing chat's sandbox, not pinned: Node v22.23.5, the
+workspace's Angular 22.2.3, the bundles built from d3366da with
+`npx nx build <pkg> --skip-nx-cache`, whose SHA-256 begin `e37e53f3bd3ec715` (`eval-core`, the
+0.16.2 bundle of Phase 17's step 1), `01132b53425bb372` (`eval-template`), `e57fb7065e70f44a`
+(`eval-forms`) and `f8ebd99eef3b84de` (`eval-signals`). Three scripts load the bundles through a
+resolve hook: `reg.mjs` registers `hook.mjs`, which maps each `@zvenigora` package to its built
+`fesm2022` file and resolves Angular, `rxjs` and `acorn` from the repository; `measure.mjs` runs M1,
+M2, M4 and M6. A fourth, `measure-8.mjs`, runs M8 against the Angular a folder's `node_modules`
+holds. Each prints and writes nothing. Step 1 runs them on the bundles its gate builds and pins the
+scripts and their output in `m18-1a`, each file named with its SHA-256
+([SR47](../standing-rules.md#sr47)).
+
+| # | Question | Answer | Script |
+| :--- | :--- | :--- | :--- |
+| M1 | Does `ParserService` expose the provider's colon-identifier setting? | Finding 1. `parserOptions` has no `colonIdentifiers` key without the provider, and `colonIdentifiers: true` under `provideColonIdentifiers()` | `measure.mjs` |
+| M2 | Does a template accept `/signals`' rule context, for each `eval` a registration can resolve? | Finding 2. Seven `eval` values under each template mode: 3 of 14 rendered `a2b`, all case-sensitive; 11 threw a `TypeError`, each message naming what the case check read | `measure.mjs` |
+| M3 | The refusal's message under `caseInsensitive`, and the entry for its lift | Not measured: P13, the message in [§ 3.4](#34-the-template-at-signals), and E13, opened by step 1 | — |
+| M4 | What does Angular's style binding do with a `url(…)` value? | Finding 3. The compiled update block of a JIT component with four bindings, and `DomSanitizer.sanitize` over two values | `measure.mjs` |
+| M5 | Where is the `style` allow-list given, and its type? | Not measured: P10 | — |
+| M6 | Which whitespace does a `class` string split on? | Finding 4. Fourteen characters, each against `\s`, a `≤ U+0020` test and HTML's ASCII whitespace, the last two computed by the script | `measure.mjs` |
+| M7 | The demo's pages | Not measured: P12 | — |
+| M8 | Which metadata-key routes does each Angular that `/signals` supports offer, and which holds reading 17? | Finding 6. Read from seven `@angular/forms` tarballs, 22.0.0, 22.0.8, 22.1.8, 22.2.3, 22.2.7, 22.3.3 and 22.4.0-next.1: each exports `createManagedMetadataKey`, and each builds a plain key's `computed` and hands a managed key's `create` its own, by the same source lines in each. Run on 22.0.0 and 22.3.3: below | `measure-8.mjs` |
+
+M8's run, the same on 22.0.0 and on 22.3.3. Each row is a `computed` downstream of the key's signal,
+counting its runs over three reads: the first; after a change the rule reads whose list is equal;
+after one whose list differs on the field `x`. The array field `items` has two items, each with its
+own list.
+
+| Key | Field | Runs after read 1, 2, 3 |
+| :--- | :--- | :--- |
+| Plain, `createMetadataKey()` | `x` | 1, 2, 3 |
+| Managed, `create` returning `computed(() => data(), { equal })` | `x` | 1, 1, 2 |
+| Plain, with a memo in the rule's logic | `x` | 1, 1, 2 |
+| Managed | `items[0]`, `items[1]` | 1, 1, 1 each |
+| Plain, with a memo in the rule's logic | `items[0]`, `items[1]` | 1, 2, 3 each |
+
+The two items' managed signals are distinct objects.
+
+## 2. Decisions — recorded, not reopened
+
+From the design, session 3
+([§ 3](../eval-template/design-session.md#3-phase-18--an-eval-forms-minor) and
+[§ 4](../eval-template/design-session.md#4-the-questionnaire) of the record), by question:
+
+| Decision | Q |
+| :--- | :--- |
+| `eval-forms` 0.10.0 alone; `eval-template` a required peer, `>=0.1.0 <0.2.0`; `eval-forms`' `eval-core` floor `>=0.16.2`; a demo step before the release step | Q53, Q54 |
+| The three properties at both entry points: `FieldSchema` keys and `FieldProperties` signals at `/reactive`; `evalTemplate`, `evalClass` and `evalStyle`, with `TEMPLATE`, `CLASS` and `STYLE` beside `TEXT`, at `/signals` | Reading 11 |
+| `toClassList` and `toStyleMap` exported from the package's root | Reading 12 |
+| A template text, compiled once per binding or registration; a render never parses | Q13, Q26, reading 13 |
+| One `template` options object, at `bindFieldProperties` and at `/signals`' factory and registration, a registration's replacing the factory's whole | Q47, narrowed by P8 |
+| A template with compile problems is refused at binding or registration by an `Error` listing every problem; no new error class | Q48 |
+| `contextReadOnly: false`; the field's signal context refuses a write, and `SignalContextWriteError` leaves every policy; `onError` passed through, default `'undefined'` | Reading 14, made exact by P14 |
+| The template's colon-identifier setting follows the rules' switch at each entry point | Reading 15 |
+| `/reactive`'s template signal built in `eval-forms`, with an empty `dependencies`; no `eval-signals` release | Reading 16 |
+| A template rule under `caseInsensitive` at `/signals` throws at registration; a register entry for an `eval-template` minor that lifts it | Q46, made exact by P9 |
+| `class`: a `readonly string[]`, deduplicated, first-seen order, from a string, an array of strings or an object's truthy keys, `[]` for anything else; never throws | Q49 |
+| `style`: from an object only; keys matched exactly against the host's allow-list, others dropped silently; a string value kept, a number as `String(value)`, others dropped; never throws | Q50 |
+| No allow-list gives `{}`, with no throw | Q51 |
+| Values unrestricted; the README states the `url(…)` limit | Q52 |
+| An equal list or map does not notify | Reading 17 |
+| The plan at `docs/forms/phase-18-plan.md` | Reading 18 |
+
+From this plan's measurements, decided by the maintainer on 2026-12-09, P8 to P13 at 20:26 in one
+block and P14 at 20:28, each as recommended. The wording of each is Claude's; the alternative is the
+one put with it.
+
+| Decision | P |
+| :--- | :--- |
+| The `template` object omits `colonIdentifiers` too, as well as `contextReadOnly` and `caseInsensitive`; any of the three set to a value other than `undefined` throws at binding or registration, naming the key. It corrects Q47's wording, which named two. The alternative was a per-template override | P8 |
+| A template rule throws at registration when its resolved `eval.caseInsensitive` is anything but `undefined` or `false`: `true` and every value that is not a boolean, since `eval-template` refuses `0`, `null` and `1` at every render (M2). The alternative refused only a truthy value and stripped a falsy one | P9 |
+| The allow-list is `styleProperties: readonly string[]`, an option of `bindFieldProperties` and of `/signals`' factory and registration, a registration's replacing the factory's; `toStyleMap(value, allowed)`; absent gives `{}` (Q51); a value that is not an array, or an entry that is not a string, throws at binding or registration. The alternatives were a `ReadonlySet`, or a wrong type read as `{}` | P10 |
+| `toClassList` splits on HTML's ASCII whitespace, TAB, LF, FF, CR and space, and drops empty names (M6). The alternatives were Angular's `≤ U+0020` and JavaScript's `\s` | P11 |
+| Two new demo pages, "template, class and style", one under `forms-reactive` and one under `forms-signals`. The alternative was a configured-form use case | P12 |
+| Claude writes the refusal's message ([§ 3.4](#34-the-template-at-signals)); step 1 opens E13, the lift by an `eval-template` minor. The wording approved said "the plan's first commit", written before Revision 1 became a commit of its own; the maintainer confirmed step 1 on 2026-12-09 | P13 |
+| `eval-forms` hands `renderTemplate` a policy of its own: `'throw'` as `'throw'`; `'undefined'` as a function that rethrows a `SignalContextWriteError` and returns nothing; a function `f` as one that rethrows that error and otherwise calls `f`, its return ignored. At a template a function policy observes only, and the failed macro or block prints `onErrorPrint` (F-a). The alternative rendered with `'throw'` inside `applyErrorPolicy`, the function's return replacing the whole text, which loses per-macro containment and `onErrorPrint` | P14 |
+
+Readings stated with them, which drew no objection: `/reactive` reads
+`ParserService.parserOptions.colonIdentifiers === true` once per bind; at `/signals` a template
+rule's `eval` reaches only its context, since the template's walks take the template's own compiled
+options; and the README's `url(…)` sentence stands as Q52 has it.
+
+## 3. Design of 0.10.0
+
+The record's [§ 3](../eval-template/design-session.md#3-phase-18--an-eval-forms-minor) is the
+design. This section adds where each part lives, and what P8 to P14 and the findings make exact.
+File names under `src/lib/` are proposals until the step that writes them.
+
+### 3.1 Where each part lives
+
+- The shared core, `@zvenigora/ng-eval-forms`: `toClassList` and `toStyleMap` beside `toVisible` and
+  `toText` (reading 12); the type of the `template` object, `FieldTemplateOptions` (a proposal); and
+  three internal helpers both entry points call, unexported: one that reads a `template` object into
+  compile and render options and throws for P8's keys, one that compiles a template text and throws
+  Q48's `Error`, and one that turns an `ExpressionErrorPolicy` into the render's policy, P14. A
+  coercion and an option's meaning are then the same at both entry points.
+- `/reactive`: `FieldSchema` gains `template`, `class` and `style`; `FieldProperties` an
+  `EvalSignal<string>`, an `EvalSignal<readonly string[]>` and an
+  `EvalSignal<Readonly<Record<string, string>>>`; `bindFieldProperties`' options gain `template` and
+  `styleProperties`.
+- `/signals`: `ExpressionRuleOptions` gains `template` and `styleProperties`; `ExpressionRules`
+  gains `evalTemplate`, `evalClass` and `evalStyle`; the module gains `TEMPLATE`, `CLASS` and
+  `STYLE` beside `TEXT`.
+
+### 3.2 The `template` object
+
+`FieldTemplateOptions` holds `compileTemplate`'s keys but `contextReadOnly`, `caseInsensitive` and
+`colonIdentifiers`, and `onErrorPrint`: `start`, `end`, `output`, `nestedBlocks`, `nestedValues`,
+`stopOnErrorCount`, `maxNestedLevel` and `onErrorPrint` (Q47, P8). The helper takes `onErrorPrint`
+out for the render, throws for any of P8's three keys whose value is not `undefined`, with a message
+naming the key and saying `eval-forms` sets it, and hands the rest to `compileTemplate`, so an
+unknown key and a value of the wrong type throw with `eval-template`'s own messages. It then sets
+`contextReadOnly: false`, `caseInsensitive: false`, and `colonIdentifiers` from the entry point
+(reading 15). A `template` value that is not a plain object throws at binding or registration.
+
+A template text that is not a string throws at binding or registration, as a rule that is not a
+string does at `/reactive` today. A text with problems throws Q48's `Error`: its message names the
+field at `/reactive` and `evalTemplate` at `/signals`, and lists each problem as its `code`,
+`offset` and `message`, one to a line, in the order `compileTemplate` returned them. No error class
+is exported (Q48).
+
+### 3.3 The template at `/reactive`
+
+- Compiled at `bindFieldProperties`, in the check that runs before the mirror is built, so a refused
+  template opens no subscription; its `colonIdentifiers` is
+  `parser.parserOptions.colonIdentifiers === true`, read once per bind from the `ParserService` the
+  rules are parsed through (finding 1, reading 15).
+- The property is an `EvalSignal<string>` built in `eval-forms` (reading 16): a `computed` that
+  reads a version signal and renders the compiled template over the field's context, with
+  `renderTemplate`'s options `{ onError: P14's policy, onErrorPrint }`. `invalidate()` bumps the
+  version; `destroy()` marks it destroyed, after which it reads `''`, as a destroyed `text` does
+  through `toText`; `dependencies` is an empty set. Its reads are the signal context's, so a change
+  to a value a macro read recomputes it, and an untaken branch reads nothing (Phase 17's finding
+  16).
+- The field's one context, which its `visible`, `text`, `class` and `style` signals share:
+  `renderTemplate` unwinds the scope stack after each macro (Phase 17's finding 15), so a render
+  leaves the context as it found it, as `eval-signals`' `eval-signal.ts` unwinds for a rule.
+- `destroy()` of the binding reaches it as it reaches the others, through the `created` list.
+
+### 3.4 The template at `/signals`
+
+- `evalTemplate(path, text, options?)` compiles at registration, in `prepare`'s place, with
+  `colonIdentifiers` from the resolved option (reading 15), and writes
+  `metadata(path, TEMPLATE, () => …)`, `TEMPLATE` a plain key of `string`: a string's equality is
+  `Object.is`, so an equal text does not notify.
+- Before compiling, it reads the resolved `eval` (P9): a `caseInsensitive` that is neither
+  `undefined` nor `false` throws, with the message below, Claude's (P13), where `<value>` is the
+  value as `String` prints it. The check reads the resolved `eval`, so a factory's `caseInsensitive`
+  reaches it and a registration's `eval: {}` lifts it, as a registration's `eval` replaces the
+  factory's whole today.
+- The context is `createRuleContext(resolved.eval)`, one per registration per `form()`; the render's
+  options are `{ onError: P14's policy, onErrorPrint }`. The resolved `eval` reaches the context
+  only: the template's walks take the options it was compiled with (the reading stated with P8 to
+  P14).
+- The `LogicFn` renders; it does not call `applyErrorPolicy`, since the render applies P14's policy
+  per macro.
+
+```text
+evalTemplate: a template rule's eval.caseInsensitive must be absent or false, and is <value>:
+@zvenigora/ng-eval-template 0.1.0 renders over a case-sensitive context only.
+```
+
+The message is one line: the fence breaks it at the space after the colon.
+
+### 3.5 The error policy at a template
+
+`eval-forms`' `onError` resolved as today, `'undefined'` by default, becomes the render's `onError`
+(P14):
+
+| `eval-forms`' policy | The render's policy |
+| :--- | :--- |
+| `'throw'` | `'throw'` |
+| `'undefined'` | `(error) => { if (error instanceof SignalContextWriteError) throw error; }` |
+| A function `f` | The same, then `f(error)`, its return ignored |
+
+A `SignalContextWriteError` therefore leaves the render under every policy, as Phase 17's § 3.8 row
+4 has a function policy's throw leave it, and leaves the property, as it leaves every property today
+(reading 14). A failed macro or block prints `onErrorPrint`. What a function policy returns is not
+printed: at a template it observes, where at a rule its return is the property's value, and the
+README says so. The `instanceof` is `applyErrorPolicy`'s own, against the `eval-signals` the package
+imports.
+
+### 3.6 The `class` and `style` coercions
+
+- `toClassList(value)`: a string is split on TAB, LF, FF, CR and space, and empty names are dropped
+  (P11); an array of strings has each element split the same way, and an array holding anything else
+  gives `[]`; any other object gives each own enumerable string key whose value `toVisible` reads as
+  true; `null`, `undefined` and every other value give `[]`. The names are deduplicated in the order
+  they first appear (Q49). It never throws (Q49): an object whose key read throws is read as a value
+  of the wrong shape, and gives `[]`.
+- `toStyleMap(value, allowed)`: an object that is not an array gives its own enumerable string keys
+  that `allowed` holds, matched exactly; a string value is kept, a number becomes `String(value)`,
+  and any other value drops its key. Anything but such an object gives `{}`, and `allowed` absent or
+  empty gives `{}` (Q50, Q51). It never throws (Q50), by the same reading as `toClassList`. The
+  result is a new plain object.
+- At both entry points a `class` or `style` rule is an expression, checked and compiled as
+  `visible`'s is, and its coercion runs downstream of its policy, so a value of the wrong shape
+  reaches no `onError` (Q49).
+- `styleProperties` is read once, at binding or registration (P10): not an array, or an entry that
+  is not a string, throws there with a message naming the option.
+
+### 3.7 Equal values do not notify
+
+Reading 17, by entry point:
+
+- `/reactive`: `coerce` gains an optional equality, and `class` and `style` pass one, element by
+  element with `Object.is` for a list and key by key for a map; the outer `computed` then does not
+  notify on an equal value.
+- `/signals`: `CLASS` and `STYLE` are managed keys,
+  `createManagedMetadataKey((state, data) => computed(() => data(), { equal }))`, so each field
+  node, each item of an array field among them, holds one `computed` with that equality (finding 6,
+  M8). A consumer reads `f.x().metadata(CLASS)()`, as it reads `TEXT`. The memo in the logic is not
+  taken: M8's array rows notify on every read.
+
+### 3.8 The package
+
+- `package.json`'s peers gain `@zvenigora/ng-eval-template` `>=0.1.0 <0.2.0`, and
+  `@zvenigora/ng-eval-core` becomes `>=0.16.2 <0.17.0` (Q53), in the step that first imports
+  `eval-template`, step 4, with the README's `## Install`.
+- The root `eslint.config.mjs` lets `scope:forms` depend on `scope:template`; the package's own
+  `@nx/dependency-checks` reads the new peer. `tsconfig.base.json` already maps
+  `@zvenigora/ng-eval-template`, and Jest resolves it from source.
+- No `@angular/platform-browser` peer: the package sanitizes nothing, and a `style` map reaches
+  Angular's `[style]` binding as the host writes it (finding 3).
+
+### 3.9 Out of scope, and where it goes
+
+| Not in 0.10.0 | Goes to |
+| :--- | :--- |
+| A template rule under `caseInsensitive` at `/signals` | [E13](../backlog.md), opened by step 1: an `eval-template` minor that lifts its refusal of a case-insensitive signal context, then `eval-forms` lifts P9's ([SR51](../standing-rules.md#sr51)) |
+| A template text from an expression, a `style` given as CSS text, a dynamic `disabled` reason | Nothing: none was asked, and each is additive later |
+| What `eval-template` 0.1.0 refuses | [E12](../backlog.md#e12), as Phase 17 left it |
+
+### 3.10 What a later minor needs from 0.10.0's shapes
+
+| Later need | What 0.10.0 must already be | Where |
+| :--- | :--- | :--- |
+| E13's lift | A refusal at registration today (P9), so admitting a case-insensitive template is additive | Step 6's rows |
+| A new template option | The `template` object handed to `compileTemplate`, which refuses an unknown key | § 3.2 |
+| `caseInsensitive` or `colonIdentifiers` per template | Refused today (P8), so admitting either is additive | Step 4's and step 6's rows |
+| A `class` or `style` shape now read as empty | The coercions never throw, so admitting a shape later changes a `[]` or `{}` into a value, which a consumer reading the type already handles | Step 2's rows |
+
+## 4. Work breakdown
+
+One step per session and per commit ([SR2](../standing-rules.md#sr2),
+[SR34](../standing-rules.md#sr34)); the gate after each ([SR8](../standing-rules.md#sr8)); the
+`code-reviewer` before each commit that changes a file under `modules/` or `tools/`
+([SR33](../standing-rules.md#sr33)), but for the files under `apps/demo` in step 8
+([SR49](../standing-rules.md#sr49)). Behaviour is written test-first
+([SR13](../standing-rules.md#sr13)), and every new check gets a probe, applied alone and read case
+by case ([SR15](../standing-rules.md#sr15), [SR16](../standing-rules.md#sr16)). `eval-forms`' count
+moves in steps 2 to 7, and `demo`'s in step 8; the other projects' counts do not move
+([SR10](../standing-rules.md#sr10)). No step times anything.
+
+The `step` skill reads a plan's state from this table and from the last step with a recorded
+**Outcome**: each step's section ends with that bullet, written in the step's own commit. Every
+step's list holds this plan, the skill, and the lines that say which step is next, in `CLAUDE.md`,
+`ROADMAP.md`, `docs/README.md`, `docs/backlog-in-flight.md` and `docs/release-history.md`. A step
+that adds a line under the CHANGELOG's `[Unreleased]` names it in its Outcome
+([SR11](../standing-rules.md#sr11)).
+
+| Step | Subject | Files | Ships in |
+| :--- | :--- | :--- | :--- |
+| 1 | The measurements pinned, the plan active, E13 | This plan, `docs/eval-template/design-session.md`, the skill, `CLAUDE.md`, `ROADMAP.md`, `docs/README.md`, `docs/backlog.md`, `docs/backlog-history.md`, `docs/backlog-in-flight.md`, `docs/release-history.md` | No package |
+| 2 | The coercions | `modules/eval-forms/src/lib/coercion.ts`, `coercion.spec.ts`, the root barrel, `src/export-list.spec.ts` (`UNDOCUMENTED` until step 7), `CHANGELOG.md` | `eval-forms` 0.10.0 |
+| 3 | `/reactive`'s `class` and `style` | `reactive/src/lib/field-schema.ts`, its specs, `CHANGELOG.md` | `eval-forms` 0.10.0 |
+| 4 | `/reactive`'s template | `field-schema.ts` and its specs, the shared core's template helpers (`src/lib/field-template.ts`, a proposal) and their spec, the root barrel and `src/export-list.spec.ts`, `package.json`, the README's `## Install`, the root `eslint.config.mjs`, `CHANGELOG.md` | `eval-forms` 0.10.0 |
+| 5 | `/signals`' `class` and `style` | `signals/src/lib/rules.ts`, `text-key.ts` (or a sibling holding `CLASS` and `STYLE`), their specs, the `/signals` barrel and its spec, `CHANGELOG.md` | `eval-forms` 0.10.0 |
+| 6 | `/signals`' template | `rules.ts`, the key file, their specs, the barrel and its spec, `CHANGELOG.md` | `eval-forms` 0.10.0 |
+| 7 | The README | `modules/eval-forms/README.md`, both entry points' `readme-examples.spec.ts`, `src/export-list.spec.ts` (`UNDOCUMENTED` emptied), `CHANGELOG.md`, `SECURITY.md` if a limit is copied there, `tools/published-links.txt` if a link into the repository is added | `eval-forms` 0.10.0 |
+| 8 | The demo pages | Under `apps/demo/src/app/`: two pages and their specs (P12), `registry.ts` and the files Phase 17's step 7 changed to add a page; 8b's Outcome and progress sweep | No package: the demo ships in none |
+| 9 | The release commit | The previous release commit's list (eval-forms 0.9.0's, 7d9d488, and `eval-template` 0.1.0's, 384c9ca), adapted: `package.json`, `CHANGELOG.md` (line 3, [SR52](../standing-rules.md#sr52)), the README's publication sentences and Sibling packages, the root `README.md` and `CHANGELOG.md`, `SECURITY.md`, `CONTRIBUTING.md`, `docs/release-history.md`, `CLAUDE.md`, `docs/backlog-history.md` | The release, `eval-forms` 0.10.0 |
+| 10 | The post-publish record | `docs/backlog.md` (the Publication status row), `docs/backlog-history.md`, `docs/release-history.md`, `ROADMAP.md`, `CLAUDE.md`, `docs/README.md`, this plan, `docs/backlog-in-flight.md` | No package |
+| 11 | The retrospect | § 9 and § 10 of this plan, `docs/standing-rules.md` if a rule is promoted, the state lines | No package |
+
+### Step 1 — The measurements pinned, the plan active, E13
+
+- Run `measure.mjs` on the bundles the gate builds, and `measure-8.mjs` with `NG_ROOT` the
+  repository, on the maintainer's machine, each alone, output into `m18-1a`; pin the four scripts
+  and the two outputs by SHA-256 in the step's commit body ([SR47](../standing-rules.md#sr47)).
+  Write into § 1.3 any row that differs from Revision 1's, and read § 2 against the rows: a decision
+  a row now contradicts goes back to the maintainer, and is not adjusted in place.
+- Open [E13](../backlog.md), Package forms and template, Kind decision, not scheduled
+  ([SR48](../standing-rules.md#sr48)): P9's refusal, and the `eval-template` minor whose lift comes
+  first. The live count moves from 33 to 34, in `docs/backlog-history.md`'s *Unreleased* row and
+  `docs/backlog-in-flight.md`'s counts. The step greps the register for entries that send work to
+  Phase 18.
+- Point `CLAUDE.md` and the skill at this plan as the active one; `ROADMAP.md`, `docs/README.md`,
+  `docs/release-history.md` and `docs/backlog-in-flight.md` name step 1 done and step 2 next.
+- Record the gate's baseline counts.
+
+**Exit criteria**: every row of § 1.3 ran on the gate's bundles, and each output's line 1 names its
+Node and Angular; no decision of § 2 is contradicted, or the step stopped; E13 is in the register
+with its index row; doc-links and release-tags are green; the gate is green with every project's
+count unchanged.
+
+**The wrong implementation** ([SR20](../standing-rules.md#sr20)): a row copied from Revision 1
+without its script run on the gate's bundles; and `measure-8.mjs` run against an `@angular/forms`
+other than the workspace's, which its first line names.
+
+### Step 2 — The coercions
+
+`toClassList` and `toStyleMap` in the shared core, by § 3.6, exported from the root.
+`src/export-list.spec.ts`' `UNDOCUMENTED` names both until step 7's README documents them.
+
+**Exit criteria**
+- Each clause of § 3.6 has a row: each of the five whitespace characters splits, and VT, NBSP and
+  U+3000 do not (P11); an empty name is dropped; first-seen order and deduplication across a string,
+  an array and an object; an array holding a number gives `[]`; an object's falsy values are dropped
+  as `toVisible` reads them; a key the allow-list lacks, one differing only in case (`Color` against
+  `color`), and one written as `camelCase` (`backgroundColor` against `background-color`), are
+  dropped (Q50); a number value becomes `String(value)` with no unit, and a boolean, an object and
+  `null` drop their key; no allow-list and an empty one give `{}` (Q51).
+- Neither throws: a row per coercion over a value whose key read throws, a getter, and one over a
+  `Proxy` whose `ownKeys` throws.
+- The gate green, `eval-forms`' count up by the new rows only.
+
+**The wrong implementation**: `\s` for the split, which a row over NBSP turns red; a key matched
+case-insensitively, which the `Color` row turns red; a coercion that lets a getter's throw out,
+which the getter rows turn red.
+
+### Step 3 — `/reactive`'s `class` and `style`
+
+`FieldSchema.class` and `FieldSchema.style`, each an expression checked by `validate` as `visible`
+is; `FieldProperties.class` and `.style`, each `coerce`d with § 3.7's equality; `styleProperties` on
+the options, checked once (P10).
+
+**Exit criteria**
+- A `class` and a `style` row each recompute when a value the expression read changes, and a
+  downstream `computed` does not run again when the coerced value is equal (reading 17). A `style`
+  rule with no `styleProperties` gives `{}` (Q51).
+- `styleProperties` that is not an array, and one with a non-string entry, throw at bind with the
+  option's name; a `class` or `style` rule that is not a string throws as `visible`'s does;
+  `guardIdentifiers` refuses an `Object.prototype` name in each.
+- A rule that throws goes to `onError`, and a value of the wrong shape does not reach it (Q49).
+- `destroy()` releases the new signals; the teardown count rows count them.
+
+**The wrong implementation**: `coerce` with no equality, which the downstream-count rows turn red;
+`styleProperties` read per evaluation, which a row mutating the array after bind turns red.
+
+### Step 4 — `/reactive`'s template
+
+The shared helpers of § 3.1, and `FieldSchema.template` by § 3.2, § 3.3 and § 3.5. The peers change
+(Q53), and the root lint admits `scope:template`.
+
+**Exit criteria**
+- A template property renders, recomputes when a value a macro read changes, and reads nothing an
+  untaken branch names (a lookup counting its keys); `invalidate()` recomputes it; after `destroy()`
+  it reads `''`; `dependencies` is empty.
+- A template with problems throws at bind with every problem in the message, before any subscription
+  opens (the mirror's subscriber count); a text that is not a string throws.
+- `template: { contextReadOnly: false }`, `{ caseInsensitive: false }` and
+  `{ colonIdentifiers: true }` each throw naming the key (P8), and so does each with any other value
+  but `undefined`; an unknown key throws with `eval-template`'s message.
+- Under `provideColonIdentifiers()` a template reads `Q1:1`, and without it the same template is
+  refused at bind (finding 1, reading 15).
+- Each row of § 3.5's table: under `'undefined'` a failed macro prints `onErrorPrint` and the rest
+  renders; under `'throw'` the property's read throws; a function sees each error once and what it
+  returns is not printed; a write to the form's context leaves the read under all three as a
+  `SignalContextWriteError`.
+- An import of `@zvenigora/ng-eval-template` lints green from `modules/eval-forms`, and red with the
+  root lint's line reverted (a probe).
+- The gate green.
+
+**The wrong implementation**: `onError` handed through unwrapped, which the write-error row under
+`'undefined'` turns red; `colonIdentifiers` from the options rather than the parser, which the
+provider rows turn red; a compile inside the `computed`, which a parse-count row turns red.
+
+### Step 5 — `/signals`' `class` and `style`
+
+`evalClass` and `evalStyle`, by § 3.6 and § 3.7: `CLASS` and `STYLE` managed keys; `styleProperties`
+on `ExpressionRuleOptions`, a registration's replacing the factory's (P10).
+
+**Exit criteria**
+- Each registrar writes its key, and a downstream `computed` does not run again on an equal value,
+  for a field and for each item of an array field (M8's rows, as specs).
+- A registration's `styleProperties` replaces the factory's; none gives `{}`; a wrong type throws at
+  registration.
+- The `/signals` barrel's spec lists `CLASS`, `STYLE`, `evalClass` and `evalStyle`.
+- The gate green.
+
+**The wrong implementation**: a plain `createMetadataKey`, which the equal-list rows turn red; a
+memo in the logic, which the array-item rows turn red.
+
+### Step 6 — `/signals`' template
+
+`evalTemplate` and `TEMPLATE`, by § 3.2, § 3.4 and § 3.5, and P9's refusal with P13's message.
+
+**Exit criteria**
+- A registration compiles once per `form()` (the invocation-count spec's `compile` count, and a
+  parse count); a render recomputes on a value a macro read.
+- A resolved `eval.caseInsensitive` of `true`, `0`, `null` and `1` throws at registration with the
+  message of § 3.4, from the factory's `eval` and from a registration's; `undefined` and `false`
+  register; a registration's `eval: {}` under a case-insensitive factory registers.
+- P8's three keys throw at registration; a registration's `template` object replaces the factory's
+  whole; `colonIdentifiers` follows the resolved option.
+- § 3.5's rows, as at step 4.
+- The gate green.
+
+**The wrong implementation**: a check for a truthy `caseInsensitive`, which the `0` and `null` rows
+turn red; the factory's `eval` read in place of the resolved one, which the `eval: {}` row turns
+red.
+
+### Step 7 — The README
+
+Both entry points' sections gain the three properties, the root's coercions, the `template` object,
+the allow-list, and the limits: a function policy observes at a template (P14), a `style` value is
+unrestricted and a `url(…)` may send a request (Q52, finding 3), a key off the allow-list is dropped
+silently (Q50), and a template rule under `caseInsensitive` is refused at `/signals` (P9).
+`UNDOCUMENTED` is emptied. Each sentence gets a claim → witness row
+([SR21](../standing-rules.md#sr21), [SR45](../standing-rules.md#sr45)).
+
+**Exit criteria**: the README gates green; each new sentence has its row; the gate green.
+
+### Step 8 — The demo pages
+
+Two pages, by [`demo/plan.md` § 9](../demo/plan.md#9-contract-after-this-lands) and P12: "template,
+class and style" under `features/forms-reactive/` and under `features/forms-signals/`, each a
+template, a `class` and a `style` property over one small form, with a link to its README section.
+Two commits: 8a, the pages and their plumbing, which stops for the maintainer's reading
+([SR49](../standing-rules.md#sr49)); 8b, the Outcome and the progress sweep. A value a page shows is
+measured on the built bundle before a prompt states it; the final gate builds the demo from a
+deleted `.angular` ([SR50](../standing-rules.md#sr50)).
+
+### Step 9 — The release commit
+
+`eval-forms` becomes 0.10.0, by [CONTRIBUTING's Releasing](../../CONTRIBUTING.md#releasing), its
+file list the previous release commits' ([§ 4](#4-work-breakdown)'s table). The CHANGELOG's line 3
+and the README's Sibling packages name the other packages count-free
+([SR52](../standing-rules.md#sr52)), and the README is grepped for every publication sentence.
+
+### Step 10 — The post-publish record
+
+The Publication status row with its tag, the register history's *Unreleased* row made the release's,
+`CLAUDE.md`'s "Published at", the roadmap's Phase 18 row, then the `Pages` deploy and the footer
+read. **Exit criterion**: release-tags green with the row present.
+
+### Step 11 — The retrospect
+
+§ 9 and § 10: the contract after it landed, each P-1 use, each prediction that missed, and the rules
+that stand ([SR7](../standing-rules.md#sr7)). The backlog batch for the next release is chosen at
+this boundary ([SR48](../standing-rules.md#sr48)).
+
+## 5. Public API surface added
+
+Names are proposals until the step that writes them; from 0.10.0 their shapes are bound
+([SR12](../standing-rules.md#sr12)). Each addition is a new export or a new optional key, and no
+published shape changes.
+
+| Symbol | Entry point | Kind | Step |
+| :--- | :--- | :--- | :--- |
+| `toClassList`, `toStyleMap` | root | Functions | 2 |
+| `FieldTemplateOptions` | root | Type | 4 |
+| `FieldSchema.class`, `.style`; `FieldProperties.class`, `.style`; the option `styleProperties` | `/reactive` | Keys | 3 |
+| `FieldSchema.template`; `FieldProperties.template`; the option `template` | `/reactive` | Keys | 4 |
+| `evalClass`, `evalStyle` on `ExpressionRules`; `styleProperties` on `ExpressionRuleOptions`; `CLASS`, `STYLE` | `/signals` | Members, key, constants | 5 |
+| `evalTemplate` on `ExpressionRules`; `template` on `ExpressionRuleOptions`; `TEMPLATE` | `/signals` | Member, key, constant | 6 |
+
+`ExpressionRules` gains members, so a consumer who implements it, rather than reading it from
+`createExpressionRules`, has more to implement; it is a returned shape, and the README presents it
+so. `CLASS` and `STYLE` are `MetadataKey`s whose read is a `Signal` of the coerced value or
+`undefined`, as `TEXT`'s is.
+
+## 6. Verification gates
+
+The gate of [SR8](../standing-rules.md#sr8), unfiltered, after every step. A green `test` is not a
+type-check ([SR9](../standing-rules.md#sr9)): the specs' use of the public types is compiled by
+`build` only through the barrels.
+
+## 7. Risks
+
+| Risk | What goes red |
+| :--- | :--- |
+| A write error contained at a template | Step 4's and step 6's write rows under each policy |
+| A case-insensitive form renders a template that reads some names and not others | Step 6's refusal rows, including the non-boolean values |
+| A coerced list or map notifies on an equal value | Step 3's and step 5's downstream-count rows, array items included |
+| A template compiled per render | Step 4's parse-count row and step 6's `compile` count |
+| `/reactive`'s template and rules under different colon settings | Step 4's provider rows |
+| A `style` value is taken as sanitized | Nothing in the gate: finding 3 measured that none applies, and the README says so |
+| A host forgets `styleProperties` | Nothing in the gate: Q51 gives `{}` with no throw, and the README says so |
+| A later Angular changes a managed key's `create` or a plain key's equality | Step 5's rows, which run on the workspace's Angular; a version outside it is a gap, recorded |
+| A shipped sentence wider than its witnesses | Held by review, [SR45](../standing-rules.md#sr45) |
+
+## 8. Questions
+
+None open. P8 to P14 are decided (§ 2), and the record's
+[§ 4](../eval-template/design-session.md#4-the-questionnaire) holds them.
+
+## 9. Contract after this lands
+
+Written by step 11.
+
+## 10. Retrospect
+
+Written by step 11.

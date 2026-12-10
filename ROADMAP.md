@@ -130,7 +130,7 @@ Phase 17, and session 3 for Phase 18. One phase per release, as above:
 | Phase | Release | Subject | State |
 | :--- | :--- | :--- | :--- |
 | 17 | `@zvenigora/ng-eval-template` 0.1.0 | The pure template compiler: `compileTemplate` and `renderTemplate`, value macros, `#if` and `#switch` blocks, escaped output | Published 2026-12-06; the [plan](docs/eval-template/plan.md) is complete, and [its § 10](docs/eval-template/plan.md#10-retrospect) is the retrospect |
-| 18 | An `eval-forms` minor | A template property at both adapters, and the `class` and `style` properties | Designed on 2026-12-09, no plan |
+| 18 | `eval-forms` 0.10.0 | A template property at both adapters, and the `class` and `style` properties | Designed on 2026-12-09; the [plan](docs/forms/phase-18-plan.md) at Revision 1, no step run |
 
 Phase 12 ran before both and is complete, and so is Phase 17, which Phase 18 needs; Phase 19,
 which ran before all three, is complete. What the design leaves out of 0.1.0 — named macros,
