@@ -7,6 +7,12 @@ This was the "Work in flight" section of `backlog.md` until 2026-11-15. It moved
 that the register's preamble and its entries are read without it. Only its links to the live
 entries changed, from `#a56` to `backlog.md#a56`.
 
+**The [Phase 18 plan](forms/phase-18-plan.md) is active**, at Revision 1: `@zvenigora/ng-eval-forms`
+0.10.0, the template, `class` and `style` properties. Step 1 is done and step 2 is next. Step 1
+fixed no entry and opened [E13](backlog.md#e13), not scheduled ([SR48](standing-rules.md#sr48)): a
+template rule at `/signals` under a case-insensitive `eval`, refused until an `eval-template` minor
+renders over a case-insensitive signal context.
+
 **The backlog batch [F34](backlog-retired.md#f34), [F35](backlog-retired.md#f35) and
 [F31](backlog-retired.md#f31)**, which the maintainer chose 2026-12-07, at Phase 17's boundary, ran
 without a plan, released nothing and is complete. It is a second batch between two feature releases,

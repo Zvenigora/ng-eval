@@ -126,6 +126,9 @@ unrelated subjects.
 
 ## Plans written and not released
 
-None: every plan written has released.
+Phase 18's is active, step 1 done.
+
+- [`forms/phase-18-plan.md`](forms/phase-18-plan.md) — Phase 18, `@zvenigora/ng-eval-forms`
+  0.10.0: active.
 
 Each plan's first lines give its revision and what is open in it.

@@ -7,7 +7,7 @@ first had left unasked, Q34 to Q45, before a plan was written. The third, on 202
 Phase 18, `eval-forms`' template, `class` and `style` properties, Q46 to Q54, from the outline
 session 1 had recorded. It is **not a plan**: Phase 17's plan, [`plan.md`](plan.md), built § 2, and
 nothing of § 3 is built. It is the record to review, and the input to Phase 18's plan,
-[`docs/forms/phase-18-plan.md`](../forms/phase-18-plan.md), at Revision 1, no step run
+[`docs/forms/phase-18-plan.md`](../forms/phase-18-plan.md), at Revision 1, active since its step 1
 ([`ROADMAP.md`](../../ROADMAP.md)).
 
 - "Settled" means the maintainer answered the question. "Reading" means this record's own reading
@@ -294,8 +294,9 @@ it, and where each point went.
   `eval.caseInsensitive` is anything but `undefined` or `false` throws at registration with a
   message (P9), because `eval-template` 0.1.0 refuses a case-insensitive signal context (Phase 17's
   [§ 9](plan.md#9-contract-after-this-lands)), and one whose own `caseInsensitive` is not a boolean.
-  The plan's step 1 opens a register entry, E13, for lifting it by an `eval-template` minor
-  ([SR51](../standing-rules.md#sr51)) (Q46, P13). `/reactive` has no case-insensitive mode
+  The plan's step 1 opened a register entry, [E13](../backlog.md#e13), for lifting it by an
+  `eval-template` minor ([SR51](../standing-rules.md#sr51)) (Q46, P13). `/reactive` has no
+  case-insensitive mode
   ([§ 5](#5-facts-found-about-the-existing-code)).
 
 ### 3.3 The `class` property
@@ -537,7 +538,7 @@ Session 3 left these to Phase 18's plan, and the plan's Revision 1 took them up:
 | :--- | :--- | :--- | :--- |
 | 1 | Whether `ParserService` exposes the provider's colon-identifier setting, which `/reactive` needs | Reading 15 | It does: the plan's M1, and the reading stated with P8 to P14 |
 | 2 | Whether a case-sensitive template accepts `/signals`' rule context, which `createModelSource` builds, as 17-5b measured it accepts `createSignalContext`'s | Q46, reading 14 | It does while the rule's `eval` leaves `caseInsensitive` absent or `false`: the plan's M2, and P9 |
-| 3 | The refusal's message under `caseInsensitive`, and the register entry for its lift | Q46 | P13 |
+| 3 | The refusal's message under `caseInsensitive`, and the register entry for its lift | Q46 | P13; [E13](../backlog.md#e13), opened by the plan's step 1 |
 | 4 | What Angular's style binding does with a `url(…)` value, and whether a sanitizer applies to it, which § 5 left unverified | Q52 | None applies: the plan's M4; Q52's README sentence stands |
 | 5 | Where the `style` allow-list is given, and its type | Q51 | P10 |
 | 6 | The whitespace a `class` string is split on | Q49 | The plan's M6, and P11 |

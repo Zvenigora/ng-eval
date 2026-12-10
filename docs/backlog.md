@@ -282,6 +282,7 @@ and `v0.2.3`: lightweight tags from before the `<project>@<version>` names, whic
 | [E10](#e10) | A function a rule's field gives, such as an arrow among the calculations, runs after the run against the facts alone: its `calc`, `event` and declared functions name the facts' own | rules | decision | Open, not scheduled ([SR48](standing-rules.md#sr48)) — opened 2026-11-20 by the [Phase 12 plan](eval-rules/plan.md)'s step 4, from its second code review (M-1) |
 | [E11](#e11) | The parts of the template design that no phase has: named macros and `#include`, loops, statements in a macro and `await`, pipes, whitespace trimming, template comments, an `if … then` grammar | template | phase | Open — **no phase reserved**; not scheduled ([SR48](standing-rules.md#sr48)) — opened 2026-12-01 by the [Phase 17 plan](eval-template/plan.md)'s step 1, from its § 3.7 |
 | [E12](#e12) | What `eval-template` 0.1.0 refuses and a later minor can admit: a line comment in a macro, a delimiter led by a name or number character, a function as a value, a `Promise` as a condition, a `contextReadOnly` template over a caller's `EvalContext`, a store in the other case mode, the bound on candidate ends as an option | template | decision | Open, not scheduled ([SR48](standing-rules.md#sr48)) — opened 2026-12-01 by the [Phase 17 plan](eval-template/plan.md)'s step 1, from its § 3.7 and § 8 as decided |
+| [E13](#e13) | A template rule at `/signals` under a case-insensitive `eval`: refused at registration until an `eval-template` minor renders over a case-insensitive signal context | forms, template | decision | Open, not scheduled ([SR48](standing-rules.md#sr48)) — opened 2026-12-10 by the [Phase 18 plan](forms/phase-18-plan.md)'s step 1, from its P9 and P13 |
 | [F1](backlog-retired.md#f1) | No `configurations.ci` on the `test` target — **two projects, not one** | signals, forms | fix + decision | **Retired — fixed, no thresholds** |
 | [F2](backlog-retired.md#f2) | One `CHANGELOG.md` for three independently-versioned packages | repo | decision | **Retired — decided 2026-09-28**: one `modules/<name>/CHANGELOG.md` per package; `nx release` still unadopted. `eval-core` had five changelogged versions npm never received |
 | [F3](backlog-retired.md#f3) | README-import drift gate — every `@zvenigora/…` import a README prints is exported — **three packages, four READMEs** | core, signals, forms | fix | **Retired — built and green**. Whether every export is documented is [F10](backlog-retired.md#f10)'s |
@@ -1731,6 +1732,28 @@ made, each of which a later minor can lift without a breaking release (the plan'
 each**: a host that needs it, or the maintainer scheduling it.
 
 *Recorded*: the [Phase 17 plan](eval-template/plan.md) § 2, § 3.7, § 3.8 and § 8.
+
+<a id="e13"></a>
+## E13 — A template rule at `/signals` under a case-insensitive `eval`
+
+**Package** forms, template · **Kind** decision · **Status** Open, not scheduled ([SR48](standing-rules.md#sr48)). Opened 2026-12-10 by the [Phase 18 plan](forms/phase-18-plan.md)'s step 1, from its P9 and P13
+
+The [Phase 18 plan](forms/phase-18-plan.md) has `evalTemplate` at `/signals` throw at registration
+for a template rule whose resolved `eval.caseInsensitive` is anything but absent or `false` (its P9
+and § 3.4), because `eval-template` 0.1.0 does not render over such a rule context: in the plan's M2
+a case-sensitive template threw for an `eval` whose `caseInsensitive` is `true`, `0`, `null` or `1`,
+and a case-insensitive template threw for every `eval`, as the rule context's store is not a
+`Registry` ([E12](#e12), q6). `/reactive` has no case-insensitive mode.
+
+**The lift** takes two releases, in this order: an `eval-template` minor that renders over a
+case-insensitive signal context, then an `eval-forms` minor that lifts P9's refusal, which is
+additive since the refusal is at registration ([SR51](standing-rules.md#sr51); the plan's § 3.10).
+
+**Not scheduled**, by SR48: it is not a defect, and the maintainer schedules a minor. **What reopens
+it**: a host whose form at `/signals` is case-insensitive and needs a template property.
+
+*Recorded*: the [Phase 18 plan](forms/phase-18-plan.md) § 2 (P9, P13), § 3.4, § 3.9 and § 3.10;
+[`eval-template/design-session.md`](eval-template/design-session.md) § 3.2 (Q46).
 
 ---
 

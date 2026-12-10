@@ -1,8 +1,7 @@
 # Phase 18 Plan — `@zvenigora/ng-eval-forms` 0.10.0, the template, `class` and `style` properties
 
-**Status: Revision 1, no step run.** Step 1 runs this plan's measurements again on the maintainer's
-machine, makes the plan active and opens [E13](../backlog.md). Until then no plan is active
-([`CLAUDE.md`](../../CLAUDE.md)).
+**Status: Revision 1, active: step 1 done, step 2 next.** Step 1 ran this plan's measurements again
+on the maintainer's machine, made the plan active and opened [E13](../backlog.md#e13).
 
 The design is [`design-session.md`](../eval-template/design-session.md)'s
 [§ 3](../eval-template/design-session.md#3-phase-18--an-eval-forms-minor), session 3 of 2026-12-09,
@@ -14,9 +13,9 @@ exit criteria, and what goes red.
 
 A statement here about how `eval-core`, `eval-template`, `eval-forms` or Angular behaves is a row of
 [§ 1.3](#13-mechanism-questions-measured), or it says it is a prediction. Revision 1's rows ran in
-the reviewing chat's sandbox, on bundles built from d3366da, and are not pinned
-([SR47](../standing-rules.md#sr47)): step 1 runs the same scripts on the maintainer's machine and
-pins their output in the pack `m18-1a`.
+the reviewing chat's sandbox, on bundles built from d3366da; step 1 ran them again on the
+maintainer's machine, on the bundles its gate built, and pinned the scripts and their output in the
+pack `m18-1a` ([SR47](../standing-rules.md#sr47)). No row changed.
 
 **No question is open.** Session 3 left seven points to this plan (the record's
 [§ 6](../eval-template/design-session.md#6-what-the-plans-measure-and-decide)); Revision 1's
@@ -126,9 +125,20 @@ workspace's Angular 22.2.3, the bundles built from d3366da with
 resolve hook: `reg.mjs` registers `hook.mjs`, which maps each `@zvenigora` package to its built
 `fesm2022` file and resolves Angular, `rxjs` and `acorn` from the repository; `measure.mjs` runs M1,
 M2, M4 and M6. A fourth, `measure-8.mjs`, runs M8 against the Angular a folder's `node_modules`
-holds. Each prints and writes nothing. Step 1 runs them on the bundles its gate builds and pins the
+holds. Each prints and writes nothing. Step 1 ran them on the bundles its gate built and pinned the
 scripts and their output in `m18-1a`, each file named with its SHA-256
 ([SR47](../standing-rules.md#sr47)).
+
+**Step 1's run**, 2026-12-09, on the maintainer's machine, pinned in `m18-1a`: Node v26.4.0 on
+Windows, the workspace's Angular 22.2.3, the bundles step 1's gate built at 695aace. Each of the
+four bundles' SHA-256 begins with the prefix Revision 1's run printed. `measure.mjs` printed
+Revision 1's output from its second line on, and `measure-8.mjs`, run with `NG_ROOT` the repository,
+printed `angular 22.2.3 forms 22.2.3` on its first line and Revision 1's rows after it. No row
+differs from Revision 1's, and none contradicts a decision of
+[§ 2](#2-decisions--recorded-not-reopened). One line of `reg.mjs` changed before the run, so that it
+loads the hook on Windows: it passes `register` the specifier `'./hook.mjs'` with `import.meta.url`,
+where Revision 1's built a file URL from the hook URL's pathname. Step 1's commit body gives the
+SHA-256 of the four scripts and of their output.
 
 | # | Question | Answer | Script |
 | :--- | :--- | :--- | :--- |
@@ -139,9 +149,10 @@ scripts and their output in `m18-1a`, each file named with its SHA-256
 | M5 | Where is the `style` allow-list given, and its type? | Not measured: P10 | — |
 | M6 | Which whitespace does a `class` string split on? | Finding 4. Fourteen characters, each against `\s`, a `≤ U+0020` test and HTML's ASCII whitespace, the last two computed by the script | `measure.mjs` |
 | M7 | The demo's pages | Not measured: P12 | — |
-| M8 | Which metadata-key routes does each Angular that `/signals` supports offer, and which holds reading 17? | Finding 6. Read from seven `@angular/forms` tarballs, 22.0.0, 22.0.8, 22.1.8, 22.2.3, 22.2.7, 22.3.3 and 22.4.0-next.1: each exports `createManagedMetadataKey`, and each builds a plain key's `computed` and hands a managed key's `create` its own, by the same source lines in each. Run on 22.0.0 and 22.3.3: below | `measure-8.mjs` |
+| M8 | Which metadata-key routes does each Angular that `/signals` supports offer, and which holds reading 17? | Finding 6. Read from seven `@angular/forms` tarballs, 22.0.0, 22.0.8, 22.1.8, 22.2.3, 22.2.7, 22.3.3 and 22.4.0-next.1: each exports `createManagedMetadataKey`, and each builds a plain key's `computed` and hands a managed key's `create` its own, by the same source lines in each. Run on 22.0.0 and 22.3.3, and by step 1 on the workspace's 22.2.3: below | `measure-8.mjs` |
 
-M8's run, the same on 22.0.0 and on 22.3.3. Each row is a `computed` downstream of the key's signal,
+M8's run, the same on 22.0.0, 22.2.3 and 22.3.3. Each row is a `computed` downstream of the key's
+signal,
 counting its runs over three reads: the first; after a change the rule reads whose list is equal;
 after one whose list differs on the field `x`. The array field `items` has two items, each with its
 own list.
@@ -347,7 +358,7 @@ Reading 17, by entry point:
 
 | Not in 0.10.0 | Goes to |
 | :--- | :--- |
-| A template rule under `caseInsensitive` at `/signals` | [E13](../backlog.md), opened by step 1: an `eval-template` minor that lifts its refusal of a case-insensitive signal context, then `eval-forms` lifts P9's ([SR51](../standing-rules.md#sr51)) |
+| A template rule under `caseInsensitive` at `/signals` | [E13](../backlog.md#e13), opened by step 1: an `eval-template` minor that lifts its refusal of a case-insensitive signal context, then `eval-forms` lifts P9's ([SR51](../standing-rules.md#sr51)) |
 | A template text from an expression, a `style` given as CSS text, a dynamic `disabled` reason | Nothing: none was asked, and each is additive later |
 | What `eval-template` 0.1.0 refuses | [E12](../backlog.md#e12), as Phase 17 left it |
 
@@ -400,7 +411,7 @@ that adds a line under the CHANGELOG's `[Unreleased]` names it in its Outcome
   and the two outputs by SHA-256 in the step's commit body ([SR47](../standing-rules.md#sr47)).
   Write into § 1.3 any row that differs from Revision 1's, and read § 2 against the rows: a decision
   a row now contradicts goes back to the maintainer, and is not adjusted in place.
-- Open [E13](../backlog.md), Package forms and template, Kind decision, not scheduled
+- Open [E13](../backlog.md#e13), Package forms and template, Kind decision, not scheduled
   ([SR48](../standing-rules.md#sr48)): P9's refusal, and the `eval-template` minor whose lift comes
   first. The live count moves from 33 to 34, in `docs/backlog-history.md`'s *Unreleased* row and
   `docs/backlog-in-flight.md`'s counts. The step greps the register for entries that send work to
@@ -417,6 +428,22 @@ count unchanged.
 **The wrong implementation** ([SR20](../standing-rules.md#sr20)): a row copied from Revision 1
 without its script run on the gate's bundles; and `measure-8.mjs` run against an `@angular/forms`
 other than the workspace's, which its first line names.
+
+- **Outcome** (2026-12-10, Revision 1). Every row of § 1.3 ran again in `m18-1a` on the gate's
+  bundles, built at 695aace, under Node v26.4.0 and Angular 22.2.3 (§ 1.3, "Step 1's run"): no row
+  differs from Revision 1's, M8's rows on 22.2.3 are its rows on 22.0.0 and 22.3.3, and no decision
+  of § 2 is contradicted. One line of `reg.mjs` changed so that it loads the hook on Windows. The
+  register gains [E13](../backlog.md#e13), a template rule at `/signals` under a case-insensitive
+  `eval`, refused by P9 until an `eval-template` minor renders over a case-insensitive signal
+  context; it is not scheduled ([SR48](../standing-rules.md#sr48)), and the live entries go from 33
+  to 34. No entry in the register sends work to this phase. `design-session.md`'s opening, its § 3.2
+  bullet and its § 6 row 3 say the plan is active and step 1 opened E13. `CLAUDE.md`, the skill,
+  `ROADMAP.md`, `docs/README.md`, `docs/release-history.md` and `docs/backlog-in-flight.md` name
+  this plan active, step 1 done and step 2 next, and `ROADMAP.md`'s table of phases gains Phase 18's
+  row. The gate on the final tree, the counts steps 2 to 11 start from: `eval-core` 3566,
+  `eval-signals` 478, `eval-forms` 397, `eval-rules` 620, `demo` 31 and `eval-template` 1151,
+  unchanged; doc-links 495 files, 3870 links, 27 published, 0 dangling; release-tags 60 rows, 70
+  tags, all annotated, 0 failing. Ships in no package.
 
 ### Step 2 — The coercions
 
