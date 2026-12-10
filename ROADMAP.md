@@ -123,14 +123,14 @@ route event sources — is in the register, [E7](docs/backlog.md#e7), opened by 
 ### Phases 17 and 18 — `@zvenigora/ng-eval-template`, and `eval-forms`' template and styling properties
 
 Text with expression macros in it, `{{count}} pens` or `{{#if vip}}<b>Gold</b>{{#else}}Standard{{/if}}`,
-where every expression is `eval-core`'s and the delimiters are the host's. The design, with its 45
-questions, is [`docs/eval-template/design-session.md`](docs/eval-template/design-session.md). One
-phase per release, as above:
+where every expression is `eval-core`'s and the delimiters are the host's. The design is
+[`docs/eval-template/design-session.md`](docs/eval-template/design-session.md): sessions 1 and 2 for
+Phase 17, and session 3 for Phase 18. One phase per release, as above:
 
 | Phase | Release | Subject | State |
 | :--- | :--- | :--- | :--- |
 | 17 | `@zvenigora/ng-eval-template` 0.1.0 | The pure template compiler: `compileTemplate` and `renderTemplate`, value macros, `#if` and `#switch` blocks, escaped output | Published 2026-12-06; the [plan](docs/eval-template/plan.md) is complete, and [its § 10](docs/eval-template/plan.md#10-retrospect) is the retrospect |
-| 18 | An `eval-forms` minor | A template property at both adapters, and the `class` and `style` properties | Agreed in outline, no design |
+| 18 | An `eval-forms` minor | A template property at both adapters, and the `class` and `style` properties | Designed on 2026-12-09, no plan |
 
 Phase 12 ran before both and is complete, and so is Phase 17, which Phase 18 needs; Phase 19,
 which ran before all three, is complete. What the design leaves out of 0.1.0 — named macros,
