@@ -57,14 +57,20 @@ describe('bindFieldProperties - a bind that throws part-way (plan S 3.7)', () =>
 
   it('should destroy every signal it had already created', () => {
     // `createEvalSignal` compiles eagerly (S 3.4.4's amendment), so the parse
-    // error throws from inside the loop - with the first field's two signals
+    // error throws from inside the loop - with the first field's four signals
     // already built and the mirror already open.
     const form = group();
 
     expect(() =>
       bindFieldProperties(
         [
-          { name: 'country', visible: 'country', text: 'country' },
+          {
+            name: 'country',
+            visible: 'country',
+            text: 'country',
+            class: 'country',
+            style: '({ color: country })',
+          },
           { name: 'age', visible: 'country ===' },
         ],
         form,
@@ -72,10 +78,10 @@ describe('bindFieldProperties - a bind that throws part-way (plan S 3.7)', () =>
       )
     ).toThrow(/Unexpected token/);
 
-    // The denominator, asserted rather than assumed: two rules compiled before
-    // the third threw, so "every one destroyed" is a claim about two objects
+    // The denominator, asserted rather than assumed: four rules compiled before
+    // the fifth threw, so "every one destroyed" is a claim about four objects
     // and not about an empty list.
-    expect(innerDestroys).toHaveLength(2);
+    expect(innerDestroys).toHaveLength(4);
 
     for (const destroy of innerDestroys) {
       expect(destroy).toHaveBeenCalledTimes(1);

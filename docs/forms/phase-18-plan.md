@@ -1,6 +1,6 @@
 # Phase 18 Plan — `@zvenigora/ng-eval-forms` 0.10.0, the template, `class` and `style` properties
 
-**Status: Revision 2, active: steps 1 and 2 done, step 3 next.** Step 1 ran this plan's measurements
+**Status: Revision 2, active: steps 1 to 3 done, step 4 next.** Step 1 ran this plan's measurements
 again on the maintainer's machine, made the plan active and opened [E13](../backlog.md#e13).
 Revision 2, in step 2, records P15 ([§ 2](#2-decisions--recorded-not-reopened)): `toClassList`
 splits an object's key as it splits a string.
@@ -404,7 +404,7 @@ that adds a line under the CHANGELOG's `[Unreleased]` names it in its Outcome
 | :--- | :--- | :--- | :--- |
 | 1 | The measurements pinned, the plan active, E13 | This plan, `docs/eval-template/design-session.md`, the skill, `CLAUDE.md`, `ROADMAP.md`, `docs/README.md`, `docs/backlog.md`, `docs/backlog-history.md`, `docs/backlog-in-flight.md`, `docs/release-history.md` | No package |
 | 2 | The coercions | `modules/eval-forms/src/lib/coercion.ts`, `coercion.spec.ts`, the root barrel, `src/export-list.spec.ts` (`UNDOCUMENTED` until step 7), `CHANGELOG.md`; `docs/eval-template/design-session.md` for P15 (Revision 2) | `eval-forms` 0.10.0 |
-| 3 | `/reactive`'s `class` and `style` | `reactive/src/lib/field-schema.ts`, its specs, `CHANGELOG.md` | `eval-forms` 0.10.0 |
+| 3 | `/reactive`'s `class` and `style` | `reactive/src/lib/field-schema.ts`, its specs, `CHANGELOG.md`; the README's sentences and the root `README.md`'s row that the new properties make false ([SR31](../standing-rules.md#sr31)) | `eval-forms` 0.10.0 |
 | 4 | `/reactive`'s template | `field-schema.ts` and its specs, the shared core's template helpers (`src/lib/field-template.ts`, a proposal) and their spec, the root barrel and `src/export-list.spec.ts`, `package.json`, the README's `## Install`, the root `eslint.config.mjs`, `CHANGELOG.md` | `eval-forms` 0.10.0 |
 | 5 | `/signals`' `class` and `style` | `signals/src/lib/rules.ts`, `text-key.ts` (or a sibling holding `CLASS` and `STYLE`), their specs, the `/signals` barrel and its spec, `CHANGELOG.md` | `eval-forms` 0.10.0 |
 | 6 | `/signals`' template | `rules.ts`, the key file, their specs, the barrel and its spec, `CHANGELOG.md` | `eval-forms` 0.10.0 |
@@ -519,6 +519,45 @@ the options, checked once (P10).
 **The wrong implementation**: `coerce` with no equality, which the downstream-count rows turn red;
 `styleProperties` read per evaluation, which a row mutating the array after bind turns red.
 
+- **Outcome** (2026-12-11, Revision 2). `FieldSchema` gains `class` and `style`, each an expression
+  `validate` checks as it checks `visible`: a rule that is not a string throws, and
+  `guardIdentifiers` refuses an `Object.prototype` name in it. `FieldProperties` gains `class`, an
+  `EvalSignal<readonly string[]>` coerced by `toClassList`, and `style`, an
+  `EvalSignal<Readonly<Record<string, string>>>` coerced by `toStyleMap` with the names the new
+  option `styleProperties` lists. `coerce` gains an optional equality, and `class` and `style` pass
+  § 3.7's: a list element by element, in order, and a map key by key, in any order, each value by
+  `Object.is`. `styleProperties` is read once, after the schema's checks: `undefined` is absent, and
+  anything else that is not an array, `null` among them, or an entry that is not a string, a hole
+  among them, throws naming the option (P10); the bind keeps a copy. A rule's error is handled as
+  `visible`'s is: the exit criterion's "goes to `onError`" holds for an error the rule's evaluation
+  throws, while a write violation passes every policy, as the README's
+  [When a rule fails](../../modules/eval-forms/README.md#when-a-rule-fails) says of every rule.
+  `field-schema.spec.ts` gains a case for each exit criterion and one for the write violation, and
+  its rows that reject a non-string rule and an `Object.prototype` identifier take `class` and
+  `style`; the teardown fixture gains a `class` and a `style` rule, so the count rows count four
+  properties a field, and `field-schema.teardown-throw.spec.ts` counts four signals. Each new or
+  changed case was red under at least one probe, each a wrong implementation applied alone by
+  `probe.py`, its red cases written before it ran, and reverted from the index: in `m18-3a`, the new
+  specs over the old code, `coerce` with no equality, a list compared as a set, a map compared over
+  one side's keys or by its JSON, `styleProperties` read per evaluation, left unchecked, `null` read
+  as absent, a hole skipped, checked only beside a `style` rule, and absent read as no restriction;
+  and `class` and `style` left out of `validate`, out of the teardown list or out of `onError`,
+  given a coercion that throws on a value of the wrong shape, or left uncoerced. `m18-3a`'s code
+  review stopped the commit on the CHANGELOG line, which said a rule that throws goes to `onError`;
+  it measured an assigning `class` and `style` rule whose `SignalContextWriteError` a function
+  `onError` never saw. The re-cut, `m18-3b`, is Claude's pre-flight miss, not a fix round: the line
+  names the policy as `visible`'s, the write-violation case joins the spec, red in `m18-3b` over the
+  old code and under a coercion that blanks the error. Its Minors: the README's sentences that a new
+  property makes false are fixed here, not at step 7 ([SR31](../standing-rules.md#sr31)), and so is
+  the root README's row; no row pins that `styleProperties` is read before the mirror opens (the
+  `catch` releases a mirror opened before a later throw, so a count of observers cannot tell the two
+  orders apart), so this Outcome does not claim it; a comment on the style map's equality now names
+  an inherited member. The CHANGELOG's *Unreleased* gains an Added line
+  ([SR11](../standing-rules.md#sr11)). No register entry is opened or fixed. The gate on the final
+  tree: `eval-core` 3566, `eval-signals` 478, `eval-forms` 455, `eval-rules` 620, `demo` 31 and
+  `eval-template` 1151; doc-links 495 files, 3877 links, 27 published, 0 dangling; release-tags
+  60 rows, 70 tags, all annotated, 0 failing. Ships in `eval-forms` 0.10.0.
+
 ### Step 4 — `/reactive`'s template
 
 The shared helpers of § 3.1, and `FieldSchema.template` by § 3.2, § 3.3 and § 3.5. The peers change
@@ -590,7 +629,11 @@ unrestricted and a `url(…)` may send a request (Q52, finding 3), a key off the
 silently (Q50), and a template rule under `caseInsensitive` is refused at `/signals` (P9).
 `UNDOCUMENTED` is emptied, and step 2's `pending-readme` reason removed; the table's row that calls
 `toVisible` and `toText` "the two coercions" is rewritten, and step 2's review R4, how an array
-with a hole or its own `Symbol.iterator` is read, is stated. Each sentence gets a claim → witness
+with a hole or its own `Symbol.iterator` is read, is stated. Step 3 kept true what it made false
+([SR31](../standing-rules.md#sr31)): the README's opening, its table of entry points,
+`## The field schema`'s interface and `### It is validated when you bind` name `class`, `style` and
+`styleProperties`; this step says what they do, and `### Expressions are validated too` names them.
+Each sentence gets a claim → witness
 row ([SR21](../standing-rules.md#sr21), [SR45](../standing-rules.md#sr45)).
 
 **Exit criteria**: the README gates green; each new sentence has its row; the gate green.

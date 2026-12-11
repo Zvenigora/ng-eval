@@ -1,6 +1,7 @@
 import {
   EnvironmentInjector,
   Injector,
+  computed,
   createEnvironmentInjector,
 } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
@@ -580,7 +581,7 @@ describe('bindFieldProperties', () => {
       ).not.toThrow();
     });
 
-    it.each(['visible', 'text'])('should reject a non-string %s', (property) => {
+    it.each(['visible', 'text', 'class', 'style'])('should reject a non-string %s', (property) => {
       const schema = [{ name: 'country', [property]: true }] as unknown as FieldSchema[];
 
       expect(() => bindFieldProperties(schema, group(), { injector })).toThrow(
@@ -685,14 +686,14 @@ describe('bindFieldProperties', () => {
    * bound cleanly and rendered a field with no data, while `/signals` threw on
    * the same string. The guard is the shared one, so the predicate and the
    * message are `/signals`' own; these rows pin that `/reactive` calls it over
-   * both properties, and the bounds it brings with it.
+   * every property's expression, and the bounds it brings with it.
    */
   describe('expression identifiers (D2)', () => {
 
-    const bindWith = (property: 'visible' | 'text', expression: string) => () =>
+    const bindWith = (property: 'visible' | 'text' | 'class' | 'style', expression: string) => () =>
       bindFieldProperties([{ name: 'country', [property]: expression }], group(), { injector });
 
-    describe.each(['visible', 'text'] as const)('%s', (property) => {
+    describe.each(['visible', 'text', 'class', 'style'] as const)('%s', (property) => {
 
       it('should reject constructor', () => {
         expect(bindWith(property, 'constructor')).toThrow(/Object\.prototype/);
@@ -832,16 +833,329 @@ describe('bindFieldProperties', () => {
     });
   });
 
+  /**
+   * `class` and `style` (`docs/forms/phase-18-plan.md` step 3): each an
+   * expression checked as `visible`'s is, coerced by `toClassList` or
+   * `toStyleMap` downstream of the error policy, and compared so that an
+   * equal list or map does not run a reader again (reading 17).
+   */
+  describe('class and style (Phase 18 step 3)', () => {
+
+    // Counts the runs of a `computed` downstream of the property: the reader
+    // reading 17 is about.
+    const counted = <T>(read: () => T): { value: () => T; runs: () => number } => {
+      let runs = 0;
+      const value = computed(() => {
+        runs++;
+        return read();
+      });
+      return { value, runs: () => runs };
+    };
+
+    it('should recompute class when a value its rule read changes', () => {
+      const form = group();
+
+      const bound = bindFields(
+        [{ name: 'country', class: "country === 'US' ? 'us wide' : 'other'" }],
+        form,
+        { injector }
+      );
+
+      expect(bound['country'].class?.()).toEqual(['other']);
+
+      form.controls['country'].setValue('US');
+
+      expect(bound['country'].class?.()).toEqual(['us', 'wide']);
+    });
+
+    it('should recompute style when a value its rule read changes', () => {
+      const form = group();
+
+      const bound = bindFields(
+        [{ name: 'country', style: "({ color: country === 'US' ? 'red' : 'blue', width: 1 })" }],
+        form,
+        { injector, styleProperties: ['color', 'width'] }
+      );
+
+      expect(bound['country'].style?.()).toEqual({ color: 'blue', width: '1' });
+
+      form.controls['country'].setValue('US');
+
+      expect(bound['country'].style?.()).toEqual({ color: 'red', width: '1' });
+    });
+
+    it('should not run a computed reading class again when the new list is equal', () => {
+      const form = group();
+
+      const bound = bindFields(
+        [{ name: 'age', class: "age > 18 ? ['adult', 'wide'] : ['minor']" }],
+        form,
+        { injector }
+      );
+      const reader = counted(() => bound['age'].class?.());
+
+      expect(reader.value()).toEqual(['adult', 'wide']);
+      expect(reader.runs()).toBe(1);
+
+      // The rule runs again and gives a new array, so the coercion runs again
+      // and builds a list equal to the last one. A rule giving the same string
+      // would test nothing here: the rule's own signal would not notify.
+      form.controls['age'].setValue(40);
+
+      expect(reader.value()).toEqual(['adult', 'wide']);
+      expect(reader.runs()).toBe(1);
+
+      form.controls['age'].setValue(10);
+
+      expect(reader.value()).toEqual(['minor']);
+      expect(reader.runs()).toBe(2);
+    });
+
+    it('should run a computed reading class again when the list differs only in order', () => {
+      const form = group();
+
+      const bound = bindFields(
+        [{ name: 'age', class: "age > 18 ? 'a b' : 'b a'" }],
+        form,
+        { injector }
+      );
+      const reader = counted(() => bound['age'].class?.());
+
+      expect(reader.value()).toEqual(['a', 'b']);
+
+      form.controls['age'].setValue(10);
+
+      expect(reader.value()).toEqual(['b', 'a']);
+      expect(reader.runs()).toBe(2);
+    });
+
+    it('should not run a computed reading style again when the new map is equal, its keys in any order', () => {
+      const form = group();
+
+      const bound = bindFields(
+        [{
+          name: 'age',
+          style:
+            "age > 50 ? ({ width: '1px', color: 'red' }) : " +
+            "age > 18 ? ({ color: 'red', width: '1px' }) : ({ color: 'blue', width: '1px' })",
+        }],
+        form,
+        { injector, styleProperties: ['color', 'width'] }
+      );
+      const reader = counted(() => bound['age'].style?.());
+
+      expect(reader.value()).toEqual({ color: 'red', width: '1px' });
+      expect(reader.runs()).toBe(1);
+
+      // The same branch, a new object.
+      form.controls['age'].setValue(40);
+
+      expect(reader.value()).toEqual({ color: 'red', width: '1px' });
+      expect(reader.runs()).toBe(1);
+
+      // The other branch: the same entries, the keys in another order. The
+      // reader keeps the map it had, so its keys keep their order.
+      form.controls['age'].setValue(60);
+
+      expect(Object.keys(reader.value() ?? {})).toEqual(['color', 'width']);
+      expect(reader.runs()).toBe(1);
+
+      form.controls['age'].setValue(10);
+
+      expect(reader.value()).toEqual({ color: 'blue', width: '1px' });
+      expect(reader.runs()).toBe(2);
+    });
+
+    it('should run a computed reading style again when a key is added or removed', () => {
+      const form = group();
+
+      const bound = bindFields(
+        [{ name: 'age', style: "age > 50 ? ({ color: 'red', width: '1px' }) : ({ color: 'red' })" }],
+        form,
+        { injector, styleProperties: ['color', 'width'] }
+      );
+      const reader = counted(() => bound['age'].style?.());
+
+      expect(reader.value()).toEqual({ color: 'red' });
+
+      form.controls['age'].setValue(60);
+
+      expect(reader.value()).toEqual({ color: 'red', width: '1px' });
+      expect(reader.runs()).toBe(2);
+
+      form.controls['age'].setValue(30);
+
+      expect(reader.value()).toEqual({ color: 'red' });
+      expect(reader.runs()).toBe(3);
+    });
+
+    it('should give an empty style map with no styleProperties, or an empty one (Q51)', () => {
+      const schema: FieldSchema[] = [{ name: 'country', style: "({ color: 'red' })" }];
+
+      expect(bindFields(schema, group(), { injector })['country'].style?.()).toEqual({});
+      expect(
+        bindFields(schema, group(), { injector, styleProperties: [] })['country'].style?.()
+      ).toEqual({});
+    });
+
+    it('should read styleProperties once, at bind', () => {
+      const allowed = ['color'];
+
+      const bound = bindFields(
+        [{ name: 'country', style: "({ color: 'red', width: '1px' })" }],
+        group(),
+        { injector, styleProperties: allowed }
+      );
+
+      expect(bound['country'].style?.()).toEqual({ color: 'red' });
+
+      allowed.push('width');
+      bound['country'].style?.invalidate();
+
+      expect(bound['country'].style?.()).toEqual({ color: 'red' });
+    });
+
+    it('should read the coerced empty values once destroyed', () => {
+      const bound = bindFields(
+        [{ name: 'country', class: 'country', style: '({ color: country })' }],
+        group(),
+        { injector, styleProperties: ['color'] }
+      );
+
+      expect(bound['country'].class?.()).toEqual(['CA']);
+      expect(bound['country'].style?.()).toEqual({ color: 'CA' });
+
+      bound['country'].class?.destroy();
+      bound['country'].style?.destroy();
+
+      expect(bound['country'].class?.()).toEqual([]);
+      expect(bound['country'].style?.()).toEqual({});
+    });
+
+    it('should resolve a class or style rule that throws to the empty value under the default policy', () => {
+      const bound = bindFields(
+        [{ name: 'country', class: 'user.name.first()', style: 'user.name.first()' }],
+        group(),
+        { injector, styleProperties: ['color'] }
+      );
+
+      expect(bound['country'].class?.()).toEqual([]);
+      expect(bound['country'].style?.()).toEqual({});
+    });
+
+    it('should coerce what a function policy returns for a class rule that throws', () => {
+      const seen: unknown[] = [];
+
+      const bound = bindFields(
+        [{ name: 'country', class: 'user.name.first()' }],
+        group(),
+        { injector, onError: (error: unknown) => { seen.push(error); return 'fallback a'; } }
+      );
+
+      expect(bound['country'].class?.()).toEqual(['fallback', 'a']);
+      expect(seen).toHaveLength(1);
+      expect(seen[0]).toBeInstanceOf(Error);
+    });
+
+    it('should coerce what a function policy returns for a style rule that throws', () => {
+      const seen: unknown[] = [];
+
+      const bound = bindFields(
+        [{ name: 'country', style: 'user.name.first()' }],
+        group(),
+        {
+          injector,
+          styleProperties: ['color'],
+          onError: (error: unknown) => { seen.push(error); return { color: 'red', top: '0' }; },
+        }
+      );
+
+      expect(bound['country'].style?.()).toEqual({ color: 'red' });
+      expect(seen).toHaveLength(1);
+      expect(seen[0]).toBeInstanceOf(Error);
+    });
+
+    it('should not pass a value of the wrong shape to onError (Q49)', () => {
+      const seen: unknown[] = [];
+
+      const bound = bindFields(
+        [{ name: 'country', class: '42', style: "'color: red'" }],
+        group(),
+        {
+          injector,
+          styleProperties: ['color'],
+          onError: (error: unknown) => { seen.push(error); return 'handled'; },
+        }
+      );
+
+      expect(bound['country'].class?.()).toEqual([]);
+      expect(bound['country'].style?.()).toEqual({});
+      expect(seen).toHaveLength(0);
+    });
+
+    it('should let a write violation in a class or style rule through a function policy', () => {
+      // As `text`'s does, above: a write violation passes every policy, so a
+      // function `onError` never sees it and nothing is coerced.
+      const seen: unknown[] = [];
+
+      const bound = bindFields(
+        [{ name: 'country', class: 'count = 5', style: 'count = 5' }],
+        group(),
+        {
+          injector,
+          styleProperties: ['color'],
+          onError: (error: unknown) => { seen.push(error); return 'handled'; },
+        }
+      );
+
+      expect(() => bound['country'].class?.()).toThrow(SignalContextWriteError);
+      expect(() => bound['country'].style?.()).toThrow(SignalContextWriteError);
+      expect(seen).toHaveLength(0);
+    });
+
+    describe('styleProperties (P10)', () => {
+
+      // A schema with no `style` rule: the option is checked whether or not a
+      // field reads it.
+      const bindWithStyleProperties = (value: unknown) => () =>
+        bindFieldProperties([{ name: 'country', text: 'country' }], group(), {
+          injector,
+          styleProperties: value as readonly string[],
+        });
+
+      it.each([
+        ['a string', 'color'],
+        ['null', null],
+        ['a Set', new Set(['color'])],
+      ])('should reject %s', (_label, value) => {
+        expect(bindWithStyleProperties(value)).toThrow(/styleProperties must be an array/);
+      });
+
+      const holed: string[] = ['color'];
+      holed[2] = 'width';
+
+      it.each([
+        ['a number', ['color', 1]],
+        ['a hole', holed],
+      ])('should reject an entry that is %s', (_label, value) => {
+        expect(bindWithStyleProperties(value)).toThrow(/styleProperties\[1\] must be a string/);
+      });
+    });
+  });
+
   describe('teardown (plan S 3.7)', () => {
 
     // Every rule here is *truthy* against the default fixture, deliberately.
     // The cases below read a property after `destroy()` and expect the empty
     // value - and against a rule that already answered `false` / `''` that
-    // assertion holds whether teardown reached the field or not.
+    // assertion holds whether teardown reached the field or not. `class` and
+    // `style` are here for the counts: no case below reads them.
     const rules = (name: string): FieldSchema => ({
       name,
       visible: 'country',
       text: 'country',
+      class: 'country',
+      style: '({ color: country })',
     });
 
     // Spied on the objects the caller holds, which are the objects the
@@ -857,7 +1171,12 @@ describe('bindFieldProperties', () => {
       const spies: jest.SpyInstance[] = [];
 
       for (const properties of Object.values(fields)) {
-        for (const property of [properties.visible, properties.text]) {
+        for (const property of [
+          properties.visible,
+          properties.text,
+          properties.class,
+          properties.style,
+        ]) {
           if (property !== undefined) {
             spies.push(jest.spyOn(property as { destroy: () => void }, 'destroy'));
           }
@@ -882,14 +1201,14 @@ describe('bindFieldProperties', () => {
 
       const spies = destroySpies(binding.fields);
 
-      // N x M - three fields, two properties apiece. Asserted rather than
-      // assumed, because a `destroyCalls` of 6 would otherwise be reachable
-      // by six calls against however many signals exist.
-      expect(spies).toHaveLength(6);
+      // N x M - three fields, four properties apiece. Asserted rather than
+      // assumed, because a `destroyCalls` of 12 would otherwise be reachable
+      // by twelve calls against however many signals exist.
+      expect(spies).toHaveLength(12);
 
       binding.destroy();
 
-      expect(destroyCalls(spies)).toBe(6);
+      expect(destroyCalls(spies)).toBe(12);
 
       for (const spy of spies) {
         expect(spy).toHaveBeenCalledTimes(1);
@@ -986,7 +1305,7 @@ describe('bindFieldProperties', () => {
       binding.destroy();
       binding.destroy();
 
-      expect(destroyCalls(spies)).toBe(4);
+      expect(destroyCalls(spies)).toBe(8);
     });
 
     it('should leave nothing live after a control instance was churned', () => {

@@ -20,6 +20,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   value as it is and a number as `String(value)`; a key holding any other value is dropped. Any
   other value, a function and an array among them, gives `{}`, and so does an `allowed` that is
   absent, empty or not an array. Neither throws.
+- **`/reactive`: the `class` and `style` properties.** `FieldSchema` gains `class` and `style`,
+  expressions checked at bind as `visible` is, and `FieldProperties` gains `class`, an
+  `EvalSignal<readonly string[]>` coerced by `toClassList`, and `style`, an
+  `EvalSignal<Readonly<Record<string, string>>>` coerced by `toStyleMap`. `bindFieldProperties`' new
+  option `styleProperties` lists the names a `style` map may hold, and is read once, at bind: a
+  value other than `undefined` that is not an array, or an entry that is not a string, throws there,
+  and without it every `style` property is `{}`. A rule's error is handled as `visible`'s is, and a
+  value of the wrong shape is coerced, never passed to `onError`. A `computed` that reads `class` or
+  `style` does not run again when the new value equals the last one: a list compared element by
+  element, in order, and a map key by key, in any order.
 
 ### Fixed
 - **Documentation: what the write refusal covers.** The README's "Not caught" named a method you

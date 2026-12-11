@@ -1,7 +1,8 @@
 # @zvenigora/ng-eval-forms
 
-Angular form field properties — `visible` and `text`, plus `disabled` at the `/signals` entry
-point — driven by **string** expressions resolved at runtime.
+Angular form field properties — `visible` and `text`, plus `class` and `style` at the
+`/reactive` entry point and `disabled` at `/signals` — driven by **string** expressions resolved
+at runtime.
 
 ```ts
 { name: 'state', visible: "country === 'US'" }
@@ -109,7 +110,7 @@ resolution. It is not a sandbox: see [Security](#security).
 | Import | Contains | Requires |
 | :--- | :--- | :--- |
 | `@zvenigora/ng-eval-forms` | The shared core — context composition and the coercion and error-policy rules every adapter uses. Imports nothing from `@angular/core` or `@angular/forms`. | — |
-| `@zvenigora/ng-eval-forms/reactive` | The Angular **Reactive Forms** adapter — `FormGroup` / `FormControl`. `visible` and `text`. | Angular 19+ |
+| `@zvenigora/ng-eval-forms/reactive` | The Angular **Reactive Forms** adapter — `FormGroup` / `FormControl`. `visible`, `text`, `class` and `style`. | Angular 19+ |
 | `@zvenigora/ng-eval-forms/signals` | The Angular **[Signal Forms](https://angular.dev/guide/forms/signals)** adapter — `schema()` / `form()`. `visible`, `text` and `disabled`. | **Angular 22+** |
 
 **Pick the adapter that matches the forms API you already use.** The two are independent — the
@@ -367,6 +368,8 @@ interface FieldSchema {
   readonly name: string;
   readonly visible?: string;   // coerced by truthiness
   readonly text?: string;      // coerced to a string
+  readonly class?: string;     // coerced to a list of class names
+  readonly style?: string;     // coerced to a style map of the names styleProperties lists
 }
 ```
 
@@ -380,13 +383,14 @@ rules naming a missing field resolve `undefined`.
 ### It is validated when you bind
 
 A schema that arrives from a server can be malformed in ways an expression cannot be, so
-`bindFieldProperties` checks six things and **throws** rather than letting them surface
+`bindFieldProperties` checks these things and **throws** rather than letting them surface
 later as an evaluation result nobody can trace:
 
 | Rejected | Why it is not a warning |
 | :--- | :--- |
 | A duplicate field name | The second would silently replace the first. |
-| A `visible` / `text` that is not a string | Reaches the compiler as something it cannot parse. |
+| A `visible`, `text`, `class` or `style` that is not a string | Reaches the compiler as something it cannot parse. |
+| A `styleProperties` that is not an array of strings | Every `style` property reads it, and it is read once, here, rather than on each evaluation. |
 | A field name that is a member of `Object.prototype` | See below. |
 | A control in the group that is not a `FormControl` | Nested groups and `FormArray` are out of scope; the alternative is a group's *aggregate object* arriving where a value was expected. |
 | An expression naming a member of `Object.prototype` | The same failure as the name, reached through the expression — see [Expressions are validated too](#expressions-are-validated-too). |

@@ -12,6 +12,8 @@ import {
   ExpressionErrorPolicy,
   createFieldContext,
   guardIdentifiers,
+  toClassList,
+  toStyleMap,
   toText,
   toVisible,
 } from '@zvenigora/ng-eval-forms';
@@ -28,9 +30,9 @@ import {
  * One field's rules, as strings resolved at runtime.
  *
  * This is the whole descriptor. It is deliberately not a schema *language*:
- * `visible` and `text` are the two properties this phase ships (plan S 3.6),
- * `disabled` is deferred with three reasons rather than a shrug, and
- * `required` is deferred with the validators.
+ * each optional key is one property of the field, `disabled` is deferred with
+ * three reasons rather than a shrug, and `required` is deferred with the
+ * validators.
  */
 export interface FieldSchema {
 
@@ -49,6 +51,16 @@ export interface FieldSchema {
 
   /** An expression whose value is coerced to a string (`toText`). */
   readonly text?: string;
+
+  /** An expression whose value is coerced to class names (`toClassList`). */
+  readonly class?: string;
+
+  /**
+   * An expression whose value is coerced to a style map (`toStyleMap`) that
+   * holds only the names {@link bindFieldProperties}' `styleProperties` option
+   * lists; without that option it is `{}`.
+   */
+  readonly style?: string;
 }
 
 /**
@@ -60,15 +72,21 @@ export interface FieldSchema {
  * `destroy()` is what step 5's teardown counts. Typing these as `Signal` would
  * put both out of reach through the published surface.
  *
- * The type arguments are `boolean` and `string` rather than S 5's original
+ * The type arguments are the coerced types rather than S 5's original
  * `unknown`, **because the coercion of S 3.6 happens here**. That section was
  * written before the coercion's placement was settled and `coercion.ts` states
  * the settlement - "both adapters call this" - so `unknown` would now describe
  * the value the property is built *from* rather than the one it answers with.
+ *
+ * A `computed` that reads `class` or `style` does not run again when the new
+ * value equals the last one: a list compared element by element, in order, and
+ * a map key by key, in any order, each value by `Object.is`.
  */
 export interface FieldProperties {
   readonly visible?: EvalSignal<boolean>;
   readonly text?: EvalSignal<string>;
+  readonly class?: EvalSignal<readonly string[]>;
+  readonly style?: EvalSignal<Readonly<Record<string, string>>>;
 }
 
 /**
@@ -122,13 +140,19 @@ export interface FormBinding {
  * `Object.assign` then `defineProperty`, mirroring `createEvalSignal`'s own
  * construction: `assign` copies a getter's *current value*, which would freeze
  * `dependencies` at the empty set it holds before the first recompute.
+ *
+ * `equal` is the outer `computed`'s, and absent it is Angular's default,
+ * `Object.is`. `class` and `style` pass one, because their coercions build a
+ * new array or object on every recompute, which `Object.is` never finds equal
+ * to the last (Phase 18's reading 17).
  */
 const coerce = <T>(
   inner: EvalSignal<unknown>,
-  map: (value: unknown) => T
+  map: (value: unknown) => T,
+  equal?: (previous: T, next: T) => boolean
 ): EvalSignal<T> => {
 
-  const outer = Object.assign(computed(() => map(inner())), {
+  const outer = Object.assign(computed(() => map(inner()), { equal }), {
     invalidate: () => inner.invalidate(),
     destroy: () => inner.destroy(),
   }) as EvalSignal<T>;
@@ -140,6 +164,73 @@ const coerce = <T>(
   });
 
   return outer;
+};
+
+/** Two class lists are equal when they hold the same names in the same order. */
+const sameClassList = (
+  previous: readonly string[],
+  next: readonly string[]
+): boolean =>
+  previous.length === next.length &&
+  previous.every((name, index) => Object.is(name, next[index]));
+
+/**
+ * Two style maps are equal when they hold the same keys with the same values,
+ * in any order. A key `next` lacks reads `undefined` there, or a member it
+ * inherits, and neither is a string, which every value of `previous` is:
+ * `toStyleMap` keeps strings only.
+ */
+const sameStyleMap = (
+  previous: Readonly<Record<string, string>>,
+  next: Readonly<Record<string, string>>
+): boolean => {
+  const keys = Object.keys(previous);
+  return (
+    keys.length === Object.keys(next).length &&
+    keys.every((key) => Object.is(previous[key], next[key]))
+  );
+};
+
+/**
+ * `styleProperties`, read once, at bind (Phase 18's P10): `undefined` is
+ * absent, and gives every `style` property `{}`; anything else that is not an
+ * array, `null` among them, or an entry that is not a string, a hole among
+ * them, throws. The copy is what the bind keeps, so a caller who changes the
+ * array later changes nothing.
+ */
+const readStyleProperties = (
+  value: unknown
+): readonly string[] | undefined => {
+
+  if (value === undefined) {
+    return undefined;
+  }
+
+  if (!Array.isArray(value)) {
+    throw new Error(
+      `bindFieldProperties: styleProperties must be an array of style property names, ` +
+      `not ${value === null ? 'null' : typeof value}.`
+    );
+  }
+
+  const names: string[] = [];
+
+  // An index loop rather than `every` or `for...of`: `every` skips a hole, so
+  // `['color', , 'width']` would pass.
+  for (let index = 0; index < value.length; index++) {
+    const name: unknown = value[index];
+
+    if (typeof name !== 'string') {
+      throw new Error(
+        `bindFieldProperties: styleProperties[${index}] must be a string, ` +
+        `not ${name === null ? 'null' : typeof name}.`
+      );
+    }
+
+    names.push(name);
+  }
+
+  return names;
 };
 
 /**
@@ -197,7 +288,7 @@ const validate = (
       );
     }
 
-    for (const property of ['visible', 'text'] as const) {
+    for (const property of ['visible', 'text', 'class', 'style'] as const) {
       const rule = field[property];
 
       if (rule !== undefined && typeof rule !== 'string') {
@@ -373,14 +464,22 @@ const validate = (
  *                  defaults to `'undefined'` - the opposite of
  *                  `eval-signals`' default, and resolved *here* rather than
  *                  forwarded absent, since `createEvalSignal` would otherwise
- *                  supply `'throw'` (S 3.4.4).
+ *                  supply `'throw'` (S 3.4.4). `styleProperties` lists the
+ *                  names a `style` property's map may hold, and is read once,
+ *                  here: a value other than `undefined` that is not an array,
+ *                  or an entry that is not a string, throws; without it every
+ *                  `style` property is `{}`.
  * @returns The bound properties keyed by field name, and the `destroy()` that
  *          ends them.
  */
 export const bindFieldProperties = (
   schema: readonly FieldSchema[],
   group: FormGroup,
-  options: { injector: Injector; onError?: ExpressionErrorPolicy }
+  options: {
+    injector: Injector;
+    onError?: ExpressionErrorPolicy;
+    styleProperties?: readonly string[];
+  }
 ): FormBinding => {
 
   // `?.` and the `inject` fallback are not defensive dressing: the type makes
@@ -417,6 +516,11 @@ export const bindFieldProperties = (
   // subscription at all, which is a stronger statement than "the catch below
   // releases it" and is asserted separately.
   validate(schema, group, parser);
+
+  // With the schema's checks, and for the same reason: whether or not a field
+  // has a `style` rule, a wrong `styleProperties` is the caller's error, and
+  // it is reported before any subscription exists.
+  const styleProperties = readStyleProperties(options?.styleProperties);
 
   // The other arm of the same problem, and the fallback above is what opens
   // it: *inside* an injection context that fallback succeeds, so a caller who
@@ -522,7 +626,7 @@ export const bindFieldProperties = (
       // this line out.
       context.lookups.shift();
 
-      const properties: { visible?: EvalSignal<boolean>; text?: EvalSignal<string> } = {};
+      const properties: { -readonly [K in keyof FieldProperties]: FieldProperties[K] } = {};
 
       // `options.injector`, **not** the scope, and the distinction is not
       // cosmetic: `createEvalSignal` uses the injector it is given only to
@@ -554,6 +658,30 @@ export const bindFieldProperties = (
           toText
         );
         created.push(properties.text);
+      }
+
+      if (field.class !== undefined) {
+        properties.class = coerce(
+          createEvalSignal(field.class, context, {
+            injector: options.injector,
+            onError,
+          }),
+          toClassList,
+          sameClassList
+        );
+        created.push(properties.class);
+      }
+
+      if (field.style !== undefined) {
+        properties.style = coerce(
+          createEvalSignal(field.style, context, {
+            injector: options.injector,
+            onError,
+          }),
+          (value) => toStyleMap(value, styleProperties),
+          sameStyleMap
+        );
+        created.push(properties.style);
       }
 
       fields[field.name] = properties;
