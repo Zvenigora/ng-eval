@@ -45,3 +45,108 @@ export const toVisible = (value: unknown): boolean => !!value;
  */
 export const toText = (value: unknown): string =>
   value === null || value === undefined ? '' : String(value);
+
+/** HTML's ASCII whitespace: TAB, LF, FF, CR and space. */
+const CLASS_NAME_SEPARATOR = /[\t\n\f\r ]+/;
+
+const splitClassNames = (text: string): readonly string[] =>
+  text.split(CLASS_NAME_SEPARATOR).filter((name) => name !== '');
+
+const readClassNames = (value: unknown): readonly string[] => {
+  if (typeof value === 'string') {
+    return splitClassNames(value);
+  }
+  const texts: string[] = [];
+  if (Array.isArray(value)) {
+    for (const element of value as readonly unknown[]) {
+      if (typeof element !== 'string') {
+        return [];
+      }
+      texts.push(element);
+    }
+  } else if (typeof value === 'object' && value !== null) {
+    const record = value as Readonly<Record<string, unknown>>;
+    for (const key of Object.keys(record)) {
+      if (toVisible(record[key])) {
+        texts.push(key);
+      }
+    }
+  } else {
+    return [];
+  }
+  return texts.flatMap(splitClassNames);
+};
+
+/**
+ * Coerces an expression's result to the class names a `class` rule needs.
+ *
+ * A string is split on HTML's ASCII whitespace, which is TAB, LF, FF, CR and
+ * space, and empty names are dropped; any other character, a vertical tab or a
+ * no-break space among them, is part of a name. An array of strings has each
+ * element split the same way, and an array holding anything else gives `[]`.
+ * An object that is neither an array nor a function gives its own enumerable
+ * string keys whose value `toVisible` reads as true, each split the same way.
+ * Every other value, `null`, `undefined` and a function among them, gives `[]`.
+ *
+ * Each name appears once, in the order it first appears. It never throws: a
+ * value whose read throws, a getter's or a `Proxy`'s, gives `[]`.
+ *
+ * @param value - Whatever the expression evaluated to.
+ * @returns A new array of class names.
+ */
+export const toClassList = (value: unknown): readonly string[] => {
+  try {
+    return [...new Set(readClassNames(value))];
+  } catch {
+    return [];
+  }
+};
+
+/**
+ * Coerces an expression's result to the style map a `style` rule needs.
+ *
+ * An object that is neither an array nor a function gives its own enumerable
+ * string keys that `allowed` holds, matched exactly, so `Color` does not match
+ * `color` and `backgroundColor` does not match `background-color`. A string
+ * value is kept as it is, a number becomes `String(value)` with no unit added,
+ * and any other value drops its key. Every other value, a function among them,
+ * gives `{}`, and so does an `allowed` that is absent, empty or not an array.
+ *
+ * It never throws: a read that throws, a getter's on a key `allowed` holds or a
+ * `Proxy`'s, gives `{}`.
+ *
+ * @param value - Whatever the expression evaluated to.
+ * @param allowed - The style property names the map may hold.
+ * @returns A new plain object.
+ */
+export const toStyleMap = (
+  value: unknown,
+  allowed?: readonly string[]
+): Readonly<Record<string, string>> => {
+  try {
+    if (
+      !Array.isArray(allowed) ||
+      typeof value !== 'object' ||
+      value === null ||
+      Array.isArray(value)
+    ) {
+      return {};
+    }
+    const record = value as Readonly<Record<string, unknown>>;
+    const entries: [string, string][] = [];
+    for (const key of Object.keys(record)) {
+      if (!allowed.includes(key)) {
+        continue;
+      }
+      const property = record[key];
+      if (typeof property === 'string') {
+        entries.push([key, property]);
+      } else if (typeof property === 'number') {
+        entries.push([key, String(property)]);
+      }
+    }
+    return Object.fromEntries(entries);
+  } catch {
+    return {};
+  }
+};

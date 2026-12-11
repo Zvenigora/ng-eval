@@ -8,6 +8,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+- **`toClassList(value)` and `toStyleMap(value, allowed)`**, exported from the package's root.
+  `toClassList` gives a `readonly string[]` of class names, each once, in the order it first
+  appears: from a string, split on HTML's ASCII whitespace (TAB, LF, FF, CR and space); from an
+  array of strings, each element split the same way; from an object that is neither an array nor a
+  function, its own enumerable string keys whose values are truthy, each split the same way. Empty
+  names are dropped, and any other value, a function and an array holding anything but strings
+  among them, gives `[]`. `toStyleMap` gives, from an object that is neither an array nor a
+  function, its own enumerable string keys that `allowed` holds, matched exactly, with a string
+  value as it is and a number as `String(value)`; a key holding any other value is dropped. Any
+  other value, a function and an array among them, gives `{}`, and so does an `allowed` that is
+  absent, empty or not an array. Neither throws.
+
 ### Fixed
 - **Documentation: what the write refusal covers.** The README's "Not caught" named a method you
   wrote and a regex's `lastIndex`: it now says only the rule's own writes and calls are asked

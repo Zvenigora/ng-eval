@@ -1,12 +1,14 @@
 # Phase 18 Plan — `@zvenigora/ng-eval-forms` 0.10.0, the template, `class` and `style` properties
 
-**Status: Revision 1, active: step 1 done, step 2 next.** Step 1 ran this plan's measurements again
-on the maintainer's machine, made the plan active and opened [E13](../backlog.md#e13).
+**Status: Revision 2, active: steps 1 and 2 done, step 3 next.** Step 1 ran this plan's measurements
+again on the maintainer's machine, made the plan active and opened [E13](../backlog.md#e13).
+Revision 2, in step 2, records P15 ([§ 2](#2-decisions--recorded-not-reopened)): `toClassList`
+splits an object's key as it splits a string.
 
 The design is [`design-session.md`](../eval-template/design-session.md)'s
 [§ 3](../eval-template/design-session.md#3-phase-18--an-eval-forms-minor), session 3 of 2026-12-09,
-questions Q46 to Q54 and readings 11 to 18, and the plan's own questions P8 to P14, decided on
-2026-12-09 and recorded in that file's
+questions Q46 to Q54 and readings 11 to 18, and the plan's own questions, P8 to P14, decided on
+2026-12-09, and P15, decided on 2026-12-10 in step 2, each recorded in that file's
 [§ 4](../eval-template/design-session.md#4-the-questionnaire). This plan does not restate the
 design: it cites a decision by its number, and adds what a plan needs: measurements, scope, steps,
 exit criteria, and what goes red.
@@ -211,10 +213,17 @@ Readings stated with them, which drew no objection: `/reactive` reads
 rule's `eval` reaches only its context, since the template's walks take the template's own compiled
 options; and the README's `url(…)` sentence stands as Q52 has it.
 
+From step 2, decided by the maintainer on 2026-12-10, as recommended. The wording is Claude's; the
+alternative is the one put with it.
+
+| Decision | P |
+| :--- | :--- |
+| `toClassList` splits each key of an object whose value is truthy as it splits a string, on HTML's ASCII whitespace, and drops an empty name, so `{ 'btn btn-primary': true }` gives `btn` and `btn-primary`. It corrects § 3.6's wording, which read each key as one name. The alternative kept that reading, whitespace and `''` included | P15 |
+
 ## 3. Design of 0.10.0
 
 The record's [§ 3](../eval-template/design-session.md#3-phase-18--an-eval-forms-minor) is the
-design. This section adds where each part lives, and what P8 to P14 and the findings make exact.
+design. This section adds where each part lives, and what P8 to P15 and the findings make exact.
 File names under `src/lib/` are proposals until the step that writes them.
 
 ### 3.1 Where each part lives
@@ -316,7 +325,8 @@ imports.
 - `toClassList(value)`: a string is split on TAB, LF, FF, CR and space, and empty names are dropped
   (P11); an array of strings has each element split the same way, and an array holding anything else
   gives `[]`; any other object gives each own enumerable string key whose value `toVisible` reads as
-  true; `null`, `undefined` and every other value give `[]`. The names are deduplicated in the order
+  true, each key split the same way (P15); `null`, `undefined` and every other value give `[]`. The
+  names are deduplicated in the order
   they first appear (Q49). It never throws (Q49): an object whose key read throws is read as a value
   of the wrong shape, and gives `[]`.
 - `toStyleMap(value, allowed)`: an object that is not an array gives its own enumerable string keys
@@ -393,12 +403,12 @@ that adds a line under the CHANGELOG's `[Unreleased]` names it in its Outcome
 | Step | Subject | Files | Ships in |
 | :--- | :--- | :--- | :--- |
 | 1 | The measurements pinned, the plan active, E13 | This plan, `docs/eval-template/design-session.md`, the skill, `CLAUDE.md`, `ROADMAP.md`, `docs/README.md`, `docs/backlog.md`, `docs/backlog-history.md`, `docs/backlog-in-flight.md`, `docs/release-history.md` | No package |
-| 2 | The coercions | `modules/eval-forms/src/lib/coercion.ts`, `coercion.spec.ts`, the root barrel, `src/export-list.spec.ts` (`UNDOCUMENTED` until step 7), `CHANGELOG.md` | `eval-forms` 0.10.0 |
+| 2 | The coercions | `modules/eval-forms/src/lib/coercion.ts`, `coercion.spec.ts`, the root barrel, `src/export-list.spec.ts` (`UNDOCUMENTED` until step 7), `CHANGELOG.md`; `docs/eval-template/design-session.md` for P15 (Revision 2) | `eval-forms` 0.10.0 |
 | 3 | `/reactive`'s `class` and `style` | `reactive/src/lib/field-schema.ts`, its specs, `CHANGELOG.md` | `eval-forms` 0.10.0 |
 | 4 | `/reactive`'s template | `field-schema.ts` and its specs, the shared core's template helpers (`src/lib/field-template.ts`, a proposal) and their spec, the root barrel and `src/export-list.spec.ts`, `package.json`, the README's `## Install`, the root `eslint.config.mjs`, `CHANGELOG.md` | `eval-forms` 0.10.0 |
 | 5 | `/signals`' `class` and `style` | `signals/src/lib/rules.ts`, `text-key.ts` (or a sibling holding `CLASS` and `STYLE`), their specs, the `/signals` barrel and its spec, `CHANGELOG.md` | `eval-forms` 0.10.0 |
 | 6 | `/signals`' template | `rules.ts`, the key file, their specs, the barrel and its spec, `CHANGELOG.md` | `eval-forms` 0.10.0 |
-| 7 | The README | `modules/eval-forms/README.md`, both entry points' `readme-examples.spec.ts`, `src/export-list.spec.ts` (`UNDOCUMENTED` emptied), `CHANGELOG.md`, `SECURITY.md` if a limit is copied there, `tools/published-links.txt` if a link into the repository is added | `eval-forms` 0.10.0 |
+| 7 | The README | `modules/eval-forms/README.md`, both entry points' `readme-examples.spec.ts`, `src/export-list.spec.ts` (`UNDOCUMENTED` emptied, step 2's `pending-readme` reason removed), `CHANGELOG.md`, `SECURITY.md` if a limit is copied there, `tools/published-links.txt` if a link into the repository is added | `eval-forms` 0.10.0 |
 | 8 | The demo pages | Under `apps/demo/src/app/`: two pages and their specs (P12), `registry.ts` and the files Phase 17's step 7 changed to add a page; 8b's Outcome and progress sweep | No package: the demo ships in none |
 | 9 | The release commit | The previous release commit's list (eval-forms 0.9.0's, 7d9d488, and `eval-template` 0.1.0's, 384c9ca), adapted: `package.json`, `CHANGELOG.md` (line 3, [SR52](../standing-rules.md#sr52)), the README's publication sentences and Sibling packages, the root `README.md` and `CHANGELOG.md`, `SECURITY.md`, `CONTRIBUTING.md`, `docs/release-history.md`, `CLAUDE.md`, `docs/backlog-history.md` | The release, `eval-forms` 0.10.0 |
 | 10 | The post-publish record | `docs/backlog.md` (the Publication status row), `docs/backlog-history.md`, `docs/release-history.md`, `ROADMAP.md`, `CLAUDE.md`, `docs/README.md`, this plan, `docs/backlog-in-flight.md` | No package |
@@ -454,7 +464,8 @@ other than the workspace's, which its first line names.
 - Each clause of § 3.6 has a row: each of the five whitespace characters splits, and VT, NBSP and
   U+3000 do not (P11); an empty name is dropped; first-seen order and deduplication across a string,
   an array and an object; an array holding a number gives `[]`; an object's falsy values are dropped
-  as `toVisible` reads them; a key the allow-list lacks, one differing only in case (`Color` against
+  as `toVisible` reads them; an object's key holding a space is split, and an empty key dropped
+  (P15); a key the allow-list lacks, one differing only in case (`Color` against
   `color`), and one written as `camelCase` (`backgroundColor` against `background-color`), are
   dropped (Q50); a number value becomes `String(value)` with no unit, and a boolean, an object and
   `null` drop their key; no allow-list and an empty one give `{}` (Q51).
@@ -465,6 +476,29 @@ other than the workspace's, which its first line names.
 **The wrong implementation**: `\s` for the split, which a row over NBSP turns red; a key matched
 case-insensitively, which the `Color` row turns red; a coercion that lets a getter's throw out,
 which the getter rows turn red.
+
+- **Outcome** (2026-12-10, Revision 2). `toClassList` and `toStyleMap` are in `src/lib/coercion.ts`,
+  by § 3.6, after `toText`, and the root exports both: its barrel exports that file whole, so the
+  barrel is unchanged. Revision 2 records P15 (§ 2), the maintainer's on 2026-12-10: `toClassList`
+  splits an object's key as it splits a string, and drops an empty one; § 3.6, this step's exit
+  criteria and the record's § 3.3 follow it. `coercion.spec.ts` gains a case for each clause of
+  § 3.6, each exit criterion's row among them, and two for P15. Each new case was red under at least
+  one probe in `m18-2a`, each probe a wrong implementation applied alone by `probe.py`, its red
+  cases written before it ran, and reverted from the index: among them `\s` for the split, a space
+  as the only separator, keys matched case-insensitively or by their `camelCase` spelling, a number
+  given a unit, and either coercion without its `catch`. The code review stopped the first pack on
+  three shipped sentences, R1 to R3: the CHANGELOG line said "own keys" and named no function, and
+  `toStyleMap`'s JSDoc named no function. `m18-2b` re-cut them, with R5's getter clause, in comments
+  and the CHANGELOG only, so the code the probes ran is unchanged. Recorded, not fixed: R4, how an
+  array with a hole or its own `Symbol.iterator` is read, which step 7 states; R8, short lines in
+  § 3.6 and the record's § 3.3. `src/export-list.spec.ts`' `UNDOCUMENTED` allowlists both names
+  under `pending-readme`, a reason only this copy has, which step 7 removes with the entries. The
+  README's table still calls `toVisible` and `toText` "the two coercions": step 7 rewrites that row.
+  The CHANGELOG's *Unreleased* gains an Added line for both ([SR11](../standing-rules.md#sr11)). No
+  register entry is opened or fixed. The gate on the final tree: `eval-core` 3566, `eval-signals`
+  478, `eval-forms` 432, `eval-rules` 620, `demo` 31 and `eval-template` 1151; doc-links 495 files,
+  3872 links, 27 published, 0 dangling; release-tags 60 rows, 70 tags, all annotated, 0 failing.
+  Ships in `eval-forms` 0.10.0.
 
 ### Step 3 — `/reactive`'s `class` and `style`
 
@@ -554,8 +588,10 @@ Both entry points' sections gain the three properties, the root's coercions, the
 the allow-list, and the limits: a function policy observes at a template (P14), a `style` value is
 unrestricted and a `url(…)` may send a request (Q52, finding 3), a key off the allow-list is dropped
 silently (Q50), and a template rule under `caseInsensitive` is refused at `/signals` (P9).
-`UNDOCUMENTED` is emptied. Each sentence gets a claim → witness row
-([SR21](../standing-rules.md#sr21), [SR45](../standing-rules.md#sr45)).
+`UNDOCUMENTED` is emptied, and step 2's `pending-readme` reason removed; the table's row that calls
+`toVisible` and `toText` "the two coercions" is rewritten, and step 2's review R4, how an array
+with a hole or its own `Symbol.iterator` is read, is stated. Each sentence gets a claim → witness
+row ([SR21](../standing-rules.md#sr21), [SR45](../standing-rules.md#sr45)).
 
 **Exit criteria**: the README gates green; each new sentence has its row; the gate green.
 
@@ -630,7 +666,7 @@ type-check ([SR9](../standing-rules.md#sr9)): the specs' use of the public types
 
 ## 8. Questions
 
-None open. P8 to P14 are decided (§ 2), and the record's
+None open. P8 to P15 are decided (§ 2), and the record's
 [§ 4](../eval-template/design-session.md#4-the-questionnaire) holds them.
 
 ## 9. Contract after this lands
