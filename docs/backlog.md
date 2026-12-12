@@ -319,6 +319,7 @@ and `v0.2.3`: lightweight tags from before the `<project>@<version>` names, whic
 | [F34](backlog-retired.md#f34) | `tools/doc-links.mjs` exited with an unhandled `ENOENT` on a tracked file deleted from the working tree and not staged, where it reports a dangling link once the deletion is staged | repo | fix | **Retired — fixed 2026-12-08** by f34a, the first commit of the backlog batch F34, F35 and F31, an exception to [SR48](standing-rules.md#sr48); ships in no package: the file is not read, and each link to it dangles, as once the deletion is staged. Opened 2026-11-18 by the [Phase 19 plan](demo/plan.md)'s step 8, noticed at its step 3 |
 | [F35](backlog-retired.md#f35) | `eval-rules`' and `eval-signals`' `test-setup.ts` did not type-check under their spec configs: `tsc` reported `TS2353` for `errorOnUnknownElements`, which ts-jest never sees | rules, signals | fix | **Retired — fixed 2026-12-08** by f35a, the second commit of the backlog batch F34, F35 and F31, an exception to [SR48](standing-rules.md#sr48); ships in no package: both spec configs resolve modules as `bundler`, as `eval-forms`' does. Opened 2026-11-20 by the [Phase 12 plan](eval-rules/plan.md)'s step 4; noticed at its step 3 |
 | [F36](backlog-retired.md#f36) | A case of the demo's `dependencies.example.spec.ts` reached Jest's 5 s timeout under a full gate's load and passed on the next run | demo | test gap | **Retired — fixed 2026-12-01**: the case's timeout is 20 s, with its reason beside it; ships in no package. Opened 2026-11-22 by 0.16.1's post-publish commit, from two step 4 reports |
+| [F37](#f37) | Two cases of the demo's specs, each on a different page, reached Jest's 5 s timeout in a full gate on the maintainer's machine and passed on the next run, alone, on the same tree, with no edit | demo | test gap | Open, not scheduled ([SR48](standing-rules.md#sr48)) — opened 2026-12-12 by its own docs commit, from the first gates of f31a and of the Phase 18 plan's step 6 |
 | [R1](backlog-retired.md#r1) | `ASYNC_HOOK_MESSAGE`'s dangling `{@link}` | core | — | **Retired — fixed** |
 | [R2](backlog-retired.md#r2) | `model-source.spec.ts`'s "registrars are stubs" comment | forms | — | **Retired — fixed** |
 | [R3](backlog-retired.md#r3) | `eval-core` missing its `release.version` blocks | core | — | **Retired — superseded** |
@@ -2361,3 +2362,40 @@ again, with no edit, and red twice is a stop.
 without it. Record the failure message the next time, then decide whether `collect` waits
 differently or the positive control holds its
 reference differently. No row's subject changes.
+
+<a id="f37"></a>
+## F37 — Two demo cases have each timed out once in a full gate, and passed on the next run
+
+**Package** demo · **Kind** test gap · **Status** Open, not scheduled
+([SR48](standing-rules.md#sr48)). Opened 2026-12-12 by its own docs commit, from the first gates of
+f31a (2026-12-09) and of the [Phase 18 plan](forms/phase-18-plan.md)'s step 6 (m18-6a, 2026-12-12)
+
+Two cases of `apps/demo`'s specs reached Jest's 5 s timeout in a full gate
+([SR8](standing-rules.md#sr8)) on the maintainer's machine, and each passed on the next run, alone,
+on the same tree, with no edit. Neither commit changed a file under `apps/demo`:
+
+| Case | When | Next gate |
+| :--- | :--- | :--- |
+| `the template problems page, zoneless › problems: lists the three problems, and none after the expression box holds one #else` (`apps/demo/src/app/features/template/problems.example.spec.ts`) | f31a's first gate, 2026-12-09, on the tree of 2b4560e | Green |
+| `the signals error-policy page, zoneless › error-policy: shows each policy's line, and the value three times once the customer has a name` (`apps/demo/src/app/features/forms-signals/error-policy.example.spec.ts:20`) | The Phase 18 plan's step 6, m18-6a's first gate, 2026-12-12, on the tree of 490df4d | Green |
+
+The 2026-12-12 run's message was kept, in `m18-6a/gate.log`, outside the repository:
+`● the signals error-policy page, zoneless › error-policy: …`, with
+`thrown: "Exceeded timeout of 5000 ms for a test.`. The first was recorded in
+[backlog-in-flight.md](backlog-in-flight.md) as one timeout, not an entry; the second opened this
+one, as [F36](backlog-retired.md#f36), the same symptom on the dependencies page, was opened at its
+second.
+
+**Not measured** by the reviewing chat: it runs no Jest. Neither case has been timed alone.
+
+**Not scheduled**, by SR48: the timeout fails the gate, so nothing false passes, and the re-run
+tells it from a failure. Meanwhile a prompt that runs the gate re-runs it once, alone, when one demo
+case alone times out, and red twice is a stop.
+
+**What reopens it**: either case timing out twice on one tree, a third demo case timing out, or a
+timeout in CI.
+
+**The fix** is test-only, and [F36](backlog-retired.md#f36)'s is the model: time each case alone,
+three runs one after another with nothing else running, then give the case a longer timeout with
+that reason beside it, so that a hang still fails, without lightening what it checks. Whether the
+demo's specs take one longer default instead is the fix's to decide. No case's subject changes.

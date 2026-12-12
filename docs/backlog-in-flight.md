@@ -12,7 +12,10 @@ entries changed, from `#a56` to `backlog.md#a56`.
 Step 1 fixed no entry and opened [E13](backlog.md#e13), not scheduled
 ([SR48](standing-rules.md#sr48)): a template rule at `/signals` under a case-insensitive `eval`,
 refused until an `eval-template` minor renders over a case-insensitive signal context. Steps 2 to 6
-opened and fixed no entry.
+opened and fixed no entry. Step 6's first gate timed out one demo case, the signals error-policy
+page's, and its re-run, alone, on the same tree, was green: the second demo timeout, after f31a's,
+below, so [F37](backlog.md#f37) was opened by its own docs commit, on 2026-12-12, not scheduled
+([SR48](standing-rules.md#sr48)).
 
 **The backlog batch [F34](backlog-retired.md#f34), [F35](backlog-retired.md#f35) and
 [F31](backlog-retired.md#f31)**, which the maintainer chose 2026-12-07, at Phase 17's boundary, ran
@@ -36,8 +39,9 @@ f31a's first gate timed out one demo case, the template problems page's zoneless
 the three problems, and none after the expression box holds one #else", at Jest's 5 s timeout
 (`apps/demo/src/app/features/template/problems.example.spec.ts`), and its re-run, alone on the same
 tree, was green: the first recorded timeout of that case, kept here and not as an entry, as
-[F36](backlog-retired.md#f36) was opened at its second. The register's history keeps its Unreleased
-row for the next release.
+[F36](backlog-retired.md#f36) was opened at its second; a second demo timeout, in the Phase 18
+plan's step 6, opened [F37](backlog.md#f37), which holds both. The register's history keeps its
+Unreleased row for the next release.
 
 **The backlog batch for `eval-rules` 0.1.1**, chosen at Phase 17's boundary
 ([SR48](standing-rules.md#sr48)), ran without a plan and is complete. r011a (6c54a6e), its fix
