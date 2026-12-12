@@ -534,12 +534,15 @@ describe('every @zvenigora import resolves against its own specifier (F11, eval-
  * when written, the README naming every one; the three checks below run over
  * it, so every entry is held to them.
  */
-// Phase 18's step 2 exports the two coercions from the package's root, and its
-// step 4 the type of the `template` option; its step 7 documents them in the
-// README, which then empties this list: once the README names them, the case
-// below that allowlists no name the README names is red until it does.
+// Phase 18's step 2 exports the two coercions from the package's root, its
+// step 4 the type of the `template` option, and its step 5 `/signals`' keys
+// `CLASS` and `STYLE`; its step 7 documents them in the README, which then
+// empties this list: once the README names them, the case below that
+// allowlists no name the README names is red until it does.
 const UNDOCUMENTED: Readonly<Record<string, UndocumentedReason>> = {
+  CLASS: 'pending-readme',
   FieldTemplateOptions: 'pending-readme',
+  STYLE: 'pending-readme',
   toClassList: 'pending-readme',
   toStyleMap: 'pending-readme',
 };

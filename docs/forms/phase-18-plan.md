@@ -1,16 +1,17 @@
 # Phase 18 Plan — `@zvenigora/ng-eval-forms` 0.10.0, the template, `class` and `style` properties
 
-**Status: Revision 3, active: steps 1 to 4 done, step 5 next.** Step 1 ran this plan's measurements
+**Status: Revision 4, active: steps 1 to 5 done, step 6 next.** Step 1 ran this plan's measurements
 again on the maintainer's machine, made the plan active and opened [E13](../backlog.md#e13).
 Revision 2, in step 2, records P15 ([§ 2](#2-decisions--recorded-not-reopened)): `toClassList`
 splits an object's key as it splits a string. Revision 3, in step 4, records P16: the template's
-helpers live in `/reactive`, since no entry point can import the shared core's own files.
+helpers live in `/reactive`, since no entry point can import the shared core's own files. Revision
+4, in step 5, records P17: `/signals` writes `/reactive`'s helpers again.
 
 The design is [`design-session.md`](../eval-template/design-session.md)'s
 [§ 3](../eval-template/design-session.md#3-phase-18--an-eval-forms-minor), session 3 of 2026-12-09,
 questions Q46 to Q54 and readings 11 to 18, and the plan's own questions, P8 to P14, decided on
-2026-12-09, P15, decided on 2026-12-10 in step 2, and P16, decided on 2026-12-11 in step 4, each
-recorded in that file's
+2026-12-09, P15, decided on 2026-12-10 in step 2, and P16 and P17, decided on 2026-12-11 in steps 4
+and 5, each recorded in that file's
 [§ 4](../eval-template/design-session.md#4-the-questionnaire). This plan does not restate the
 design: it cites a decision by its number, and adds what a plan needs: measurements, scope, steps,
 exit criteria, and what goes red.
@@ -229,10 +230,17 @@ alternative is the one put with it.
 | :--- | :--- |
 | The three helpers of § 3.1 live in `/reactive`, unexported, and the root exports only `FieldTemplateOptions`; step 6 decides how `/signals` reaches the same behaviour. It corrects § 3.1, which put them in the shared core, unexported, where no entry point can import them: `m18-4a`'s probe B1 imports a file of the core's `src/lib` from `/reactive` by a relative path, and the build fails with TS6059, the file outside `rootDir`. The alternative exported the helpers from the root | P16 |
 
+From step 5, decided by the maintainer on 2026-12-11, as recommended. The wording is Claude's; the
+alternative is the one put with it.
+
+| Decision | P |
+| :--- | :--- |
+| `/signals` writes again the helpers of `/reactive` it needs, with the same rows: step 3's equality functions for `class` and `style` at step 5, and step 4's template helpers at step 6. The alternative exported them from the root, as published functions | P17 |
+
 ## 3. Design of 0.10.0
 
 The record's [§ 3](../eval-template/design-session.md#3-phase-18--an-eval-forms-minor) is the
-design. This section adds where each part lives, and what P8 to P16 and the findings make exact.
+design. This section adds where each part lives, and what P8 to P17 and the findings make exact.
 File names under `src/lib/` are proposals until the step that writes them.
 
 ### 3.1 Where each part lives
@@ -361,7 +369,9 @@ Reading 17, by entry point:
 - `/signals`: `CLASS` and `STYLE` are managed keys,
   `createManagedMetadataKey((state, data) => computed(() => data(), { equal }))`, so each field
   node, each item of an array field among them, holds one `computed` with that equality (finding 6,
-  M8). A consumer reads `f.x().metadata(CLASS)()`, as it reads `TEXT`. The memo in the logic is not
+  M8). The two equality functions are `/reactive`'s, written again in `/signals`'
+  `class-style-keys.ts` (P17). A consumer reads `f.x().metadata(CLASS)()`, as it reads
+  `TEXT`. The memo in the logic is not
   taken: M8's array rows notify on every read.
 
 ### 3.8 The package
@@ -417,7 +427,7 @@ that adds a line under the CHANGELOG's `[Unreleased]` names it in its Outcome
 | 2 | The coercions | `modules/eval-forms/src/lib/coercion.ts`, `coercion.spec.ts`, the root barrel, `src/export-list.spec.ts` (`UNDOCUMENTED` until step 7), `CHANGELOG.md`; `docs/eval-template/design-session.md` for P15 (Revision 2) | `eval-forms` 0.10.0 |
 | 3 | `/reactive`'s `class` and `style` | `reactive/src/lib/field-schema.ts`, its specs, `CHANGELOG.md`; the README's sentences and the root `README.md`'s row that the new properties make false ([SR31](../standing-rules.md#sr31)) | `eval-forms` 0.10.0 |
 | 4 | `/reactive`'s template | `field-schema.ts` and its specs, the template's helpers (`reactive/src/lib/field-template.ts`, P16), `FieldTemplateOptions` (`src/lib/field-template-options.ts`), the root barrel and `src/export-list.spec.ts`, `package.json`, the README's `## Install` and `## Versions` and its sentences the new property makes false, the root `README.md`'s row and `## Install` ([SR31](../standing-rules.md#sr31)), the root `eslint.config.mjs`, `CHANGELOG.md`; this plan's § 2 and § 3.1 and `docs/eval-template/design-session.md` for P16 (Revision 3) | `eval-forms` 0.10.0 |
-| 5 | `/signals`' `class` and `style` | `signals/src/lib/rules.ts`, `text-key.ts` (or a sibling holding `CLASS` and `STYLE`), their specs, the `/signals` barrel and its spec, `CHANGELOG.md` | `eval-forms` 0.10.0 |
+| 5 | `/signals`' `class` and `style` | `signals/src/lib/rules.ts`, `class-style-keys.ts` (a sibling of `text-key.ts`, holding `CLASS` and `STYLE`), `rules.spec.ts` and `rules.invocation-count.spec.ts`, the `/signals` barrel and its spec, `src/export-list.spec.ts`, the README's sentences the new registrars make false and the root `README.md`'s row ([SR31](../standing-rules.md#sr31)), `CHANGELOG.md`; this plan's § 2 and § 3.7 and `docs/eval-template/design-session.md` for P17 (Revision 4) | `eval-forms` 0.10.0 |
 | 6 | `/signals`' template | `rules.ts`, the key file, their specs, the barrel and its spec, `CHANGELOG.md` | `eval-forms` 0.10.0 |
 | 7 | The README | `modules/eval-forms/README.md`, both entry points' `readme-examples.spec.ts`, `src/export-list.spec.ts` (`UNDOCUMENTED` emptied, step 2's `pending-readme` reason removed), `CHANGELOG.md`, `SECURITY.md` if a limit is copied there, `tools/published-links.txt` if a link into the repository is added | `eval-forms` 0.10.0 |
 | 8 | The demo pages | Under `apps/demo/src/app/`: two pages and their specs (P12), `registry.ts` and the files Phase 17's step 7 changed to add a page; 8b's Outcome and progress sweep | No package: the demo ships in none |
@@ -662,11 +672,55 @@ on `ExpressionRuleOptions`, a registration's replacing the factory's (P10).
 **The wrong implementation**: a plain `createMetadataKey`, which the equal-list rows turn red; a
 memo in the logic, which the array-item rows turn red.
 
+- **Outcome** (2026-12-11, Revision 4). `/signals`' `ExpressionRules` gains `evalClass` and
+  `evalStyle`, each `prepare` then `metadata(path, CLASS, …)` or `metadata(path, STYLE, …)`, the
+  rule's value coerced by `toClassList` or by `toStyleMap` outside `applyErrorPolicy`.
+  `class-style-keys.ts` holds `CLASS` and `STYLE`, managed keys whose `create` is
+  `computed(() => data(), { equal })`, with `/reactive`'s two equality functions written again
+  (P17, the maintainer's on 2026-12-11, recorded in § 2 by Revision 4); the barrel exports them.
+  `ExpressionRuleOptions` gains `styleProperties`, read by `/reactive`'s reader written again: the
+  factory's when the factory is created, whether or not a rule is a `style` rule, and a
+  registration's when `evalStyle` registers, which replaces the factory's whole. `rules.spec.ts`
+  gains a case for each exit criterion: each registrar writes its key and follows the model; a
+  `computed` reading `CLASS` or `STYLE` does not run again on an equal list or map, on a field and
+  on each item of an array field under `applyEach`, and does on a different one; the P10 rows; a
+  function policy's return is coerced, and a value of the wrong shape reaches no `onError` (Q49).
+  As `evalText` has, each new registrar has a write-error row in `rules.spec.ts` and an
+  invocation-count row in `rules.invocation-count.spec.ts`. The barrel's spec checks `CLASS` and
+  `STYLE` among its exports, and `evalClass` and `evalStyle` on what the factory returns. Each new
+  case was red under at least one probe, each a wrong implementation applied alone by `probe.py`,
+  its red cases written before it ran, and reverted from the index: the new specs over the old
+  code; plain keys; a registration's `styleProperties` ignored; the factory's taken unchecked; no
+  coercion; every error swallowed in the logic; a compile on each read. The new specs over the old
+  code also turned red one unchanged case its prediction missed: the copy of `export-list.spec.ts`
+  that the barrel's spec registers again, whose allowlist names `CLASS` and `STYLE` while that
+  barrel exports neither; a second prediction file added it before the other probes ran. The plan's
+  second wrong
+  implementation, a memo in the logic beside plain keys, turned no case red, as predicted: an
+  expression rule reads the factory's model, not the item it is registered on, so every item of an
+  array field holds an equal value, and one memo serves them all. M8's memo failed only because
+  its logic read each item's own value, which no rule here can; the exit criterion's array rows are
+  M8's for the managed key alone. The README's sentences the new registrars make false are fixed
+  here ([SR31](../standing-rules.md#sr31)), and the root README's row; the heading that counts
+  three registrars waits for step 7 (its text above), deliberately: the code review named it a
+  Minor under SR31, and its anchor is the demo's. `m18-5a`'s code review stopped the commit on
+  the CHANGELOG's line that a `styleProperties` of the wrong type throws where it is given,
+  measured false at `evalClass` and `evalVisible` registrations, which do not read it; the re-cut,
+  `m18-5b`, scopes the line to the factory and `evalStyle`. Its notes: a registration that both
+  fails to parse and holds a wrong `styleProperties` reports the parse error; `evalStyle` reads a
+  registration's `styleProperties` twice, which only a getter could tell. `CLASS` and `STYLE` join
+  `UNDOCUMENTED` under
+  `pending-readme` until step 7. The CHANGELOG's *Unreleased* gains an Added line
+  ([SR11](../standing-rules.md#sr11)). No register entry is opened or fixed. The gate on the final
+  tree: `eval-core` 3566, `eval-signals` 478, `eval-forms` 517, `eval-rules` 620, `demo` 31 and
+  `eval-template` 1151; doc-links 499 files, 3885 links, 27 published, 0 dangling;
+  release-tags 60 rows, 70 tags, all annotated, 0 failing. Ships in `eval-forms` 0.10.0.
+
 ### Step 6 — `/signals`' template
 
 `evalTemplate` and `TEMPLATE`, by § 3.2, § 3.4 and § 3.5, and P9's refusal with P13's message. It
-decides how `/signals` reaches the template's helpers, which step 4 put in `/reactive` (P16):
-written again beside its own rows, or exported from the root.
+writes again, beside its own rows, the template's helpers that step 4 put in `/reactive` (P16,
+P17).
 
 **Exit criteria**
 - A registration compiles once per `form()` (the invocation-count spec's `compile` count, and a
@@ -697,7 +751,10 @@ with a hole or its own `Symbol.iterator` is read, is stated. Step 3 kept true wh
 `styleProperties`; this step says what they do, and `### Expressions are validated too` names them.
 Step 4 did the same for `template`: those sections name it and the `template` option, and
 `## Install` and `## Versions` the new peers; this step says what they do, and documents
-`FieldTemplateOptions`.
+`FieldTemplateOptions`. Step 5 did the same for `/signals`' `class` and `style`; this step
+documents `evalClass`, `evalStyle`, `CLASS`, `STYLE` and `styleProperties` there. The heading
+`### The three registrars, and their polarity` still counts three: the demo's registry names its
+anchor, so this step renames it with step 8a's page.
 Each sentence gets a claim → witness
 row ([SR21](../standing-rules.md#sr21), [SR45](../standing-rules.md#sr45)).
 
@@ -774,7 +831,7 @@ type-check ([SR9](../standing-rules.md#sr9)): the specs' use of the public types
 
 ## 8. Questions
 
-None open. P8 to P16 are decided (§ 2), and the record's
+None open. P8 to P17 are decided (§ 2), and the record's
 [§ 4](../eval-template/design-session.md#4-the-questionnaire) holds them.
 
 ## 9. Contract after this lands

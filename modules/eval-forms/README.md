@@ -1,8 +1,8 @@
 # @zvenigora/ng-eval-forms
 
-Angular form field properties — `visible` and `text`, plus `template`, `class` and `style` at
-the `/reactive` entry point and `disabled` at `/signals` — driven by **string** expressions
-resolved at runtime.
+Angular form field properties — `visible`, `text`, `class` and `style`, plus `template` at the
+`/reactive` entry point and `disabled` at `/signals` — driven by **string** expressions resolved
+at runtime.
 
 ```ts
 { name: 'state', visible: "country === 'US'" }
@@ -112,7 +112,7 @@ resolution. It is not a sandbox: see [Security](#security).
 | :--- | :--- | :--- |
 | `@zvenigora/ng-eval-forms` | The shared core — context composition and the coercion and error-policy rules every adapter uses. Imports nothing from `@angular/core` or `@angular/forms`. | — |
 | `@zvenigora/ng-eval-forms/reactive` | The Angular **Reactive Forms** adapter — `FormGroup` / `FormControl`. `visible`, `text`, `template`, `class` and `style`. | Angular 19+ |
-| `@zvenigora/ng-eval-forms/signals` | The Angular **[Signal Forms](https://angular.dev/guide/forms/signals)** adapter — `schema()` / `form()`. `visible`, `text` and `disabled`. | **Angular 22+** |
+| `@zvenigora/ng-eval-forms/signals` | The Angular **[Signal Forms](https://angular.dev/guide/forms/signals)** adapter — `schema()` / `form()`. `visible`, `text`, `class`, `style` and `disabled`. | **Angular 22+** |
 
 **Pick the adapter that matches the forms API you already use.** The two are independent — the
 same expression string means the same thing at both — and neither imports the other. The design
@@ -187,9 +187,9 @@ depends on it directly.
 | `ExpressionErrorPolicy` | core | `'throw' \| 'undefined' \| ((error) => unknown)`. |
 | `applyErrorPolicy(run, policy?)` | core | Runs `run` under a policy, **new in 0.2.0**. Rethrows a `SignalContextWriteError` whatever the policy says — see [When a rule fails](#when-a-rule-fails). Exported so an adapter applies the rule rather than reimplementing it. |
 | `guardIdentifiers(expression, node)` | core | Throws if a parsed expression names a member of `Object.prototype` as an identifier, **new in 0.3.0**, or holds a statement `eval-core` does not evaluate anywhere in it — a label at the top level since 0.5.0, and anywhere, with every other such statement, **since 0.8.0** — see [Colon-joined names](#colon-joined-names). Both adapters call it before compiling — see [Prototype-shadowed identifiers are rejected](#prototype-shadowed-identifiers-are-rejected). Exported for the same reason as `applyErrorPolicy`. |
-| `createExpressionRules(model, options?)` | `/signals` | The primary API. Binds one model signal and returns `evalVisible` / `evalText` / `evalDisabled`. |
-| `ExpressionRules` | `/signals` | The three registrars, each `(path, expression, options?) => void`. |
-| `ExpressionRuleOptions` | `/signals` | `{ eval?: EvalOptions; onError?: ExpressionErrorPolicy; colonIdentifiers?: boolean }`, accepted by the factory and per registration. |
+| `createExpressionRules(model, options?)` | `/signals` | The primary API. Binds one model signal and returns `evalVisible` / `evalText` / `evalClass` / `evalStyle` / `evalDisabled`. |
+| `ExpressionRules` | `/signals` | The registrars, each `(path, expression, options?) => void`. |
+| `ExpressionRuleOptions` | `/signals` | `{ eval?: EvalOptions; onError?: ExpressionErrorPolicy; colonIdentifiers?: boolean; styleProperties?: readonly string[] }`, accepted by the factory and per registration. |
 | `TEXT` | `/signals` | The metadata key `evalText` writes through and `field().metadata(TEXT)` reads back. |
 
 `FieldProperties` members are `EvalSignal`, not plain `Signal`, and both extra members
@@ -671,7 +671,7 @@ would then run at a time that varied with where the call happened to sit.
 
 **Requires Angular 22 or later.** Import from `@zvenigora/ng-eval-forms/signals`.
 
-One factory, bound to one model signal, returning three registrars you call from inside a
+One factory, bound to one model signal, returning registrars you call from inside a
 `schema()` body beside Angular's own rules:
 
 ```ts
@@ -829,7 +829,8 @@ Three bounds on the check, none of them obvious from the paragraph above:
 
 ### `caseInsensitive` per registration
 
-`ExpressionRuleOptions` — `{ eval?, onError?, colonIdentifiers? }` — is accepted by the factory and by each
+`ExpressionRuleOptions` — `{ eval?, onError?, colonIdentifiers?, styleProperties? }` — is
+accepted by the factory and by each
 registration, and **registration wins per key**: a registration supplying only `onError` keeps
 the factory's `eval`, and vice versa. No key is deep-merged, so a registration's `eval: {}`
 turns off a factory's `caseInsensitive` for that rule.

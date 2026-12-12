@@ -126,7 +126,7 @@ unrelated subjects.
 
 ## Plans written and not released
 
-Phase 18's is active, steps 1 to 4 done.
+Phase 18's is active, steps 1 to 5 done.
 
 - [`forms/phase-18-plan.md`](forms/phase-18-plan.md) — Phase 18, `@zvenigora/ng-eval-forms`
   0.10.0: active.

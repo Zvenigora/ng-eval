@@ -1,7 +1,16 @@
 import { WritableSignal } from '@angular/core';
 import { type PathKind, type SchemaPath, type SchemaPathRules, disabled, hidden, metadata } from '@angular/forms/signals';
 import { type EvalOptions, compile, defaultParserOptions, parse } from '@zvenigora/ng-eval-core';
-import { type ExpressionErrorPolicy, applyErrorPolicy, guardIdentifiers, toText, toVisible } from '@zvenigora/ng-eval-forms';
+import {
+  type ExpressionErrorPolicy,
+  applyErrorPolicy,
+  guardIdentifiers,
+  toClassList,
+  toStyleMap,
+  toText,
+  toVisible,
+} from '@zvenigora/ng-eval-forms';
+import { CLASS, STYLE } from './class-style-keys';
 import { evaluateRule } from './evaluate-rule';
 import { createModelSource } from './model-source';
 import { TEXT } from './text-key';
@@ -55,10 +64,20 @@ export interface ExpressionRuleOptions {
    * refuses rather than registering a blank.
    */
   colonIdentifiers?: boolean;
+
+  /**
+   * The style properties `evalStyle` keeps (Phase 18's P10): a property its
+   * rule returns is kept only when this list holds its name, matched exactly.
+   * Read once, where it is given: the factory's when the factory is created,
+   * and a registration's when `evalStyle` registers, which replaces the
+   * factory's whole. Absent at both, every `style` value is `{}`. Anything but
+   * an array of strings throws there. Only `evalStyle` reads it.
+   */
+  styleProperties?: readonly string[];
 }
 
 /**
- * The three registrars one factory returns, one per Angular rule.
+ * The registrars one factory returns, one per field property.
  *
  * **One call per Angular primitive, never an aggregate** (plan S 3.5.1). A
  * single `evalRules(p.x, { visible, text, disabled })` would register three
@@ -88,6 +107,26 @@ export interface ExpressionRules {
   ) => void;
 
   /**
+   * Registers `metadata(path, CLASS, …)`: the rule's value coerced by
+   * `toClassList` (Phase 18's step 5).
+   */
+  evalClass: <TValue, TPathKind extends PathKind = PathKind.Root>(
+    path: SchemaPath<TValue, SchemaPathRules.Supported, TPathKind>,
+    expression: string,
+    options?: ExpressionRuleOptions
+  ) => void;
+
+  /**
+   * Registers `metadata(path, STYLE, …)`: the rule's value coerced by
+   * `toStyleMap` with the resolved `styleProperties` (Phase 18's step 5).
+   */
+  evalStyle: <TValue, TPathKind extends PathKind = PathKind.Root>(
+    path: SchemaPath<TValue, SchemaPathRules.Supported, TPathKind>,
+    expression: string,
+    options?: ExpressionRuleOptions
+  ) => void;
+
+  /**
    * Registers Angular's `disabled`.
    *
    * The `reason` is authored as a static string and is never
@@ -106,7 +145,51 @@ export interface ExpressionRules {
 }
 
 /**
- * Binds one model signal and returns the three expression-driven registrars.
+ * `styleProperties`, read once, where it is given (Phase 18's P10): `undefined`
+ * is absent; anything else that is not an array, `null` among them, or an entry
+ * that is not a string, a hole among them, throws, the message naming `caller`.
+ * The copy is what is kept, so a caller who changes the array later changes
+ * nothing. `/reactive`'s reader, written again here, as the equality functions
+ * of `class-style-keys.ts` are.
+ */
+const readStyleProperties = (
+  value: unknown,
+  caller: string
+): readonly string[] | undefined => {
+
+  if (value === undefined) {
+    return undefined;
+  }
+
+  if (!Array.isArray(value)) {
+    throw new Error(
+      `${caller}: styleProperties must be an array of style property names, ` +
+      `not ${value === null ? 'null' : typeof value}.`
+    );
+  }
+
+  const names: string[] = [];
+
+  // An index loop rather than `every` or `for...of`: `every` skips a hole, so
+  // `['color', , 'width']` would pass.
+  for (let index = 0; index < value.length; index++) {
+    const name: unknown = value[index];
+
+    if (typeof name !== 'string') {
+      throw new Error(
+        `${caller}: styleProperties[${index}] must be a string, ` +
+        `not ${name === null ? 'null' : typeof name}.`
+      );
+    }
+
+    names.push(name);
+  }
+
+  return names;
+};
+
+/**
+ * Binds one model signal and returns the expression-driven registrars.
  *
  * **A factory rather than free functions, because a `LogicFn` cannot recover
  * the source** (plan S 3.2.1). `RootFieldContext` exposes the *current*
@@ -157,6 +240,9 @@ export const createExpressionRules = <TModel extends object>(
   // context is built from its registration's resolved options below.
   const source = createModelSource(model, options?.eval);
 
+  // Read once, here, whether or not a rule is a `style` rule (P10).
+  const styleProperties = readStyleProperties(options?.styleProperties, 'createExpressionRules');
+
   /**
    * Resolves the two levels `ExpressionRuleOptions` arrives at:
    * **registration wins, per key** (plan S 3.5.3). Each key is resolved
@@ -194,7 +280,7 @@ export const createExpressionRules = <TModel extends object>(
    * and the discriminator it states is whether the subject is a path Angular
    * owns. This one is not: the guard throws **before any Angular primitive is
    * reached**, so in the rejecting case `hidden`, `metadata` and
-   * `addDisabledReasonRule` are never called and the three registrars have
+   * `addDisabledReasonRule` are never called and the registrars have
    * nothing downstream that could diverge. Contrast the invocation count and
    * the write-error bypass, whose values arrive *through* those three
    * primitives - `rules.spec.ts` gives each of them a case per registrar for
@@ -256,6 +342,27 @@ export const createExpressionRules = <TModel extends object>(
       const evaluated = prepare(expression, ruleOptions);
 
       metadata(path, TEXT, () => toText(evaluated()));
+    },
+
+    // Managed keys (`class-style-keys.ts`, Phase 18's § 3.7), so an equal list
+    // or map does not notify. The coercion runs outside `applyErrorPolicy`, as
+    // `toText` does above: a value of the wrong shape reaches no `onError`.
+    evalClass: (path, expression, ruleOptions) => {
+      const evaluated = prepare(expression, ruleOptions);
+
+      metadata(path, CLASS, () => toClassList(evaluated()));
+    },
+
+    // A registration's `styleProperties` replaces the factory's whole (P10),
+    // read once, here.
+    evalStyle: (path, expression, ruleOptions) => {
+      const evaluated = prepare(expression, ruleOptions);
+      const allowed =
+        ruleOptions?.styleProperties === undefined
+          ? styleProperties
+          : readStyleProperties(ruleOptions.styleProperties, 'evalStyle');
+
+      metadata(path, STYLE, () => toStyleMap(evaluated(), allowed));
     },
 
     // Angular's polarity, uninverted: `/reactive` ships no `disabled`, so no

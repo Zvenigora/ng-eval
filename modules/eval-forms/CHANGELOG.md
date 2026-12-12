@@ -45,6 +45,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   under every policy, and reaches no function; a write `eval-core` refuses first, such as one to a
   name on its blocklist, is handled by the policy like any other failure.
   [A67](../../docs/backlog.md#a67).
+- **`/signals`: `evalClass` and `evalStyle`.** Two registrars write `metadata(path, CLASS, …)` and
+  `metadata(path, STYLE, …)`, the rule's value coerced by `toClassList` and by `toStyleMap`;
+  `CLASS` and `STYLE` are new exported keys, read back as `field().metadata(CLASS)?.()`. A
+  `computed` reading either does not run again when the new value equals the last one — a list
+  compared element by element, in order, and a map key by key, in any order — on a field and on
+  each item of an array field. `ExpressionRuleOptions` gains `styleProperties`: the factory's is
+  read when the factory is created, and a registration's when `evalStyle` registers, replacing the
+  factory's; absent at both, every map is `{}`; anything but an array of strings throws there,
+  when the factory is created or when `evalStyle` registers, and no other registrar reads it. The
+  coercion runs outside the policy, so a value of the wrong shape reaches no
+  `onError`; as at `evalText`, a `SignalContextWriteError` leaves the read past a function
+  `onError`.
 
 ### Changed
 - **Peer dependencies: `@zvenigora/ng-eval-template` `>=0.1.0 <0.2.0`, new and required, and

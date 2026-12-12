@@ -24,6 +24,8 @@ import {
   readmeImports,
   unresolvedImports,
 } from '../../src/export-list.spec';
+import { signal } from '@angular/core';
+import { createExpressionRules } from './public-api';
 
 const SPECIFIER = '@zvenigora/ng-eval-forms/signals';
 const README = 'modules/eval-forms/README.md';
@@ -35,6 +37,24 @@ describe('README symbols resolve against the @zvenigora/ng-eval-forms/signals ex
     const scanned = namesFor(readmeImports(README), SPECIFIER);
     expect(scanned.size).toBeGreaterThan(0);
     expect([...scanned]).toContain('createExpressionRules');
+  });
+
+  it('exports CLASS and STYLE beside TEXT, and its factory returns evalClass and evalStyle', () => {
+    // `docs/forms/phase-18-plan.md` step 5: the two managed keys are values of
+    // this entry point, and the two registrars are members of what
+    // `createExpressionRules` returns.
+    const exported = exportedNames(SPECIFIER_ENTRY[SPECIFIER]);
+
+    expect(['CLASS', 'STYLE', 'TEXT'].filter((name) => exported.has(name))).toEqual([
+      'CLASS',
+      'STYLE',
+      'TEXT',
+    ]);
+
+    const rules = createExpressionRules(signal({}));
+
+    expect(typeof rules.evalClass).toBe('function');
+    expect(typeof rules.evalStyle).toBe('function');
   });
 
   it('imports no identifier the entry point does not export', () => {

@@ -102,6 +102,7 @@ jest.mock('./model-source', () => {
   };
 });
 
+import { CLASS, STYLE } from './class-style-keys';
 import { createExpressionRules } from './rules';
 import { TEXT } from './text-key';
 
@@ -242,6 +243,107 @@ describe('createExpressionRules invocation counts', () => {
     model.set({ city: 'Boston', country: 'CA', zip: '90210' });
 
     expect(f.city().metadata(TEXT)?.()).toBe('CA');
+    expect(mockCalls.applyErrorPolicy).toBeGreaterThan(afterFirstRead);
+
+    // Pinned absolutely: 1 -> 1 -> 2, which additionally rejects a registrar
+    // invoking the rule twice per read.
+    expect(afterFirstRead).toBe(1);
+    expect(mockCalls.applyErrorPolicy).toBe(2);
+
+    expect(mockCalls.parse).toBe(1);
+    expect(mockCalls.compile).toBe(1);
+  });
+
+  it('should re-invoke evalClass only for a key its expression names', () => {
+    // The same six steps through `metadata` under the managed key `CLASS`
+    // (Phase 18's step 5), whose `computed` sits between the rule and the read.
+    const model = signal<Model>({ city: 'Boston', country: 'US', zip: '10001' });
+    const rules = createExpressionRules(model);
+
+    const f = buildForm(
+      model,
+      schema<Model>((p) => {
+        rules.evalClass(p.city, 'country');
+      })
+    );
+
+    expect(mockCalls.parse).toBe(1);
+    expect(mockCalls.compile).toBe(1);
+    expect(mockCalls.applyErrorPolicy).toBe(0);
+
+    // 1. Read the counted derivation. The read-back is two calls and an
+    //    optional chain (1.2.8), and it is setup here rather than the
+    //    assertion.
+    expect(f.city().metadata(CLASS)?.()).toEqual(['US']);
+
+    // 2. Record, and assert it moved at all.
+    const afterFirstRead = mockCalls.applyErrorPolicy;
+    expect(afterFirstRead).toBeGreaterThanOrEqual(1);
+
+    // 3. Write a key the expression never names.
+    model.set({ city: 'Boston', country: 'US', zip: '90210' });
+
+    // 4. Read again - the step without which the count cannot move whether
+    //    the rule over-subscribes or not.
+    expect(f.city().metadata(CLASS)?.()).toEqual(['US']);
+
+    // 5. The count is the assertion.
+    expect(mockCalls.applyErrorPolicy).toBe(afterFirstRead);
+
+    // 6. The calibration arm: the counter is shown to be able to move.
+    model.set({ city: 'Boston', country: 'CA', zip: '90210' });
+
+    expect(f.city().metadata(CLASS)?.()).toEqual(['CA']);
+    expect(mockCalls.applyErrorPolicy).toBeGreaterThan(afterFirstRead);
+
+    // Pinned absolutely: 1 -> 1 -> 2, which additionally rejects a registrar
+    // invoking the rule twice per read.
+    expect(afterFirstRead).toBe(1);
+    expect(mockCalls.applyErrorPolicy).toBe(2);
+
+    expect(mockCalls.parse).toBe(1);
+    expect(mockCalls.compile).toBe(1);
+  });
+
+  it('should re-invoke evalStyle only for a key its expression names', () => {
+    // The same six steps through `metadata` under the managed key `STYLE`.
+    const model = signal<Model>({ city: 'Boston', country: 'US', zip: '10001' });
+    const rules = createExpressionRules(model, { styleProperties: ['color'] });
+
+    const f = buildForm(
+      model,
+      schema<Model>((p) => {
+        rules.evalStyle(p.city, '({ color: country })');
+      })
+    );
+
+    expect(mockCalls.parse).toBe(1);
+    expect(mockCalls.compile).toBe(1);
+    expect(mockCalls.applyErrorPolicy).toBe(0);
+
+    // 1. Read the counted derivation. The read-back is two calls and an
+    //    optional chain (1.2.8), and it is setup here rather than the
+    //    assertion.
+    expect(f.city().metadata(STYLE)?.()).toEqual({ color: 'US' });
+
+    // 2. Record, and assert it moved at all.
+    const afterFirstRead = mockCalls.applyErrorPolicy;
+    expect(afterFirstRead).toBeGreaterThanOrEqual(1);
+
+    // 3. Write a key the expression never names.
+    model.set({ city: 'Boston', country: 'US', zip: '90210' });
+
+    // 4. Read again - the step without which the count cannot move whether
+    //    the rule over-subscribes or not.
+    expect(f.city().metadata(STYLE)?.()).toEqual({ color: 'US' });
+
+    // 5. The count is the assertion.
+    expect(mockCalls.applyErrorPolicy).toBe(afterFirstRead);
+
+    // 6. The calibration arm: the counter is shown to be able to move.
+    model.set({ city: 'Boston', country: 'CA', zip: '90210' });
+
+    expect(f.city().metadata(STYLE)?.()).toEqual({ color: 'CA' });
     expect(mockCalls.applyErrorPolicy).toBeGreaterThan(afterFirstRead);
 
     // Pinned absolutely: 1 -> 1 -> 2, which additionally rejects a registrar

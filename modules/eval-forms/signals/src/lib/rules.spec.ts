@@ -1,6 +1,6 @@
-import { WritableSignal, signal } from '@angular/core';
+import { WritableSignal, computed, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { FieldTree, Schema, form, schema } from '@angular/forms/signals';
+import { FieldTree, Schema, applyEach, form, schema } from '@angular/forms/signals';
 import { EvalContext } from '@zvenigora/ng-eval-core';
 // A spec-only import (plan S 5, whose import list governs **non-spec** files).
 // The adapter must not name this class - S 3.4.1 put the bypass in the core so
@@ -8,6 +8,7 @@ import { EvalContext } from '@zvenigora/ng-eval-core';
 // escapes `onError` cannot be done without naming it.
 import { SignalContextWriteError } from '@zvenigora/ng-eval-signals';
 import * as ruleWalk from './evaluate-rule';
+import { CLASS, STYLE } from './class-style-keys';
 import * as modelSource from './model-source';
 import { ExpressionRules, createExpressionRules } from './rules';
 import { TEXT } from './text-key';
@@ -149,6 +150,316 @@ describe('createExpressionRules', () => {
       model.set({ city: 'Boston', country: 'CA' });
 
       expect(f.city().metadata(TEXT)?.()).toBe('CA office');
+    });
+  });
+
+  /**
+   * `evalClass` and `evalStyle` (`docs/forms/phase-18-plan.md` step 5):
+   * `metadata` under the managed keys `CLASS` and `STYLE` (§ 3.7), so a
+   * `computed` reading either does not run again on an equal list or map - on
+   * a field and on each item of an array field (M8).
+   */
+  describe('evalClass and evalStyle (Phase 18 step 5)', () => {
+
+    interface ListModel {
+      country: string;
+      items: { b: number }[];
+    }
+
+    // A `computed` that counts its own runs, reading one key off a field.
+    const downstream = <T>(read: () => T) => {
+      let runs = 0;
+      const value = computed(() => {
+        runs++;
+        return read();
+      });
+      return { value: () => value(), runs: () => runs };
+    };
+
+    it('should register metadata under CLASS and follow the model', () => {
+      const model = signal<Model>({ city: 'Boston', country: 'US' });
+      const rules = createExpressionRules(model);
+
+      const f = buildForm(
+        model,
+        schema<Model>((p) => {
+          rules.evalClass(p.city, 'country === "US" ? "home  domestic" : "abroad"');
+        })
+      );
+
+      expect(f.city().metadata(CLASS)?.()).toEqual(['home', 'domestic']);
+
+      model.set({ city: 'Boston', country: 'CA' });
+
+      expect(f.city().metadata(CLASS)?.()).toEqual(['abroad']);
+    });
+
+    it('should register metadata under STYLE and follow the model, keeping only styleProperties', () => {
+      const model = signal<Model>({ city: 'Boston', country: 'US' });
+      const rules = createExpressionRules(model, { styleProperties: ['color'] });
+
+      const f = buildForm(
+        model,
+        schema<Model>((p) => {
+          rules.evalStyle(p.city, 'country === "US" ? { color: "red", width: 2 } : { color: "blue" }');
+        })
+      );
+
+      expect(f.city().metadata(STYLE)?.()).toEqual({ color: 'red' });
+
+      model.set({ city: 'Boston', country: 'CA' });
+
+      expect(f.city().metadata(STYLE)?.()).toEqual({ color: 'blue' });
+    });
+
+    it('should not run a computed reading CLASS again when the new list is equal', () => {
+      const model = signal<Model>({ city: 'Boston', country: 'US' });
+      const rules = createExpressionRules(model);
+
+      const f = buildForm(
+        model,
+        schema<Model>((p) => {
+          rules.evalClass(p.city, 'country ? "a b" : "c"');
+        })
+      );
+
+      const reader = downstream(() => f.city().metadata(CLASS)?.());
+
+      expect(reader.value()).toEqual(['a', 'b']);
+
+      // The rule runs again and returns a new, equal list.
+      model.set({ city: 'Boston', country: 'CA' });
+
+      expect(reader.value()).toEqual(['a', 'b']);
+      expect(reader.runs()).toBe(1);
+
+      // The calibration arm: a different list does run it.
+      model.set({ city: 'Boston', country: '' });
+
+      expect(reader.value()).toEqual(['c']);
+      expect(reader.runs()).toBe(2);
+    });
+
+    it('should not run a computed reading STYLE again when the new map is equal, its keys in any order', () => {
+      const model = signal<Model>({ city: 'Boston', country: 'US' });
+      const rules = createExpressionRules(model, { styleProperties: ['color', 'width'] });
+
+      const f = buildForm(
+        model,
+        schema<Model>((p) => {
+          rules.evalStyle(
+            p.city,
+            'country === "US" ? { color: "red", width: "1px" } : ' +
+            'country === "CA" ? { width: "1px", color: "red" } : { color: "blue" }'
+          );
+        })
+      );
+
+      const reader = downstream(() => f.city().metadata(STYLE)?.());
+
+      expect(reader.value()).toEqual({ color: 'red', width: '1px' });
+
+      model.set({ city: 'Boston', country: 'CA' });
+
+      expect(reader.value()).toEqual({ width: '1px', color: 'red' });
+      expect(reader.runs()).toBe(1);
+
+      model.set({ city: 'Boston', country: '' });
+
+      expect(reader.value()).toEqual({ color: 'blue' });
+      expect(reader.runs()).toBe(2);
+    });
+
+    it.each([
+      ['CLASS', 'country ? "k" : "z"', ['k'], ['z']],
+      ['STYLE', 'country ? { color: "red" } : { color: "blue" }', { color: 'red' }, { color: 'blue' }],
+    ])('should not run a computed reading %s on an array item again when its value is equal', (key, rule, first, last) => {
+      // M8's array rows: one registration, under `applyEach`, gives each item a
+      // node of its own, and each holds one managed `computed`.
+      const model = signal<ListModel>({ country: 'US', items: [{ b: 1 }, { b: 2 }] });
+      const rules = createExpressionRules(model, { styleProperties: ['color'] });
+      const register = key === 'CLASS' ? rules.evalClass : rules.evalStyle;
+
+      const f = TestBed.runInInjectionContext(() =>
+        form(
+          model,
+          schema<ListModel>((p) => {
+            applyEach(p.items, (item) => {
+              register(item, rule);
+            });
+          })
+        )
+      );
+
+      const readers = [0, 1].map((index) =>
+        downstream(() =>
+          key === 'CLASS'
+            ? f.items[index]().metadata(CLASS)?.()
+            : f.items[index]().metadata(STYLE)?.()
+        )
+      );
+
+      for (const reader of readers) {
+        expect(reader.value()).toEqual(first);
+      }
+
+      // The items keep their identity, so each read is the same node's.
+      model.update((value) => ({ ...value, country: 'CA' }));
+
+      for (const reader of readers) {
+        expect(reader.value()).toEqual(first);
+        expect(reader.runs()).toBe(1);
+      }
+
+      model.update((value) => ({ ...value, country: '' }));
+
+      for (const reader of readers) {
+        expect(reader.value()).toEqual(last);
+        expect(reader.runs()).toBe(2);
+      }
+    });
+
+    it('should coerce what a function policy returns for a class rule that throws', () => {
+      const model = signal<Model>({ city: 'Boston', boom: () => { throw new Error('boom'); } });
+      const rules = createExpressionRules(model, { onError: () => 'x  y' });
+
+      const f = buildForm(
+        model,
+        schema<Model>((p) => {
+          rules.evalClass(p.city, 'boom()');
+        })
+      );
+
+      expect(f.city().metadata(CLASS)?.()).toEqual(['x', 'y']);
+    });
+
+    it('should coerce what a function policy returns for a style rule that throws', () => {
+      const model = signal<Model>({ city: 'Boston', boom: () => { throw new Error('boom'); } });
+      const rules = createExpressionRules(model, {
+        onError: () => ({ color: 'red', width: '1px' }),
+        styleProperties: ['color'],
+      });
+
+      const f = buildForm(
+        model,
+        schema<Model>((p) => {
+          rules.evalStyle(p.city, 'boom()');
+        })
+      );
+
+      expect(f.city().metadata(STYLE)?.()).toEqual({ color: 'red' });
+    });
+
+    it('should not pass a value of the wrong shape to onError (Q49)', () => {
+      const seen: unknown[] = [];
+      const model = signal<Model>({ city: 'Boston' });
+      const rules = createExpressionRules(model, {
+        onError: (error: unknown) => { seen.push(error); return 'handled'; },
+        styleProperties: ['color'],
+      });
+
+      const f = buildForm(
+        model,
+        schema<Model>((p) => {
+          rules.evalClass(p.city, '[1, 2]');
+          rules.evalStyle(p.city, '"color: red"');
+        })
+      );
+
+      expect(f.city().metadata(CLASS)?.()).toEqual([]);
+      expect(f.city().metadata(STYLE)?.()).toEqual({});
+      expect(seen).toHaveLength(0);
+    });
+
+    it.each(['evalClass', 'evalStyle'] as const)(
+      'should throw a write error out of %s\'s metadata, bypassing onError',
+      (registrar) => {
+        // As `evalText`'s case below: `metadata` is the primitive, and a
+        // write the context refuses leaves the read under a function policy.
+        const model = signal<Model>({ city: 'Boston', country: 'US' });
+        const rules = createExpressionRules(model, { onError: () => 'handled' });
+
+        const f = buildForm(
+          model,
+          schema<Model>((p) => {
+            rules[registrar](p.city, 'country = "CA"');
+          })
+        );
+
+        expect(() =>
+          registrar === 'evalClass'
+            ? f.city().metadata(CLASS)?.()
+            : f.city().metadata(STYLE)?.()
+        ).toThrow(SignalContextWriteError);
+      }
+    );
+
+    describe('styleProperties (P10)', () => {
+
+      const style = (
+        factory: readonly string[] | undefined,
+        registration: readonly string[] | undefined
+      ) => {
+        const model = signal<Model>({ city: 'Boston' });
+        const rules = createExpressionRules(model, { styleProperties: factory });
+
+        const f = buildForm(
+          model,
+          schema<Model>((p) => {
+            rules.evalStyle(p.city, '({ color: "red", width: "1px" })', {
+              styleProperties: registration,
+            });
+          })
+        );
+
+        return f.city().metadata(STYLE)?.();
+      };
+
+      it('should keep the factory\'s styleProperties when a registration gives none', () => {
+        expect(style(['color'], undefined)).toEqual({ color: 'red' });
+      });
+
+      it('should let a registration\'s styleProperties replace the factory\'s whole', () => {
+        expect(style(['color'], ['width'])).toEqual({ width: '1px' });
+      });
+
+      it('should give an empty style map with no styleProperties at either level', () => {
+        expect(style(undefined, undefined)).toEqual({});
+      });
+
+      const holed: string[] = ['color'];
+      holed[2] = 'width';
+
+      it.each([
+        ['a string', 'color', /styleProperties must be an array/],
+        ['null', null, /styleProperties must be an array/],
+        ['a Set', new Set(['color']), /styleProperties must be an array/],
+        ['an array holding a number', ['color', 1], /styleProperties\[1\] must be a string/],
+        ['an array with a hole', holed, /styleProperties\[1\] must be a string/],
+      ])('should reject a factory styleProperties that is %s, when the factory is created', (_label, value, message) => {
+        expect(() =>
+          createExpressionRules(signal<Model>({ city: 'Boston' }), {
+            styleProperties: value as readonly string[],
+          })
+        ).toThrow(new RegExp('^createExpressionRules: ' + message.source));
+      });
+
+      it.each([
+        ['null', null, /^evalStyle: styleProperties must be an array/],
+        ['an array holding a number', ['color', 1], /^evalStyle: styleProperties\[1\] must be a string/],
+      ])('should reject a registration\'s styleProperties that is %s, at registration', (_label, value, message) => {
+        const model = signal<Model>({ city: 'Boston' });
+        const rules = createExpressionRules(model);
+
+        expect(() =>
+          buildForm(
+            model,
+            schema<Model>((p) => {
+              rules.evalStyle(p.city, '({})', { styleProperties: value as readonly string[] });
+            })
+          )
+        ).toThrow(message);
+      });
     });
   });
 
