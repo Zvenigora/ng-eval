@@ -48,6 +48,7 @@ each adapter's:
 - **`/signals`**
   - [Signal Forms — `/signals`](#signal-forms--signals)
     - [The three registrars, and their polarity](#the-three-registrars-and-their-polarity)
+    - [Template, class and style rules](#template-class-and-style-rules)
     - [Lifetime — there is nothing to destroy](#lifetime--there-is-nothing-to-destroy)
     - [Reuse a schema *function*, not a schema *value*](#reuse-a-schema-function-not-a-schema-value)
     - [Prototype-shadowed identifiers are rejected](#prototype-shadowed-identifiers-are-rejected)
@@ -197,6 +198,7 @@ depends on it directly.
 | `ExpressionRules` | `/signals` | The registrars, each `(path, expression, options?) => void`, `evalTemplate`'s second argument a template text. |
 | `ExpressionRuleOptions` | `/signals` | `{ eval?: EvalOptions; onError?: ExpressionErrorPolicy; colonIdentifiers?: boolean; styleProperties?: readonly string[] }` and `template`, the options a template rule is compiled and rendered with, accepted by the factory and per registration. |
 | `TEXT` | `/signals` | The metadata key `evalText` writes through and `field().metadata(TEXT)` reads back. |
+| `TEMPLATE` / `CLASS` / `STYLE` | `/signals` | The metadata keys `evalTemplate`, `evalClass` and `evalStyle` write through, read back the same way — see [Template, class and style rules](#template-class-and-style-rules). |
 
 `FieldProperties` members are `EvalSignal`, not plain `Signal`, and both extra members
 matter here: `invalidate()` is the escape hatch described under
@@ -956,6 +958,89 @@ string `'false'` **with the reason `"false"`** — [Coercion](#coercion)'s truth
 new shape. Keeping the expression boolean and sourcing the reason from the registration is what
 kills it. A *dynamic* reason is out of scope for the same reason.
 
+### Template, class and style rules
+
+`evalTemplate`, `evalClass` and `evalStyle` give a field the `template`, `class` and `style` that
+[`/reactive`'s fields have](#template-class-and-style), through Angular's metadata, read back with
+the keys `TEMPLATE`, `CLASS` and `STYLE`:
+
+| Registrar | Registers | Its value |
+| :--- | :--- | :--- |
+| `evalTemplate(path, text, options?)` | `metadata(path, TEMPLATE, …)` | The text, rendered: a string. |
+| `evalClass(path, expression, options?)` | `metadata(path, CLASS, …)` | The value, as `toClassList` reads it. |
+| `evalStyle(path, expression, options?)` | `metadata(path, STYLE, …)` | The value, as `toStyleMap` reads it over `styleProperties`. |
+
+```ts
+import { CLASS, STYLE, TEMPLATE } from '@zvenigora/ng-eval-forms/signals';
+
+interface Inbox {
+  name: string;
+  unread: number;
+  urgent: boolean;
+}
+
+const inbox = signal<Inbox>({ name: 'Ann', unread: 3, urgent: true });
+
+const rules = createExpressionRules(inbox, { styleProperties: ['color', 'font-weight'] });
+
+const inboxSchema = schema<Inbox>((p) => {
+  rules.evalTemplate(p.name, '{{ name }} has {{ unread }} new{{#if urgent }}, one urgent{{/if}}.');
+  rules.evalClass(p.unread, "({ badge: unread > 0, 'badge-urgent': urgent })");
+  rules.evalStyle(
+    p.unread,
+    "({ color: urgent ? 'red' : 'gray', 'font-weight': 700, position: 'fixed' })"
+  );
+});
+
+const f = form(inbox, inboxSchema);
+
+f.name().metadata(TEMPLATE)?.();     // => 'Ann has 3 new, one urgent.'
+f.unread().metadata(CLASS)?.();      // => ['badge', 'badge-urgent']
+f.unread().metadata(STYLE)?.();      // => { color: 'red', 'font-weight': '700' }, and no position
+f.urgent().metadata(CLASS)?.();      // => undefined: no evalClass names this field
+
+inbox.update((value) => ({ ...value, urgent: false }));
+
+f.name().metadata(TEMPLATE)?.();     // => 'Ann has 3 new.'
+f.unread().metadata(CLASS)?.();      // => ['badge']
+f.unread().metadata(STYLE)?.();      // => { color: 'gray', 'font-weight': '700' }
+```
+
+`evalClass` and `evalStyle` are expression rules like `evalVisible`: parsed, checked and compiled
+when `form()` runs the schema body, and their values coerced as at `/reactive`
+([Class names](#class-names), [Style maps](#style-maps)), after `onError`, so a value of the wrong
+shape is never a failure. A `computed` that reads a field's `CLASS` or `STYLE` does not run again
+when the new list or map equals the last one, compared as at `/reactive`. `styleProperties` is read
+where it is given: the factory's when the factory is created, and a registration's when `evalStyle`
+registers, replacing the factory's whole; a value other than `undefined` that is not an array, or an
+entry that is not a string, throws there. No other registrar reads it.
+
+`evalTemplate` takes a text, compiled when `form()` runs the schema body, once per form, and
+rendered over the rule's own context, again when a value a macro read changes. The `template` option
+([The `template` option](#the-template-option)) is read where it is given: the factory's when the
+factory is created, whether or not a rule is a template rule, and a registration's when
+`evalTemplate` registers, replacing the factory's whole. No other registrar reads it. A macro's
+failure meets the rule's resolved `onError` ([At a template](#at-a-template)), and a template reads
+colon-joined names when the rule's resolved `colonIdentifiers` is true
+([Colon-joined names, per factory or registration](#colon-joined-names-per-factory-or-registration)).
+
+**A template rule refuses a case-insensitive `eval`.** `evalTemplate` throws at registration, from
+`form()`, when the rule's resolved `eval.caseInsensitive` is anything but absent or `false`, whether
+it came from the factory or from the registration: `eval-template` 0.1.0 renders over a
+case-sensitive signal context only. A registration's `eval: {}` lifts a factory's, as for any key.
+
+```ts
+const loose = createExpressionRules(inbox, { eval: { caseInsensitive: true } });
+
+const greeting = schema<Inbox>((p) => {
+  loose.evalTemplate(p.name, 'Hi {{ name }}');
+});
+
+form(inbox, greeting);
+// throws: evalTemplate: a template rule's eval.caseInsensitive must be absent or false, and is
+//         true: @zvenigora/ng-eval-template 0.1.0 renders over a case-sensitive context only.
+```
+
 ### Lifetime — there is nothing to destroy
 
 Unlike [`/reactive`](#lifetime), this entry point creates no `EvalSignal`, registers nothing
@@ -1040,13 +1125,18 @@ Three bounds on the check, none of them obvious from the paragraph above:
 **`/reactive` makes the same check on its expressions**, since 0.3.0 — see
 [Expressions are validated too](#expressions-are-validated-too).
 
+`evalClass` and `evalStyle` are checked as `evalVisible` is. A template is not an expression, and
+`eval-template` makes the check when it compiles: a macro naming a member of `Object.prototype` is
+the problem `prototype-name`, so the template does not compile, and `form()` throws.
+
 ### `caseInsensitive` per registration
 
 `ExpressionRuleOptions` — `{ eval?, onError?, colonIdentifiers?, styleProperties?, template? }`
 — is accepted by the factory and by each
 registration, and **registration wins per key**: a registration supplying only `onError` keeps
 the factory's `eval`, and vice versa. No key is deep-merged, so a registration's `eval: {}`
-turns off a factory's `caseInsensitive` for that rule.
+turns off a factory's `caseInsensitive` for that rule. A template rule refuses a case-insensitive
+`eval` ([Template, class and style rules](#template-class-and-style-rules)).
 
 The resolution is exact for every key. `caseInsensitive` has to reach three places — the
 factory's key memo, the evaluation context each rule is given, and the walk — and a
@@ -1087,7 +1177,7 @@ options, and the block above printed `'undefinedHQ'`, one expression obeying two
 `@zvenigora/ng-eval-core`'s `colonIdentifiers`, so `rules.evalVisible(p.city, 'Q1:1 == 1')` reads
 the model's `'Q1:1'` key. It resolves like the other keys: registration wins, so a registration's
 `colonIdentifiers: false` turns a factory's `true` off for that rule, and a registration supplying
-only `onError` keeps it.
+only `onError` keeps it. A template rule compiles its macros with the resolved value.
 
 ```ts
 interface Survey {

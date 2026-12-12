@@ -1,6 +1,6 @@
 # Phase 18 Plan — `@zvenigora/ng-eval-forms` 0.10.0, the template, `class` and `style` properties
 
-**Status: Revision 4, active: steps 1 to 6 done, step 7 next.** Step 1 ran this plan's measurements
+**Status: Revision 4, active: steps 1 to 7 done, step 8 next.** Step 1 ran this plan's measurements
 again on the maintainer's machine, made the plan active and opened [E13](../backlog.md#e13).
 Revision 2, in step 2, records P15 ([§ 2](#2-decisions--recorded-not-reopened)): `toClassList`
 splits an object's key as it splits a string. Revision 3, in step 4, records P16: the template's
@@ -873,7 +873,47 @@ and builds the hole without a sparse literal. It also takes the review's three r
 an absent allow-list throws nothing, though a `style` rule's own failure may; the default row of the
 policy table points to a template's; and only a text that does not compile lists problems.
 
+**Claim → witness, 7b** ([SR21](../standing-rules.md#sr21)).
+
+| Sentence | Witness |
+| :--- | :--- |
+| How it fits together: the row for `TEMPLATE`, `CLASS` and `STYLE` | `export-list.spec.ts`, "names every export in a code span of the package README, or allowlists it", "allowlists no name the package README names"; `rules.spec.ts`, "should register metadata under CLASS and follow the model", "should register metadata under STYLE and follow the model, keeping only styleProperties"; `rules.template.spec.ts`, "should register metadata under TEMPLATE and follow the model" |
+| Template, class and style rules: the registrars' table and the first block, a field with no rule reading `undefined` | `signals/src/lib/readme-examples.spec.ts`, "should answer the values the README prints, before and after urgent changes" |
+| `evalClass` and `evalStyle` parsed, checked and compiled when `form()` runs; coerced after `onError`, a value of the wrong shape never a failure | `rules.invocation-count.spec.ts`, "should re-invoke evalClass only for a key its expression names", "should re-invoke evalStyle only for a key its expression names"; `rules.spec.ts`, "should not pass a value of the wrong shape to onError (Q49)", "should coerce what a function policy returns for a class rule that throws" |
+| An equal list or map does not run a `computed` reading `CLASS` or `STYLE` again | `rules.spec.ts`, "should not run a computed reading CLASS again when the new list is equal", "should not run a computed reading STYLE again when the new map is equal, its keys in any order", "should not run a computed reading %s on an array item again when its value is equal" |
+| `styleProperties` read where it is given, a registration's replacing the factory's whole; a wrong value throws there; no other registrar reads it | `rules.spec.ts`, "should keep the factory's styleProperties when a registration gives none", "should let a registration's styleProperties replace the factory's whole", "should reject a factory styleProperties that is %s, when the factory is created", "should reject a registration's styleProperties that is %s, at registration"; `signals/src/lib/readme-examples.spec.ts`, "should read styleProperties where it is given: the factory, and evalStyle alone of the registrars" |
+| `evalTemplate` compiled when `form()` runs, once per form; rendered over the rule's own context, again on a value a macro read | `rules.invocation-count.spec.ts`, "should compile evalTemplate once per form, and neither parse nor compile on a read"; `rules.template.spec.ts`, "should register metadata under TEMPLATE and follow the model" |
+| The `template` option read where it is given, a registration's replacing the factory's whole; no other registrar reads it | `rules.template.spec.ts`, "should reject a factory's unknown key with compileTemplate's message, when the factory is created", "should let a registration's template replace the factory's whole", "should not read a registration's template at %s" |
+| A macro's failure meets the resolved `onError`; colon-joined names under the resolved `colonIdentifiers` (and Colon-joined names' new sentence) | `rules.template.spec.ts`, "should print onErrorPrint for a failed macro under the default, and render the rest", "should call a function policy once for each error, and print onErrorPrint, not its return", "should render a colon-joined name under a factory's colonIdentifiers", "should render a colon-joined name when a registration turns colonIdentifiers on" |
+| A template rule refuses a case-insensitive `eval`, from the factory or the registration, anything but absent or `false`; `eval: {}` lifts it; the second block (and `caseInsensitive` per registration's pointer) | `rules.template.spec.ts`, "should refuse a factory eval.caseInsensitive of %p when evalTemplate registers", "should refuse a registration's eval.caseInsensitive of %p", "should register under an eval.caseInsensitive of %p, at either level", "should register under a case-insensitive factory when the registration's eval is {}"; `signals/src/lib/readme-examples.spec.ts`, "should refuse a case-insensitive template rule from form(), and let eval: {} lift it" |
+| Prototype-shadowed identifiers: `evalClass` and `evalStyle` checked as `evalVisible` is; a template's `prototype-name` throws from `form()` | `signals/src/lib/readme-examples.spec.ts`, "should check evalClass and evalStyle as evalVisible is, and refuse a template naming constructor" |
+| The block count, `README_SIGNALS_BLOCKS` 6 → 8 | `signals/src/lib/readme-examples.spec.ts`, "should hold README_SIGNALS_BLOCKS blocks under the /signals section" |
+
+7b's four new cases, and the two it changes, were each red under at least one probe, applied alone
+by the pack's `probe.py`, its red cases written before it ran, and reverted from the index: the
+README at f291d20, which turns the block count and the `export-list.spec.ts` case red; `evalStyle`
+ignoring the allow-list; the refusal reading the registration's `eval` only; `evalClass` without the
+identifier check; `evalClass` reading a registration's `styleProperties`.
+
 **Exit criteria**: the README gates green; each new sentence has its row; the gate green.
+
+- **Outcome** (2026-12-12, Revision 4). Two commits. **7a**, f291d20 (pack `m18-7b`, the re-cut of
+  `m18-7a` recorded above): the sections both adapters share and `/reactive`'s, step 2's R4 stated,
+  the row that called `toVisible` and `toText` "the two coercions" rewritten, step 4's Minor that
+  `onError` is the bind's own option documented, `toClassList`, `toStyleMap` and
+  `FieldTemplateOptions` taken off `UNDOCUMENTED`, `SECURITY.md`'s limit on a style map, nine cases.
+  **7b**, this commit (pack `m18-7c`): `/signals`' `### Template, class and style rules`, with
+  `evalTemplate`, `evalClass`, `evalStyle`, `TEMPLATE`, `CLASS`, `STYLE`, where `styleProperties`
+  and the `template` option are read, and P9's refusal with P13's message; a sentence each in
+  `### Prototype-shadowed identifiers are rejected`, `### caseInsensitive per registration` and
+  `### Colon-joined names, per factory or registration`; the keys' row in How it fits together;
+  `UNDOCUMENTED` emptied and `pending-readme` removed; four cases, `README_SIGNALS_BLOCKS` 6 → 8.
+  eval-forms 576 → 585 → 589. The heading `### The three registrars, and their polarity` still
+  counts three, for step 8a. Both commits ship in `@zvenigora/ng-eval-forms` 0.10.0 as README text
+  and add no line under the CHANGELOG's *Unreleased* ([SR11](../standing-rules.md#sr11)), whose
+  Added lines already state these contracts. No register entry opened or fixed. Gate on 7b: 3566 /
+  478 / 589 / 620 / 31 / 1151, 7 projects; doc-links 501 files / 3937 links / 29 published / 0;
+  release-tags 60 / 70 / 0.
 
 ### Step 8 — The demo pages
 

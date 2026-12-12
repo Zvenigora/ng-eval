@@ -16,10 +16,17 @@ import { bindFieldProperties } from '@zvenigora/ng-eval-forms/reactive';
 // its boundary in terms of the class, so a bare `toThrow()` would assert less
 // than the sentences it gates.
 import { SignalContextWriteError } from '@zvenigora/ng-eval-signals';
-import { ExpressionRules, TEXT, createExpressionRules } from '../public-api';
+import {
+  CLASS,
+  ExpressionRules,
+  STYLE,
+  TEMPLATE,
+  TEXT,
+  createExpressionRules,
+} from '../public-api';
 
 /** The fenced blocks under `modules/eval-forms/README.md`'s `## Signal Forms — /signals`, any language. */
-const README_SIGNALS_BLOCKS = 6;
+const README_SIGNALS_BLOCKS = 8;
 
 /** The fenced blocks under the same file's `### Expressions are validated too`, a `/reactive` section. */
 const README_ASYMMETRY_BLOCKS = 1;
@@ -178,6 +185,118 @@ describe('documented examples - /signals', () => {
 
       expect(f.state().metadata(TEXT)?.()).toBe('threw');
       expect(evaluations).toBe(2);
+    });
+  });
+
+  describe('README - Template, class and style rules', () => {
+
+    // The README's interface, verbatim.
+    interface Inbox {
+      name: string;
+      unread: number;
+      urgent: boolean;
+    }
+
+    it('should answer the values the README prints, before and after urgent changes', () => {
+      const inbox = signal<Inbox>({ name: 'Ann', unread: 3, urgent: true });
+
+      const rules = createExpressionRules(inbox, { styleProperties: ['color', 'font-weight'] });
+
+      const inboxSchema = schema<Inbox>((p) => {
+        rules.evalTemplate(p.name, '{{ name }} has {{ unread }} new{{#if urgent }}, one urgent{{/if}}.');
+        rules.evalClass(p.unread, "({ badge: unread > 0, 'badge-urgent': urgent })");
+        rules.evalStyle(
+          p.unread,
+          "({ color: urgent ? 'red' : 'gray', 'font-weight': 700, position: 'fixed' })"
+        );
+      });
+
+      const f = buildForm(inbox, inboxSchema);
+
+      expect(f.name().metadata(TEMPLATE)?.()).toBe('Ann has 3 new, one urgent.');
+      expect(f.unread().metadata(CLASS)?.()).toEqual(['badge', 'badge-urgent']);
+      expect(f.unread().metadata(STYLE)?.()).toEqual({ color: 'red', 'font-weight': '700' });
+      expect(f.urgent().metadata(CLASS)?.()).toBeUndefined();
+
+      inbox.update((value) => ({ ...value, urgent: false }));
+
+      expect(f.name().metadata(TEMPLATE)?.()).toBe('Ann has 3 new.');
+      expect(f.unread().metadata(CLASS)?.()).toEqual(['badge']);
+      expect(f.unread().metadata(STYLE)?.()).toEqual({ color: 'gray', 'font-weight': '700' });
+    });
+
+    it('should refuse a case-insensitive template rule from form(), and let eval: {} lift it', () => {
+      const inbox = signal<Inbox>({ name: 'Ann', unread: 3, urgent: true });
+
+      const loose = createExpressionRules(inbox, { eval: { caseInsensitive: true } });
+
+      const greeting = schema<Inbox>((p) => {
+        loose.evalTemplate(p.name, 'Hi {{ name }}');
+      });
+
+      expect(() => buildForm(inbox, greeting)).toThrow(
+        "evalTemplate: a template rule's eval.caseInsensitive must be absent or false, and is " +
+          'true: @zvenigora/ng-eval-template 0.1.0 renders over a case-sensitive context only.'
+      );
+
+      // The README's prose around the block: the registration's own value is
+      // refused too, and a registration's eval: {} lifts the factory's.
+      const strict = createExpressionRules(inbox);
+      const own = schema<Inbox>((p) => {
+        strict.evalTemplate(p.name, 'Hi {{ name }}', { eval: { caseInsensitive: true } });
+      });
+      const lifted = schema<Inbox>((p) => {
+        loose.evalTemplate(p.name, 'Hi {{ name }}', { eval: {} });
+      });
+
+      expect(() => buildForm(inbox, own)).toThrow(/caseInsensitive must be absent or false/);
+      expect(buildForm(inbox, lifted).name().metadata(TEMPLATE)?.()).toBe('Hi Ann');
+    });
+
+    it('should read styleProperties where it is given: the factory, and evalStyle alone of the registrars', () => {
+      // The README's sentence that no other registrar reads it: a
+      // registration's value that is not an array throws at evalStyle and
+      // nowhere else, and the factory's throws when the factory is created.
+      const inbox = signal<Inbox>({ name: 'Ann', unread: 3, urgent: true });
+      const notAnArray = 'color' as unknown as readonly string[];
+
+      expect(() => createExpressionRules(inbox, { styleProperties: notAnArray })).toThrow(
+        /styleProperties must be an array/
+      );
+
+      const rules = createExpressionRules(inbox);
+      const byClass = schema<Inbox>((p) => {
+        rules.evalClass(p.name, 'name', { styleProperties: notAnArray });
+        rules.evalVisible(p.urgent, 'urgent', { styleProperties: notAnArray });
+      });
+      const byStyle = schema<Inbox>((p) => {
+        rules.evalStyle(p.name, '({})', { styleProperties: notAnArray });
+      });
+
+      expect(buildForm(inbox, byClass).name().metadata(CLASS)?.()).toEqual(['Ann']);
+      expect(() => buildForm(inbox, byStyle)).toThrow(/evalStyle: styleProperties must be an array/);
+    });
+
+    it('should check evalClass and evalStyle as evalVisible is, and refuse a template naming constructor', () => {
+      const inbox = signal<Inbox>({ name: 'Ann', unread: 3, urgent: true });
+
+      const rules = createExpressionRules(inbox, { styleProperties: ['color'] });
+
+      const byClass = schema<Inbox>((p) => {
+        rules.evalClass(p.name, 'constructor');
+      });
+      const byStyle = schema<Inbox>((p) => {
+        rules.evalStyle(p.name, 'constructor');
+      });
+      const byTemplate = schema<Inbox>((p) => {
+        rules.evalTemplate(p.name, '{{ constructor }}');
+      });
+
+      expect(() => buildForm(inbox, byClass)).toThrow(/identifier 'constructor' is a member of Object.prototype/);
+      expect(() => buildForm(inbox, byStyle)).toThrow(/identifier 'constructor' is a member of Object.prototype/);
+      expect(() => buildForm(inbox, byTemplate)).toThrow(
+        /evalTemplate: the template does not compile:\nprototype-name at offset 3/
+      );
     });
   });
 

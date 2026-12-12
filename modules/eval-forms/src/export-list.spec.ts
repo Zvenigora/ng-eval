@@ -279,18 +279,14 @@ export const unresolvedAcrossSpecifiers = (
 
 /**
  * Why an export its package's README does not name may stay unnamed
- * (`docs/backlog.md` F10). The `eval-core` copy defines each reason but
- * `pending-readme`, which only this copy has: an export a step of the active
- * plan adds before the plan's README step names it. Phase 18's step 7 empties
- * its entries and removes it.
+ * (`docs/backlog.md` F10). The `eval-core` copy defines each reason.
  */
 export type UndocumentedReason =
   | 'signature-type'
   | 'function-form'
   | 'example-only'
   | 'building-block'
-  | 'unused'
-  | 'pending-readme';
+  | 'unused';
 
 /**
  * Every identifier a markdown text names inside a code span, outside fenced
@@ -534,17 +530,7 @@ describe('every @zvenigora import resolves against its own specifier (F11, eval-
  * when written, the README naming every one; the three checks below run over
  * it, so every entry is held to them.
  */
-// Phase 18's step 5 exports `/signals`' keys `CLASS` and `STYLE`, and its
-// step 6 the key `TEMPLATE`; its step 7 documents them in the README, which
-// then empties this list: once the README names them, the case below that
-// allowlists no name the README names is red until it does. Step 7's first
-// commit documented the root's coercions and `FieldTemplateOptions`, and
-// removed their entries.
-const UNDOCUMENTED: Readonly<Record<string, UndocumentedReason>> = {
-  CLASS: 'pending-readme',
-  STYLE: 'pending-readme',
-  TEMPLATE: 'pending-readme',
-};
+const UNDOCUMENTED: Readonly<Record<string, UndocumentedReason>> = {};
 
 describe('every export is documented or allowlisted (F10, eval-forms copy)', () => {
   // One README for the three entry points, so their exports are read as one
