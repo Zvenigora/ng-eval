@@ -1,14 +1,16 @@
 # Phase 18 Plan — `@zvenigora/ng-eval-forms` 0.10.0, the template, `class` and `style` properties
 
-**Status: Revision 2, active: steps 1 to 3 done, step 4 next.** Step 1 ran this plan's measurements
+**Status: Revision 3, active: steps 1 to 4 done, step 5 next.** Step 1 ran this plan's measurements
 again on the maintainer's machine, made the plan active and opened [E13](../backlog.md#e13).
 Revision 2, in step 2, records P15 ([§ 2](#2-decisions--recorded-not-reopened)): `toClassList`
-splits an object's key as it splits a string.
+splits an object's key as it splits a string. Revision 3, in step 4, records P16: the template's
+helpers live in `/reactive`, since no entry point can import the shared core's own files.
 
 The design is [`design-session.md`](../eval-template/design-session.md)'s
 [§ 3](../eval-template/design-session.md#3-phase-18--an-eval-forms-minor), session 3 of 2026-12-09,
 questions Q46 to Q54 and readings 11 to 18, and the plan's own questions, P8 to P14, decided on
-2026-12-09, and P15, decided on 2026-12-10 in step 2, each recorded in that file's
+2026-12-09, P15, decided on 2026-12-10 in step 2, and P16, decided on 2026-12-11 in step 4, each
+recorded in that file's
 [§ 4](../eval-template/design-session.md#4-the-questionnaire). This plan does not restate the
 design: it cites a decision by its number, and adds what a plan needs: measurements, scope, steps,
 exit criteria, and what goes red.
@@ -220,20 +222,29 @@ alternative is the one put with it.
 | :--- | :--- |
 | `toClassList` splits each key of an object whose value is truthy as it splits a string, on HTML's ASCII whitespace, and drops an empty name, so `{ 'btn btn-primary': true }` gives `btn` and `btn-primary`. It corrects § 3.6's wording, which read each key as one name. The alternative kept that reading, whitespace and `''` included | P15 |
 
+From step 4, decided by the maintainer on 2026-12-11, as recommended. The wording is Claude's; the
+alternative is the one put with it.
+
+| Decision | P |
+| :--- | :--- |
+| The three helpers of § 3.1 live in `/reactive`, unexported, and the root exports only `FieldTemplateOptions`; step 6 decides how `/signals` reaches the same behaviour. It corrects § 3.1, which put them in the shared core, unexported, where no entry point can import them: `m18-4a`'s probe B1 imports a file of the core's `src/lib` from `/reactive` by a relative path, and the build fails with TS6059, the file outside `rootDir`. The alternative exported the helpers from the root | P16 |
+
 ## 3. Design of 0.10.0
 
 The record's [§ 3](../eval-template/design-session.md#3-phase-18--an-eval-forms-minor) is the
-design. This section adds where each part lives, and what P8 to P15 and the findings make exact.
+design. This section adds where each part lives, and what P8 to P16 and the findings make exact.
 File names under `src/lib/` are proposals until the step that writes them.
 
 ### 3.1 Where each part lives
 
 - The shared core, `@zvenigora/ng-eval-forms`: `toClassList` and `toStyleMap` beside `toVisible` and
-  `toText` (reading 12); the type of the `template` object, `FieldTemplateOptions` (a proposal); and
-  three internal helpers both entry points call, unexported: one that reads a `template` object into
-  compile and render options and throws for P8's keys, one that compiles a template text and throws
-  Q48's `Error`, and one that turns an `ExpressionErrorPolicy` into the render's policy, P14. A
-  coercion and an option's meaning are then the same at both entry points.
+  `toText` (reading 12), and the type of the `template` object, `FieldTemplateOptions`. Revision 1
+  put three internal helpers here too, unexported, for both entry points to call: one that reads a
+  `template` object into compile and render options and throws for P8's keys, one that compiles a
+  template text and throws Q48's `Error`, and one that turns an `ExpressionErrorPolicy` into the
+  render's policy, P14. No entry point can import them there, so they live in `/reactive`'s
+  `field-template.ts`, with the signal of § 3.3 (P16), and step 6 decides how `/signals` reaches
+  the same behaviour.
 - `/reactive`: `FieldSchema` gains `template`, `class` and `style`; `FieldProperties` an
   `EvalSignal<string>`, an `EvalSignal<readonly string[]>` and an
   `EvalSignal<Readonly<Record<string, string>>>`; `bindFieldProperties`' options gain `template` and
@@ -405,7 +416,7 @@ that adds a line under the CHANGELOG's `[Unreleased]` names it in its Outcome
 | 1 | The measurements pinned, the plan active, E13 | This plan, `docs/eval-template/design-session.md`, the skill, `CLAUDE.md`, `ROADMAP.md`, `docs/README.md`, `docs/backlog.md`, `docs/backlog-history.md`, `docs/backlog-in-flight.md`, `docs/release-history.md` | No package |
 | 2 | The coercions | `modules/eval-forms/src/lib/coercion.ts`, `coercion.spec.ts`, the root barrel, `src/export-list.spec.ts` (`UNDOCUMENTED` until step 7), `CHANGELOG.md`; `docs/eval-template/design-session.md` for P15 (Revision 2) | `eval-forms` 0.10.0 |
 | 3 | `/reactive`'s `class` and `style` | `reactive/src/lib/field-schema.ts`, its specs, `CHANGELOG.md`; the README's sentences and the root `README.md`'s row that the new properties make false ([SR31](../standing-rules.md#sr31)) | `eval-forms` 0.10.0 |
-| 4 | `/reactive`'s template | `field-schema.ts` and its specs, the shared core's template helpers (`src/lib/field-template.ts`, a proposal) and their spec, the root barrel and `src/export-list.spec.ts`, `package.json`, the README's `## Install`, the root `eslint.config.mjs`, `CHANGELOG.md` | `eval-forms` 0.10.0 |
+| 4 | `/reactive`'s template | `field-schema.ts` and its specs, the template's helpers (`reactive/src/lib/field-template.ts`, P16), `FieldTemplateOptions` (`src/lib/field-template-options.ts`), the root barrel and `src/export-list.spec.ts`, `package.json`, the README's `## Install` and `## Versions` and its sentences the new property makes false, the root `README.md`'s row and `## Install` ([SR31](../standing-rules.md#sr31)), the root `eslint.config.mjs`, `CHANGELOG.md`; this plan's § 2 and § 3.1 and `docs/eval-template/design-session.md` for P16 (Revision 3) | `eval-forms` 0.10.0 |
 | 5 | `/signals`' `class` and `style` | `signals/src/lib/rules.ts`, `text-key.ts` (or a sibling holding `CLASS` and `STYLE`), their specs, the `/signals` barrel and its spec, `CHANGELOG.md` | `eval-forms` 0.10.0 |
 | 6 | `/signals`' template | `rules.ts`, the key file, their specs, the barrel and its spec, `CHANGELOG.md` | `eval-forms` 0.10.0 |
 | 7 | The README | `modules/eval-forms/README.md`, both entry points' `readme-examples.spec.ts`, `src/export-list.spec.ts` (`UNDOCUMENTED` emptied, step 2's `pending-readme` reason removed), `CHANGELOG.md`, `SECURITY.md` if a limit is copied there, `tools/published-links.txt` if a link into the repository is added | `eval-forms` 0.10.0 |
@@ -586,6 +597,55 @@ The shared helpers of § 3.1, and `FieldSchema.template` by § 3.2, § 3.3 and �
 `'undefined'` turns red; `colonIdentifiers` from the options rather than the parser, which the
 provider rows turn red; a compile inside the `computed`, which a parse-count row turns red.
 
+- **Outcome** (2026-12-11, Revision 3). `FieldSchema` gains `template`, a template text, and
+  `FieldProperties` gains `template`, an `EvalSignal<string>` built in `eval-forms` (reading 16): a
+  `computed` reads a version signal and renders the compiled template over the field's context;
+  `invalidate()` bumps the version; `destroy()` lets go of the template and the context, after
+  which it reads `''`; `dependencies` is an empty set. `bindFieldProperties`' new option `template`,
+  typed by the root's new `FieldTemplateOptions`, is read once per bind, before the schema's checks:
+  a value that is not a plain object, one of P8's keys set to a value other than `undefined`, or an
+  `onErrorPrint` that is not a string throws, naming the option; the rest goes to `compileTemplate`
+  with `contextReadOnly: false`, `caseInsensitive: false` and `colonIdentifiers` from
+  `ParserService.parserOptions` (reading 15), and a compile of the empty text checks it whether or
+  not a field has a template. `validate` compiles each field's template, so a text that is not a
+  string, or one with problems, throws before the mirror subscribes, the message listing each
+  problem's code, offset and message (Q48). The render's policy is § 3.5's (P14). Revision 3 records
+  P16 (§ 2), the maintainer's on 2026-12-11: the helpers of § 3.1 live in `/reactive`'s
+  `field-template.ts`. The peers gain `@zvenigora/ng-eval-template` `>=0.1.0 <0.2.0`, and
+  `eval-core`'s floor is 0.16.2 (Q53); the root lint lets `scope:forms` depend on
+  `scope:template`, and a probe that reverts that line turns `eval-forms`' lint red, as one that
+  drops the new peer does. `field-schema.spec.ts` gains a case for each exit criterion, P8's rows
+  over each key with `false`, `true` and `null`, rows for the option's other refusals, for a
+  template naming an `Object.prototype` member, for options handed through, for a control no macro
+  read, and for a member write `eval-core`'s blocklist refuses, beside its contrast;
+  `field-schema.template-compile.spec.ts` counts `compileTemplate`'s calls; the teardown fixture
+  gains a template, so the count rows count five properties a field. Each new or changed case was
+  red under at least one probe, each a wrong implementation applied alone by `probe.py`, its red
+  cases written before it ran, and reverted from the index: the new specs over the old code;
+  `onError` handed through unwrapped; `colonIdentifiers` always off, and always on; the compile
+  inside the `computed`, and after the mirror; P8's keys refused only when truthy, and `undefined`
+  refused; the option checked only beside a template; `onErrorPrint` unchecked; no plain-object
+  check; the options dropped; a `destroy()` that does not bump the version; a `computed` that does
+  not read it; the template signal left out of the teardown list; a policy that rethrows every
+  error, not only a `SignalContextWriteError`. `m18-4a`'s code review stopped the commit on the
+  CHANGELOG's line that a write to the form's context throws `SignalContextWriteError` under every
+  policy, measured false for a write `eval-core` refuses first ([A67](../backlog.md#a67)); the
+  re-cut, `m18-4b`, scopes the line to an assignment the field's context refuses, as the exit
+  criterion above is read here, and adds the blocklist row and its contrast. Its Minors: a
+  `template` option holding `onError` gets `compileTemplate`'s message, which names
+  `renderTemplate`'s options (left for step 7's README to say `onError` is the bind's own); a row
+  now pins that a control no macro read renders nothing again; the CHANGELOG's function clause is
+  scoped to the errors the policy handles. The README's sentences the new
+  property and peers make false are fixed here ([SR31](../standing-rules.md#sr31)): its opening, its
+  table of entry points, `## Install`, `## Versions`, the interface and the bind's checks; so are
+  the root README's row and `## Install`, and `CLAUDE.md`'s line on what the package is built on.
+  `FieldTemplateOptions` joins `UNDOCUMENTED` under `pending-readme` until step 7. The CHANGELOG's
+  *Unreleased* gains an Added line and a Changed line ([SR11](../standing-rules.md#sr11)). No
+  register entry is opened or fixed. The gate on the final tree: `eval-core` 3566, `eval-signals`
+  478, `eval-forms` 493, `eval-rules` 620, `demo` 31 and `eval-template` 1151; doc-links 498 files,
+  3882 links, 27 published, 0 dangling; release-tags 60 rows, 70 tags, all annotated, 0
+  failing. Ships in `eval-forms` 0.10.0.
+
 ### Step 5 — `/signals`' `class` and `style`
 
 `evalClass` and `evalStyle`, by § 3.6 and § 3.7: `CLASS` and `STYLE` managed keys; `styleProperties`
@@ -604,7 +664,9 @@ memo in the logic, which the array-item rows turn red.
 
 ### Step 6 — `/signals`' template
 
-`evalTemplate` and `TEMPLATE`, by § 3.2, § 3.4 and § 3.5, and P9's refusal with P13's message.
+`evalTemplate` and `TEMPLATE`, by § 3.2, § 3.4 and § 3.5, and P9's refusal with P13's message. It
+decides how `/signals` reaches the template's helpers, which step 4 put in `/reactive` (P16):
+written again beside its own rows, or exported from the root.
 
 **Exit criteria**
 - A registration compiles once per `form()` (the invocation-count spec's `compile` count, and a
@@ -633,6 +695,9 @@ with a hole or its own `Symbol.iterator` is read, is stated. Step 3 kept true wh
 ([SR31](../standing-rules.md#sr31)): the README's opening, its table of entry points,
 `## The field schema`'s interface and `### It is validated when you bind` name `class`, `style` and
 `styleProperties`; this step says what they do, and `### Expressions are validated too` names them.
+Step 4 did the same for `template`: those sections name it and the `template` option, and
+`## Install` and `## Versions` the new peers; this step says what they do, and documents
+`FieldTemplateOptions`.
 Each sentence gets a claim → witness
 row ([SR21](../standing-rules.md#sr21), [SR45](../standing-rules.md#sr45)).
 
@@ -709,7 +774,7 @@ type-check ([SR9](../standing-rules.md#sr9)): the specs' use of the public types
 
 ## 8. Questions
 
-None open. P8 to P15 are decided (§ 2), and the record's
+None open. P8 to P16 are decided (§ 2), and the record's
 [§ 4](../eval-template/design-session.md#4-the-questionnaire) holds them.
 
 ## 9. Contract after this lands

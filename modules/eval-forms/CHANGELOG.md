@@ -30,6 +30,26 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   value of the wrong shape is coerced, never passed to `onError`. A `computed` that reads `class` or
   `style` does not run again when the new value equals the last one: a list compared element by
   element, in order, and a map key by key, in any order.
+- **`/reactive`: the `template` property.** `FieldSchema` gains `template`, a template text of
+  `@zvenigora/ng-eval-template`'s, compiled once, at bind, and `FieldProperties` gains `template`,
+  an `EvalSignal<string>` that renders it over the field's context and recomputes when a value a
+  macro read changes; its `dependencies` is an empty set. `bindFieldProperties`' new option
+  `template` holds the compile options and `onErrorPrint`, typed by the root's new
+  `FieldTemplateOptions`: `contextReadOnly`, `caseInsensitive` and `colonIdentifiers` are the
+  package's, and any of them set throws at bind. A template reads colon-joined names when the rules
+  do, under `eval-core`'s `provideColonIdentifiers()`. A text that is not a string, or that does
+  not compile, throws at bind, the message listing each problem. Under the default `onError` a
+  failed macro prints `onErrorPrint` and the rest renders; under `'throw'` the read throws; a
+  function is called with each error the policy handles, and `onErrorPrint` is printed, not what it
+  returns. An assignment the field's context refuses throws `SignalContextWriteError` from the read
+  under every policy, and reaches no function; a write `eval-core` refuses first, such as one to a
+  name on its blocklist, is handled by the policy like any other failure.
+  [A67](../../docs/backlog.md#a67).
+
+### Changed
+- **Peer dependencies: `@zvenigora/ng-eval-template` `>=0.1.0 <0.2.0`, new and required, and
+  `@zvenigora/ng-eval-core` `>=0.16.2 <0.17.0`**, where it was `>=0.16.0 <0.17.0`: `eval-template`
+  0.1.0 requires `eval-core` 0.16.2 or later.
 
 ### Fixed
 - **Documentation: what the write refusal covers.** The README's "Not caught" named a method you

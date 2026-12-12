@@ -1143,17 +1143,415 @@ describe('bindFieldProperties', () => {
     });
   });
 
+  /**
+   * `template` (`docs/forms/phase-18-plan.md` step 4): a template text,
+   * compiled at bind with the `template` option and rendered over the field's
+   * context by a signal built here (§ 3.3), under § 3.5's policy.
+   */
+  describe('template (Phase 18 step 4)', () => {
+
+    it('should render the template over the field\'s context', () => {
+      const bound = bindFields(
+        [{ name: 'country', template: '{{ country }} is {{ age }}' }],
+        group(),
+        { injector }
+      );
+
+      expect(bound['country'].template?.()).toBe('CA is 30');
+    });
+
+    it('should recompute when a value a macro read changes', () => {
+      const form = group();
+
+      const bound = bindFields(
+        [{ name: 'country', template: 'in {{ country }}' }],
+        form,
+        { injector }
+      );
+
+      expect(bound['country'].template?.()).toBe('in CA');
+
+      form.controls['country'].setValue('US');
+
+      expect(bound['country'].template?.()).toBe('in US');
+    });
+
+    it('should read no name an untaken branch holds', () => {
+      // The field's context is taken where it is built, as the context
+      // composition block takes it, and its one lookup is wrapped before the
+      // first read to record each key it is asked for.
+      const built = jest.spyOn(fieldContext, 'createFieldContext');
+
+      try {
+        const form = group();
+
+        const binding = bindFieldProperties(
+          [{ name: 'country', template: "{{#if country === 'US'}}{{ age }}{{#else}}none{{/if}}" }],
+          form,
+          { injector }
+        );
+
+        const context = built.mock.results[0].value as EvalContext;
+        const [lookup] = context.lookups;
+        const asked: string[] = [];
+
+        context.lookups[0] = ((...args: Parameters<typeof lookup>) => {
+          asked.push(String(args[0]));
+          return lookup(...args);
+        }) as typeof lookup;
+
+        expect(binding.fields['country'].template?.()).toBe('none');
+        expect(asked).toEqual(['country']);
+
+        form.controls['country'].setValue('US');
+
+        expect(binding.fields['country'].template?.()).toBe('30');
+        expect(asked).toEqual(['country', 'country', 'age']);
+
+        binding.destroy();
+      } finally {
+        built.mockRestore();
+      }
+    });
+
+    it('should not render again when a control no macro read changes', () => {
+      // The same counting lookup: with the branch untaken, `age` is read by
+      // no macro, so a change to it asks the lookup for nothing.
+      const built = jest.spyOn(fieldContext, 'createFieldContext');
+
+      try {
+        const form = group();
+
+        const binding = bindFieldProperties(
+          [{ name: 'country', template: "{{#if country === 'US'}}{{ age }}{{#else}}none{{/if}}" }],
+          form,
+          { injector }
+        );
+
+        const context = built.mock.results[0].value as EvalContext;
+        const [lookup] = context.lookups;
+        const asked: string[] = [];
+
+        context.lookups[0] = ((...args: Parameters<typeof lookup>) => {
+          asked.push(String(args[0]));
+          return lookup(...args);
+        }) as typeof lookup;
+
+        expect(binding.fields['country'].template?.()).toBe('none');
+
+        form.controls['age'].setValue(31);
+
+        expect(binding.fields['country'].template?.()).toBe('none');
+        expect(asked).toEqual(['country']);
+
+        binding.destroy();
+      } finally {
+        built.mockRestore();
+      }
+    });
+
+    it('should recompute on invalidate()', () => {
+      // Trap 3, as `text`'s case above: a write the mirror does not see.
+      const form = group();
+
+      const bound = bindFields(
+        [{ name: 'country', template: '{{ country }}' }],
+        form,
+        { injector }
+      );
+
+      expect(bound['country'].template?.()).toBe('CA');
+
+      form.controls['country'].setValue('US', { emitEvent: false });
+
+      expect(bound['country'].template?.()).toBe('CA');
+
+      bound['country'].template?.invalidate();
+
+      expect(bound['country'].template?.()).toBe('US');
+    });
+
+    it('should read the empty string once destroyed, invalidated or not', () => {
+      const bound = bindFields(
+        [{ name: 'country', template: '{{ country }}' }],
+        group(),
+        { injector }
+      );
+
+      expect(bound['country'].template?.()).toBe('CA');
+
+      bound['country'].template?.destroy();
+
+      expect(bound['country'].template?.()).toBe('');
+
+      bound['country'].template?.invalidate();
+
+      expect(bound['country'].template?.()).toBe('');
+    });
+
+    it('should hold an empty dependencies set', () => {
+      const bound = bindFields(
+        [{ name: 'country', template: '{{ country }}' }],
+        group(),
+        { injector }
+      );
+
+      expect(bound['country'].template?.()).toBe('CA');
+      expect(bound['country'].template?.dependencies).toEqual(new Set());
+    });
+
+    it('should throw at bind, listing every problem, before the mirror subscribes', () => {
+      // A subscription opened and then released by the `catch` leaves a count
+      // of 0 too, so the calls of `subscribe` are what is counted.
+      const form = group();
+      const subscribe = jest.spyOn(form.controls['country'].valueChanges, 'subscribe');
+
+      let message = '';
+
+      try {
+        bindFieldProperties(
+          [{ name: 'greeting', template: '{{ }} and {{#if a}}' }],
+          form,
+          { injector }
+        );
+      } catch (error) {
+        message = (error as Error).message;
+      }
+
+      expect(message.split('\n')).toEqual([
+        "Field 'greeting': the template does not compile:",
+        'empty-expression at offset 3: The expression is empty.',
+        'unclosed-block at offset 10: #if is never closed by /if.',
+      ]);
+      expect(subscribe).not.toHaveBeenCalled();
+      expect(observers(form.controls['country'])).toBe(0);
+    });
+
+    it('should reject a template that is not a string', () => {
+      expect(() =>
+        bindFieldProperties(
+          [{ name: 'country', template: 5 as unknown as string }],
+          group(),
+          { injector }
+        )
+      ).toThrow("Field 'country': template must be a string, not number.");
+    });
+
+    it('should refuse a template naming a member of Object.prototype', () => {
+      expect(() =>
+        bindFieldProperties([{ name: 'country', template: '{{ constructor }}' }], group(), {
+          injector,
+        })
+      ).toThrow(/^Field 'country': the template does not compile:\nprototype-name at offset 3: /);
+    });
+
+    it('should refuse a colon-joined name without provideColonIdentifiers()', () => {
+      expect(() =>
+        bindFieldProperties([{ name: 'country', template: '{{ Q1:1 }}' }], group(), {
+          injector,
+        })
+      ).toThrow(/^Field 'country': the template does not compile:\nparse-error at offset 5: /);
+    });
+
+    describe('the template option (P8)', () => {
+
+      const bindWithTemplate = (
+        template: unknown,
+        schema: readonly FieldSchema[] = [{ name: 'country', template: '{{ country }}' }]
+      ) => () =>
+        bindFieldProperties(schema, group(), { injector, template: template as never });
+
+      it.each([
+        ['contextReadOnly', false],
+        ['contextReadOnly', true],
+        ['contextReadOnly', null],
+        ['caseInsensitive', false],
+        ['caseInsensitive', true],
+        ['caseInsensitive', null],
+        ['colonIdentifiers', true],
+        ['colonIdentifiers', false],
+        ['colonIdentifiers', null],
+      ])('should reject template.%s set to %p', (key, value) => {
+        expect(bindWithTemplate({ [key]: value })).toThrow(
+          `bindFieldProperties: template.${key} is set by @zvenigora/ng-eval-forms, ` +
+          `and must be absent.`
+        );
+      });
+
+      it('should accept each of the three set to undefined', () => {
+        const binding = bindWithTemplate({
+          contextReadOnly: undefined,
+          caseInsensitive: undefined,
+          colonIdentifiers: undefined,
+        })();
+
+        expect(binding.fields['country'].template?.()).toBe('CA');
+      });
+
+      it('should compile with the options given', () => {
+        const binding = bindWithTemplate(
+          { start: '[[', end: ']]' },
+          [{ name: 'country', template: '[[ country ]] {{ x }}' }]
+        )();
+
+        expect(binding.fields['country'].template?.()).toBe('CA {{ x }}');
+      });
+
+      // No `template` in the schema: the option is checked whether or not a
+      // field has one.
+      it('should reject an unknown key with compileTemplate\'s message', () => {
+        expect(bindWithTemplate({ strict: true }, [{ name: 'country', text: 'country' }]))
+          .toThrow(/^compileTemplate: unknown option "strict"\./);
+      });
+
+      it('should reject a value of the wrong type with compileTemplate\'s message', () => {
+        expect(bindWithTemplate({ output: 'xml' }, [{ name: 'country', text: 'country' }]))
+          .toThrow("compileTemplate: the option output is 'html' or 'text'.");
+      });
+
+      it.each([
+        ['null', null, 'null'],
+        ['an array', [], 'an array'],
+        ['a Map', new Map(), 'an object of another class'],
+      ])('should reject a template option that is %s', (_label, value, kind) => {
+        expect(bindWithTemplate(value)).toThrow(
+          `bindFieldProperties: template must be a plain object of template options, not ${kind}.`
+        );
+      });
+
+      it('should reject an onErrorPrint that is not a string', () => {
+        expect(bindWithTemplate({ onErrorPrint: 0 })).toThrow(
+          'bindFieldProperties: template.onErrorPrint must be a string, not number.'
+        );
+      });
+    });
+
+    describe('the error policy (§ 3.5, P14)', () => {
+
+      it('should print onErrorPrint for a failed macro under the default, and render the rest', () => {
+        const bound = bindFields(
+          [{ name: 'country', template: '{{ country }}-{{ missing() }}-{{ age }}' }],
+          group(),
+          { injector, template: { onErrorPrint: '?' } }
+        );
+
+        expect(bound['country'].template?.()).toBe('CA-?-30');
+      });
+
+      it('should throw from the read under \'throw\'', () => {
+        const bound = bindFields(
+          [{ name: 'country', template: '{{ country }}-{{ missing() }}-{{ age }}' }],
+          group(),
+          { injector, onError: 'throw', template: { onErrorPrint: '?' } }
+        );
+
+        expect(() => bound['country'].template?.()).toThrow(
+          'Cannot call undefined or null function'
+        );
+      });
+
+      it('should call a function policy once for each error, and print onErrorPrint, not its return', () => {
+        const seen: unknown[] = [];
+
+        const bound = bindFields(
+          [{ name: 'country', template: '{{ missing() }}|{{ other() }}' }],
+          group(),
+          {
+            injector,
+            onError: (error: unknown) => { seen.push(error); return 'RETURNED'; },
+            template: { onErrorPrint: '?' },
+          }
+        );
+
+        expect(bound['country'].template?.()).toBe('?|?');
+        expect(bound['country'].template?.()).toBe('?|?');
+        expect(seen).toHaveLength(2);
+      });
+
+      it.each([
+        ['the default', undefined],
+        ["'throw'", 'throw' as const],
+        ['a function', () => 'handled'],
+      ])('should let an assignment the field\'s context refuses leave the read under %s', (_label, policy) => {
+        const seen: unknown[] = [];
+        const onError =
+          typeof policy === 'function'
+            ? (error: unknown) => { seen.push(error); return policy(); }
+            : policy;
+
+        const bound = bindFields(
+          [{ name: 'country', template: '{{ count = 5 }}' }],
+          group(),
+          { injector, onError, template: { onErrorPrint: '?' } }
+        );
+
+        expect(() => bound['country'].template?.()).toThrow(SignalContextWriteError);
+        expect(seen).toHaveLength(0);
+      });
+
+      it('should print onErrorPrint, under the default, for a member write eval-core\'s blocklist refuses', () => {
+        // A67, as `text`'s row above: `eval-core` refuses a name on its
+        // blocklist with its own `Error` before the context is asked, so the
+        // policy handles it like any other failure, and nothing is written.
+        const address = new FormControl<Record<string, unknown>>({ city: 'Rome' });
+
+        const bound = bindFields(
+          [{ name: 'country', template: '[{{ address.constructor = "x" }}]' }],
+          group({ country: new FormControl('CA'), address }),
+          { injector, template: { onErrorPrint: '?' } }
+        );
+
+        expect(bound['country'].template?.()).toBe('[?]');
+        expect(address.value).toEqual({ city: 'Rome' });
+        expect(Object.getPrototypeOf(address.value)).toBe(Object.prototype);
+
+        // What a function policy is given is eval-core's refusal, not the context's.
+        let received: unknown;
+        const handled = bindFields(
+          [{ name: 'country', template: '[{{ address.constructor = "x" }}]' }],
+          group({ country: new FormControl('CA'), address }),
+          {
+            injector,
+            onError: (error: unknown) => { received = error; return 'handled'; },
+            template: { onErrorPrint: '?' },
+          }
+        );
+
+        expect(handled['country'].template?.()).toBe('[?]');
+        expect(received).toEqual(
+          new Error('Access to dangerous property "constructor" is blocked for security reasons'));
+        expect(received).not.toBeInstanceOf(SignalContextWriteError);
+      });
+
+      it('should let a member write the field\'s context refuses leave the read under the default', () => {
+        // The contrast to the row above: the same receiver, a name not on the
+        // blocklist, so the context is asked and refuses.
+        const address = new FormControl<Record<string, unknown>>({ city: 'Rome' });
+
+        const bound = bindFields(
+          [{ name: 'country', template: '[{{ address.city = "x" }}]' }],
+          group({ country: new FormControl('CA'), address }),
+          { injector, template: { onErrorPrint: '?' } }
+        );
+
+        expect(() => bound['country'].template?.()).toThrow(SignalContextWriteError);
+        expect(address.value).toEqual({ city: 'Rome' });
+      });
+    });
+  });
+
   describe('teardown (plan S 3.7)', () => {
 
     // Every rule here is *truthy* against the default fixture, deliberately.
     // The cases below read a property after `destroy()` and expect the empty
     // value - and against a rule that already answered `false` / `''` that
-    // assertion holds whether teardown reached the field or not. `class` and
-    // `style` are here for the counts: no case below reads them.
+    // assertion holds whether teardown reached the field or not. `template`,
+    // `class` and `style` are here for the counts: no case below reads them.
     const rules = (name: string): FieldSchema => ({
       name,
       visible: 'country',
       text: 'country',
+      template: '{{ country }}',
       class: 'country',
       style: '({ color: country })',
     });
@@ -1174,6 +1572,7 @@ describe('bindFieldProperties', () => {
         for (const property of [
           properties.visible,
           properties.text,
+          properties.template,
           properties.class,
           properties.style,
         ]) {
@@ -1201,14 +1600,14 @@ describe('bindFieldProperties', () => {
 
       const spies = destroySpies(binding.fields);
 
-      // N x M - three fields, four properties apiece. Asserted rather than
-      // assumed, because a `destroyCalls` of 12 would otherwise be reachable
-      // by twelve calls against however many signals exist.
-      expect(spies).toHaveLength(12);
+      // N x M - three fields, five properties apiece. Asserted rather than
+      // assumed, because a `destroyCalls` of 15 would otherwise be reachable
+      // by fifteen calls against however many signals exist.
+      expect(spies).toHaveLength(15);
 
       binding.destroy();
 
-      expect(destroyCalls(spies)).toBe(12);
+      expect(destroyCalls(spies)).toBe(15);
 
       for (const spy of spies) {
         expect(spy).toHaveBeenCalledTimes(1);
@@ -1305,7 +1704,7 @@ describe('bindFieldProperties', () => {
       binding.destroy();
       binding.destroy();
 
-      expect(destroyCalls(spies)).toBe(8);
+      expect(destroyCalls(spies)).toBe(10);
     });
 
     it('should leave nothing live after a control instance was churned', () => {
@@ -1533,6 +1932,23 @@ describe('bindFieldProperties under provideColonIdentifiers()', () => {
       "Expression 'x + Q1:1 > 0 || constructor': identifier 'constructor' is a member of " +
       'Object.prototype'
     );
+  });
+
+  it('should render a colon-joined name in a template', () => {
+    // The template is compiled with colon-joined names when the rules are
+    // parsed with them (Phase 18's reading 15).
+    const control = new FormControl(1);
+    const form = new FormGroup<{ [key: string]: AbstractControl }>({ 'Q1:1': control });
+
+    const binding = bindFieldProperties([{ name: 'city', template: '{{ Q1:1 }}' }], form, { injector });
+
+    expect(binding.fields['city'].template?.()).toBe('1');
+
+    control.setValue(2);
+
+    expect(binding.fields['city'].template?.()).toBe('2');
+
+    binding.destroy();
   });
 });
 

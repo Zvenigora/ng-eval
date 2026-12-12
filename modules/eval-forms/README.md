@@ -1,8 +1,8 @@
 # @zvenigora/ng-eval-forms
 
-Angular form field properties — `visible` and `text`, plus `class` and `style` at the
-`/reactive` entry point and `disabled` at `/signals` — driven by **string** expressions resolved
-at runtime.
+Angular form field properties — `visible` and `text`, plus `template`, `class` and `style` at
+the `/reactive` entry point and `disabled` at `/signals` — driven by **string** expressions
+resolved at runtime.
 
 ```ts
 { name: 'state', visible: "country === 'US'" }
@@ -53,14 +53,15 @@ each adapter's:
 ## Install
 
 ```sh
-npm install @zvenigora/ng-eval-forms @zvenigora/ng-eval-signals @zvenigora/ng-eval-core
+npm install @zvenigora/ng-eval-forms @zvenigora/ng-eval-signals @zvenigora/ng-eval-template @zvenigora/ng-eval-core
 ```
 
 Peer dependencies: `@angular/core >=19.0.0`, `@angular/forms >=19.0.0`, `rxjs ^7.8.0`,
-`acorn-walk ^8.3.0`, `@zvenigora/ng-eval-core >=0.16.0 <0.17.0` and
-`@zvenigora/ng-eval-signals >=0.9.0 <0.10.0`. [Versions](#versions) gives the manifest, the reasons
-for its Angular, `eval-core`, `eval-signals` and `acorn-walk` entries, and why it cannot say that
-`/signals` requires Angular 22.
+`acorn-walk ^8.3.0`, `@zvenigora/ng-eval-core >=0.16.2 <0.17.0`,
+`@zvenigora/ng-eval-signals >=0.9.0 <0.10.0` and `@zvenigora/ng-eval-template >=0.1.0 <0.2.0`.
+[Versions](#versions) gives the manifest, the reasons for its Angular, `eval-core`, `eval-signals`,
+`eval-template` and `acorn-walk` entries, and why it cannot say that `/signals` requires
+Angular 22.
 
 ## Sibling packages
 
@@ -110,7 +111,7 @@ resolution. It is not a sandbox: see [Security](#security).
 | Import | Contains | Requires |
 | :--- | :--- | :--- |
 | `@zvenigora/ng-eval-forms` | The shared core — context composition and the coercion and error-policy rules every adapter uses. Imports nothing from `@angular/core` or `@angular/forms`. | — |
-| `@zvenigora/ng-eval-forms/reactive` | The Angular **Reactive Forms** adapter — `FormGroup` / `FormControl`. `visible`, `text`, `class` and `style`. | Angular 19+ |
+| `@zvenigora/ng-eval-forms/reactive` | The Angular **Reactive Forms** adapter — `FormGroup` / `FormControl`. `visible`, `text`, `template`, `class` and `style`. | Angular 19+ |
 | `@zvenigora/ng-eval-forms/signals` | The Angular **[Signal Forms](https://angular.dev/guide/forms/signals)** adapter — `schema()` / `form()`. `visible`, `text` and `disabled`. | **Angular 22+** |
 
 **Pick the adapter that matches the forms API you already use.** The two are independent — the
@@ -129,8 +130,9 @@ set of ranges covering both adapters:
   "@angular/forms": ">=19.0.0",
   "rxjs": "^7.8.0",
   "acorn-walk": "^8.3.0",
-  "@zvenigora/ng-eval-core": ">=0.16.0 <0.17.0",
-  "@zvenigora/ng-eval-signals": ">=0.9.0 <0.10.0"
+  "@zvenigora/ng-eval-core": ">=0.16.2 <0.17.0",
+  "@zvenigora/ng-eval-signals": ">=0.9.0 <0.10.0",
+  "@zvenigora/ng-eval-template": ">=0.1.0 <0.2.0"
 }
 ```
 
@@ -141,8 +143,10 @@ diagnostic for an entry point they do not import. An older consumer importing `/
 `Cannot find module '@angular/forms/signals'` from Angular's own `exports` map rather than
 anything this library declares.
 
-**The `eval-core` floor is 0.16.0, since 0.9.0.** In that release a member read lets a getter's
-throw reach a rule's error policy: at `/reactive` a `text` rule `user.t`, over an inherited getter
+**The `eval-core` floor is 0.16.2, `eval-template`'s own:** `eval-template` 0.1.0 requires
+`eval-core` 0.16.2 or later, so no earlier one can be installed beside it. In 0.9.0 the floor was
+0.16.0, for that release of `eval-core`, in which a member read lets a getter's throw reach a
+rule's error policy: at `/reactive` a `text` rule `user.t`, over an inherited getter
 `t` that throws, throws under `'throw'` and hands a function policy its error, where it rendered
 `''` under every policy. The `eval-signals` floor is 0.9.0 for the same release, and that reason is
 transitive: every earlier `eval-signals` requires `eval-core` below 0.16.0, so none can be installed
@@ -155,6 +159,10 @@ were 0.13.0 and 0.6.0, for the release that closed a route by which a rule reach
 context through `this`. Before 0.6.0 they were 0.12.0 and 0.5.1 — the first set directly by
 `/signals`' `colonIdentifiers` option, which 0.11 would have ignored, and the second transitively,
 as now. `eval-core` 0.16.0 and `eval-signals` 0.9.0 keep what each of these releases brought.
+
+**`eval-template` is a required peer, for the `template` property**: `/reactive` compiles and
+renders a field's template with it. Its range stops below 0.2.0, as the `eval-core` and
+`eval-signals` ranges stop below their next minor.
 
 **`acorn-walk` is new in 0.2.0 and imposes no new install.** Both adapters walk the parsed
 expression with it, through the shared `guardIdentifiers` — `/signals` since 0.2.0, `/reactive`
@@ -368,6 +376,7 @@ interface FieldSchema {
   readonly name: string;
   readonly visible?: string;   // coerced by truthiness
   readonly text?: string;      // coerced to a string
+  readonly template?: string;  // a template, rendered to a string
   readonly class?: string;     // coerced to a list of class names
   readonly style?: string;     // coerced to a style map of the names styleProperties lists
 }
@@ -389,7 +398,9 @@ later as an evaluation result nobody can trace:
 | Rejected | Why it is not a warning |
 | :--- | :--- |
 | A duplicate field name | The second would silently replace the first. |
-| A `visible`, `text`, `class` or `style` that is not a string | Reaches the compiler as something it cannot parse. |
+| A `visible`, `text`, `template`, `class` or `style` that is not a string | Reaches the compiler as something it cannot parse. |
+| A `template` that does not compile | It cannot be rendered, and the message lists each problem with its code and offset. |
+| A `template` option that is not a plain object, sets `contextReadOnly`, `caseInsensitive` or `colonIdentifiers`, or holds a key or a value `compileTemplate` refuses, or an `onErrorPrint` that is not a string | The package sets those three itself, and every template is compiled with the option, so it is read once, here, whether or not a field has a template. |
 | A `styleProperties` that is not an array of strings | Every `style` property reads it, and it is read once, here, rather than on each evaluation. |
 | A field name that is a member of `Object.prototype` | See below. |
 | A control in the group that is not a `FormControl` | Nested groups and `FormArray` are out of scope; the alternative is a group's *aggregate object* arriving where a value was expected. |

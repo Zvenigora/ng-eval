@@ -21,7 +21,7 @@ the copy that ships to npm.
 | :--- | :--- | :--- | :--- |
 | `@zvenigora/ng-eval-core` | The expression parser and evaluator, exposed as Angular services, with free functions that need no injector | [README](modules/eval-core/README.md) | [CHANGELOG](modules/eval-core/CHANGELOG.md) |
 | `@zvenigora/ng-eval-signals` | An expression over a context of signals as an Angular `Signal`, which recomputes exactly when a key the expression read has changed. Built on `ng-eval-core` | [README](modules/eval-signals/README.md) | [CHANGELOG](modules/eval-signals/CHANGELOG.md) |
-| `@zvenigora/ng-eval-forms` | Angular form field properties driven by expressions that arrive as strings at runtime: `visible` and `text`, plus `class` and `style` at `/reactive` and `disabled` at `/signals`. One package, two adapters: Reactive Forms at `@zvenigora/ng-eval-forms/reactive`, and Signal Forms at `@zvenigora/ng-eval-forms/signals`, which needs Angular 22. Built on the other two | [README](modules/eval-forms/README.md) | [CHANGELOG](modules/eval-forms/CHANGELOG.md) |
+| `@zvenigora/ng-eval-forms` | Angular form field properties driven by expressions that arrive as strings at runtime: `visible` and `text`, plus `template`, `class` and `style` at `/reactive` and `disabled` at `/signals`. One package, two adapters: Reactive Forms at `@zvenigora/ng-eval-forms/reactive`, and Signal Forms at `@zvenigora/ng-eval-forms/signals`, which needs Angular 22. Built on `ng-eval-core`, `ng-eval-signals` and `ng-eval-template` | [README](modules/eval-forms/README.md) | [CHANGELOG](modules/eval-forms/CHANGELOG.md) |
 | `@zvenigora/ng-eval-rules` | Rules over `ng-eval-core` expressions: a rule is data, compiled once and evaluated against facts to a result, with its trace. Built on `ng-eval-core` | [README](modules/eval-rules/README.md) | [CHANGELOG](modules/eval-rules/CHANGELOG.md) |
 | `@zvenigora/ng-eval-template` | Text templates over `ng-eval-core` expressions: text with macros, each macro an expression, compiled once and rendered over a context to one string. Built on `ng-eval-core` | [README](modules/eval-template/README.md) | [CHANGELOG](modules/eval-template/CHANGELOG.md) |
 
@@ -44,7 +44,7 @@ Install a package with the packages it is built on:
 ```sh
 npm install --save @zvenigora/ng-eval-core
 npm install --save @zvenigora/ng-eval-signals @zvenigora/ng-eval-core
-npm install --save @zvenigora/ng-eval-forms @zvenigora/ng-eval-signals @zvenigora/ng-eval-core
+npm install --save @zvenigora/ng-eval-forms @zvenigora/ng-eval-signals @zvenigora/ng-eval-template @zvenigora/ng-eval-core
 npm install --save @zvenigora/ng-eval-rules @zvenigora/ng-eval-core
 npm install --save @zvenigora/ng-eval-template @zvenigora/ng-eval-core
 ```

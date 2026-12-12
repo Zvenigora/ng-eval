@@ -10,6 +10,7 @@ import { AbstractControl, FormGroup } from '@angular/forms';
 import { ParserService, defaultParserOptions } from '@zvenigora/ng-eval-core';
 import {
   ExpressionErrorPolicy,
+  FieldTemplateOptions,
   createFieldContext,
   guardIdentifiers,
   toClassList,
@@ -18,6 +19,7 @@ import {
   toVisible,
 } from '@zvenigora/ng-eval-forms';
 import { EvalSignal, createEvalSignal } from '@zvenigora/ng-eval-signals';
+import { CompiledTemplate } from '@zvenigora/ng-eval-template';
 import { createControlSource } from './control-source';
 import {
   isNotFormControl,
@@ -25,6 +27,13 @@ import {
   nonFormControlMessage,
   prototypeControlMessage,
 } from './control-refusals';
+import {
+  FieldTemplateSettings,
+  compileFieldTemplate,
+  createTemplateSignal,
+  readFieldTemplateOptions,
+  toTemplatePolicy,
+} from './field-template';
 
 /**
  * One field's rules, as strings resolved at runtime.
@@ -51,6 +60,13 @@ export interface FieldSchema {
 
   /** An expression whose value is coerced to a string (`toText`). */
   readonly text?: string;
+
+  /**
+   * A template text, `@zvenigora/ng-eval-template`'s, compiled once, at bind,
+   * with {@link bindFieldProperties}' `template` option, and rendered over the
+   * field's context to a string.
+   */
+  readonly template?: string;
 
   /** An expression whose value is coerced to class names (`toClassList`). */
   readonly class?: string;
@@ -81,10 +97,14 @@ export interface FieldSchema {
  * A `computed` that reads `class` or `style` does not run again when the new
  * value equals the last one: a list compared element by element, in order, and
  * a map key by key, in any order, each value by `Object.is`.
+ *
+ * `template` is built here rather than by `createEvalSignal`, and its
+ * `dependencies` is an empty set.
  */
 export interface FieldProperties {
   readonly visible?: EvalSignal<boolean>;
   readonly text?: EvalSignal<string>;
+  readonly template?: EvalSignal<string>;
   readonly class?: EvalSignal<readonly string[]>;
   readonly style?: EvalSignal<Readonly<Record<string, string>>>;
 }
@@ -248,14 +268,21 @@ const readStyleProperties = (
  * @param parser - the `ParserService` the rules are compiled through, so the
  *                 guard walks the tree that is compiled
  *                 (`docs/colon-identifiers/phase-9-plan.md` S 3.8).
+ * @param templateSettings - what each field's template is compiled with.
+ * @returns each field's compiled template, by field name: a template is
+ *          compiled here, so one that does not compile throws before the
+ *          mirror is built (Phase 18's § 3.3).
  */
 const validate = (
   schema: readonly FieldSchema[],
   group: FormGroup,
-  parser: ParserService
-): void => {
+  parser: ParserService,
+  templateSettings: FieldTemplateSettings
+): Map<string, CompiledTemplate> => {
 
   const seen = new Set<string>();
+
+  const templates = new Map<string, CompiledTemplate>();
 
   for (const field of schema) {
 
@@ -337,6 +364,21 @@ const validate = (
 
       guardIdentifiers(rule, node);
     }
+
+    // Not an expression, so not in the loop above: `compileTemplate` refuses
+    // an `Object.prototype` name itself, as a problem of the text.
+    if (field.template !== undefined) {
+      if (typeof field.template !== 'string') {
+        throw new Error(
+          `Field '${field.name}': template must be a string, not ${typeof field.template}.`
+        );
+      }
+
+      templates.set(
+        field.name,
+        compileFieldTemplate(field.template, templateSettings, `Field '${field.name}'`)
+      );
+    }
   }
 
   // Checked over the *group*, not over the schema's names, because the mirror
@@ -377,6 +419,8 @@ const validate = (
       throw new Error(nonFormControlMessage(name));
     }
   }
+
+  return templates;
 };
 
 /**
@@ -455,7 +499,9 @@ const validate = (
  *                 since 0.5.0) - a label is what a rule starting with a
  *                 colon-joined name is when `eval-core`'s
  *                 `provideColonIdentifiers()` is absent. A rule that does not
- *                 parse throws from its compile, later in this call.
+ *                 parse throws from its compile, later in this call. A
+ *                 `template` that is not a string throws here, and so does one
+ *                 that does not compile, its message listing each problem.
  * @param group - A flat `FormGroup` of `FormControl`s.
  * @param options - `injector` is **required**, not optional: S 3.7's argument
  *                  is that every `EvalSignal` here has no auto-teardown, and
@@ -468,7 +514,11 @@ const validate = (
  *                  names a `style` property's map may hold, and is read once,
  *                  here: a value other than `undefined` that is not an array,
  *                  or an entry that is not a string, throws; without it every
- *                  `style` property is `{}`.
+ *                  `style` property is `{}`. `template` holds the options every
+ *                  `template` property is compiled and rendered with, read once,
+ *                  here: see `FieldTemplateOptions`. The template is compiled
+ *                  with colon-joined names exactly when the rules are parsed
+ *                  with them, under `eval-core`'s `provideColonIdentifiers()`.
  * @returns The bound properties keyed by field name, and the `destroy()` that
  *          ends them.
  */
@@ -479,6 +529,7 @@ export const bindFieldProperties = (
     injector: Injector;
     onError?: ExpressionErrorPolicy;
     styleProperties?: readonly string[];
+    template?: FieldTemplateOptions;
   }
 ): FormBinding => {
 
@@ -512,10 +563,18 @@ export const bindFieldProperties = (
     ? options.injector.get(ParserService)
     : inject(ParserService);
 
+  // Read once per bind, from the parser the rules are parsed through
+  // (Phase 18's reading 15): the key is absent without the provider.
+  const templateSettings = readFieldTemplateOptions(
+    options?.template,
+    parser.parserOptions.colonIdentifiers === true,
+    'bindFieldProperties'
+  );
+
   // Before the mirror, deliberately. A schema rejection then opens no
   // subscription at all, which is a stronger statement than "the catch below
   // releases it" and is asserted separately.
-  validate(schema, group, parser);
+  const templates = validate(schema, group, parser, templateSettings);
 
   // With the schema's checks, and for the same reason: whether or not a field
   // has a `style` rule, a wrong `styleProperties` is the caller's error, and
@@ -541,6 +600,14 @@ export const bindFieldProperties = (
   const scope = createEnvironmentInjector([], parent);
 
   const onError = options.onError ?? 'undefined';
+
+  // The render's options, the same for every template of the binding.
+  const renderOptions = {
+    onError: toTemplatePolicy(onError),
+    ...(templateSettings.onErrorPrint === undefined
+      ? {}
+      : { onErrorPrint: templateSettings.onErrorPrint }),
+  };
 
   const fields: Record<string, FieldProperties> = {};
 
@@ -658,6 +725,13 @@ export const bindFieldProperties = (
           toText
         );
         created.push(properties.text);
+      }
+
+      const template = templates.get(field.name);
+
+      if (template !== undefined) {
+        properties.template = createTemplateSignal(template, context, renderOptions);
+        created.push(properties.template);
       }
 
       if (field.class !== undefined) {

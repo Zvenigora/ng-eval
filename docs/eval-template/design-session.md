@@ -7,7 +7,7 @@ first had left unasked, Q34 to Q45, before a plan was written. The third, on 202
 Phase 18, `eval-forms`' template, `class` and `style` properties, Q46 to Q54, from the outline
 session 1 had recorded. It is **not a plan**: Phase 17's plan, [`plan.md`](plan.md), built § 2, and
 Phase 18's plan builds § 3. It is the record to review, and the input to that plan,
-[`docs/forms/phase-18-plan.md`](../forms/phase-18-plan.md), at Revision 2, active since its step 1
+[`docs/forms/phase-18-plan.md`](../forms/phase-18-plan.md), at Revision 3, active since its step 1
 ([`ROADMAP.md`](../../ROADMAP.md)).
 
 - "Settled" means the maintainer answered the question. "Reading" means this record's own reading
@@ -30,7 +30,8 @@ Phase 18's plan builds § 3. It is the record to review, and the input to that p
   measurements, P8 to P14 here, numbered P1 to P7 where they were asked. P8 corrects Q47's wording,
   which named two of the three keys the `template` object leaves out, and P9 makes Q46 exact; § 3 is
   written to them, and [§ 4](#4-the-questionnaire) lists them last. On 2026-12-10, in the plan's
-  step 2, he decided P15, which § 3.3 follows.
+  step 2, he decided P15, which § 3.3 follows, and on 2026-12-11, in its step 4, P16, where the
+  template's helpers live.
 - The form follows the `eval-rules` record,
   [`docs/eval-rules/design-session.md`](../eval-rules/design-session.md).
 
@@ -248,7 +249,7 @@ Each is additive later, since an unknown tag is a compile problem today (Q15, Q2
 
 Agreed in outline in session 1 (Q5, Q13, Q21, Q26), and designed in session 3, on 2026-12-09 (Q46 to
 Q54, readings 11 to 18). The plan is [`phase-18-plan.md`](../forms/phase-18-plan.md), and its
-questions are P8 to P15; [§ 6](#6-what-the-plans-measure-and-decide) lists what session 3 left to
+questions are P8 to P16; [§ 6](#6-what-the-plans-measure-and-decide) lists what session 3 left to
 it, and where each point went.
 
 ### 3.1 The release
@@ -451,7 +452,10 @@ P8 is a slip in Q47's wording, found after its approval and put to the maintaine
 states it. P13's approved wording had the plan's first commit open the entry; that was written
 before the plan's Revision 1 became a commit of its own, and the maintainer confirmed step 1. P15
 came later, from the plan's step 2, on 2026-12-10: § 3.6 of the plan read an object's keys as
-names as they stand, and the maintainer chose, as recommended, to split them.
+names as they stand, and the maintainer chose, as recommended, to split them. P16 came from step 4,
+on 2026-12-11: § 3.1 of the plan put the template's helpers in the shared core for both entry
+points to call, which neither can, and the maintainer chose, as recommended, to keep them in
+`/reactive` for now.
 
 | Q | Subject | Answer | State |
 | :--- | :--- | :--- | :--- |
@@ -464,6 +468,7 @@ names as they stand, and the maintainer chose, as recommended, to split them.
 | P14 | `onError` at a template | Passed through as `eval-template` defines it, wrapped so that a `SignalContextWriteError` leaves it: at a template a function policy observes, its return ignored, and the failed macro prints `onErrorPrint`. The alternative rendered with `'throw'` inside `eval-forms`' policy, the function's return replacing the whole text | Settled; makes reading 14 exact |
 | — | Readings with them | `/reactive` reads `ParserService.parserOptions.colonIdentifiers === true` once per bind; at `/signals` a template rule's `eval` reaches only its context; the README's `url(…)` sentence stands as Q52 has it | Reading |
 | P15 | An object's keys in `class` | Each key whose value is truthy is split as a string is, on HTML's ASCII whitespace, and an empty name dropped. The alternative read each key as one name, whitespace and `''` included | Settled, 2026-12-10 |
+| P16 | Where the template's helpers live | In `/reactive`, unexported; the root exports the type of the `template` object only, and the plan's step 6 decides how `/signals` reaches the same behaviour. The alternative exported the helpers from the root | Settled, 2026-12-11 |
 
 ## 5. Facts found about the existing code
 
