@@ -17,8 +17,8 @@ import {
 // The template property's helpers (`docs/forms/phase-18-plan.md` § 3.2 to
 // § 3.5). The plan put them in the shared core, unexported, for both entry
 // points to call; an entry point reaches the core only through the published
-// specifier, so they live here, unexported, and step 6 decides how `/signals`
-// reaches the same behaviour (P16).
+// specifier, so they live here, unexported (P16), and `/signals` writes them
+// again in its `template-rule.ts` (P17).
 
 /** The keys of `compileTemplate` that this package sets (P8). */
 const SET_HERE: readonly PropertyKey[] = [

@@ -57,6 +57,19 @@ describe('README symbols resolve against the @zvenigora/ng-eval-forms/signals ex
     expect(typeof rules.evalStyle).toBe('function');
   });
 
+  it('exports TEMPLATE beside TEXT, and its factory returns evalTemplate', () => {
+    // `docs/forms/phase-18-plan.md` step 6: the key is a value of this entry
+    // point, and the registrar a member of what `createExpressionRules` returns.
+    const exported = exportedNames(SPECIFIER_ENTRY[SPECIFIER]);
+
+    expect(['TEMPLATE', 'TEXT'].filter((name) => exported.has(name))).toEqual([
+      'TEMPLATE',
+      'TEXT',
+    ]);
+
+    expect(typeof createExpressionRules(signal({})).evalTemplate).toBe('function');
+  });
+
   it('imports no identifier the entry point does not export', () => {
     // Includes `ExpressionRules`, the type-only symbol of § 1.1.
     expect(

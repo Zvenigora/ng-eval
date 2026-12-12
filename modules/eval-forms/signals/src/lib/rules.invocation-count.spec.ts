@@ -104,7 +104,7 @@ jest.mock('./model-source', () => {
 
 import { CLASS, STYLE } from './class-style-keys';
 import { createExpressionRules } from './rules';
-import { TEXT } from './text-key';
+import { TEMPLATE, TEXT } from './text-key';
 
 interface Model {
   city: string;
@@ -427,6 +427,47 @@ describe('createExpressionRules invocation counts', () => {
     expect(f.city().hidden()).toBe(true);
 
     expect(mockCalls.applyErrorPolicy).toBeGreaterThanOrEqual(1);
+  });
+
+  it('should compile evalTemplate once per form, and neither parse nor compile on a read', () => {
+    // `docs/forms/phase-18-plan.md` step 6: a template is compiled at
+    // registration, `eval-template` parsing and compiling each macro through
+    // `eval-core`, whose `parse` and `compile` the mock above counts for it
+    // too. The text holds two macros, so a registration is two of each. The
+    // render calls no `applyErrorPolicy` (§ 3.4): it applies the policy to a
+    // failed macro, and none fails here.
+    const model = signal<Model>({ city: 'Boston', country: 'US', zip: '10001' });
+    const rules = createExpressionRules(model);
+
+    // The factory's check of the `template` option compiles the empty text,
+    // which holds no macro.
+    expect(mockCalls.parse).toBe(0);
+    expect(mockCalls.compile).toBe(0);
+
+    const s = schema<Model>((p) => {
+      rules.evalTemplate(p.city, '{{ country }} {{ zip }}');
+    });
+
+    const f = buildForm(model, s);
+
+    expect(mockCalls.parse).toBe(2);
+    expect(mockCalls.compile).toBe(2);
+
+    expect(f.city().metadata(TEMPLATE)?.()).toBe('US 10001');
+
+    model.set({ city: 'Boston', country: 'CA', zip: '10001' });
+
+    expect(f.city().metadata(TEMPLATE)?.()).toBe('CA 10001');
+    expect(mockCalls.parse).toBe(2);
+    expect(mockCalls.compile).toBe(2);
+    expect(mockCalls.applyErrorPolicy).toBe(0);
+
+    // The calibration arm: Angular runs the schema body once per `form()`, so a
+    // second form compiles the template again.
+    buildForm(model, s);
+
+    expect(mockCalls.parse).toBe(4);
+    expect(mockCalls.compile).toBe(4);
   });
 
   it('should hold one memo per factory and one context per rule per form', () => {

@@ -1,6 +1,6 @@
 # Phase 18 Plan — `@zvenigora/ng-eval-forms` 0.10.0, the template, `class` and `style` properties
 
-**Status: Revision 4, active: steps 1 to 5 done, step 6 next.** Step 1 ran this plan's measurements
+**Status: Revision 4, active: steps 1 to 6 done, step 7 next.** Step 1 ran this plan's measurements
 again on the maintainer's machine, made the plan active and opened [E13](../backlog.md#e13).
 Revision 2, in step 2, records P15 ([§ 2](#2-decisions--recorded-not-reopened)): `toClassList`
 splits an object's key as it splits a string. Revision 3, in step 4, records P16: the template's
@@ -251,8 +251,8 @@ File names under `src/lib/` are proposals until the step that writes them.
   `template` object into compile and render options and throws for P8's keys, one that compiles a
   template text and throws Q48's `Error`, and one that turns an `ExpressionErrorPolicy` into the
   render's policy, P14. No entry point can import them there, so they live in `/reactive`'s
-  `field-template.ts`, with the signal of § 3.3 (P16), and step 6 decides how `/signals` reaches
-  the same behaviour.
+  `field-template.ts`, with the signal of § 3.3 (P16), and `/signals` writes them again, in its
+  `template-rule.ts` (P17, step 6).
 - `/reactive`: `FieldSchema` gains `template`, `class` and `style`; `FieldProperties` an
   `EvalSignal<string>`, an `EvalSignal<readonly string[]>` and an
   `EvalSignal<Readonly<Record<string, string>>>`; `bindFieldProperties`' options gain `template` and
@@ -428,7 +428,7 @@ that adds a line under the CHANGELOG's `[Unreleased]` names it in its Outcome
 | 3 | `/reactive`'s `class` and `style` | `reactive/src/lib/field-schema.ts`, its specs, `CHANGELOG.md`; the README's sentences and the root `README.md`'s row that the new properties make false ([SR31](../standing-rules.md#sr31)) | `eval-forms` 0.10.0 |
 | 4 | `/reactive`'s template | `field-schema.ts` and its specs, the template's helpers (`reactive/src/lib/field-template.ts`, P16), `FieldTemplateOptions` (`src/lib/field-template-options.ts`), the root barrel and `src/export-list.spec.ts`, `package.json`, the README's `## Install` and `## Versions` and its sentences the new property makes false, the root `README.md`'s row and `## Install` ([SR31](../standing-rules.md#sr31)), the root `eslint.config.mjs`, `CHANGELOG.md`; this plan's § 2 and § 3.1 and `docs/eval-template/design-session.md` for P16 (Revision 3) | `eval-forms` 0.10.0 |
 | 5 | `/signals`' `class` and `style` | `signals/src/lib/rules.ts`, `class-style-keys.ts` (a sibling of `text-key.ts`, holding `CLASS` and `STYLE`), `rules.spec.ts` and `rules.invocation-count.spec.ts`, the `/signals` barrel and its spec, `src/export-list.spec.ts`, the README's sentences the new registrars make false and the root `README.md`'s row ([SR31](../standing-rules.md#sr31)), `CHANGELOG.md`; this plan's § 2 and § 3.7 and `docs/eval-template/design-session.md` for P17 (Revision 4) | `eval-forms` 0.10.0 |
-| 6 | `/signals`' template | `rules.ts`, the key file, their specs, the barrel and its spec, `CHANGELOG.md` | `eval-forms` 0.10.0 |
+| 6 | `/signals`' template | `rules.ts`, `template-rule.ts` (the template's helpers, written again, P17), the comment in `/reactive`'s `field-template.ts` that names this step, the key file, their specs, the barrel's spec, `src/export-list.spec.ts`, the README's sentences the new registrar makes false and the root `README.md`'s row ([SR31](../standing-rules.md#sr31)), `CHANGELOG.md` | `eval-forms` 0.10.0 |
 | 7 | The README | `modules/eval-forms/README.md`, both entry points' `readme-examples.spec.ts`, `src/export-list.spec.ts` (`UNDOCUMENTED` emptied, step 2's `pending-readme` reason removed), `CHANGELOG.md`, `SECURITY.md` if a limit is copied there, `tools/published-links.txt` if a link into the repository is added | `eval-forms` 0.10.0 |
 | 8 | The demo pages | Under `apps/demo/src/app/`: two pages and their specs (P12), `registry.ts` and the files Phase 17's step 7 changed to add a page; 8b's Outcome and progress sweep | No package: the demo ships in none |
 | 9 | The release commit | The previous release commit's list (eval-forms 0.9.0's, 7d9d488, and `eval-template` 0.1.0's, 384c9ca), adapted: `package.json`, `CHANGELOG.md` (line 3, [SR52](../standing-rules.md#sr52)), the README's publication sentences and Sibling packages, the root `README.md` and `CHANGELOG.md`, `SECURITY.md`, `CONTRIBUTING.md`, `docs/release-history.md`, `CLAUDE.md`, `docs/backlog-history.md` | The release, `eval-forms` 0.10.0 |
@@ -737,6 +737,56 @@ P17).
 turn red; the factory's `eval` read in place of the resolved one, which the `eval: {}` row turns
 red.
 
+- **Outcome** (2026-12-12, Revision 4). `/signals`' `ExpressionRules` gains
+  `evalTemplate(path, text, options?)`, which writes `metadata(path, TEMPLATE, …)`, `TEMPLATE` a
+  plain key beside `TEXT` in `text-key.ts`, exported by the barrel. It does not go through
+  `prepare`: it reads the resolved `eval` first, and a `caseInsensitive` other than `undefined` or
+  `false` throws P9's refusal with § 3.4's message; a text that is not a string throws; the text is
+  compiled with the `template` option's keys and this package's three, `colonIdentifiers` the
+  resolved option's (reading 15), and a text with problems throws Q48's `Error`, naming
+  `evalTemplate`; the rule's context is then built, and the `LogicFn` renders with § 3.5's policy
+  and the option's `onErrorPrint`, with no `applyErrorPolicy` around it. `ExpressionRuleOptions`
+  gains `template`, typed by the root's `FieldTemplateOptions`: the factory's is read when the
+  factory is created, whether or not a rule is a template rule, and a registration's when
+  `evalTemplate` registers, which replaces the factory's whole; no other registrar reads it. The
+  helpers are `/reactive`'s, written again in `template-rule.ts` (P17), with two differences: the
+  option is read once and the compile options built per registration, since the colon switch
+  resolves per registration; and the render's policy hands a failure to `applyErrorPolicy`, whose
+  `instanceof` tells a `SignalContextWriteError` (§ 3.5), so the entry point still names no class of
+  its own. `rules.template.spec.ts`, new, holds a case for each exit criterion but the compile
+  count, and `/reactive`'s rows for the helpers by this entry point's names (P17): P8's keys at
+  registration with `false`, `true` and `null`, and at the factory; the options handed through, and
+  a registration's replacing the factory's; an unknown key and a wrong type with `compileTemplate`'s
+  message; the option's other refusals; a template naming an `Object.prototype` member; a
+  colon-joined name with the switch on, off and absent; § 3.5's rows, with the blocklist write and
+  its contrast. It adds rows that a `computed` reading `TEMPLATE` does not run again on an equal
+  text, and that no other registrar reads a registration's `template`.
+  `rules.invocation-count.spec.ts` counts the compile: a registration parses and compiles its macros
+  once per `form()`, and a read or a model write neither parses nor compiles. `text-key.spec.ts`
+  checks that `TEMPLATE` is a key of its own, and the barrel's spec finds `TEMPLATE` among the
+  exports and `evalTemplate` on what the factory returns. Each new case was red under at least one
+  probe, each a wrong implementation applied alone by `probe.py`, its red cases written before it
+  ran, and reverted from the index: the new specs over the old code; a check for a truthy
+  `caseInsensitive`; the factory's `eval` read in place of the resolved one; the factory's colon
+  switch in place of the resolved one; a registration's `template` merged over the factory's;
+  `onError` handed through unwrapped; a compile on each read; every registrar reading a
+  registration's `template`; P8's keys refused only when truthy; no plain-object check;
+  `onErrorPrint` unchecked; `TEMPLATE` the same key as `TEXT`; a policy that rethrows every error;
+  the option's keys dropped; the factory's option taken unchecked. The new specs over the old code
+  also turn red, as predicted, the copy of `export-list.spec.ts` that the barrel's spec registers
+  again, whose allowlist names `TEMPLATE` while that barrel does not export it. The README's
+  sentences the new registrar makes false are fixed here ([SR31](../standing-rules.md#sr31)): its
+  opening, its table of entry points, the reason for the `eval-template` peer, the two `/signals`
+  rows of its table of exports, the keys of `ExpressionRuleOptions` and what a rule retains; so is
+  the root README's row. This step's Files row names `template-rule.ts`, the comment in
+  `/reactive`'s `field-template.ts` that said this step would decide, and the README, which the
+  plan's row did not. `TEMPLATE` joins `UNDOCUMENTED` under `pending-readme` until step 7. The
+  CHANGELOG's *Unreleased* gains an Added line ([SR11](../standing-rules.md#sr11)). No register
+  entry is opened or fixed. The gate on the final tree: `eval-core` 3566, `eval-signals` 478,
+  `eval-forms` 576, `eval-rules` 620, `demo` 31 and `eval-template` 1151; doc-links 501 files,
+  3889 links, 27 published, 0 dangling; release-tags 60 rows, 70 tags, all annotated, 0 failing.
+  Ships in `eval-forms` 0.10.0.
+
 ### Step 7 — The README
 
 Both entry points' sections gain the three properties, the root's coercions, the `template` object,
@@ -752,7 +802,9 @@ with a hole or its own `Symbol.iterator` is read, is stated. Step 3 kept true wh
 Step 4 did the same for `template`: those sections name it and the `template` option, and
 `## Install` and `## Versions` the new peers; this step says what they do, and documents
 `FieldTemplateOptions`. Step 5 did the same for `/signals`' `class` and `style`; this step
-documents `evalClass`, `evalStyle`, `CLASS`, `STYLE` and `styleProperties` there. The heading
+documents `evalClass`, `evalStyle`, `CLASS`, `STYLE` and `styleProperties` there. Step 6 did the
+same for `/signals`' template; this step documents `evalTemplate`, `TEMPLATE` and the `template`
+option there. The heading
 `### The three registrars, and their polarity` still counts three: the demo's registry names its
 anchor, so this step renames it with step 8a's page.
 Each sentence gets a claim → witness

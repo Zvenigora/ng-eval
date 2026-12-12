@@ -1,5 +1,5 @@
 import { createMetadataKey } from '@angular/forms/signals';
-import { TEXT } from './text-key';
+import { TEMPLATE, TEXT } from './text-key';
 
 // `TEXT` is the key `evalText` writes through `metadata(path, TEXT, logic)` and
 // the one a consumer reads back off the field's state (plan S 1.2.8). Both
@@ -42,6 +42,19 @@ describe('TEXT', () => {
     // object. `MetadataKey` is not a value export of `@angular/forms/signals`,
     // so a real key's prototype is the only way to name the class.
     expect(Object.getPrototypeOf(TEXT)).toBe(
+      Object.getPrototypeOf(createMetadataKey<string>())
+    );
+  });
+});
+
+// `TEMPLATE` (`docs/forms/phase-18-plan.md` step 6): the key `evalTemplate`
+// writes through, created as `TEXT` is, and not `TEXT` itself, which would let
+// a template rule and a text rule on one field write the same key.
+describe('TEMPLATE', () => {
+
+  it('should be a created key of its own, not TEXT', () => {
+    expect(TEMPLATE).not.toBe(TEXT);
+    expect(Object.getPrototypeOf(TEMPLATE)).toBe(
       Object.getPrototypeOf(createMetadataKey<string>())
     );
   });

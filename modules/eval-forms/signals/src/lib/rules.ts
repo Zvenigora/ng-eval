@@ -3,6 +3,7 @@ import { type PathKind, type SchemaPath, type SchemaPathRules, disabled, hidden,
 import { type EvalOptions, compile, defaultParserOptions, parse } from '@zvenigora/ng-eval-core';
 import {
   type ExpressionErrorPolicy,
+  type FieldTemplateOptions,
   applyErrorPolicy,
   guardIdentifiers,
   toClassList,
@@ -10,10 +11,17 @@ import {
   toText,
   toVisible,
 } from '@zvenigora/ng-eval-forms';
+import { renderTemplate } from '@zvenigora/ng-eval-template';
 import { CLASS, STYLE } from './class-style-keys';
 import { evaluateRule } from './evaluate-rule';
 import { createModelSource } from './model-source';
-import { TEXT } from './text-key';
+import {
+  compileRuleTemplate,
+  readTemplateOptions,
+  toCompileOptions,
+  toRenderOptions,
+} from './template-rule';
+import { TEMPLATE, TEXT } from './text-key';
 
 /**
  * What `createExpressionRules` takes, and what a single registration may
@@ -34,7 +42,8 @@ export interface ExpressionRuleOptions {
    * registrations naming the same key under different settings each resolve
    * it under their own. A registration's `eval` replaces the factory's
    * whole, so `eval: {}` turns a factory's `caseInsensitive` off for that
-   * rule.
+   * rule. `evalTemplate` refuses a resolved `caseInsensitive` other than
+   * `undefined` or `false`, at registration.
    *
    * Up to 0.3.0 a per-registration value reached only the walk: the memo and
    * the context were built from the factory's options, so overriding it
@@ -46,7 +55,12 @@ export interface ExpressionRuleOptions {
   /**
    * What a field property does when its expression throws at runtime.
    * Defaults to `'undefined'` here, the opposite of `eval-signals`' own
-   * default - see `ExpressionErrorPolicy` for why.
+   * default - see `ExpressionErrorPolicy` for why. At `evalTemplate` it is
+   * applied to each failed macro or block: a `SignalContextWriteError` leaves
+   * the read under every policy, and any other failure, under `'throw'`,
+   * throws from the read, and otherwise prints the `template` option's
+   * `onErrorPrint`, a function called with the error and its return not
+   * printed.
    */
   onError?: ExpressionErrorPolicy;
 
@@ -74,6 +88,18 @@ export interface ExpressionRuleOptions {
    * an array of strings throws there. Only `evalStyle` reads it.
    */
   styleProperties?: readonly string[];
+
+  /**
+   * The options `evalTemplate` compiles and renders a template with (Phase
+   * 18's § 3.2, P8): see `FieldTemplateOptions`. Read once, where it is given:
+   * the factory's when the factory is created, and a registration's when
+   * `evalTemplate` registers, which replaces the factory's whole. A value that
+   * is not a plain object, `contextReadOnly`, `caseInsensitive` or
+   * `colonIdentifiers` set to anything but `undefined`, an `onErrorPrint` that
+   * is not a string, and a key or a value `compileTemplate` refuses throw
+   * there. Only `evalTemplate` reads it.
+   */
+  template?: FieldTemplateOptions;
 }
 
 /**
@@ -123,6 +149,21 @@ export interface ExpressionRules {
   evalStyle: <TValue, TPathKind extends PathKind = PathKind.Root>(
     path: SchemaPath<TValue, SchemaPathRules.Supported, TPathKind>,
     expression: string,
+    options?: ExpressionRuleOptions
+  ) => void;
+
+  /**
+   * Registers `metadata(path, TEMPLATE, …)`: a template text,
+   * `@zvenigora/ng-eval-template`'s, compiled once, at registration, and
+   * rendered over the rule's context (Phase 18's step 6). The template's
+   * colon-joined names follow the resolved `colonIdentifiers`. A text that is
+   * not a string, or one that does not compile, throws at registration, the
+   * message listing each problem; so does a resolved `eval.caseInsensitive`
+   * other than `undefined` or `false` (P9).
+   */
+  evalTemplate: <TValue, TPathKind extends PathKind = PathKind.Root>(
+    path: SchemaPath<TValue, SchemaPathRules.Supported, TPathKind>,
+    text: string,
     options?: ExpressionRuleOptions
   ) => void;
 
@@ -223,9 +264,9 @@ const readStyleProperties = (
  * What one factory retains: **one private memo**, per factory, bounded by the
  * union of keys the rules mention - twice over at most, one entry per key per
  * casing rule the registrations ask for; and, per rule per `form()`, one
- * `EvalContext` and one compiled callback. Nothing registers with a
- * `DestroyRef` and there is no `destroy()` - it all becomes garbage with the
- * form (S 3.6).
+ * `EvalContext` and one compiled callback, or one compiled template. Nothing
+ * registers with a `DestroyRef` and there is no `destroy()` - it all becomes
+ * garbage with the form (S 3.6).
  */
 export const createExpressionRules = <TModel extends object>(
   model: WritableSignal<TModel>,
@@ -242,6 +283,14 @@ export const createExpressionRules = <TModel extends object>(
 
   // Read once, here, whether or not a rule is a `style` rule (P10).
   const styleProperties = readStyleProperties(options?.styleProperties, 'createExpressionRules');
+
+  // Read once, here, whether or not a rule is a template rule (P8), its empty
+  // text compiled with the factory's colon switch.
+  const templateSettings = readTemplateOptions(
+    options?.template,
+    !!options?.colonIdentifiers,
+    'createExpressionRules'
+  );
 
   /**
    * Resolves the two levels `ExpressionRuleOptions` arrives at:
@@ -363,6 +412,47 @@ export const createExpressionRules = <TModel extends object>(
           : readStyleProperties(ruleOptions.styleProperties, 'evalStyle');
 
       metadata(path, STYLE, () => toStyleMap(evaluated(), allowed));
+    },
+
+    // Not through `prepare`: a template is not one expression (§ 3.4). It is
+    // compiled here, once per registration, and the `LogicFn` only renders,
+    // with no `applyErrorPolicy` around it, since the render applies § 3.5's
+    // policy to each failed macro or block.
+    evalTemplate: (path, text, ruleOptions) => {
+      const resolved = resolveOptions(ruleOptions);
+
+      // P9, before compiling: the resolved `eval`, so a factory's
+      // `caseInsensitive` reaches it and a registration's `eval: {}` lifts it.
+      const caseInsensitive: unknown = resolved.eval?.['caseInsensitive'];
+
+      if (caseInsensitive !== undefined && caseInsensitive !== false) {
+        throw new Error(
+          `evalTemplate: a template rule's eval.caseInsensitive must be absent or false, ` +
+          `and is ${String(caseInsensitive)}: @zvenigora/ng-eval-template 0.1.0 renders ` +
+          `over a case-sensitive context only.`
+        );
+      }
+
+      if (typeof text !== 'string') {
+        throw new Error(`evalTemplate: the template text must be a string, not ${typeof text}.`);
+      }
+
+      // A registration's `template` replaces the factory's whole (P8).
+      const colonIdentifiers = !!resolved.colonIdentifiers;
+      const settings =
+        ruleOptions?.template === undefined
+          ? templateSettings
+          : readTemplateOptions(ruleOptions.template, colonIdentifiers, 'evalTemplate');
+
+      const template = compileRuleTemplate(
+        text,
+        toCompileOptions(settings, colonIdentifiers),
+        'evalTemplate'
+      );
+      const context = source.createRuleContext(resolved.eval);
+      const renderOptions = toRenderOptions(settings, resolved.onError ?? 'undefined');
+
+      metadata(path, TEMPLATE, () => renderTemplate(template, context, renderOptions));
     },
 
     // Angular's polarity, uninverted: `/reactive` ships no `disabled`, so no

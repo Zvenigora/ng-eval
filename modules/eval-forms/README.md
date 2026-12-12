@@ -1,8 +1,8 @@
 # @zvenigora/ng-eval-forms
 
-Angular form field properties — `visible`, `text`, `class` and `style`, plus `template` at the
-`/reactive` entry point and `disabled` at `/signals` — driven by **string** expressions resolved
-at runtime.
+Angular form field properties — `visible`, `text`, `template`, `class` and `style`, plus
+`disabled` at the `/signals` entry point — driven by **string** expressions resolved at
+runtime.
 
 ```ts
 { name: 'state', visible: "country === 'US'" }
@@ -112,7 +112,7 @@ resolution. It is not a sandbox: see [Security](#security).
 | :--- | :--- | :--- |
 | `@zvenigora/ng-eval-forms` | The shared core — context composition and the coercion and error-policy rules every adapter uses. Imports nothing from `@angular/core` or `@angular/forms`. | — |
 | `@zvenigora/ng-eval-forms/reactive` | The Angular **Reactive Forms** adapter — `FormGroup` / `FormControl`. `visible`, `text`, `template`, `class` and `style`. | Angular 19+ |
-| `@zvenigora/ng-eval-forms/signals` | The Angular **[Signal Forms](https://angular.dev/guide/forms/signals)** adapter — `schema()` / `form()`. `visible`, `text`, `class`, `style` and `disabled`. | **Angular 22+** |
+| `@zvenigora/ng-eval-forms/signals` | The Angular **[Signal Forms](https://angular.dev/guide/forms/signals)** adapter — `schema()` / `form()`. `visible`, `text`, `template`, `class`, `style` and `disabled`. | **Angular 22+** |
 
 **Pick the adapter that matches the forms API you already use.** The two are independent — the
 same expression string means the same thing at both — and neither imports the other. The design
@@ -161,8 +161,8 @@ context through `this`. Before 0.6.0 they were 0.12.0 and 0.5.1 — the first se
 as now. `eval-core` 0.16.0 and `eval-signals` 0.9.0 keep what each of these releases brought.
 
 **`eval-template` is a required peer, for the `template` property**: `/reactive` compiles and
-renders a field's template with it. Its range stops below 0.2.0, as the `eval-core` and
-`eval-signals` ranges stop below their next minor.
+renders a field's template with it, and `/signals` a template rule's. Its range stops below
+0.2.0, as the `eval-core` and `eval-signals` ranges stop below their next minor.
 
 **`acorn-walk` is new in 0.2.0 and imposes no new install.** Both adapters walk the parsed
 expression with it, through the shared `guardIdentifiers` — `/signals` since 0.2.0, `/reactive`
@@ -187,9 +187,9 @@ depends on it directly.
 | `ExpressionErrorPolicy` | core | `'throw' \| 'undefined' \| ((error) => unknown)`. |
 | `applyErrorPolicy(run, policy?)` | core | Runs `run` under a policy, **new in 0.2.0**. Rethrows a `SignalContextWriteError` whatever the policy says — see [When a rule fails](#when-a-rule-fails). Exported so an adapter applies the rule rather than reimplementing it. |
 | `guardIdentifiers(expression, node)` | core | Throws if a parsed expression names a member of `Object.prototype` as an identifier, **new in 0.3.0**, or holds a statement `eval-core` does not evaluate anywhere in it — a label at the top level since 0.5.0, and anywhere, with every other such statement, **since 0.8.0** — see [Colon-joined names](#colon-joined-names). Both adapters call it before compiling — see [Prototype-shadowed identifiers are rejected](#prototype-shadowed-identifiers-are-rejected). Exported for the same reason as `applyErrorPolicy`. |
-| `createExpressionRules(model, options?)` | `/signals` | The primary API. Binds one model signal and returns `evalVisible` / `evalText` / `evalClass` / `evalStyle` / `evalDisabled`. |
-| `ExpressionRules` | `/signals` | The registrars, each `(path, expression, options?) => void`. |
-| `ExpressionRuleOptions` | `/signals` | `{ eval?: EvalOptions; onError?: ExpressionErrorPolicy; colonIdentifiers?: boolean; styleProperties?: readonly string[] }`, accepted by the factory and per registration. |
+| `createExpressionRules(model, options?)` | `/signals` | The primary API. Binds one model signal and returns `evalVisible` / `evalText` / `evalTemplate` / `evalClass` / `evalStyle` / `evalDisabled`. |
+| `ExpressionRules` | `/signals` | The registrars, each `(path, expression, options?) => void`, `evalTemplate`'s second argument a template text. |
+| `ExpressionRuleOptions` | `/signals` | `{ eval?: EvalOptions; onError?: ExpressionErrorPolicy; colonIdentifiers?: boolean; styleProperties?: readonly string[] }` and `template`, the options a template rule is compiled and rendered with, accepted by the factory and per registration. |
 | `TEXT` | `/signals` | The metadata key `evalText` writes through and `field().metadata(TEXT)` reads back. |
 
 `FieldProperties` members are `EvalSignal`, not plain `Signal`, and both extra members
@@ -752,7 +752,7 @@ private memo of `computed`s, one per key and casing rule, bounded by the union o
 name — twice over at most, when registrations disagree about `caseInsensitive` — it lives as
 long as the `createExpressionRules` value does, which for a factory built at module scope is
 longer than any one form; and **per rule per `form()`**, one evaluation context and one compiled
-expression, garbage when that form is.
+expression, or template, garbage when that form is.
 
 ### Reuse a schema *function*, not a schema *value*
 
@@ -829,8 +829,8 @@ Three bounds on the check, none of them obvious from the paragraph above:
 
 ### `caseInsensitive` per registration
 
-`ExpressionRuleOptions` — `{ eval?, onError?, colonIdentifiers?, styleProperties? }` — is
-accepted by the factory and by each
+`ExpressionRuleOptions` — `{ eval?, onError?, colonIdentifiers?, styleProperties?, template? }`
+— is accepted by the factory and by each
 registration, and **registration wins per key**: a registration supplying only `onError` keeps
 the factory's `eval`, and vice versa. No key is deep-merged, so a registration's `eval: {}`
 turns off a factory's `caseInsensitive` for that rule.

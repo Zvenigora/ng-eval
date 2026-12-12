@@ -57,6 +57,24 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   coercion runs outside the policy, so a value of the wrong shape reaches no
   `onError`; as at `evalText`, a `SignalContextWriteError` leaves the read past a function
   `onError`.
+- **`/signals`: `evalTemplate`.** A registrar writes `metadata(path, TEMPLATE, …)`: a template
+  text of `@zvenigora/ng-eval-template`'s, compiled once per registration, when `form()` runs the
+  schema body, and rendered over the rule's context, so it renders again when a value a macro read
+  changes; `TEMPLATE` is a new exported key, read back as `field().metadata(TEMPLATE)?.()`. A text
+  that is not a string, or that does not compile, throws at registration, the message listing each
+  problem. `ExpressionRuleOptions` gains `template`, the compile options and `onErrorPrint`, typed
+  by `FieldTemplateOptions` as at `/reactive`: `contextReadOnly`, `caseInsensitive` and
+  `colonIdentifiers` are the package's, and any of them set throws. The factory's is read when the
+  factory is created, and a registration's when `evalTemplate` registers, replacing the factory's
+  whole; no other registrar reads it. A template reads colon-joined names when the rule's resolved
+  `colonIdentifiers` is on. A resolved `eval.caseInsensitive` other than `undefined` or `false`
+  throws when `evalTemplate` registers: `eval-template` 0.1.0 renders over a case-sensitive context
+  only. [E13](../../docs/backlog.md#e13). Under the default `onError` a failed macro prints
+  `onErrorPrint` and the rest renders; under `'throw'` the read throws; a function is called with
+  each error the policy handles, and `onErrorPrint` is printed, not what it returns. An assignment
+  the rule's context refuses throws `SignalContextWriteError` from the read under every policy, and
+  reaches no function; a write `eval-core` refuses first, such as one to a name on its blocklist,
+  is handled by the policy like any other failure.
 
 ### Changed
 - **Peer dependencies: `@zvenigora/ng-eval-template` `>=0.1.0 <0.2.0`, new and required, and

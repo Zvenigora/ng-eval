@@ -39,7 +39,7 @@ that anchor, `<a id="…"></a>` in the first cell.
 ## Active plan
 
 [`forms/phase-18-plan.md`](forms/phase-18-plan.md), Phase 18, `@zvenigora/ng-eval-forms` 0.10.0:
-steps 1 to 5 are done and step 6 is next; its step 8 is the demo step
+steps 1 to 6 are done and step 7 is next; its step 8 is the demo step
 ([`demo/plan.md`](demo/plan.md) § 9).
 Phase 17's plan, [`eval-template/plan.md`](eval-template/plan.md), is complete, in the table of
 phases below.

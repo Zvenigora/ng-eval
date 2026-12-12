@@ -18,3 +18,11 @@ import { createMetadataKey } from '@angular/forms/signals';
  * is one of its results rather than the function itself.
  */
 export const TEXT = createMetadataKey<string>();
+
+/**
+ * The metadata key `evalTemplate` writes through and a consumer reads back
+ * (`docs/forms/phase-18-plan.md` § 3.4), created once, at module scope, as
+ * `TEXT` is, and a key of its own. A plain key: a string's equality is
+ * `Object.is`, so an equal text does not notify.
+ */
+export const TEMPLATE = createMetadataKey<string>();
