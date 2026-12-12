@@ -26,12 +26,17 @@ each adapter's:
 - **Shared by both adapters**
   - [How it fits together](#how-it-fits-together)
   - [Coercion](#coercion)
+    - [Class names](#class-names)
+    - [Style maps](#style-maps)
   - [When a rule fails](#when-a-rule-fails)
+    - [At a template](#at-a-template)
+  - [The `template` option](#the-template-option)
 - **`/reactive`**
   - [Quick start — Reactive Forms (`/reactive`)](#quick-start--reactive-forms-reactive)
   - [The field schema](#the-field-schema)
     - [It is validated when you bind](#it-is-validated-when-you-bind)
     - [Expressions are validated too](#expressions-are-validated-too)
+  - [Template, class and style](#template-class-and-style)
   - [What an expression can name](#what-an-expression-can-name)
     - [An empty control reads as absent](#an-empty-control-reads-as-absent)
     - [Colon-joined names](#colon-joined-names)
@@ -179,11 +184,12 @@ depends on it directly.
 | :--- | :--- | :--- |
 | `bindFieldProperties(schema, group, options)` | `/reactive` | The primary API. Validates the schema, mirrors the group, returns a `FormBinding`. |
 | `FormBinding` | `/reactive` | `{ fields: Record<string, FieldProperties>; destroy(): void }`. |
-| `FieldSchema` | `/reactive` | `{ name, visible?, text? }` — one field's rules. |
-| `FieldProperties` | `/reactive` | `{ visible?: EvalSignal<boolean>; text?: EvalSignal<string> }`. Both optional, because the schema's rules are. |
+| `FieldSchema` | `/reactive` | `{ name, visible?, text?, template?, class?, style? }` — one field's rules. |
+| `FieldProperties` | `/reactive` | `{ visible?: EvalSignal<boolean>; text?: EvalSignal<string>; template?: EvalSignal<string>; class?: EvalSignal<readonly string[]>; style?: EvalSignal<Readonly<Record<string, string>>> }`. Each optional, because the schema's rules are. |
 | `createControlSource(group, options)` | `/reactive` | The mirror on its own, for callers composing contexts by hand. |
 | `createFieldContext(formSource, fieldSource, options?)` | core | Composes one `EvalContext` out of a form-wide and a field-local source. |
-| `toVisible(value)` / `toText(value)` | core | The two coercions, exported so an adapter or a test can apply the same rule. |
+| `toVisible(value)` / `toText(value)` / `toClassList(value)` / `toStyleMap(value, allowed)` | core | The coercions, exported so an adapter or a test can apply the same rule — see [Coercion](#coercion). |
+| `FieldTemplateOptions` | core | The type of the `template` option at both entry points — see [The `template` option](#the-template-option). |
 | `ExpressionErrorPolicy` | core | `'throw' \| 'undefined' \| ((error) => unknown)`. |
 | `applyErrorPolicy(run, policy?)` | core | Runs `run` under a policy, **new in 0.2.0**. Rethrows a `SignalContextWriteError` whatever the policy says — see [When a rule fails](#when-a-rule-fails). Exported so an adapter applies the rule rather than reimplementing it. |
 | `guardIdentifiers(expression, node)` | core | Throws if a parsed expression names a member of `Object.prototype` as an identifier, **new in 0.3.0**, or holds a statement `eval-core` does not evaluate anywhere in it — a label at the top level since 0.5.0, and anywhere, with every other such statement, **since 0.8.0** — see [Colon-joined names](#colon-joined-names). Both adapters call it before compiling — see [Prototype-shadowed identifiers are rejected](#prototype-shadowed-identifiers-are-rejected). Exported for the same reason as `applyErrorPolicy`. |
@@ -225,6 +231,64 @@ Every *other* falsy value stringifies normally. Mapping all falsy values to `''`
 obvious way to write this rule wrongly, and it blanks a field whose value is legitimately
 zero.
 
+### Class names
+
+`class` is a list of class names, each once, in the order it first appears, by `toClassList`:
+
+```ts
+toClassList('btn  btn-primary');                 // => ['btn', 'btn-primary']
+toClassList(['btn', 'btn wide']);                // => ['btn', 'wide']
+toClassList({ btn: true, hidden: 0, 'a b': 1 }); // => ['btn', 'a', 'b']
+toClassList('a\u00a0b');                         // => ['a\u00a0b'] — one name
+toClassList(['btn', 1]);                         // => []
+toClassList(['a', , 'b']);                       // => [] — a hole reads as undefined
+toClassList(null);                               // => []
+```
+
+A string is split on HTML's ASCII whitespace, which is TAB, LF, FF, CR and space, and empty names
+are dropped; any other character, a no-break space or a vertical tab among them, is part of a name.
+An array of strings has each element split the same way, and an array holding anything but strings
+gives `[]` for the whole value. An array is read by iterating it, so a hole reads as `undefined`,
+and an array with its own `Symbol.iterator` gives the names that iterator yields. An object that is
+neither an array nor a function gives each own enumerable string key whose value `toVisible` reads
+as true, each key split the same way. Every other value, a number and a function among them, gives
+`[]`, and so does a value whose read throws, a getter's or a `Proxy`'s: `toClassList` never throws,
+so a value of the wrong shape is not a failure, and reaches no `onError`.
+
+### Style maps
+
+`style` is a map of style properties to values, by `toStyleMap`, over the property names the host
+allows:
+
+```ts
+const allowed = ['color', 'font-weight'];
+
+toStyleMap({ color: 'red', 'font-weight': 700 }, allowed); // => { color: 'red', 'font-weight': '700' }
+toStyleMap({ color: 'red', position: 'fixed' }, allowed);  // => { color: 'red' }
+toStyleMap({ Color: 'red', fontWeight: 700 }, allowed);    // => {} — matched exactly
+toStyleMap({ color: true }, allowed);                      // => {}
+toStyleMap('color: red', allowed);                         // => {} — not an object
+toStyleMap({ color: 'red' });                              // => {} — nothing allowed
+```
+
+An object that is neither an array nor a function gives its own enumerable string keys that the
+allow-list holds, **matched exactly**: no change of case, and no `camelCase` to `kebab-case`. A key
+off the list is dropped silently, and so is a key whose value is neither a string nor a number; a
+string is kept as it is, and a number becomes `String(value)`, with no unit added. Any other value,
+CSS text in a string among them, gives `{}`, and so does an allow-list that is absent, empty or not
+an array. The result is a new plain object, and `toStyleMap` never throws, by the same reading as
+`toClassList`.
+
+Each adapter takes the allow-list as `styleProperties`: at `/reactive` an option of
+`bindFieldProperties` ([Template, class and style](#template-class-and-style)), and at `/signals` an
+option of `createExpressionRules` and of an `evalStyle` registration. Without it every `style` is
+`{}`, and its absence throws nothing.
+
+**A value is not restricted.** The allow-list names properties, not values: an allowed property
+takes any string. An allowed `background-image` holding `url(…)` may make the browser request that
+URL, as an `<img src>` in a template can. Angular passes its `[style]` binding no sanitizer, so the
+allow-list is the only restriction a `style` map passes through.
+
 ## When a rule fails
 
 `options.onError` decides, and **the default is `'undefined'`** — the opposite of
@@ -232,9 +296,9 @@ zero.
 
 | Value | Effect |
 | :--- | :--- |
-| `'undefined'` *(default)* | The property resolves `undefined`, which coerces to `false` / `''`. |
+| `'undefined'` *(default)* | The property resolves `undefined`, which coerces to `false`, `''`, `[]` or `{}`. Not at a template: see [At a template](#at-a-template). |
 | `'throw'` | Rethrow. |
-| `(error) => unknown` | Your function's return value becomes the property's value. |
+| `(error) => unknown` | Your function's return value becomes the property's value, coerced as any other. Not at a template: see [At a template](#at-a-template). |
 
 The default differs from upstream's because the author differs. An expression that fails in
 `@zvenigora/ng-eval-signals` was written by the developer reading the stack trace; an
@@ -269,7 +333,8 @@ Two things are **not** routed through `options.onError`, in either adapter:
 - **A parse error throws at registration**, whatever the policy. Expressions are compiled
   eagerly: at `/reactive` it throws from `bindFieldProperties` itself, so
   `visible: 'country ==='` fails at bind time, and at `/signals` from `form()`, where the
-  schema body that registers the rule runs.
+  schema body that registers the rule runs. A template that does not compile throws there too
+  ([The `template` option](#the-template-option)).
 - **An assignment the context refuses throws `SignalContextWriteError`, in every mode.**
   Expression keys are read-only, and a write violation is *static* — illegal on every recompute
   with every dataset. Swallowing it under the default would hand you a silent blank for a syntax
@@ -307,6 +372,54 @@ Two things are **not** routed through `options.onError`, in either adapter:
   it renders a blank. An assignment or update of a name on `eval-core`'s blocklist of dangerous
   names is refused where it is made, and which error it throws is not promised
   ([A67](https://github.com/zvenigora/ng-eval/blob/master/docs/backlog.md#a67)).
+
+### At a template
+
+A template holds an expression in each macro, and the policy is applied to each macro's failure, not
+to the property:
+
+| Value | Effect at a template |
+| :--- | :--- |
+| `'undefined'` *(default)* | The macro that failed prints `onErrorPrint`, `''` unless [the `template` option](#the-template-option) sets it, and the rest of the text renders. |
+| `'throw'` | The read throws the macro's error. |
+| `(error) => unknown` | Your function is called with the error, and `onErrorPrint` is printed, as under `'undefined'`. **What it returns is not printed**: at a template a function observes. |
+
+An assignment the context refuses throws `SignalContextWriteError` from the read under every policy,
+and reaches no function, as at a rule; a write `eval-core` refuses first, such as one to a name on
+its blocklist, is handled by the policy like any other failure. What counts as a failure, and what a
+block whose condition fails prints, is `@zvenigora/ng-eval-template`'s rule: see its
+[Rendering](https://github.com/zvenigora/ng-eval/tree/master/modules/eval-template#rendering--rendertemplate).
+
+## The `template` option
+
+A field's `template` is a text of
+[`@zvenigora/ng-eval-template`](https://github.com/zvenigora/ng-eval/tree/master/modules/eval-template#readme)'s:
+text with `{{ … }}` macros, each an expression, and `#if` and `#switch` blocks, rendered to one
+string. It is compiled once, with the `template` option, at `/reactive` when you bind and at
+`/signals` when `form()` runs the schema body. A text that is not a string throws there, and so does
+a text that does not compile, its message listing each problem as its code, its offset and its
+message, one to a line; the example under [Template, class and style](#template-class-and-style)
+shows one.
+
+The option's type is `FieldTemplateOptions`: `compileTemplate`'s options `start`, `end`, `output`,
+`nestedBlocks`, `nestedValues`, `stopOnErrorCount` and `maxNestedLevel`, and `renderTemplate`'s
+`onErrorPrint`, each with `eval-template`'s default, so a value a macro prints is escaped as HTML
+unless `output` is `'text'` or the macro is `#raw`. An unknown key, or a wrong value for one of
+`compileTemplate`'s options, throws with `eval-template`'s own message; an `onErrorPrint` that is
+not a string, and an option that is not a plain object, throw with this package's. The option is not
+a place for `onError`: a template follows the binding's or the rule's `onError`
+([At a template](#at-a-template)), and `compileTemplate` refuses the key with a message that names
+`renderTemplate`'s options.
+
+Three of `compileTemplate`'s options are this package's, and the option throws when any of them
+holds a value other than `undefined`:
+
+- `contextReadOnly`, which it sets `false`: a template renders over the field's signal context,
+  which refuses a write itself, as it does for a rule.
+- `caseInsensitive`, which it sets `false`: `eval-template` 0.1.0 renders over a case-sensitive
+  signal context only.
+- `colonIdentifiers`, which it sets as the rules beside the template are parsed: a template reads
+  colon-joined names when they do.
 
 ## Quick start — Reactive Forms (`/reactive`)
 
@@ -472,6 +585,106 @@ The check parses a rule as it is compiled, through `@zvenigora/ng-eval-core`'s `
 it reads the tree that is compiled and follows `provideColonIdentifiers()` as the compile does. Up
 to 0.4.x it parsed with the exported `parse`, which no provider reaches: under the provider, a rule
 holding a colon-joined name would have failed to parse here, skipped the check, and compiled.
+
+A `class` or `style` expression is checked as a `visible` one is. A `template` is not an expression,
+and `eval-template` makes the check when it compiles: a macro naming a member of `Object.prototype`
+is the problem `prototype-name`, so the template does not compile, and throws when you bind.
+
+## Template, class and style
+
+`template`, `class` and `style` are keys of a field too, each read off `binding.fields` like
+`visible` and `text`:
+
+```ts
+const form = new FormGroup({
+  name: new FormControl('Ann'),
+  unread: new FormControl(3),
+  urgent: new FormControl(true),
+});
+
+const binding = bindFieldProperties(
+  [
+    {
+      name: 'inbox',
+      template: '{{ name }} has {{ unread }} new{{#if urgent }}, one urgent{{/if}}.',
+      class: "({ badge: unread > 0, 'badge-urgent': urgent })",
+      style: "({ color: urgent ? 'red' : 'gray', 'font-weight': 700, position: 'fixed' })",
+    },
+  ],
+  form,
+  { injector, styleProperties: ['color', 'font-weight'] }
+);
+
+const inbox = binding.fields['inbox'];
+
+inbox.template?.();   // => 'Ann has 3 new, one urgent.'
+inbox.class?.();      // => ['badge', 'badge-urgent']
+inbox.style?.();      // => { color: 'red', 'font-weight': '700' }, and no position
+
+form.controls.urgent.setValue(false);
+
+inbox.template?.();   // => 'Ann has 3 new.'
+inbox.class?.();      // => ['badge']
+inbox.style?.();      // => { color: 'gray', 'font-weight': '700' }
+```
+
+In a component's template they bind as Angular's own:
+
+```html
+<p [class]="inbox.class?.()" [style]="inbox.style?.()">{{ inbox.template?.() }}</p>
+```
+
+`class` and `style` are expressions, coerced by `toClassList` and `toStyleMap`
+([Class names](#class-names), [Style maps](#style-maps)). An object literal is written in
+parentheses, `({ … })`: a rule that starts with `{` parses as a block, not an object. Most such
+rules throw when you bind, and one that does not gives the block's value: `{ name }` reads `name`'s
+value, where `({ name })` gives the class `name`. The coercion runs after `onError`, so a value of
+the wrong shape is never a failure. A `computed` that reads `class` or `style` does not run again
+when the new value equals the last one: a list compared element by element, in order, and a map key
+by key, in any order.
+
+`styleProperties` is the allow-list, read once, when you bind: a value other than `undefined` that
+is not an array, or an entry that is not a string, throws there, and without it every `style` is
+`{}`. The allow-list restricts names, not values: see [Style maps](#style-maps).
+
+`template` is compiled when you bind ([The `template` option](#the-template-option)), and rendered
+over the field's context, the one its `visible`, `text`, `class` and `style` read. It renders again
+when a value a macro read changes, and a branch not taken reads nothing. A template reads
+colon-joined names under `provideColonIdentifiers()`, as the rules do
+([Colon-joined names](#colon-joined-names)). The property is an `EvalSignal<string>` this package
+builds: `invalidate()` renders it again, `destroy()` makes it `''`, and its `dependencies` is empty,
+as every property's is here.
+
+The `template` option is read once, when you bind, whether or not a field has a template, and every
+template of the binding is compiled with it. Under the default `onError` a macro that fails prints
+the option's `onErrorPrint` and the rest renders, and a function policy observes
+([At a template](#at-a-template)):
+
+```ts
+const form = new FormGroup({ name: new FormControl('Ann') });
+
+const seen: string[] = [];
+
+const binding = bindFieldProperties(
+  [{ name: 'greeting', template: 'Hi {{ name }}{{ missing() }}!' }],
+  form,
+  {
+    injector,
+    onError: (error) => {
+      seen.push(String(error));
+      return 'unused';
+    },
+    template: { onErrorPrint: '[?]' },
+  }
+);
+
+binding.fields['greeting'].template?.();   // => 'Hi Ann[?]!', and not 'unused'
+seen.length;                               // => 1
+
+bindFieldProperties([{ name: 'greeting', template: 'Hi {{ name ' }], form, { injector });
+// throws: Field 'greeting': the template does not compile:
+//         unclosed-tag at offset 6: No }} closes this tag.
+```
 
 ## What an expression can name
 
@@ -651,9 +864,9 @@ a component or route injector is released when that injector dies even if nobody
 `destroy()`. A binding built on the *root* injector is released at the end of the
 application and no sooner.
 
-The [coercion](#coercion) sits in front of the signal rather than inside the walk, so
-a **destroyed** property still answers `false` / `''` rather than leaking `undefined` into a
-template.
+The [coercion](#coercion) sits in front of the signal rather than inside the walk, so a
+**destroyed** `visible`, `text`, `class` or `style` still answers `false`, `''`, `[]` or `{}` rather
+than leaking `undefined` into a template, and a destroyed `template` answers `''`.
 
 ### Constructed, not computed
 
@@ -941,6 +1154,8 @@ Deferred deliberately, each additive when it arrives:
   expression; and it removes the value from the parent's aggregate. Under Signal Forms
   `disabled` is a schema rule over derived state and none of the three exists.
 - **`required` and validators**, which affect form validity rather than presentation.
+- **A template computed by an expression, and a `style` written as CSS text.** A `template` is a
+  text, not an expression's value, and a `style` rule gives an object: CSS text in a string is `{}`.
 - **Form state keys**, `FormArray` and nested `FormGroup`, and field-local keys — see
   [What an expression can name](#what-an-expression-can-name).
 - **Anything asynchronous.** Every property is derived synchronously from control values,
@@ -959,7 +1174,7 @@ npx nx run eval-forms:build:production
 
 Two `readme-examples.spec.ts` files execute the runnable examples in this document, and the
 split is not quite by folder: the one under `reactive/src/lib/` covers the `/reactive` blocks,
-the shared core's two [Coercion](#coercion) blocks and its
+the shared core's [Coercion](#coercion) blocks and its
 [When a rule fails](#when-a-rule-fails) block, and the
 [worked example](https://github.com/zvenigora/ng-eval/blob/master/docs/forms/worked-example.md);
 the one under `signals/src/lib/` covers the `/signals` blocks and the `/signals`

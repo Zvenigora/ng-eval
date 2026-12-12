@@ -810,6 +810,69 @@ anchor, so this step renames it with step 8a's page.
 Each sentence gets a claim → witness
 row ([SR21](../standing-rules.md#sr21), [SR45](../standing-rules.md#sr45)).
 
+**Two commits**, Claude's call when the step began (2026-12-12), as Phase 17 cut its README step:
+**7a**, the sections both adapters share and `/reactive`'s, the root's three names taken off
+`UNDOCUMENTED`, `SECURITY.md`'s limit on a style map, and the two links it adds to
+`tools/published-links.txt`; **7b**, `/signals`' section, the last three entries and the
+`pending-readme` reason, the lines that say which step is next, and this step's Outcome. A title in
+quotes below is a case of `reactive/src/lib/readme-examples.spec.ts` unless a file is named, "both"
+naming the case of that title in `field-schema.spec.ts` and in `rules.template.spec.ts`;
+`coercion.spec.ts` is the root's, `field-schema.spec.ts` `/reactive`'s, `rules.spec.ts` and
+`rules.template.spec.ts` `/signals`'.
+
+**Claim → witness, 7a** ([SR21](../standing-rules.md#sr21)).
+
+| Sentence | Witness |
+| :--- | :--- |
+| How it fits together: `FieldSchema`'s and `FieldProperties`' rows name the five keys and their signals' types; the coercions' row; `FieldTemplateOptions`' row | The types in `field-schema.ts` and `field-template-options.ts`; "should hold an empty dependencies set on every property, as the README says" reads the five; `export-list.spec.ts`, "names every export in a code span of the package README, or allowlists it" |
+| Class names: the block's lines, a hole among them | "should answer the toClassList lines" |
+| Class names: split on TAB, LF, FF, CR and space, empty names dropped; a no-break space or a vertical tab part of a name | `coercion.spec.ts`, "should split a string on %s", "should not split a string on %s", "should drop the empty names that leading, trailing and repeated whitespace leave" |
+| Class names: an array of strings split element by element; an array holding anything but strings `[]`; an array read by iterating it, its own `Symbol.iterator` deciding | `coercion.spec.ts`, "should split each element of an array of strings", "should give [] for an array holding anything but strings"; "should read an array through its own Symbol.iterator, as the README says" |
+| Class names: an object's own enumerable string keys whose values `toVisible` reads as true, each split; every other value `[]`, a number and a function among them | `coercion.spec.ts`, "should give the keys of an object whose values are truthy, in key order", "should drop the keys whose values toVisible reads as false", "should split an object's key as it splits a string", "should give [] for every other value, a function among them" |
+| Class names: a value whose read throws gives `[]`, and `toClassList` never throws; a value of the wrong shape reaches no `onError` | `coercion.spec.ts`, "should give [] for an object whose getter throws", "should give [] for an array whose element read throws", "should give [] for a Proxy whose ownKeys throws"; `field-schema.spec.ts` and `rules.spec.ts`, "should not pass a value of the wrong shape to onError (Q49)" |
+| Style maps: the block's lines | "should answer the toStyleMap lines" |
+| Style maps: keys matched exactly; a key off the list, or holding neither a string nor a number, dropped; a string kept; a number as `String(value)`, no unit | `coercion.spec.ts`, the two "should match a key exactly" cases, "should drop a key the allow-list does not hold", "should drop a key whose value is a boolean, an object, null or undefined", "should keep a string value of an allowed key as it is", "should turn a number into String(value), with no unit" |
+| Style maps: any other value `{}`, CSS text among them; an allow-list absent, empty or not an array `{}`; a new plain object; never throws | `coercion.spec.ts`, "should give {} for anything but a non-array object, a function among them", the three "should give {} with" cases, "should return a new plain object", "should give {} for an object whose getter on an allowed key throws", "should give {} for a Proxy whose ownKeys throws"; the block's `'color: red'` line |
+| Style maps: `styleProperties` at `bindFieldProperties`, at `createExpressionRules` and an `evalStyle` registration; without it `{}`, and its absence throws nothing | `field-schema.spec.ts`, "should give an empty style map with no styleProperties, or an empty one (Q51)"; `rules.spec.ts`, "should keep the factory's styleProperties when a registration gives none", "should let a registration's styleProperties replace the factory's whole", "should give an empty style map with no styleProperties at either level" |
+| Style maps and `SECURITY.md`: a value not restricted; an allowed `url(…)` may make the browser request it; Angular passes its `[style]` binding no sanitizer | M4, [finding 3](#12-findings-that-shape-the-plan), pinned by `m18-1a`; the request is stated as what may happen (Q52), not measured in a browser |
+| When a rule fails: `'undefined'` coerces to `false`, `''`, `[]` or `{}`; a function's return coerced as any other | `field-schema.spec.ts`, "should resolve a class or style rule that throws to the empty value under the default policy", "should coerce what a function policy returns for a class rule that throws" and its `style` twin |
+| When a rule fails: a template that does not compile throws where a parse error does | `field-schema.spec.ts`, "should throw at bind, listing every problem, before the mirror subscribes"; `rules.template.spec.ts`, "should throw at registration, listing every problem" |
+| At a template: each policy's row; a `SignalContextWriteError` leaves the read under every policy, reaching no function; a write `eval-core` refuses first is the policy's | Both, "should print onErrorPrint for a failed macro under the default, and render the rest", "should throw from the read under 'throw'", "should call a function policy once for each error, and print onErrorPrint, not its return", "should let an assignment the field's context refuses leave the read under %s" (the rule's, in `rules.template.spec.ts`), "should print onErrorPrint, under the default, for a member write eval-core's blocklist refuses" |
+| The `template` option: compiled once, at bind and when `form()` runs the schema body; a text not a string throws there, and one not compiling too, each problem's code, offset and message on a line | `field-schema.template-compile.spec.ts`, "should compile each template at bind, and none on a read"; `rules.invocation-count.spec.ts`, "should compile evalTemplate once per form, and neither parse nor compile on a read"; both, "should reject a template text that is not a string" (`field-schema.spec.ts`: "should reject a template that is not a string"); "should print onErrorPrint for a failed macro and not the function's return, and refuse a template that does not compile" |
+| The `template` option: its keys, each with `eval-template`'s default; escaped as HTML unless `output` is `'text'` or the macro is `#raw`; an unknown key, or a wrong value for a `compileTemplate` option, throws with `eval-template`'s message; an `onErrorPrint` not a string, or an option not a plain object, with this package's | `FieldTemplateOptions`' `Omit` in the `.d.ts`; both, "should compile with the options given"; "should escape a value a macro prints as HTML, unless output is 'text' or the macro is #raw"; "should reject an unknown key with compileTemplate's message", "should reject a value of the wrong type with compileTemplate's message"; both, "should reject an onErrorPrint that is not a string"; `field-schema.spec.ts`, "should reject a template option that is %s"; `rules.template.spec.ts`, "should reject a factory template option that is %s", "should reject a registration's template option that is null" |
+| The `template` option: `onError` not a key, refused with a message naming `renderTemplate`'s options | "should refuse onError in the template option, naming renderTemplate's options" |
+| The `template` option: the three keys throw unless `undefined`; `contextReadOnly` and `caseInsensitive` set `false`; `colonIdentifiers` as the rules are parsed | `field-schema.spec.ts`, "should reject template.%s set to %p", "should accept each of the three set to undefined", "should render a colon-joined name in a template", "should refuse a colon-joined name without provideColonIdentifiers()"; `rules.template.spec.ts`, "should reject a registration's template.%s set to %p", "should render a colon-joined name under a factory's colonIdentifiers"; `field-template.ts` and `template-rule.ts` set the first two `false`; the case-sensitive context, P9 and [E13](../backlog.md#e13) |
+| Expressions are validated too: a `class` or `style` expression checked as `visible`'s; a template's macro naming an `Object.prototype` member is `prototype-name` | `field-schema.spec.ts`, the `describe.each` over `visible`, `text`, `class` and `style`, "should reject constructor"; "should refuse a template naming a member of Object.prototype" |
+| Template, class and style: the first block | "should render the inbox template and coerce its class and style, before and after urgent changes"; its `html` block is not executed, and step 8's pages bind both (P12) |
+| Template, class and style: an object literal in parentheses; a rule starting with `{` is a block, most such rules throwing at bind and `{ name }` giving `name`'s value | "should read a class or style rule that starts with { as a block, as the README says" |
+| Template, class and style: an equal list or map does not run a `computed` again; a list in order, a map in any order | `field-schema.spec.ts`, "should not run a computed reading class again when the new list is equal", "should run a computed reading class again when the list differs only in order", "should not run a computed reading style again when the new map is equal, its keys in any order", "should run a computed reading style again when a key is added or removed" |
+| Template, class and style: `styleProperties` read once at bind; not an array, or an entry not a string, throws | `field-schema.spec.ts`, "should read styleProperties once, at bind", `styleProperties (P10)`'s "should reject %s" and "should reject an entry that is %s" |
+| Template, class and style: rendered over the field's context; again on a value a macro read; nothing read in a branch not taken; colon-joined names under the provider | `field-schema.spec.ts`, "should render the template over the field's context", "should recompute when a value a macro read changes", "should read no name an untaken branch holds", "should not render again when a control no macro read changes", "should render a colon-joined name in a template" |
+| Template, class and style: `invalidate()`, `destroy()` and an empty `dependencies`, as every property's | `field-schema.spec.ts`, "should recompute on invalidate()", "should read the empty string once destroyed, invalidated or not"; "should hold an empty dependencies set on every property, as the README says" |
+| Template, class and style: the option read once at bind, whether or not a field has a template; the second block | `field-schema.spec.ts`, "should reject an unknown key with compileTemplate's message", whose schema has no template; "should print onErrorPrint for a failed macro and not the function's return, and refuse a template that does not compile" |
+| Lifetime: a destroyed `visible`, `text`, `class` or `style` answers `false`, `''`, `[]` or `{}`, a destroyed `template` `''` | `field-schema.spec.ts`, "should read the coerced empty value once destroyed", "should read the coerced empty values once destroyed", "should read the empty string once destroyed, invalidated or not" |
+| What is not here: a template not an expression's value; CSS text in a string `{}` | `FieldSchema.template`'s type, `string`; the toStyleMap block's `'color: red'` line |
+| Development: the shared core's Coercion blocks run in the `/reactive` spec | Its coverage list; "should hold README_REACTIVE_TS_BLOCKS ts blocks in the shared and /reactive sections, up to /signals" |
+
+7a's nine new cases, and the two it changes, were each red under at least one probe, a wrong
+implementation applied alone by the pack's `probe.py`, its red cases written before it ran, and
+reverted from the index: the README at 0495f20, which turns the block count and the
+`export-list.spec.ts` case red; `toClassList` without its deduplication; an array read by index; a
+style key matched without case; `onErrorPrint` dropped; the compile message's first line changed; a
+template's `dependencies` not empty; the identifier check on `visible` and `text` only; the
+allow-list ignored; `onError` dropped from the `template` option; `output` forced to `'text'`.
+
+The code-reviewer stopped `m18-7a` on three README sentences it measured false: a rule starting with
+`{` throws at bind (`{ name }` binds, and gives `name`'s value); a value a macro prints is escaped
+unless `output` is `'text'` (`#raw` is not escaped); and a value of the wrong type throws with
+`eval-template`'s message (an `onErrorPrint` that is not a string, and an option that is not a plain
+object, throw with this package's). It also stopped on an `eslint-disable` the spec added for the
+README's sparse array. All four were Claude's pre-flight misses, so the re-cut, `m18-7b`, is not a
+fix round, and has no second review: it rewords the three sentences, extends their witness cases,
+and builds the hole without a sparse literal. It also takes the review's three reading-only Minors:
+an absent allow-list throws nothing, though a `style` rule's own failure may; the default row of the
+policy table points to a template's; and only a text that does not compile lists problems.
+
 **Exit criteria**: the README gates green; each new sentence has its row; the gate green.
 
 ### Step 8 — The demo pages

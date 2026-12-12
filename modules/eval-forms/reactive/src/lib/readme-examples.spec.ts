@@ -6,10 +6,17 @@ import { AbstractControl, FormControl, FormGroup } from '@angular/forms';
 import { provideColonIdentifiers } from '@zvenigora/ng-eval-core';
 // Through the published specifier, which is legal from *this* folder only for
 // the core: `@nx/enforce-module-boundaries` exempts a self-import that crosses
-// entry points and rejects one that does not. So the two core symbols below
+// entry points and rejects one that does not. So the core symbols below
 // appear here exactly as a consumer writes them, and the `/reactive` ones
 // cannot - see the note on `../public-api` below.
-import { applyErrorPolicy, toText, toVisible } from '@zvenigora/ng-eval-forms';
+import {
+  FieldTemplateOptions,
+  applyErrorPolicy,
+  toClassList,
+  toStyleMap,
+  toText,
+  toVisible,
+} from '@zvenigora/ng-eval-forms';
 // Not on the core's allowed import list, and legal here for the reason
 // `field-schema.spec.ts` records: plan S 5's list governs `src/lib/` and
 // `reactive/src/lib/`, explicitly not specs. Load-bearing rather than
@@ -28,7 +35,7 @@ import {
  * sections both adapters share, up to, not including,
  * `## Signal Forms — /signals`.
  */
-const README_REACTIVE_TS_BLOCKS = 11;
+const README_REACTIVE_TS_BLOCKS = 15;
 
 /** The ` ```ts ` fences in `docs/forms/worked-example.md`. */
 const WORKED_EXAMPLE_TS_BLOCKS = 11;
@@ -59,20 +66,25 @@ const WORKED_EXAMPLE_TS_BLOCKS = 11;
  * to, not including, `## Signal Forms — /signals`. The shared sections come
  * first; two of them hold blocks, `## Coercion` and `## When a rule fails`,
  * and those blocks live here rather than under `src/lib/` because a spec
- * there could not import `bindFieldProperties` to sit beside them.
+ * there could not import `bindFieldProperties` to sit beside them. The third,
+ * `## The template option`, holds none.
  *
  * Executed here, in document order:
  *
  * 1. `## Coercion`, the `toVisible` block.
  * 2. `## Coercion`, the `toText` block.
- * 3. `## When a rule fails`, the `applyErrorPolicy` block - two cases
+ * 3. `### Class names`, the `toClassList` block - Phase 18 step 7.
+ * 4. `### Style maps`, the `toStyleMap` block - Phase 18 step 7.
+ * 5. `## When a rule fails`, the `applyErrorPolicy` block - two cases
  *    (`docs/backlog.md` D10).
- * 4. `## Quick start`, both blocks - **one case**; the second reads the
+ * 6. `## Quick start`, both blocks - **one case**; the second reads the
  *    binding the first builds.
- * 5. `### Colon-joined names`, under the root providers it declares - Phase 9
+ * 7. `## Template, class and style`, its two blocks, a case each - Phase 18
  *    step 7.
- * 6. `### {emitEvent: false} freezes a value`.
- * 7. `### The key set is not reactive`.
+ * 8. `### Colon-joined names`, under the root providers it declares - Phase 9
+ *    step 7.
+ * 9. `### {emitEvent: false} freezes a value`.
+ * 10. `### The key set is not reactive`.
  *
  * Executed by `signals/src/lib/readme-examples.spec.ts` instead, and this
  * sentence exists because the file's location would otherwise imply it is
@@ -290,6 +302,51 @@ describe('documented examples', () => {
 
       binding.destroy();
     });
+
+    it('should answer the toClassList lines', () => {
+      expect(toClassList('btn  btn-primary')).toEqual(['btn', 'btn-primary']);
+      expect(toClassList(['btn', 'btn wide'])).toEqual(['btn', 'wide']);
+      expect(toClassList({ btn: true, hidden: 0, 'a b': 1 })).toEqual(['btn', 'a', 'b']);
+      expect(toClassList('a\u00a0b')).toEqual(['a\u00a0b']);
+      expect(toClassList(['btn', 1])).toEqual([]);
+      // The README's ['a', , 'b'], built without a sparse literal, which
+      // ESLint's no-sparse-arrays refuses in a spec: index 1 is a hole.
+      const holey = new Array<string>(3);
+      holey[0] = 'a';
+      holey[2] = 'b';
+      expect(1 in holey).toBe(false);
+      expect(toClassList(holey)).toEqual([]);
+      expect(toClassList(null)).toEqual([]);
+    });
+
+    it('should read an array through its own Symbol.iterator, as the README says', () => {
+      // The README's sentence that an array is read by iterating it: the hole
+      // in the block above is one half, and an array whose own iterator
+      // yields another name is the other. An index loop would give
+      // ['a', 'b'] here.
+      const names = ['a', 'b'];
+      Object.defineProperty(names, Symbol.iterator, {
+        value: function* () {
+          yield 'c';
+        },
+      });
+
+      expect(toClassList(names)).toEqual(['c']);
+    });
+
+    it('should answer the toStyleMap lines', () => {
+      const allowed = ['color', 'font-weight'];
+
+      expect(toStyleMap({ color: 'red', 'font-weight': 700 }, allowed)).toEqual({
+        color: 'red',
+        'font-weight': '700',
+      });
+      expect(toStyleMap({ color: 'red', position: 'fixed' }, allowed)).toEqual({ color: 'red' });
+      expect(toStyleMap({ Color: 'red', fontWeight: 700 }, allowed)).toEqual({});
+      expect(toStyleMap({ color: true }, allowed)).toEqual({});
+      expect(toStyleMap('color: red', allowed)).toEqual({});
+      expect(toStyleMap({ color: 'red' })).toEqual({});
+    });
   });
 
   describe('README - Reactivity', () => {
@@ -452,6 +509,173 @@ describe('documented examples', () => {
 
       expect(binding.fields['state'].visible?.()).toBe(false);
       expect(binding.fields['state'].text?.()).toBe('');
+
+      binding.destroy();
+    });
+  });
+
+  describe('README - The template option', () => {
+
+    // Prose in a section both adapters share, with no block of its own: the
+    // two sentences a reader acts on, through /reactive's bind.
+    it("should refuse onError in the template option, naming renderTemplate's options", () => {
+      const form = new FormGroup({ name: new FormControl('Ann') });
+
+      expect(() =>
+        bindFieldProperties([{ name: 'name', template: '{{ name }}' }], form, {
+          injector,
+          template: { onError: 'throw' } as unknown as FieldTemplateOptions,
+        })
+      ).toThrow(/compileTemplate: unknown option "onError"\..*renderTemplate's options/);
+    });
+
+    it("should escape a value a macro prints as HTML, unless output is 'text' or the macro is #raw", () => {
+      const form = new FormGroup({ name: new FormControl('<b>Ann</b>') });
+
+      const html = bindFieldProperties([{ name: 'name', template: '{{ name }}' }], form, {
+        injector,
+      });
+      const text = bindFieldProperties([{ name: 'name', template: '{{ name }}' }], form, {
+        injector,
+        template: { output: 'text' },
+      });
+
+      const raw = bindFieldProperties([{ name: 'name', template: '{{#raw name }}' }], form, {
+        injector,
+      });
+
+      expect(html.fields['name'].template?.()).toBe('&lt;b&gt;Ann&lt;/b&gt;');
+      expect(text.fields['name'].template?.()).toBe('<b>Ann</b>');
+      expect(raw.fields['name'].template?.()).toBe('<b>Ann</b>');
+
+      html.destroy();
+      text.destroy();
+      raw.destroy();
+    });
+  });
+
+  describe('README - Template, class and style', () => {
+
+    it('should render the inbox template and coerce its class and style, before and after urgent changes', () => {
+      const form = new FormGroup({
+        name: new FormControl('Ann'),
+        unread: new FormControl(3),
+        urgent: new FormControl(true),
+      });
+
+      const binding = bindFieldProperties(
+        [
+          {
+            name: 'inbox',
+            template: '{{ name }} has {{ unread }} new{{#if urgent }}, one urgent{{/if}}.',
+            class: "({ badge: unread > 0, 'badge-urgent': urgent })",
+            style: "({ color: urgent ? 'red' : 'gray', 'font-weight': 700, position: 'fixed' })",
+          },
+        ],
+        form,
+        { injector, styleProperties: ['color', 'font-weight'] }
+      );
+
+      const inbox = binding.fields['inbox'];
+
+      expect(inbox.template?.()).toBe('Ann has 3 new, one urgent.');
+      expect(inbox.class?.()).toEqual(['badge', 'badge-urgent']);
+      expect(inbox.style?.()).toEqual({ color: 'red', 'font-weight': '700' });
+
+      form.controls.urgent.setValue(false);
+
+      expect(inbox.template?.()).toBe('Ann has 3 new.');
+      expect(inbox.class?.()).toEqual(['badge']);
+      expect(inbox.style?.()).toEqual({ color: 'gray', 'font-weight': '700' });
+
+      binding.destroy();
+    });
+
+    it("should print onErrorPrint for a failed macro and not the function's return, and refuse a template that does not compile", () => {
+      const form = new FormGroup({ name: new FormControl('Ann') });
+
+      const seen: string[] = [];
+
+      const binding = bindFieldProperties(
+        [{ name: 'greeting', template: 'Hi {{ name }}{{ missing() }}!' }],
+        form,
+        {
+          injector,
+          onError: (error) => {
+            seen.push(String(error));
+            return 'unused';
+          },
+          template: { onErrorPrint: '[?]' },
+        }
+      );
+
+      expect(binding.fields['greeting'].template?.()).toBe('Hi Ann[?]!');
+      expect(seen.length).toBe(1);
+
+      expect(() =>
+        bindFieldProperties([{ name: 'greeting', template: 'Hi {{ name ' }], form, { injector })
+      ).toThrow(
+        "Field 'greeting': the template does not compile:\n" +
+          'unclosed-tag at offset 6: No }} closes this tag.'
+      );
+
+      binding.destroy();
+    });
+
+    it('should read a class or style rule that starts with { as a block, as the README says', () => {
+      // The README's sentence that an object literal is written in
+      // parentheses: unparenthesised, the rule is a block. Most such rules
+      // throw at bind - a label, refused by guardIdentifiers, or no parse at
+      // all - and one that does not gives the block's value.
+      const form = new FormGroup({ unread: new FormControl(3), name: new FormControl('Ann') });
+
+      expect(() =>
+        bindFieldProperties([{ name: 'inbox', class: '{ badge: true }' }], form, { injector })
+      ).toThrow(/labeled 'badge'/);
+      expect(() =>
+        bindFieldProperties(
+          [{ name: 'inbox', style: "{ color: 'red', width: 10 }" }],
+          form,
+          { injector, styleProperties: ['color'] }
+        )
+      ).toThrow(SyntaxError);
+
+      const block = bindFieldProperties([{ name: 'inbox', class: '{ name }' }], form, { injector });
+      const object = bindFieldProperties([{ name: 'inbox', class: '({ name })' }], form, {
+        injector,
+      });
+
+      expect(block.fields['inbox'].class?.()).toEqual(['Ann']);
+      expect(object.fields['inbox'].class?.()).toEqual(['name']);
+
+      block.destroy();
+      object.destroy();
+    });
+
+    it('should hold an empty dependencies set on every property, as the README says', () => {
+      const form = new FormGroup({ name: new FormControl('Ann') });
+
+      const binding = bindFieldProperties(
+        [
+          {
+            name: 'name',
+            visible: 'name',
+            text: 'name',
+            template: '{{ name }}',
+            class: 'name',
+            style: '({ color: name })',
+          },
+        ],
+        form,
+        { injector, styleProperties: ['color'] }
+      );
+
+      const field = binding.fields['name'];
+
+      for (const property of [field.visible, field.text, field.template, field.class, field.style]) {
+        expect(property?.()).toBeDefined();
+        expect([...(property?.dependencies ?? ['absent'])]).toEqual([]);
+      }
 
       binding.destroy();
     });

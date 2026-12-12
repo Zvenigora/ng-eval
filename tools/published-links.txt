@@ -44,3 +44,5 @@ https://github.com/zvenigora/ng-eval/tree/master/modules/eval-forms#readme
 https://github.com/zvenigora/ng-eval/tree/master/modules/eval-rules#readme
 https://github.com/zvenigora/ng-eval/tree/master/modules/eval-signals#async-expressions
 https://github.com/zvenigora/ng-eval/tree/master/modules/eval-signals#readme
+https://github.com/zvenigora/ng-eval/tree/master/modules/eval-template#readme
+https://github.com/zvenigora/ng-eval/tree/master/modules/eval-template#rendering--rendertemplate

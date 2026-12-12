@@ -422,6 +422,11 @@ evaluation's trace can take. Implemented in
   or style element's, and inside a quoted attribute that is not a URL, an event handler, a style or
   an iframe's srcdoc. Its README's [Limits](modules/eval-template/README.md#limits) gives the
   cases, and where the result should go.
+- **`eval-forms`' style maps restrict property names, not values.** A style rule's map keeps only
+  the property names the host allows, and an allowed property takes any string, so an allowed
+  background-image holding a url(…) may make the browser request that URL. Angular passes its style
+  binding no sanitizer, so the allow-list is the only restriction such a map passes through. Its
+  README's [Style maps](modules/eval-forms/README.md#style-maps) gives the rule.
 - **Open register entry that bears on this**: [A54](docs/backlog.md#a54), under
   `caseInsensitive` a cached hit can answer a case variant with an own name that a fresh lookup
   would not choose, and a fresh lookup's refusal is then skipped; the blocked property's value is
