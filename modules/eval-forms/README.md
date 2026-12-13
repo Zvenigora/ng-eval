@@ -12,6 +12,9 @@ That rule is a string. It can be fetched from an API, typed into a form-builder 
 administrator, or stored in a database and versioned separately from your application —
 because nothing about it is compiled in.
 
+The [demo site](https://zvenigora.github.io/ng-eval/) runs examples of this package in the browser,
+each page with a link to the README section that documents it.
+
 **Contents**, by entry point — the package's own sections, then what both adapters share, then
 each adapter's:
 
@@ -77,8 +80,13 @@ Angular 22.
 - [`@zvenigora/ng-eval-signals`](https://github.com/zvenigora/ng-eval/tree/master/modules/eval-signals#readme)
   — an expression over a context of signals as an Angular `Signal`. Reactivity and the
   `EvalSignal` type are documented in its README.
+- [`@zvenigora/ng-eval-template`](https://github.com/zvenigora/ng-eval/tree/master/modules/eval-template#readme)
+  — text with macros, each macro an `eval-core` expression. `/reactive` compiles and renders a
+  field's template with it, and `/signals` a template rule's.
+- [`@zvenigora/ng-eval-rules`](https://github.com/zvenigora/ng-eval/tree/master/modules/eval-rules#readme)
+  — rules for `eval-core` expressions: a rule compiled once and evaluated to a result.
 
-The sources for all three are in the [@zvenigora/ng-eval](https://github.com/zvenigora/ng-eval)
+The sources for each are in the [@zvenigora/ng-eval](https://github.com/zvenigora/ng-eval)
 repository. This file documents the forms library.
 
 ## Security

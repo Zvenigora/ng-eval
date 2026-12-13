@@ -1,12 +1,27 @@
 # Changelog — `@zvenigora/ng-eval-forms`
 
-All notable changes to `@zvenigora/ng-eval-forms` are documented in this file. The other two packages in this repository keep their own, listed in the [root changelog](../../CHANGELOG.md).
+All notable changes to `@zvenigora/ng-eval-forms` are documented in this file. The other packages in this repository keep their own, listed in the [root changelog](../../CHANGELOG.md).
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this package adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ---
 
 ## [Unreleased]
+
+---
+
+## [0.10.0] - 2026-12-13
+
+**The `template`, `class` and `style` properties, at `/reactive` and at `/signals`.** A minor
+([the Phase 18 plan](../../docs/forms/phase-18-plan.md)): no declaration or member in 0.9.0's
+`.d.ts` files is removed or changed but for documentation comments, and the declarations added are
+the coercions and `FieldTemplateOptions` at the root; `FieldSchema`'s and `FieldProperties`' new
+keys and `bindFieldProperties`' new options at `/reactive`; and at `/signals`, `ExpressionRules`'
+and `ExpressionRuleOptions`' new members and the keys `CLASS`, `STYLE` and `TEMPLATE`.
+`ExpressionRules` is a returned shape: a consumer who implements it, rather than reading it from
+`createExpressionRules`, has more to implement. The package now needs `@zvenigora/ng-eval-template`,
+a new required peer, and `@zvenigora/ng-eval-core` 0.16.2 or later, which `eval-template` 0.1.0
+requires; the `eval-signals` range is unchanged.
 
 ### Added
 - **`toClassList(value)` and `toStyleMap(value, allowed)`**, exported from the package's root.

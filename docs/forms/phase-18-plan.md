@@ -1,6 +1,7 @@
 # Phase 18 Plan — `@zvenigora/ng-eval-forms` 0.10.0, the template, `class` and `style` properties
 
-**Status: Revision 4, active: steps 1 to 8 done, step 9 next.** Step 1 ran this plan's measurements
+**Status: Revision 4, active: steps 1 to 9 done, `eval-forms` 0.10.0 released, pending publish;
+step 10 next.** Step 1 ran this plan's measurements
 again on the maintainer's machine, made the plan active and opened [E13](../backlog.md#e13).
 Revision 2, in step 2, records P15 ([§ 2](#2-decisions--recorded-not-reopened)): `toClassList`
 splits an object's key as it splits a string. Revision 3, in step 4, records P16: the template's
@@ -961,6 +962,28 @@ deleted `.angular` ([SR50](../standing-rules.md#sr50)).
 file list the previous release commits' ([§ 4](#4-work-breakdown)'s table). The CHANGELOG's line 3
 and the README's Sibling packages name the other packages count-free
 ([SR52](../standing-rules.md#sr52)), and the README is grepped for every publication sentence.
+
+- **Outcome** (2026-12-13, Revision 4). One commit, 18-9a (pack `m18-9a`): Claude's exact patch,
+  applied, gated and committed by Claude Code (Opus), which ran the `code-reviewer` once, alone,
+  after the green gate; no code changes. `package.json`'s version is 0.10.0, and the CHANGELOG's
+  `[Unreleased]` moves under `[0.10.0] - 2026-12-13`, npm's UTC date for a publish before 2026-12-14
+  00:00 UTC; step 10 corrects it if npm's differs. Its summary states what the built `.d.ts` files
+  show against 0.9.0's, with their comments removed (the pack's `dts.txt`, from the gate's build and
+  npm's 0.9.0 tarball): no declaration or member of 0.9.0's is removed or changed, and the
+  declarations added are [§ 5](#5-public-api-surface-added)'s. Its line 3 names the other packages
+  count-free ([SR52](../standing-rules.md#sr52)). The README's Sibling packages adds `eval-template`
+  and `eval-rules`, count-free, by links `tools/published-links.txt` already holds. The README also
+  links the demo site, which `CONTRIBUTING.md`'s Releasing asks of a package README that lacks the
+  link at its release: a sentence this step's text did not name, found by Claude's pre-flight.
+  Grepped for "npm", "published" and "0.0.0", it holds no publication sentence false at 0.10.0: the
+  hits are the `## Install` command and the `acorn-walk` paragraph. Of the previous release commits'
+  list, `SECURITY.md`, `CONTRIBUTING.md` and the root `README.md` and `CHANGELOG.md` are unchanged:
+  none holds a sentence 0.10.0 makes false. `CLAUDE.md` says 0.10.0 is released, pending publish,
+  and its "Published at" is step 10's. The progress lines and the register history's *Unreleased*
+  row say released, pending publish, and `docs/release-history.md` lists the phase under what
+  shipped. No register entry opened or fixed. Gate on 18-9a: 3566 / 478 / 589 / 620 / 33 / 1151, 7
+  projects; doc-links 505 files / 3945 links / 29 published / 0; release-tags 60 / 70 / 0. What the
+  review found is step 10's to record.
 
 ### Step 10 — The post-publish record
 
