@@ -1,7 +1,7 @@
 # Phase 18 Plan — `@zvenigora/ng-eval-forms` 0.10.0, the template, `class` and `style` properties
 
-**Status: Revision 4, active: steps 1 to 9 done, `eval-forms` 0.10.0 released, pending publish;
-step 10 next.** Step 1 ran this plan's measurements
+**Status: Revision 4, active: steps 1 to 10 done, `eval-forms` 0.10.0 published 2026-12-13;
+step 11 next.** Step 1 ran this plan's measurements
 again on the maintainer's machine, made the plan active and opened [E13](../backlog.md#e13).
 Revision 2, in step 2, records P15 ([§ 2](#2-decisions--recorded-not-reopened)): `toClassList`
 splits an object's key as it splits a string. Revision 3, in step 4, records P16: the template's
@@ -990,6 +990,27 @@ and the README's Sibling packages name the other packages count-free
 The Publication status row with its tag, the register history's *Unreleased* row made the release's,
 `CLAUDE.md`'s "Published at", the roadmap's Phase 18 row, then the `Pages` deploy and the footer
 read. **Exit criterion**: release-tags green with the row present.
+
+- **Outcome** (2026-12-13, Revision 4). One commit, 18-10a (pack `m18-10a`): Claude's exact patch,
+  applied and gated by Antigravity; no file under `modules/` or `tools/` changes, so no review
+  ([SR33](../standing-rules.md#sr33)). `eval-forms` 0.10.0 is on npm, published
+  2026-12-13T21:29:58.956Z, so the CHANGELOG heading's 2026-12-13 stands and nothing under
+  `modules/` changes; `latest` is 0.10.0, and npm access reads public. The maintainer tagged
+  `eval-forms@0.10.0`, annotated, at 983cb33 and pushed it. The published tarball's files equal
+  Claude's sandbox build of 983cb33's tree file for file, after the CRLF line ends the maintainer's
+  autocrlf checkout gives the source maps' embedded sources. Step 9's review did not stop. Its Minor
+  1, the summary's "every declaration … is unchanged" read at the interface level beside "has more
+  to implement", was folded into the unpushed release commit by an amend (pack `m18-9a2`, 0b425e7 →
+  983cb33, Antigravity, no second review): the summary and step 9's Outcome say no declaration or
+  member is removed or changed. Its Note, `eval-core`'s and `eval-signals`' CHANGELOG line 3, "The
+  other two packages", waits for each package's next release, as the
+  [Phase 17 plan](../eval-template/plan.md#104-predictions-that-missed-and-process-traps) records.
+  Publication status gains 0.10.0's row, first, and its tag paragraph counts the tags again; the
+  register history's *Unreleased* row becomes 0.10.0's (983cb33, 36 → 35), and a new one opens empty
+  (35 → 35); `CLAUDE.md`'s "Published at" reads 0.10.0; the progress lines say published 2026-12-13,
+  step 11 next. The `Pages` deploy and the footer read follow the push; step 11 records them. Gate
+  on 18-10a: 3566 / 478 / 589 / 620 / 33 / 1151, 7 projects; doc-links 505 files / 3949 links /
+  29 published / 0; release-tags 61 / 71 / 0.
 
 ### Step 11 — The retrospect
 
