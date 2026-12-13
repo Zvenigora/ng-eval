@@ -7,18 +7,20 @@ This was the "Work in flight" section of `backlog.md` until 2026-11-15. It moved
 that the register's preamble and its entries are read without it. Only its links to the live
 entries changed, from `#a56` to `backlog.md#a56`.
 
-**The [Phase 18 plan](forms/phase-18-plan.md) is active**, at Revision 4: `@zvenigora/ng-eval-forms`
-0.10.0, the template, `class` and `style` properties. Steps 1 to 10 are done, `eval-forms` 0.10.0
-is published 2026-12-13, and step 11 is next.
+**The [Phase 18 plan](forms/phase-18-plan.md) is complete**, at Revision 4, steps 1 to 11:
+`@zvenigora/ng-eval-forms` 0.10.0, the template, `class` and `style` properties, published
+2026-12-13.
 Step 1 fixed no entry and opened [E13](backlog.md#e13), not scheduled
 ([SR48](standing-rules.md#sr48)): a template rule at `/signals` under a case-insensitive `eval`,
-refused until an `eval-template` minor renders over a case-insensitive signal context. Steps 2 to 10
+refused until an `eval-template` minor renders over a case-insensitive signal context. Steps 2 to 11
 opened and fixed no entry. Step 6's first gate timed out one demo case, the signals error-policy
 page's, and its re-run, alone, on the same tree, was green: the second demo timeout, after f31a's,
 below, so [F37](backlog.md#f37) was opened by its own docs commit, on 2026-12-12, not scheduled
 ([SR48](standing-rules.md#sr48)). After step 10's `Pages` deploy the footer showed the new commit
 beside two older versions until a reload that bypassed the cache, so [F38](backlog.md#f38) was
-opened by its own docs commit, on 2026-12-13, not scheduled.
+opened by its own docs commit, on 2026-12-13, not scheduled. At the boundary after it, step 11,
+the retrospect, records the batch the maintainer chose ([SR48](standing-rules.md#sr48)):
+[A66](backlog.md#a66) and [A75](backlog.md#a75), each `eval-core`'s, for its next release.
 
 **The backlog batch [F34](backlog-retired.md#f34), [F35](backlog-retired.md#f35) and
 [F31](backlog-retired.md#f31)**, which the maintainer chose 2026-12-07, at Phase 17's boundary, ran

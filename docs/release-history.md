@@ -19,7 +19,7 @@ version each package is published at, and which plan is active.
 
 ## What shipped, in order
 
-Phases 1, 2, 3, 4, 5, 6, 9, 10, 11, 12, 17 and 19 are complete, and their plan documents are
+Phases 1, 2, 3, 4, 5, 6, 9, 10, 11, 12, 17, 18 and 19 are complete, and their plan documents are
 design records rather than active work. So are the tracks below.
 
 | Phase or track | Subject | Shipped as | Plan |
@@ -118,6 +118,12 @@ isolation.
   `eval-template` keeps; § 3 is the design of 0.1.0, § 3.8 what Phase 18 needs from its shapes,
   § 1.3 the measurements on `eval-core` 0.16.0 and 0.16.2, and § 10 the retrospect, which
   counted § 0's P-1, SR51, and promoted SR52.
+- [`forms/phase-18-plan.md`](forms/phase-18-plan.md) — Phase 18, `@zvenigora/ng-eval-forms` 0.10.0,
+  the template, `class` and `style` properties at both entry points. Its § 9 is what a later
+  `eval-forms` minor starts from and what a release of `eval-forms` keeps; § 3 is the design of
+  0.10.0, § 3.10 what a later minor needs from its shapes, § 1.3 the measurements, which step 1 ran
+  again on the maintainer's machine, and § 10 the retrospect, which found § 0's P-1, SR51, used no
+  time and promoted no rule.
 
 Their open questions are settled unless the document says otherwise. They stay as written, and
 their line citations, and those in their summaries, refer to the code at the commits that wrote
@@ -127,9 +133,6 @@ unrelated subjects.
 
 ## Plans written and not released
 
-Phase 18's is active, steps 1 to 10 done, `eval-forms` 0.10.0 published 2026-12-13.
-
-- [`forms/phase-18-plan.md`](forms/phase-18-plan.md) — Phase 18, `@zvenigora/ng-eval-forms`
-  0.10.0: active.
+None: every plan written has released.
 
 Each plan's first lines give its revision and what is open in it.

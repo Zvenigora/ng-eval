@@ -6,9 +6,9 @@ in it, each macro evaluated by `@zvenigora/ng-eval-core`. The second, on 2026-11
 first had left unasked, Q34 to Q45, before a plan was written. The third, on 2026-12-09, designed
 Phase 18, `eval-forms`' template, `class` and `style` properties, Q46 to Q54, from the outline
 session 1 had recorded. It is **not a plan**: Phase 17's plan, [`plan.md`](plan.md), built § 2, and
-Phase 18's plan builds § 3. It is the record to review, and the input to that plan,
-[`docs/forms/phase-18-plan.md`](../forms/phase-18-plan.md), at Revision 4, active since its step 1
-([`ROADMAP.md`](../../ROADMAP.md)).
+Phase 18's plan built § 3. It is the record to review, and the input to that plan,
+[`docs/forms/phase-18-plan.md`](../forms/phase-18-plan.md), at Revision 4, complete since its step
+11 ([`ROADMAP.md`](../../ROADMAP.md)).
 
 - "Settled" means the maintainer answered the question. "Reading" means this record's own reading
   of a point no question asked, which the maintainer confirmed in one block at the end of its

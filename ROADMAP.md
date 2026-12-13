@@ -73,13 +73,15 @@ summary of every phase.
 | 11 | `eval-forms`' README by entry point | `@zvenigora/ng-eval-forms`, a docs-only patch | [`documentation/phase-11-plan.md`](docs/documentation/phase-11-plan.md) | [Its § 10](docs/documentation/phase-11-plan.md#10-retrospect) |
 | 12 | `@zvenigora/ng-eval-rules`, a new module: pure rule evaluation | `@zvenigora/ng-eval-rules` 0.1.0, published 2026-11-30 | [`eval-rules/plan.md`](docs/eval-rules/plan.md) | [Its § 10](docs/eval-rules/plan.md#10-retrospect) |
 | 17 | `@zvenigora/ng-eval-template`, a new module: the pure template compiler | `@zvenigora/ng-eval-template` 0.1.0, published 2026-12-06 | [`eval-template/plan.md`](docs/eval-template/plan.md) | [Its § 10](docs/eval-template/plan.md#10-retrospect) |
-| 18 | The template, `class` and `style` properties at both `eval-forms` adapters | `@zvenigora/ng-eval-forms` 0.10.0, published 2026-12-13 | [`forms/phase-18-plan.md`](docs/forms/phase-18-plan.md), steps 1 to 10 done | — |
+| 18 | The template, `class` and `style` properties at both `eval-forms` adapters | `@zvenigora/ng-eval-forms` 0.10.0, published 2026-12-13 | [`forms/phase-18-plan.md`](docs/forms/phase-18-plan.md) | [Its § 10](docs/forms/phase-18-plan.md#10-retrospect) |
 | 19 | A demo application at `apps/demo` | Ships in no package: an application at `apps/demo` and the site at [`zvenigora.github.io/ng-eval`](https://zvenigora.github.io/ng-eval/) | [`demo/plan.md`](docs/demo/plan.md) | [Its § 10](docs/demo/plan.md#10-retrospect) |
 
-Phases 1 to 12, 17 and 19 are complete, Phase 17 the last of them. Phase 11 shipped as `eval-forms`
-0.7.1 and retired [F28](docs/backlog-retired.md#f28). Phase 12 shipped as `eval-rules` 0.1.0,
+Phases 1 to 12 and 17 to 19 are complete, Phase 18 the last of them. Phase 11 shipped as
+`eval-forms` 0.7.1 and retired [F28](docs/backlog-retired.md#f28). Phase 12 shipped as
+`eval-rules` 0.1.0,
 published 2026-11-30, with `eval-core` 0.16.2, published 2026-11-26, between its steps 4 and 5.
-Phase 17 shipped as `eval-template` 0.1.0, published 2026-12-06.
+Phase 17 shipped as `eval-template` 0.1.0, published 2026-12-06, and Phase 18 as `eval-forms`
+0.10.0, published 2026-12-13.
 
 Phase 9 is numbered after the two reserved phases below and ran ahead of them: it was the one with
 a consumer waiting. Until Phase 10 condensed this file, each phase had a section here with its
@@ -131,9 +133,9 @@ Phase 17, and session 3 for Phase 18. One phase per release, as above:
 | Phase | Release | Subject | State |
 | :--- | :--- | :--- | :--- |
 | 17 | `@zvenigora/ng-eval-template` 0.1.0 | The pure template compiler: `compileTemplate` and `renderTemplate`, value macros, `#if` and `#switch` blocks, escaped output | Published 2026-12-06; the [plan](docs/eval-template/plan.md) is complete, and [its § 10](docs/eval-template/plan.md#10-retrospect) is the retrospect |
-| 18 | `eval-forms` 0.10.0 | A template property at both adapters, and the `class` and `style` properties | Designed on 2026-12-09; the [plan](docs/forms/phase-18-plan.md) is active: steps 1 to 10 done, 0.10.0 published 2026-12-13; step 11 next |
+| 18 | `eval-forms` 0.10.0 | A template property at both adapters, and the `class` and `style` properties | Published 2026-12-13; the [plan](docs/forms/phase-18-plan.md) is complete, and [its § 10](docs/forms/phase-18-plan.md#10-retrospect) is the retrospect |
 
-Phase 12 ran before both and is complete, and so is Phase 17, which Phase 18 needs; Phase 19,
+Phase 12 ran before both and is complete, as are Phase 17 and then Phase 18; Phase 19,
 which ran before all three, is complete. What the design leaves out of 0.1.0 — named macros,
 loops, pipes, statements and `await` in a macro — is in the register, [E11](docs/backlog.md#e11),
 and what 0.1.0 refuses and a later minor can admit is [E12](docs/backlog.md#e12), both opened by

@@ -1,7 +1,7 @@
 # Phase 18 Plan — `@zvenigora/ng-eval-forms` 0.10.0, the template, `class` and `style` properties
 
-**Status: Revision 4, active: steps 1 to 10 done, `eval-forms` 0.10.0 published 2026-12-13;
-step 11 next.** Step 1 ran this plan's measurements
+**Status: Revision 4, complete: steps 1 to 11 done, `eval-forms` 0.10.0 published
+2026-12-13.** Step 1 ran this plan's measurements
 again on the maintainer's machine, made the plan active and opened [E13](../backlog.md#e13).
 Revision 2, in step 2, records P15 ([§ 2](#2-decisions--recorded-not-reopened)): `toClassList`
 splits an object's key as it splits a string. Revision 3, in step 4, records P16: the template's
@@ -1018,6 +1018,31 @@ read. **Exit criterion**: release-tags green with the row present.
 that stand ([SR7](../standing-rules.md#sr7)). The backlog batch for the next release is chosen at
 this boundary ([SR48](../standing-rules.md#sr48)).
 
+- **Outcome** (2026-12-13, Revision 4). One commit, 18-11a (pack `m18-11a`): Claude's exact patch,
+  applied and gated by Antigravity; no file under `modules/` or `tools/` changes, so no review
+  ([SR33](../standing-rules.md#sr33)). After 18-10a's push the maintainer started the `Pages`
+  workflow from `master`, and on 2026-12-13 his browser showed "Built from commit 8e91465." with
+  `eval-forms` 0.9.0 and `eval-rules` 0.1.0, where that commit's manifests read 0.10.0 and 0.1.1,
+  until a reload that bypassed the cache: [F38](../backlog.md#f38) records it. Later that day the
+  reviewing chat read the site in the browser pane on his machine: the footer says "Built from
+  commit 8e91465." and lists `eval-core` 0.16.2, `eval-signals` 0.9.0, `eval-forms` 0.10.0,
+  `eval-rules` 0.1.1 and `eval-template` 0.1.0, and both new pages show the values step 8a measured
+  on the built bundles: "Ann has 3 new, one urgent.", `["badge","badge-urgent"]` and
+  `{"color":"red","font-weight":"700"}`, and on the `/signals` page, after its button is pressed,
+  "Ann has 3 new.", `["badge"]` and `{"color":"gray","font-weight":"700"}`. § 9 is the contract
+  after this lands, and § 10 the retrospect: P-1 was used no time (§ 10.2); five of the nine code
+  reviews stopped a commit on a sentence Claude's patch shipped, each re-cut as Claude's pre-flight
+  miss (§ 10.3); no rule is promoted, the maintainer's decision at this step, and the working
+  agreements of 2026-11-25 stay agreements (§ 10.5). At this phase boundary the maintainer chose the
+  backlog batch ([SR48](../standing-rules.md#sr48)): [A66](../backlog.md#a66) and
+  [A75](../backlog.md#a75), each `eval-core`'s, for its next release, so A75's status is no longer
+  "not scheduled", and both statuses and index rows name the batch. No plan is active: `CLAUDE.md`,
+  the skill and `docs/README.md` name none, and `ROADMAP.md`, `docs/README.md` and
+  `docs/release-history.md` list Phase 18 as complete. The step's Files line widens for this plan's
+  status line, `docs/backlog.md`, and the design record's opening, which said the plan was active.
+  The step fixed no register entry and opened none. Gate on 18-11a: 3566 / 478 / 589 / 620 / 33 /
+  1151, 7 projects; doc-links 505 files / 4011 links / 29 published / 0; release-tags 61 / 71 / 0.
+
 ## 5. Public API surface added
 
 Names are proposals until the step that writes them; from 0.10.0 their shapes are bound
@@ -1065,8 +1090,177 @@ None open. P8 to P17 are decided (§ 2), and the record's
 
 ## 9. Contract after this lands
 
-Written by step 11.
+Written by step 11, from the code at `983cb33`, which the tag `eval-forms@0.10.0` names. It is what
+a later minor of `eval-forms` starts from, and what a release of `eval-forms` keeps.
+
+**What there is.** `@zvenigora/ng-eval-forms` 0.10.0 on npm, published 2026-12-13, whose peers are
+`@angular/core` and `@angular/forms` `>=19.0.0`, `@zvenigora/ng-eval-core` `>=0.16.2 <0.17.0`,
+`@zvenigora/ng-eval-signals` `>=0.9.0 <0.10.0`, `@zvenigora/ng-eval-template` `>=0.1.0 <0.2.0`,
+`acorn-walk` `^8.3.0` and `rxjs` `^7.8.0`; the names of [§ 5](#5-public-api-surface-added), whose
+shapes are bound from 0.10.0 ([SR12](../standing-rules.md#sr12)), with no declaration or member of
+0.9.0's removed or changed (step 9); its README, whose new sentences have their rows in both entry
+points' `readme-examples.spec.ts` (step 7); and the demo's two pages "Template, class and style",
+under `features/forms-reactive/` and `features/forms-signals/`, and the registrars page's labels by
+country (step 8), on the site since its deploy from `8e91465`.
+
+**What a later minor adds to, and cannot change**, is
+[§ 3.10](#310-what-a-later-minor-needs-from-0100s-shapes)'s four rows, each held by its step's rows.
+A refusal of 0.10.0 can be lifted by a later minor, and an acceptance cannot be withdrawn:
+[§ 10.2](#102-p-1-counted) lists the refusals, and the one a later need already asks to lift.
+
+**What E13 inherits.** A template rule at `/signals` whose resolved `eval.caseInsensitive` is
+anything but `undefined` or `false` throws at registration (P9, with P13's message), since
+`eval-template` 0.1.0 refuses a case-insensitive signal context at every render.
+[E13](../backlog.md#e13) lifts it in two releases, each additive: an `eval-template` minor that
+renders over a case-insensitive signal context, then an `eval-forms` minor that lifts P9's refusal
+([§ 3.9](#39-out-of-scope-and-where-it-goes), [SR51](../standing-rules.md#sr51)).
+
+**A release of `eval-forms`** follows [CONTRIBUTING's Releasing](../../CONTRIBUTING.md#releasing).
+Its `eval-core` peer stops below 0.17.0, as the other downstream packages' do, so an `eval-core`
+0.17.0 releases it in the same commit, with its range raised ([SR42](../standing-rules.md#sr42));
+and its `eval-template` peer stops below 0.2.0, so an `eval-template` 0.2.0 leaves that range too.
+
+**Left open.** The entries this phase opened and did not fix, each in the register:
+[E13](../backlog.md#e13), from step 1, not scheduled; and [F37](../backlog.md#f37), two demo cases
+that timed out once each, from step 6's first gate and f31a's, and [F38](../backlog.md#f38), the
+footer's cached manifests, from step 10, each opened by a docs commit of its own, not scheduled. The
+reviews' Minors recorded and not fixed are in the Outcomes. Two more, from 18-7b's review (pack
+`m18-7c`), recorded in its pack until now, are spec witness gaps, not fixed: of the registrars that
+do not read `styleProperties`, the rows witness `evalClass` and `evalVisible` only; and no row sets
+a template rule's `onError` on its registration.
 
 ## 10. Retrospect
 
-Written by step 11.
+Written in step 11, 2026-12-13 ([SR7](../standing-rules.md#sr7)). Like Phase 17's, it keeps what a
+later plan can reuse; each step's Outcome in § 4 says what that step did.
+
+### 10.1 What landed
+
+`@zvenigora/ng-eval-forms` 0.10.0, published 2026-12-13 and tagged at `983cb33`, in ten steps and 13
+commits from 2026-12-10 to 2026-12-13, and this record; Revision 1 was a commit of its own,
+`695aace`, on 2026-12-09. Beside the plan ran three commits of their own: `0495f20`, which opened
+[F37](../backlog.md#f37); `a53ec35`, [F16](../backlog.md#f16)'s re-audit, with `css-what` 8.1.0 in
+range; and `2253323`, which opened [F38](../backlog.md#f38).
+
+| Step | Commits | Trailer | `eval-forms` cases |
+| :--- | :--- | :--- | ---: |
+| 1 | `4362776` | Claude Opus 5.5 and Gemini 4 Neon | 397 |
+| 2 | 18-2b, `ef95784`, the re-cut of 18-2a | Claude Opus 5.5 and Gemini 4 Neon | 397 → 432 |
+| 3 | 18-3b, `d69db62`, the re-cut of 18-3a | Claude Opus 5.5 | 455 |
+| 4 | 18-4b, `3c7f364`, the re-cut of 18-4a | Claude Opus 5.5 | 493 |
+| 5 | 18-5b, `43c2b8d`, the re-cut of 18-5a | Claude Opus 5.5 | 517 |
+| 6 | 18-6a, `490df4d` | Claude Opus 5.5 | 576 |
+| 7 | 7a, `f291d20` (pack `m18-7b`, the re-cut of `m18-7a`), and 7b, `4b1705a` (pack `m18-7c`) | Claude Opus 5.5 | 585, 589 |
+| 8 | 8a, `911b6c3`; the registrars by country, `27f7ede`; and 8b, `fe8f6c6` | Claude Opus 5.5, with Gemini 4 Neon for 8b | 589; `demo` 31 → 33 |
+| 9 | 18-9a, `983cb33`, amended by 18-9a2 | Claude Opus 5.5 and Gemini 4 Neon | 589 |
+| 10 | 18-10a, `8e91465` | Claude Opus 5.5 and Gemini 4 Neon | 589 |
+| 11 | This commit | This commit's | 589 |
+
+The other libraries' counts moved in no step ([SR10](../standing-rules.md#sr10)): `eval-core` 3566,
+`eval-signals` 478, `eval-rules` 620 and `eval-template` 1151 from step 1 to this commit, and
+`demo`'s moved in step 8 alone. The register's live entries went from 33 to 36: step 1 opened
+[E13](../backlog.md#e13), and commits of their own opened F37 and F38; the plan fixed none.
+
+### 10.2 P-1, counted
+
+[§ 0](#0-rules-the-plan-adds)'s rule, which is [SR51](../standing-rules.md#sr51), was used no time:
+no revision, step or review marked a use. The refusals 0.10.0 ships are decisions of
+[§ 2](#2-decisions--recorded-not-reopened), not readings the plan left open:
+
+| # | What 0.10.0 refuses | Decided | Asked to lift by |
+| ---: | :--- | :--- | :--- |
+| 1 | A template rule at `/signals` whose resolved `eval.caseInsensitive` is anything but `undefined` or `false`, which throws at registration | Q46, P9 and P13 | [E13](../backlog.md#e13) (§ 9) |
+| 2 | A template with compile problems, which throws at binding or registration, listing every problem | Q48 | — |
+| 3 | `colonIdentifiers`, `contextReadOnly` or `caseInsensitive` in the `template` object, set to a value other than `undefined`, which throws, naming the key | P8 | — |
+| 4 | A `styleProperties` that is not an array, or an entry of it that is not a string, which throws where it is read | P10 | — |
+| 5 | An assignment in a template that the field's context refuses, which throws `SignalContextWriteError` past every policy; a write `eval-core` refuses first is handled by the policy like any other failure (step 4) | Reading 14, P14 | — |
+
+One is already asked to lift, row 1, by E13 (§ 9). The coercions refuse nothing: they never throw
+(Q49, Q50), a shape they do not take reads as `[]` or `{}`, and a style key outside the list is
+dropped, so a later minor that admits one changes an empty value into a value
+([§ 3.10](#310-what-a-later-minor-needs-from-0100s-shapes)).
+
+### 10.3 How the commits ran
+
+**Five of the nine code reviews stopped a commit, each on a sentence Claude's patch shipped.** Under
+the agreements of 2026-11-25 (§ 10.5) a review stops on a Critical or on a shipped sentence a
+measured counterexample shows false, and these five were the second kind: `m18-2a`'s, on the
+CHANGELOG's "own keys" and on JSDocs that named no function; `m18-3a`'s, on "A rule that throws goes
+to `onError`", which an assigning `class` or `style` rule passes; `m18-4a`'s, on a write that throws
+`SignalContextWriteError` under every policy, which a write `eval-core` refuses first,
+[A67](../backlog.md#a67), does not; `m18-5a`'s, on a `styleProperties` that throws "where it is
+given", which `evalClass` and `evalVisible` do not read; and `m18-7a`'s, on three README sentences
+and an `eslint-disable` its spec added. Each was Claude's pre-flight miss, so each re-cut, `m18-2b`
+to `m18-5b` and `m18-7b`, was not a fix round and had no second review (agreement 1); none changed
+what the code does. The reviews of step 6, of 7b, of 8a and of the release commit did not stop, and
+the release commit's Minor 1 was folded by an amend, `m18-9a2`. The rule those five sentences broke
+is [SR45](../standing-rules.md#sr45).
+
+**The commits were split by what they needed.** Of the 16 commits from `4362776` to `2253323`, eight
+name Antigravity's Gemini 4 Neon in their message. Every one was Claude's exact patch, written and
+measured in the reviewing chat's sandbox and applied through the index with the tree compared.
+Claude Code on Opus applied those that needed a new spec case, a probe sweep on the maintainer's
+tree or the `code-reviewer`: steps 3 to 7, the release commit, and step 8's two demo commits, whose
+pages the maintainer read before each was committed ([SR49](../standing-rules.md#sr49)). Antigravity
+applied the others, step 2's re-cut, which changed comments only, and the release commit's amend.
+Mirrors in the sandbox, which ran a spec's rows against the built bundles, gave each probe's red set
+before the maintainer's machine ran it; from step 6 the mirror ran whole spec files.
+
+### 10.4 Predictions that missed, and process traps
+
+- **A sentence copied from the plan carried its width.** Step 3's and step 4's stopped lines copied
+  their exit criteria's wording, "goes to `onError`" and "under every policy"; each exit criterion
+  was left as approved, and its Outcome qualifies it. Step 5's CHANGELOG line named where
+  `styleProperties` throws and not every place it is read. Step 7a's sentence on a rule that starts
+  with `{` was a claim over every such rule, and `{ name }` binds; its escaping sentence left out
+  `#raw`; and "throws with `eval-template`'s message" was a claim over every check on the path (§
+  10.3).
+- **Probe predictions** ([SR16](../standing-rules.md#sr16)), written before each run. One missed:
+  `m18-5a`'s PB, 25 red where 24 were predicted, the extra a row of `src/export-list.spec.ts` that
+  `public-api.spec.ts` registers again, which a probe that changes a barrel reaches. Every other
+  probe ran as predicted.
+- **A wrong implementation the plan named turned no row red.** Step 5's second, a memo in the logic
+  beside plain keys: an expression rule reads the factory's model, so every array item's value is
+  equal and one memo serves them all. Its probe was predicted at none, and step 5's Outcome
+  qualifies the plan's sentence.
+- **A probe pass ran in the background and overlapped a second** for about two minutes in `m18-6a`,
+  which [SR8](../standing-rules.md#sr8) forbids; both were stopped, the files restored from the
+  index, and every probe ran again alone, so the pack holds the clean pass. The prompts since say to
+  run a probe loop in the foreground.
+- **A copied prompt can change a command.** A rendered view collapsed the two spaces of an inline
+  code span in `m18-4a`'s input check, which then failed; the input checks since split on any
+  whitespace.
+- **A script written in the sandbox is not a Windows script.** Revision 1's `reg.mjs` built a path
+  from a URL's `pathname`, which resolves to `D:\D:\…` on Windows; step 1 changed one line, and its
+  pack pins the change.
+- **Two demo cases timed out once each** in a full gate, f31a's and step 6's first, and each passed
+  on the next run, alone, with no edit: [F37](../backlog.md#f37).
+- **The footer can mix deploys.** After step 10's deploy it showed the new commit beside two older
+  versions until a reload that bypassed the cache: [F38](../backlog.md#f38).
+- **What npm holds is the maintainer's checkout**, as in Phases 12 and 17: the tarball's files equal
+  Claude's build of `983cb33` after the CRLF line ends that `core.autocrlf` gives the source maps'
+  embedded sources (step 10).
+
+What held: step 1's run of § 1.3 on the maintainer's machine changed no row; the built `.d.ts`
+against 0.9.0's removed or changed no declaration (step 9); and the live pages show the values step
+8a measured on the built bundles (step 11's Outcome).
+
+### 10.5 Rules weighed
+
+Each rule of § 0, the rule the reviews applied, and the agreements of § 10.3 were weighed against
+the steps they governed. The rule texts are in `docs/standing-rules.md`, each with its *Origin* and
+*Red*.
+
+| Candidate | Decision | Reason | *Origin* in this plan |
+| :--- | :--- | :--- | :--- |
+| P-1, where the design leaves a reading open, the release ships the stricter one | **Stands as [SR51](../standing-rules.md#sr51)**, unchanged | Used no time here: the refusals 0.10.0 ships are § 2's decisions, one already asked to lift by E13 (§ 10.2) | § 0; § 10.2 |
+| [SR45](../standing-rules.md#sr45), a shipped sentence claims no more than its witnesses run | **Stands**, unchanged | Five sentences of Claude's patches broke it, and the review stopped each before its commit (§ 10.3): the rule held where it is applied | § 10.3; § 10.4 |
+| A sentence a patch ships is checked against every path the code gives before the patch goes to review | **Declined**, the maintainer's decision at this step | SR45 already says it, and the reviewing chat's pre-flight, agreement 2 of 2026-11-25, is where it is applied | § 10.3 |
+| The working agreements of 2026-11-25 | **Kept as agreements**, as Phase 17's [§ 10.5](../eval-template/plan.md#105-rules-weighed) decided | They held: no commit had a second review or a second fix round, and each re-cut was Claude's pre-flight miss, not a round (§ 10.3). They govern how the reviewing chat and the local agents divide a commit, outside this repository | § 10.3 |
+
+At this phase boundary the maintainer chose the backlog batch ([SR48](../standing-rules.md#sr48)):
+[A66](../backlog.md#a66) and [A75](../backlog.md#a75), each `eval-core`'s, for its next release.
+A66, two consequences of 0.16.1's key conversion that its CHANGELOG leaves out, was already for that
+release; A75, the write policy's `key` under `caseInsensitive` for a write through `this` to a name
+no receiver holds, was below the fix bar. The next phase is the maintainer's choice; a template rule
+at `/signals` under a case-insensitive `eval` waits on [E13](../backlog.md#e13)'s two releases.
