@@ -47,7 +47,7 @@ each adapter's:
     - [Constructed, not computed](#constructed-not-computed)
 - **`/signals`**
   - [Signal Forms — `/signals`](#signal-forms--signals)
-    - [The three registrars, and their polarity](#the-three-registrars-and-their-polarity)
+    - [Visible, text and disabled, and their polarity](#visible-text-and-disabled-and-their-polarity)
     - [Template, class and style rules](#template-class-and-style-rules)
     - [Lifetime — there is nothing to destroy](#lifetime--there-is-nothing-to-destroy)
     - [Reuse a schema *function*, not a schema *value*](#reuse-a-schema-function-not-a-schema-value)
@@ -935,7 +935,7 @@ re-evaluates when `country` changes and not when any other key does. A worked ex
 form is in
 [docs/forms/worked-example-signals.md](https://github.com/zvenigora/ng-eval/blob/master/docs/forms/worked-example-signals.md).
 
-### The three registrars, and their polarity
+### Visible, text and disabled, and their polarity
 
 | Registrar | Registers | A **true** expression means |
 | :--- | :--- | :--- |
@@ -997,7 +997,7 @@ const f = form(inbox, inboxSchema);
 f.name().metadata(TEMPLATE)?.();     // => 'Ann has 3 new, one urgent.'
 f.unread().metadata(CLASS)?.();      // => ['badge', 'badge-urgent']
 f.unread().metadata(STYLE)?.();      // => { color: 'red', 'font-weight': '700' }, and no position
-f.urgent().metadata(CLASS)?.();      // => undefined: no evalClass names this field
+f.urgent().metadata(CLASS)?.();      // => undefined: no evalClass registers on this field
 
 inbox.update((value) => ({ ...value, urgent: false }));
 
@@ -1236,7 +1236,8 @@ no `invalidate()` at this entry point and nothing to call it on.
 
 Deferred deliberately, each additive when it arrives:
 
-- **`disabled` at `/reactive`.** It ships at [`/signals`](#the-three-registrars-and-their-polarity)
+- **`disabled` at `/reactive`.** It ships at
+  [`/signals`](#visible-text-and-disabled-and-their-polarity)
   and not here, and the asymmetry is the point rather than a gap. Applying it to a
   `FormControl` means calling `control.disable()`, which is three problems at once: it is a
   write back into the form rather than derived state; it emits on `valueChanges` by default, so

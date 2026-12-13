@@ -145,8 +145,23 @@ export const REGISTRY: readonly RegistryEntry[] = [
     readme: { file: 'modules/eval-forms/README.md', anchor: 'it-is-validated-when-you-bind' },
   },
   {
+    path: 'features/forms-reactive/template-class-style',
+    title: 'Template, class and style',
+    summary: 'Binds a schema of one field, `inbox`, with the expression box\'s text as its `template` '
+      + 'and two fixed rules as its `class` and `style`, with `bindFieldProperties` and '
+      + '`styleProperties` of `color` and `font-weight`, over a `FormGroup` whose controls start from '
+      + 'the data. A paragraph binds the three, and the list shows each value. The button toggles '
+      + '`urgent`.',
+    file: 'features/forms-reactive/template-class-style.example.ts',
+    load: () => import('./features/forms-reactive/template-class-style.example')
+      .then((m) => m.ReactiveTemplateClassStyleExample),
+    expression: '{{ name }} has {{ unread }} new{{#if urgent }}, one urgent{{/if}}.',
+    data: '{ "name": "Ann", "unread": 3, "urgent": true }',
+    readme: { file: 'modules/eval-forms/README.md', anchor: 'template-class-and-style' },
+  },
+  {
     path: 'features/forms-signals/registrars',
-    title: 'The three registrars and their polarity',
+    title: 'Visible, text and disabled, and their polarity',
     summary: 'Registers three rules in a Signal Forms schema with `createExpressionRules`: the '
       + 'expression by `evalVisible` on `state`, and two fixed rules by `evalText` and '
       + '`evalDisabled` on `zip`. It shows what Angular\'s field state reads back. The button sets '
@@ -155,7 +170,7 @@ export const REGISTRY: readonly RegistryEntry[] = [
     load: () => import('./features/forms-signals/registrars.example').then((m) => m.RegistrarsExample),
     expression: "country === 'US'",
     data: '{ "country": "CA", "state": "", "zip": "", "orderTotal": 80 }',
-    readme: { file: 'modules/eval-forms/README.md', anchor: 'the-three-registrars-and-their-polarity' },
+    readme: { file: 'modules/eval-forms/README.md', anchor: 'visible-text-and-disabled-and-their-polarity' },
   },
   {
     path: 'features/forms-signals/schema-function',
@@ -181,6 +196,21 @@ export const REGISTRY: readonly RegistryEntry[] = [
     expression: 'customer.name.toUpperCase()',
     data: '{ "customer": null }',
     readme: { file: 'modules/eval-forms/README.md', anchor: 'when-a-rule-fails' },
+  },
+  {
+    path: 'features/forms-signals/template-class-style',
+    title: 'Template, class and style',
+    summary: 'Registers the expression box\'s text by `evalTemplate` on `name`, and two fixed rules by '
+      + '`evalClass` and `evalStyle` on `unread`, with `createExpressionRules` given `styleProperties` '
+      + 'of `color` and `font-weight`. The model comes from the data. A paragraph binds what '
+      + '`TEMPLATE`, `CLASS` and `STYLE` read back, and the list shows each value. The button '
+      + 'toggles `urgent`.',
+    file: 'features/forms-signals/template-class-style.example.ts',
+    load: () => import('./features/forms-signals/template-class-style.example')
+      .then((m) => m.SignalsTemplateClassStyleExample),
+    expression: '{{ name }} has {{ unread }} new{{#if urgent }}, one urgent{{/if}}.',
+    data: '{ "name": "Ann", "unread": 3, "urgent": true }',
+    readme: { file: 'modules/eval-forms/README.md', anchor: 'template-class-and-style-rules' },
   },
   {
     path: 'features/rules/quick-start',
