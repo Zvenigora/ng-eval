@@ -1775,7 +1775,9 @@ held the entry open with `deepmerge` and `undici`. A re-audit 2026-11-22 found 3
 override, and `deepmerge`, which that re-audit no longer reports, no longer holds it. A re-audit
 2026-12-02 found 34, from six advisories: `cross-spawn` and `ws` were lifted in range the same day,
 and new advisories on `minimatch` and `glob`, with no patched release in range, were recorded
-(below). Recorded
+(below). A re-audit 2026-12-13 found 34, from eight advisories: `css-what` was lifted in range the
+same day, and a new advisory on `glob`, with no patched release in range, was recorded (below).
+Recorded
 2026-09-26, by the commit that cleared the
 Dependabot high alert
 
@@ -2193,6 +2195,31 @@ patched only in 11.0.8 and later (11.0.10 is the latest; the last 10.x, 10.2.6, 
 declare the ranges listed 2026-10-31. They hold this entry open with the two earlier advisories and
 part 2's `undici` override. None reaches a consumer, as this entry's opening argues.
 
+**Re-audit 2026-12-13.** The maintainer reported three open Dependabot alerts that day; their
+numbers and packages were not read here. `npm audit --package-lock-only` at fe8f6c6, npm 11.21.3,
+reported 34 findings, all moderate, from eight root advisories, all `development` scope: the four
+recorded 2026-10-31 and 2026-12-02 on `minimatch` (GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4) and
+`glob` (GHSA-3g3m-2fjr-6pw4, GHSA-qxr8-q827-836c), and four new:
+
+| Package (installed) | Advisory | Under |
+| :--- | :--- | :--- |
+| `css-what` 8.0.0 | GHSA-4x64-245j-54h4 (moderate; raw CSS structural delimiters accepted in selectors and emitted again), `>=3.0.0 <8.1.0` | `css-select` 7.0.0 and `beasties` 0.5.4, under `@angular/build`; both declare `^8.0.0` |
+| `css-what` 8.0.0 | GHSA-2xp8-p559-r942 (moderate; deeply nested selectors overflow the parser's call stack), `>=2.0.0 <8.1.0` | the same |
+| `css-what` 8.0.0 | GHSA-9j36-46c5-8qff (moderate; serializing a deeply nested selector exhausts the call stack), `>=3.0.0 <8.1.0` | the same |
+| `glob` 7.2.3, 10.5.0, 13.0.6 | GHSA-c6wh-w8c3-cv3g (moderate; an absolute `ignore` pattern is bypassed when the `root` or `cwd` path contains braces), `<=14.0.5` | the five copies the audit lists: at the root and under `@jest/reporters`, `jest-circus`, `jest-config` and `test-exclude` |
+
+**`css-what` lifted in range by the lockfile alone.** `npm update css-what --package-lock-only`
+changed `node_modules/css-what`, 8.0.0 to 8.1.0: the entry's `version`, `resolved` and `integrity`,
+and nothing else. `package.json` is unchanged, and there is no override. Audit then reported 33, all
+moderate, from `minimatch` and `glob`. No tracked file outside `package-lock.json` and `docs/` names
+`css-what`.
+
+**`glob`'s new advisory recorded: no patched release in range.** `glob` is patched only past 14.0.5
+(15.0.3 is the latest), and no range the tree declares on it (`^7.1.4`, `^10.4.1`, `^10.5.0`,
+`^13.0.6`) admits that; `minimatch`'s two advisories stand as recorded 2026-12-02 (11.0.13 is its
+latest). They hold this entry open with part 2's `undici` override. None reaches a consumer, as this
+entry's opening argues.
+
 *Recorded*: this entry; `package.json` `overrides.nx` and `overrides.qs`.
 *Verified*: `npm audit --package-lock-only`, 2026-09-26. Before the override: 12 high, 9 moderate.
 After: 0 high, 0 critical, 9 moderate, as listed above. Again 2026-09-27, after part 1: 0 at every
@@ -2244,6 +2271,12 @@ versions; #358 and #359 read from the maintainer's screenshots. After `npm updat
 --package-lock-only`: `package.json` unchanged, the lockfile's diff those two entries' six lines;
 audit 32 moderate, none on `cross-spawn` or `ws`. On the maintainer's machine, npm 12.0.1 on Node
 26.4.0: a clean `npm ci` left the lockfile as written, and the gate was green.
+Again 2026-12-13 at fe8f6c6, npm 11.21.3 on Node 22.23.5 (the reviewing chat's sandbox):
+`npm audit --package-lock-only --json` before, 34 moderate, its root advisories read from the `via`
+objects; the lockfile's entries read for the ranges declared on `css-what` and `glob`, and
+`npm view` for each one's versions. After `npm update css-what --package-lock-only`: `package.json`
+unchanged, the lockfile's diff that one entry's three lines; audit 33 moderate, none on `css-what`.
+On the maintainer's machine: a clean `npm ci` left the lockfile as written, and the gate was green.
 
 <a id="f17"></a>
 ## F17 — An unhandled rejection reaches no channel a spec would normally watch
