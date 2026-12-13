@@ -21,7 +21,7 @@ interface Inbox {
       <dt>unread().metadata(STYLE)</dt>
       <dd><output class="style">{{ json(f.unread().metadata(STYLE)?.()) }}</output></dd>
     </dl>
-    <button type="button" (click)="toggleUrgent()">toggle urgent</button>
+    <button type="button" (click)="toggleUrgent()">urgent: {{ inbox().urgent ? 'on' : 'off' }}</button>
   `,
 })
 export class SignalsTemplateClassStyleExample {

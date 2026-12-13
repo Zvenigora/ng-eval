@@ -11,25 +11,38 @@ function entryAt(path: string): RegistryEntry {
 }
 
 // `entryAt` is try/core-eval.example.spec.ts's; its `typeInto` is not copied, since this case
-// changes the values by the example's button, not by a box.
+// types into the example's own input, not into a box.
 
 describe('the registrars page, zoneless', () => {
-  it('registrars: shows what the field state reads back, and the new values after the button sets the model', async () => {
+  it('registrars: shows the labels for the country, enables the postal code once the state is filled, and the other labels after the button', async () => {
     const fixture = TestBed.createComponent(Block);
     fixture.componentRef.setInput('entry', entryAt('features/forms-signals/registrars'));
     await fixture.whenStable();
     const element: HTMLElement = fixture.nativeElement;
     const text = (name: string) => element.querySelector(`demo-registrars dd.${name}`)?.textContent;
-    expect(text('hidden')).toBe('true');
-    expect(text('text')).toBe('Standard');
-    expect(text('disabled')).toBe('true');
-    expect(text('reasons')).toBe('ZIP is US-only');
-
-    (element.querySelector('demo-registrars button') as HTMLButtonElement).click();
-    await fixture.whenStable();
+    const input = (name: string) => element.querySelector(`demo-registrars input.${name}`) as HTMLInputElement;
+    const button = () => element.querySelector('demo-registrars button') as HTMLButtonElement;
     expect(text('hidden')).toBe('false');
-    expect(text('text')).toBe('Free shipping');
+    expect(text('state-text')).toBe('State');
+    expect(text('text')).toBe('ZIP');
+    expect(text('disabled')).toBe('true');
+    expect(text('reasons')).toBe('Fill in the state or province first');
+    expect(input('zip').disabled).toBe(true);
+    expect(button().textContent).toBe('country: US');
+
+    input('state').value = 'NY';
+    input('state').dispatchEvent(new Event('input'));
+    await fixture.whenStable();
     expect(text('disabled')).toBe('false');
     expect(text('reasons')).toBe('');
+    expect(input('zip').disabled).toBe(false);
+
+    button().click();
+    await fixture.whenStable();
+    expect(button().textContent).toBe('country: CA');
+    expect(text('hidden')).toBe('false');
+    expect(text('state-text')).toBe('Province');
+    expect(text('text')).toBe('Postal code');
+    expect(input('state').value).toBe('NY');
   });
 });

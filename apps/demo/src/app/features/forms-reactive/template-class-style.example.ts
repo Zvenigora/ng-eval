@@ -21,7 +21,7 @@ interface Inbox {
       <dt>fields['inbox'].style()</dt>
       <dd><output class="style">{{ json(inbox.style?.()) }}</output></dd>
     </dl>
-    <button type="button" (click)="toggleUrgent()">toggle urgent</button>
+    <button type="button" (click)="toggleUrgent()">urgent: {{ form.controls.urgent.value ? 'on' : 'off' }}</button>
   `,
 })
 export class ReactiveTemplateClassStyleExample implements OnDestroy {

@@ -151,7 +151,7 @@ export const REGISTRY: readonly RegistryEntry[] = [
       + 'and two fixed rules as its `class` and `style`, with `bindFieldProperties` and '
       + '`styleProperties` of `color` and `font-weight`, over a `FormGroup` whose controls start from '
       + 'the data. A paragraph binds the three, and the list shows each value. The button toggles '
-      + '`urgent`.',
+      + '`urgent` and shows it.',
     file: 'features/forms-reactive/template-class-style.example.ts',
     load: () => import('./features/forms-reactive/template-class-style.example')
       .then((m) => m.ReactiveTemplateClassStyleExample),
@@ -162,14 +162,16 @@ export const REGISTRY: readonly RegistryEntry[] = [
   {
     path: 'features/forms-signals/registrars',
     title: 'Visible, text and disabled, and their polarity',
-    summary: 'Registers three rules in a Signal Forms schema with `createExpressionRules`: the '
-      + 'expression by `evalVisible` on `state`, and two fixed rules by `evalText` and '
-      + '`evalDisabled` on `zip`. It shows what Angular\'s field state reads back. The button sets '
-      + 'the model to the US and a total of 120.',
+    summary: 'Registers rules in a Signal Forms schema with `createExpressionRules`: the expression '
+      + 'by `evalVisible` on `state`, a label by `evalText` on `state` and on `zip`, State and ZIP '
+      + 'for the US or Province and Postal code otherwise, and `evalDisabled` on `zip` until `state` '
+      + 'is filled, with a fixed reason. The inputs are bound by Angular\'s `FormField`, and the '
+      + 'list shows what the field state reads back. The button switches the country between US '
+      + 'and CA and shows it. These rules differ from the README\'s block.',
     file: 'features/forms-signals/registrars.example.ts',
     load: () => import('./features/forms-signals/registrars.example').then((m) => m.RegistrarsExample),
-    expression: "country === 'US'",
-    data: '{ "country": "CA", "state": "", "zip": "", "orderTotal": 80 }',
+    expression: "country === 'US' || country === 'CA'",
+    data: '{ "country": "US", "state": "", "zip": "" }',
     readme: { file: 'modules/eval-forms/README.md', anchor: 'visible-text-and-disabled-and-their-polarity' },
   },
   {
@@ -204,7 +206,7 @@ export const REGISTRY: readonly RegistryEntry[] = [
       + '`evalClass` and `evalStyle` on `unread`, with `createExpressionRules` given `styleProperties` '
       + 'of `color` and `font-weight`. The model comes from the data. A paragraph binds what '
       + '`TEMPLATE`, `CLASS` and `STYLE` read back, and the list shows each value. The button '
-      + 'toggles `urgent`.',
+      + 'toggles `urgent` and shows it.',
     file: 'features/forms-signals/template-class-style.example.ts',
     load: () => import('./features/forms-signals/template-class-style.example')
       .then((m) => m.SignalsTemplateClassStyleExample),
