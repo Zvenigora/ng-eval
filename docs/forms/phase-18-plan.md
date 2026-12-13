@@ -1,6 +1,6 @@
 # Phase 18 Plan — `@zvenigora/ng-eval-forms` 0.10.0, the template, `class` and `style` properties
 
-**Status: Revision 4, active: steps 1 to 7 done, step 8 next.** Step 1 ran this plan's measurements
+**Status: Revision 4, active: steps 1 to 8 done, step 9 next.** Step 1 ran this plan's measurements
 again on the maintainer's machine, made the plan active and opened [E13](../backlog.md#e13).
 Revision 2, in step 2, records P15 ([§ 2](#2-decisions--recorded-not-reopened)): `toClassList`
 splits an object's key as it splits a string. Revision 3, in step 4, records P16: the template's
@@ -430,7 +430,7 @@ that adds a line under the CHANGELOG's `[Unreleased]` names it in its Outcome
 | 5 | `/signals`' `class` and `style` | `signals/src/lib/rules.ts`, `class-style-keys.ts` (a sibling of `text-key.ts`, holding `CLASS` and `STYLE`), `rules.spec.ts` and `rules.invocation-count.spec.ts`, the `/signals` barrel and its spec, `src/export-list.spec.ts`, the README's sentences the new registrars make false and the root `README.md`'s row ([SR31](../standing-rules.md#sr31)), `CHANGELOG.md`; this plan's § 2 and § 3.7 and `docs/eval-template/design-session.md` for P17 (Revision 4) | `eval-forms` 0.10.0 |
 | 6 | `/signals`' template | `rules.ts`, `template-rule.ts` (the template's helpers, written again, P17), the comment in `/reactive`'s `field-template.ts` that names this step, the key file, their specs, the barrel's spec, `src/export-list.spec.ts`, the README's sentences the new registrar makes false and the root `README.md`'s row ([SR31](../standing-rules.md#sr31)), `CHANGELOG.md` | `eval-forms` 0.10.0 |
 | 7 | The README | `modules/eval-forms/README.md`, both entry points' `readme-examples.spec.ts`, `src/export-list.spec.ts` (`UNDOCUMENTED` emptied, step 2's `pending-readme` reason removed), `CHANGELOG.md`, `SECURITY.md` if a limit is copied there, `tools/published-links.txt` if a link into the repository is added | `eval-forms` 0.10.0 |
-| 8 | The demo pages | Under `apps/demo/src/app/`: two pages and their specs (P12), `registry.ts` and the files Phase 17's step 7 changed to add a page; 8b's Outcome and progress sweep | No package: the demo ships in none |
+| 8 | The demo pages | Under `apps/demo/src/app/`: two pages and their specs (P12), `registry.ts`, the files Phase 17's step 7 changed to add a page, and the registrars page and its spec (the maintainer's reading); the README's heading the registrars page links to, and a comment in its `/signals` block (8a); 8b's Outcome and progress sweep | No package: the demo ships in none |
 | 9 | The release commit | The previous release commit's list (eval-forms 0.9.0's, 7d9d488, and `eval-template` 0.1.0's, 384c9ca), adapted: `package.json`, `CHANGELOG.md` (line 3, [SR52](../standing-rules.md#sr52)), the README's publication sentences and Sibling packages, the root `README.md` and `CHANGELOG.md`, `SECURITY.md`, `CONTRIBUTING.md`, `docs/release-history.md`, `CLAUDE.md`, `docs/backlog-history.md` | The release, `eval-forms` 0.10.0 |
 | 10 | The post-publish record | `docs/backlog.md` (the Publication status row), `docs/backlog-history.md`, `docs/release-history.md`, `ROADMAP.md`, `CLAUDE.md`, `docs/README.md`, this plan, `docs/backlog-in-flight.md` | No package |
 | 11 | The retrospect | § 9 and § 10 of this plan, `docs/standing-rules.md` if a rule is promoted, the state lines | No package |
@@ -924,6 +924,36 @@ Two commits: 8a, the pages and their plumbing, which stops for the maintainer's 
 ([SR49](../standing-rules.md#sr49)); 8b, the Outcome and the progress sweep. A value a page shows is
 measured on the built bundle before a prompt states it; the final gate builds the demo from a
 deleted `.angular` ([SR50](../standing-rules.md#sr50)).
+
+- **Outcome** (2026-12-13, Revision 4). Three commits. **8a**, 911b6c3 (pack `m18-8a`): the pages
+  `features/forms-reactive/template-class-style` and `features/forms-signals/template-class-style`,
+  both titled "Template, class and style", each its README section's block with the expression box's
+  text as the template, fixed `class` and `style` rules, and `styleProperties` `color` and
+  `font-weight`; a paragraph binds `[class]`, `[style]` and the rendered text (P12), a list shows
+  each value, and a button toggles `urgent`. The values a page shows were measured on the built
+  bundles first: `Ann has 3 new, one urgent.`, `["badge","badge-urgent"]` and
+  `{"color":"red","font-weight":"700"}`, and after the toggle `Ann has 3 new.`, `["badge"]` and
+  `{"color":"gray","font-weight":"700"}`. In the README,
+  `### The three registrars, and their polarity` became
+  `### Visible, text and disabled, and their polarity`, count-free
+  ([SR52](../standing-rules.md#sr52)), with its two links, and the registrars page's title and
+  anchor followed; 7b's review Minor 3 became the comment "no evalClass registers on this field".
+  The code-reviewer read the README's lines and found nothing; the pages had none
+  ([SR49](../standing-rules.md#sr49)). **A second commit**, 27f7ede (pack `md8c`), is what the
+  maintainer asked for at his reading of 8a's pages, before 8b: the registrars page over
+  `{ country, state, zip }`, the expression box holding the `evalVisible` rule
+  `country === 'US' || country === 'CA'`, labels by country (State and ZIP for the US, Province and
+  Postal code otherwise), `zip` disabled while `state` is empty, and a button switching the country
+  between US and CA; each page's button now shows the value it switches ("country: US", "urgent:
+  on"). He chose the US and CA toggle and the buttons' text, each as recommended, over a US, CA and
+  GB cycle and buttons naming the action. **8b**, this commit: the Files row above widened to what
+  8a and the second commit changed outside it, this Outcome, and the progress sweep. demo 31 → 33,
+  by 8a's two smoke cases; the second commit changed three smoke cases and added none. The pages
+  ship in no package; 8a's README lines ship in `@zvenigora/ng-eval-forms` 0.10.0 as README text and
+  add no line under the CHANGELOG's *Unreleased* ([SR11](../standing-rules.md#sr11)). No register
+  entry opened or fixed, and neither 8a's gate nor the second commit's timed out a case. Gate on 8b:
+  3566 / 478 / 589 / 620 / 33 / 1151, 7 projects; doc-links 505 files / 3939 links / 29 published
+  / 0; release-tags 60 / 70 / 0.
 
 ### Step 9 — The release commit
 
