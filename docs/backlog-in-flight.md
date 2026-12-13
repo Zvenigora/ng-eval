@@ -16,7 +16,9 @@ refused until an `eval-template` minor renders over a case-insensitive signal co
 opened and fixed no entry. Step 6's first gate timed out one demo case, the signals error-policy
 page's, and its re-run, alone, on the same tree, was green: the second demo timeout, after f31a's,
 below, so [F37](backlog.md#f37) was opened by its own docs commit, on 2026-12-12, not scheduled
-([SR48](standing-rules.md#sr48)).
+([SR48](standing-rules.md#sr48)). After step 10's `Pages` deploy the footer showed the new commit
+beside two older versions until a reload that bypassed the cache, so [F38](backlog.md#f38) was
+opened by its own docs commit, on 2026-12-13, not scheduled.
 
 **The backlog batch [F34](backlog-retired.md#f34), [F35](backlog-retired.md#f35) and
 [F31](backlog-retired.md#f31)**, which the maintainer chose 2026-12-07, at Phase 17's boundary, ran
