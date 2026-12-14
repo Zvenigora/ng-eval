@@ -1,7 +1,8 @@
 # Phase 13 Plan — `@zvenigora/ng-eval-rules` 0.2.0, the engine
 
-**Status: Revision 1, no step run.** Step 1 runs [§ 1.3](#13-mechanism-questions-measured)'s
-measurements again on the maintainer's machine and makes the plan active.
+**Status: Revision 1, active: step 1 done, step 2 next.** Step 1 ran
+[§ 1.3](#13-mechanism-questions-measured)'s measurements again on the maintainer's machine and made
+the plan active.
 
 The design is [`design-session.md`](design-session.md)'s
 [§ 2.5](design-session.md#25-rule-sets-and-workflows) and [§ 2.6](design-session.md#26-the-engine),
@@ -16,9 +17,9 @@ what goes red.
 
 A statement here about how `eval-core` or `eval-rules` 0.1.1 behaves is a row of
 [§ 1.3](#13-mechanism-questions-measured), or it says it is a prediction. Revision 1's rows ran in
-the reviewing chat's sandbox, on bundles built from 10c6dd9, and are not pinned
-([SR47](../standing-rules.md#sr47)); step 1 runs them again on the maintainer's machine, on the
-bundles its gate builds.
+the reviewing chat's sandbox, on bundles built from 10c6dd9; step 1 ran them again on the
+maintainer's machine, on the bundles its gate built, and pinned the scripts and their output in the
+pack `m13-1a` ([SR47](../standing-rules.md#sr47)). No row changed.
 
 **Questions D9 and D10 are open**, in [§ 8](#8-questions), each put to the maintainer at the gate of
 the step that meets it. Neither blocks step 1 or step 2.
@@ -86,8 +87,8 @@ step.
 ### 1.3 Mechanism questions, measured
 
 Run on the sandbox's bundles of `eval-rules` and `eval-core`, built from 10c6dd9 (the `eval-rules`
-bundle's SHA-256 `d1e4c25f…`), under Node v22.23.5; M9 by `tsc --strict` alone. Not pinned
-([SR47](../standing-rules.md#sr47)): step 1 runs them again.
+bundle's SHA-256 `d1e4c25f…`), under Node v22.23.5; M9 by `tsc --strict` alone. Revision 1's run
+was not pinned ([SR47](../standing-rules.md#sr47)); step 1's, below the table, is.
 
 | Row | Question | Result |
 | :--- | :--- | :--- |
@@ -100,6 +101,14 @@ bundle's SHA-256 `d1e4c25f…`), under Node v22.23.5; M9 by `tsc --strict` alone
 | M7 | 1,000 rules whose `when` is false, one event each; 1,000 one-calculation rules with no filter | Of the same order, a few microseconds a rule on the sandbox, varying between repetitions by about three times. Not a figure to publish |
 | M8 | `triggers: [t]` with `t` = `{ event, match: { keys: [...] } }`; `match: 'a'`; `event: ''`; `match: [1]` | Compiles; `invalid-field` at `triggers[0].match`; `invalid-field` at `triggers[0].event`; `invalid-field` at `triggers[0].match` |
 | M9 | 0.1.1's `effects` type assigned to the widened type; `{ setValue: {} }`; one with `key`; a literal with `kye` | The first three compile; the fourth is a compile error |
+
+**Step 1's run** (the pack `m13-1a`, 2026-12-14). `measure.mjs`, M1 to M8, on the bundles the gate
+built at 4868bc9, under Node v26.4.0 on Windows, and `m9.ts` by the workspace's `tsc`. The two
+bundles' SHA-256s, `60c87074…` for `eval-core` and `d1e4c25f…` for `eval-rules`, are those of the
+sandbox's run of the same scripts, and the output is that run's from its second line on, but for
+M7's figures, which vary and are not compared. `tsc` printed no diagnostic for `m9.ts`. The exit
+code the pack records beside it is not the evidence: `%ERRORLEVEL%` in one `cmd` line is read before
+the line runs. Step 1's commit body pins the scripts and the outputs.
 
 ## 2. Decisions — recorded, not reopened
 
@@ -359,6 +368,21 @@ green; the gate is green with every project's count unchanged.
 
 **The wrong implementation** ([SR20](../standing-rules.md#sr20)): a row copied from Revision 1
 without its script run on the gate's bundles.
+
+- **Outcome** (2026-12-14, Revision 1). Every row of § 1.3 ran again in `m13-1a`, on the gate's
+  bundles built at 4868bc9, under Node v26.4.0 (§ 1.3, "Step 1's run"): no row differs from
+  Revision 1's, M7's figures apart, and no decision of § 2 is contradicted. `eval-rules`' source
+  imports from `eval-core` `EvalContext`, `EvalMemberWrite`, `EvalState`, `EvalTraceItem`,
+  `ParserOptions`, `call`, `compile`, `createDependencyTracker`, `defaultParserOptions`,
+  `extractExpression`, `findUnsupportedStatement`, `parse` and `stateCallback`, and § 3 needs no
+  name 0.1.1 does not already import, so the peer is expected to stay `>=0.16.2 <0.17.0`, a
+  prediction step 9 checks again. No entry in the register sends work to this phase. `CLAUDE.md`,
+  the skill, `ROADMAP.md`, `docs/README.md`, `docs/release-history.md` and
+  `docs/backlog-in-flight.md` name this plan active, step 1 done and step 2 next, and `ROADMAP.md`'s
+  table of phases gains Phase 13's row. The gate on the final tree, the counts steps 2 to 11 start
+  from: `eval-core` 3583, `eval-signals` 478, `eval-forms` 589, `eval-rules` 620, `demo` 33 and
+  `eval-template` 1151, unchanged; doc-links 506 files, 4072 links, 29 published, 0 dangling;
+  release-tags 62 rows, 72 tags, all annotated, 0 failing. Ships in no package.
 
 ### Step 2 — `key(args)`, the factory and `load`
 

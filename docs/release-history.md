@@ -133,6 +133,9 @@ unrelated subjects.
 
 ## Plans written and not released
 
-None: every plan written has released.
+Phase 13's is active, step 1 done.
+
+- [`eval-rules/phase-13-plan.md`](eval-rules/phase-13-plan.md) — Phase 13,
+  `@zvenigora/ng-eval-rules` 0.2.0: active.
 
 Each plan's first lines give its revision and what is open in it.
