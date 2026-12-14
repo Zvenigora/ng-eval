@@ -1,4 +1,5 @@
 import { AnyNode } from 'acorn';
+import { Registry } from '../classes/common';
 import { EvalContext, EvalMemberWrite, EvalState } from '../classes/eval';
 import { evaluate, parse } from '../functions';
 
@@ -277,6 +278,96 @@ describe('member-write policy', () => {
         const context = new PolicedContext(dataOf(), {});
 
         expect(run('let m = [...[1, 2].map(v => v)]; m[0] = 9; m[0]', context)).toBe(9);
+      });
+    });
+
+    describe('under caseInsensitive, a write through this to a name no source holds (A75)', () => {
+
+      // Records and allows, so the walk's own refusal follows: with no
+      // receiver of its own the target is the context (A56). The data is a
+      // `Registry` in both modes, as `fromContext` copies it under
+      // `caseInsensitive`.
+      class RecordingContext extends EvalContext {
+
+        readonly writes: EvalMemberWrite[] = [];
+
+        override checkMemberWrite(write: EvalMemberWrite): void {
+          this.writes.push(write);
+        }
+      }
+
+      const blocked = 'Write to the evaluation context is blocked for security reasons';
+
+      // ES2022, where logical assignment is.
+      const runAt2022 = (source: string, context: EvalContext): unknown =>
+        evaluate(parse(source, { ecmaVersion: 2022 }) as AnyNode,
+          EvalState.fromContext(context, context.options));
+
+      const contextOf = (caseInsensitive: boolean) => {
+        const registry = Registry.fromObject<string, unknown>({ x: 1 }, { caseInsensitive });
+        return new RecordingContext(registry, caseInsensitive ? { caseInsensitive: true } : {});
+      };
+
+      it.each([
+        ['an assignment', 'this.y = 1'],
+        ['an assignment to a computed literal key', 'this["y"] = 1'],
+        ['a compound assignment', 'this.y += 1'],
+        ['a logical assignment', 'this.y ??= 1'],
+        ['a postfix update', 'this.y++'],
+        ['a prefix update', '--this.y'],
+      ])('should hand the policy the key as written for %s, as case-sensitively', (_name, source) => {
+        for (const caseInsensitive of [true, false]) {
+          const context = contextOf(caseInsensitive);
+
+          expect(() => runAt2022(source, context)).toThrow(new Error(blocked));
+
+          expect(context.writes.map(w => w.key)).toEqual(['y']);
+          expect(context.writes[0].target).toBe(context);
+          expect((context.original as Registry<string, unknown>).toObject()).toEqual({ x: 1 });
+        }
+      });
+
+      it('should keep the spelling of a key no source holds, folding no case', () => {
+        const context = contextOf(true);
+
+        expect(() => runAt2022('this.Y = 1', context)).toThrow(new Error(blocked));
+
+        expect(context.writes.map(w => w.key)).toEqual(['Y']);
+      });
+
+      it('should still hand the policy the spelling the context holds, and write it', () => {
+        const context = contextOf(true);
+
+        expect(runAt2022('this.X = 7', context)).toBe(7);
+
+        expect(context.writes.map(w => w.key)).toEqual(['x']);
+        expect((context.original as Registry<string, unknown>).toObject()).toEqual({ x: 7 });
+      });
+
+      // A host's own context on a plain object, which `fromContext` does not copy. Up to 0.16.2
+      // the key `undefined` was also the one read and written, and a plain object answers it.
+      it.each([
+        ['an assignment', 'this.y = 1'],
+        ['a compound assignment', 'this.y += 1'],
+        ['a postfix update', 'this.y++'],
+      ])('should refuse %s over a plain object holding a property named undefined, writing nothing',
+        (_name, source) => {
+          const data = { undefined: 5, x: 1 };
+          const context = new RecordingContext(data, { caseInsensitive: true });
+
+          expect(() => runAt2022(source, context)).toThrow(new Error(blocked));
+
+          expect(context.writes.map(w => w.key)).toEqual(['y']);
+          expect(data).toEqual({ undefined: 5, x: 1 });
+        });
+
+      it('should read undefined, not a property or a lookup\'s answer for the key undefined', () => {
+        const context = new RecordingContext({ undefined: 5, x: 1 }, { caseInsensitive: true });
+        const looked = new RecordingContext({ x: 1 }, { caseInsensitive: true });
+        looked.lookups.push(key => (key === undefined ? 'U' : undefined));
+
+        expect(runAt2022('this.y', context)).toBeUndefined();
+        expect(runAt2022('this.y', looked)).toBeUndefined();
       });
     });
   });

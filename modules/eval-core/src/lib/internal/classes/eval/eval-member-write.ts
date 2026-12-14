@@ -34,7 +34,9 @@ export interface EvalMemberWrite {
   /**
    * The property about to be written, as the member visitor resolved it: a
    * computed key evaluated, and under `caseInsensitive` corrected to the
-   * spelling the target holds.
+   * spelling the target holds, or left as it is when the target holds none.
+   * A write through `this` is no exception; 0.16.2 gave undefined there
+   * (`docs/backlog-retired.md` A75).
    *
    * Undefined for a method call, which may write any number of properties.
    */

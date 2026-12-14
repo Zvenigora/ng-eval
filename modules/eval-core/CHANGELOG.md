@@ -12,6 +12,31 @@ Versions 0.1.104–0.1.107 are on npm without entries here.
 
 ## [Unreleased]
 
+### Fixed
+- **Under `caseInsensitive`, a write through `this` to a name the context holds under no spelling
+  used the key `undefined`.** In 0.16.2, over a context that does not hold `y`, `this.y = 1`,
+  `this["y"] = 1`, `this.y += 1` and `this.y++` asked `EvalContext.checkMemberWrite` with
+  `EvalMemberWrite.key` undefined, where case-sensitively it is `"y"`, and the walk read and wrote
+  under that key too. Over an `EvalContext` a host built on a plain object whose property named
+  `undefined` is not `undefined`, those writes wrote that property, with or without a policy, and
+  `this.y` read it; over a context with a lookup, `this.y` read what the lookup returned for
+  `undefined`. The key is now the one written, in both modes: a policy is asked about `"y"`,
+  `this.y` reads `undefined`, and once any policy allows the write the walk refuses it,
+  `Write to the evaluation context is blocked for security reasons`, as case-sensitively. A name the
+  context holds is still corrected to the spelling it holds. A policy that names the key in its
+  refusal now names it: `eval-template` 0.1.0's, for a template compiled with `contextReadOnly` and
+  `caseInsensitive`, says `Cannot assign to member 'y'`, where it said `'undefined'`.
+  `EvalMemberWrite.key`'s JSDoc, which ships in the types, says so.
+  [A75](../../docs/backlog-retired.md#a75).
+- **Documentation: two consequences of 0.16.1's key conversion, which its section left out.** An
+  object literal's computed key whose value is not a string, a number or a symbol creates the
+  property it converts to, as in JavaScript: `({ [null]: 1 })` is `{ null: 1 }`, `({ [1n]: 1 })` is
+  `{ "1": 1 }`, `({ [true]: 1 })` is `{ true: 1 }`, and `({ [k]: 1 })`, with `k` the array `["a"]`,
+  is `{ a: 1 }`, where 0.16.0 dropped the property and gave `{}`. And a read hook and a write policy
+  receive the converted key: for `o[["a"]]` a read hook's `EvalReadEvent.key` is `"a"`, and for
+  `o[["a"]] = 1` a write policy's `EvalMemberWrite.key` is `"a"`, where 0.16.0 gave each the array.
+  Both since 0.16.1. [A66](../../docs/backlog-retired.md#a66). No code changes.
+
 ---
 
 ## [0.16.2] - 2026-11-26

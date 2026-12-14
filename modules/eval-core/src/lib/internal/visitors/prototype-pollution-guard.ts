@@ -92,11 +92,13 @@ const DANGEROUS_CONSTRUCTORS = new Set([
  * that is an expression runs on what this returns, and the access uses the
  * same value, so a key such as `["__proto__"]`, which converts to
  * `"__proto__"`, is checked as the name it converts to, and a key object
- * cannot answer the check with one name and the access with another. A
- * literal key (`o["a"]`, `o[null]`) is not passed through it: no literal
- * converts to a dangerous name unless it is that string. The conversion runs
- * where the key is evaluated, so for a write it runs before the right side,
- * where JavaScript converts after it.
+ * cannot answer the check with one name and the access with another. In a
+ * member access a literal key (`o["a"]`, `o[null]`) is not passed through
+ * it: no literal converts to a dangerous name unless it is that string. In an
+ * object literal every computed key is, a literal one included, so
+ * `({ [null]: 1 })` is `{ null: 1 }` (`docs/backlog-retired.md` A66). The
+ * conversion runs where the key is evaluated, so for a write it runs before
+ * the right side, where JavaScript converts after it.
  * @param key The computed key's value
  * @returns The property key it names
  */

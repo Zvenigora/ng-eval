@@ -4393,7 +4393,49 @@ it.
 
 Placed from `ng-eval-0.16.1-fix-b.zip` (SHA-256 26b91124…2701b3), patch a3ebc8a9…076408, tree
 f644292c…. The published tarball equals the build of that tree file for file, and its `.d.ts` and
-README equal 0.16.0's. Left for the next release: [A66](backlog.md#a66).
+README equal 0.16.0's. Left for the next release: [A66](#a66).
+
+<a id="a66"></a>
+## A66 — `eval-core` 0.16.1's CHANGELOG left out two consequences of its key conversion
+
+**Package** core · **Kind** docs · **Status** **Retired — fixed** by ma75a, the fix commit of
+`eval-core`'s backlog batch, its own commit after the [Phase 18 plan](forms/phase-18-plan.md), for
+`eval-core` 0.16.3. Opened 2026-11-22 by 0.16.1's post-publish commit, from 188c0d9's code review;
+the backlog batch chosen at Phase 18's boundary ([SR48](standing-rules.md#sr48)), with [A75](#a75)
+
+As opened: [A65](#a65)'s fix converts a computed key before every check. Two consequences
+hold in 0.16.1 and are not in its `[0.16.1]` CHANGELOG section:
+
+- **An object literal's computed key that is not a string or number creates the property**, as in
+  JavaScript: `({ [null]: 1 })` is `{ null: 1 }`, `({ [1n]: 1 })` is `{ "1": 1 }`, `({ [true]: 1 })`
+  is `{ true: 1 }`, and `({ [k]: 1 })` with `k` the array `["a"]` is `{ a: 1 }`. 0.16.0 gave `{}` for
+  each: the property was dropped. The section's "`{ [["a"]]: 1 }` is `{ a: 1 }`" is true, and does
+  not say that this changed. `toPropertyKey`'s JSDoc says a literal key is not passed through it,
+  which holds in a member access and not in an object literal, where every computed key is; that
+  JSDoc is internal and does not ship.
+- **A read hook and a write policy receive the converted key.** For `o[["a"]]` a read hook's
+  `EvalReadEvent.key` was the array `["a"]`, outside its declared `string | number | symbol`, and
+  is `"a"`; for `o[["a"]] = 1` a write policy's `EvalMemberWrite.key` was `["a"]` and is `"a"`. The
+  section names only `SignalContextWriteError.key`.
+
+**Verified** by the reviewing chat on the build of 188c0d9's tree, against 0.16.0's published
+bundle: `m1.mjs` and `m2.mjs`, with their logs, in `ng-eval-0.16.1-record.zip`.
+
+**Not corrected in 0.16.1**: neither is false on a path the shipped section names, so they wait
+for the next release, as 0.16.0's M1 and M2 did (bf01f87).
+
+**The fix**: a line for each in `eval-core`'s next CHANGELOG section, saying it changed in 0.16.1;
+the JSDoc qualified to a member access; and a row for each, an object literal's non-string key and
+the key a read hook and a write policy receive.
+
+**Fixed** (ma75a): `eval-core`'s CHANGELOG names both in its Unreleased section, under Fixed,
+measured on 0.16.0 and 0.16.1 installed from npm and on the fix's build. It scopes the first to a
+key whose value is not a string, a number or a symbol: 0.16.0 kept a symbol key. `toPropertyKey`'s
+JSDoc says that a literal key is not converted in a member access and is in an object literal.
+Witnessed by `eval.service.prototype-pollution.spec.ts`' "creates the property an object literal's
+computed key of %s converts to, which 0.16.0 dropped (A66)", over `null`, a BigInt, a boolean and an
+array held in a name, and "hands a read hook and a write policy the converted key, not the array
+(A66)".
 
 <a id="a69"></a>
 ## A69 — `runRuleTest`'s comparison recurses once per level of nesting
@@ -4552,7 +4594,7 @@ while `this.y = 1`, for a name no receiver holds, is refused by `eval-core`
 - With `contextReadOnly` on, `{{ this.x = 5 }}` is a member write, and it is refused over a plain
   object, a class instance and a `Registry`, in both case modes, the caller's `x` unchanged. Under
   `caseInsensitive`, for a name the context does not hold, the refusal names `'undefined'`:
-  `{{ this.y = 1 }}` fails with `Cannot assign to member 'undefined'` ([A75](backlog.md#a75)).
+  `{{ this.y = 1 }}` fails with `Cannot assign to member 'undefined'` ([A75](#a75)).
 - With it off, `{{ this.x = 5 }}|{{ x }}|{{ this.x }}` over `{ x: 1 }` prints `5|5|5`.
   Case-sensitively the caller's `x` becomes `5`, over a plain object, a class instance, a `Registry`
   and a caller's `EvalContext`. Under `caseInsensitive`, over a plain object or a class instance,
@@ -4593,6 +4635,60 @@ value for the name is `undefined`, a refusal being a failure. Verified by
 contextReadOnly; with it off written to the object, never to an arrow function's parameter, or
 refused where the object's value is undefined, over a plain object, a class instance and a
 Registry in both modes"; 17-6e's record in the plan names its probes.
+
+<a id="a75"></a>
+## A75 — Under `caseInsensitive`, a write through `this` to a name no receiver held reached the write policy with no `key`
+
+**Package** core · **Kind** fix · **Status** **Retired — fixed** by ma75a, the fix commit of
+`eval-core`'s backlog batch, its own commit after the [Phase 18 plan](forms/phase-18-plan.md), for
+`eval-core` 0.16.3. Opened 2026-12-04 by its own docs commit, from the
+[Phase 17 plan](eval-template/plan.md)'s step 6 (measured for [A74](#a74)); below the fix bar; the
+backlog batch chosen at Phase 18's boundary ([SR48](standing-rules.md#sr48)), with [A66](#a66)
+
+As opened: under `caseInsensitive`, `this.y = 1` over a context whose object does not hold `y` asks
+`EvalContext.checkMemberWrite` with `key` undefined. Case-sensitively the same write gives `'y'`,
+and `o.y = 1` gives `'y'` in both modes. The walk then refuses the write,
+`Write to the evaluation context is blocked for security reasons`: with no receiver, the target is
+the context ([A56](backlog.md#a56)). A policy that names the key in its own refusal names
+`undefined`:
+`eval-template`'s `contextReadOnly` refusal reads `Cannot assign to member 'undefined'`
+([A74](#a74)).
+
+**Verified** 2026-12-04 by the reviewing chat on `@zvenigora/ng-eval-core` 0.16.2 installed from npm
+(`ma74`'s `key.mjs` and `key.log`): an `EvalContext` subclass that records each `checkMemberWrite`,
+over `{ x: 1 }` and, under `caseInsensitive`, over a `Registry` built from it, through
+`EvalService.simpleEval` with `onError: 'throw'`. `this.y = 1` records no `key` under
+`caseInsensitive` and `'y'` case-sensitively; `this.x = 5` records `'x'`; `this.X = 7` records `'x'`
+under `caseInsensitive`; `o.y = 1`, `o["y"] = 1` and `o.y++` over `{ o: { x: 1 } }` record `'y'`,
+and `o.X = 1` records `'x'` under `caseInsensitive` and `'X'` case-sensitively. Pinned by no row.
+
+**Fix**: hand the policy the key as the expression wrote it when the target holds no spelling of it,
+and say so in the JSDoc; `eval-template`'s refusal then names the key. It changes what a published
+policy receives, so it waits for a release of `eval-core`.
+
+**Fixed** (ma75a): both context branches of `member-expression.ts` fall back to the key as written
+when `getKey` finds no spelling, as an identifier write does ([A43](#a43)): `resolveMemberTarget`'s,
+which `=` takes, and `evaluateMember`'s, which a compound or logical assignment and an update take.
+The entry measured the policy's key for `this.y = 1`; the fix's measurement, on 0.16.2's published
+bundle, found the same `undefined` on `this["y"] = 1`, through the first, and on `this.y += 1`,
+`this.y ??= 1`, `this.y ||= 1` and `this.y++`, through the second. The fix's code review (ma75a)
+measured what the entry did not: the walk read and wrote under that `undefined` key too, so over an
+`EvalContext` a host built on a plain object whose property named `undefined` is not `undefined`,
+under `caseInsensitive`, `this.y = 1`, `this["y"] = 1`, `this.y += 1` and `this.y++` wrote that
+property, with or without a policy, and `this.y` read it, and over a context with a lookup `this.y`
+read the lookup's answer for `undefined`; a `Registry` store does not answer that key, which is why
+the first measurement saw a refusal. Under the fix the key as written is read and written: where
+`getKey` finds no spelling, `getThis` finds no receiver for it either, since it reads the original
+and the prior scopes as `getKey` does, so `this.y` reads `undefined` and the walk refuses the write,
+as case-sensitively; a name the context holds is still corrected to its spelling.
+`EvalMemberWrite.key`'s JSDoc says so, and the CHANGELOG's Unreleased section, under Fixed, with
+`eval-template` 0.1.0's refusal measured over the fix's build. Witnessed by
+`member-write-policy.spec.ts`' "should hand the policy the key as written for %s, as
+case-sensitively", over six writes in both modes, "should keep the spelling of a key no source
+holds, folding no case", "should still hand the policy the spelling the context holds, and write
+it", "should refuse %s over a plain object holding a property named undefined, writing nothing",
+over three writes, and "should read undefined, not a property or a lookup's answer for the key
+undefined".
 
 # B. `eval-core` — security and hygiene
 

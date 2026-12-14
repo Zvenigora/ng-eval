@@ -1034,8 +1034,9 @@ this boundary ([SR48](../standing-rules.md#sr48)).
   reviews stopped a commit on a sentence Claude's patch shipped, each re-cut as Claude's pre-flight
   miss (§ 10.3); no rule is promoted, the maintainer's decision at this step, and the working
   agreements of 2026-11-25 stay agreements (§ 10.5). At this phase boundary the maintainer chose the
-  backlog batch ([SR48](../standing-rules.md#sr48)): [A66](../backlog.md#a66) and
-  [A75](../backlog.md#a75), each `eval-core`'s, for its next release, so A75's status is no longer
+  backlog batch ([SR48](../standing-rules.md#sr48)): [A66](../backlog-retired.md#a66) and
+  [A75](../backlog-retired.md#a75), each `eval-core`'s, for its next release, so A75's status is no
+  longer
   "not scheduled", and both statuses and index rows name the batch. No plan is active: `CLAUDE.md`,
   the skill and `docs/README.md` name none, and `ROADMAP.md`, `docs/README.md` and
   `docs/release-history.md` list Phase 18 as complete. The step's Files line widens for this plan's
@@ -1259,7 +1260,8 @@ the steps they governed. The rule texts are in `docs/standing-rules.md`, each wi
 | The working agreements of 2026-11-25 | **Kept as agreements**, as Phase 17's [§ 10.5](../eval-template/plan.md#105-rules-weighed) decided | They held: no commit had a second review or a second fix round, and each re-cut was Claude's pre-flight miss, not a round (§ 10.3). They govern how the reviewing chat and the local agents divide a commit, outside this repository | § 10.3 |
 
 At this phase boundary the maintainer chose the backlog batch ([SR48](../standing-rules.md#sr48)):
-[A66](../backlog.md#a66) and [A75](../backlog.md#a75), each `eval-core`'s, for its next release.
+[A66](../backlog-retired.md#a66) and [A75](../backlog-retired.md#a75), each `eval-core`'s, for its
+next release.
 A66, two consequences of 0.16.1's key conversion that its CHANGELOG leaves out, was already for that
 release; A75, the write policy's `key` under `caseInsensitive` for a write through `this` to a name
 no receiver holds, was below the fix bar. The next phase is the maintainer's choice; a template rule

@@ -107,10 +107,13 @@ export const evaluateMember = (node: MemberExpression, st: EvalState, callback: 
       throw new Error(`Access to dangerous property "${String(key)}" is blocked for security reasons`);
     }
 
-    // For context objects, preserve case-insensitive behavior
+    // For context objects, preserve case-insensitive behavior. A key no source
+    // holds is kept as written, as an identifier keeps it
+    // (`docs/backlog-retired.md` A43): `getKey` gives `undefined` there, which
+    // a write policy was handed up to 0.16.2 (`docs/backlog-retired.md` A75).
     let contextKey: string | number | symbol | undefined = key;
     if (st.options?.caseInsensitive && typeof key === 'string') {
-      contextKey = st.context.getKey(key);
+      contextKey = st.context.getKey(key) ?? key;
       if (isDangerousProperty(contextKey)) {
         throw new Error(`Access to dangerous property "${String(contextKey)}" is blocked for security reasons`);
       }
@@ -342,9 +345,10 @@ export const resolveMemberTarget = (node: MemberExpression, st: EvalState, callb
       throw new Error(`Access to dangerous property "${String(key)}" is blocked for security reasons`);
     }
 
+    // A key no source holds is kept as written, as above.
     let contextKey: string | number | symbol | undefined = key;
     if (st.options?.caseInsensitive && typeof key === 'string') {
-      contextKey = st.context.getKey(key);
+      contextKey = st.context.getKey(key) ?? key;
       if (isDangerousProperty(contextKey)) {
         throw new Error(`Access to dangerous property "${String(contextKey)}" is blocked for security reasons`);
       }

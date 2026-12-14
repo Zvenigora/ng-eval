@@ -7,6 +7,14 @@ This was the "Work in flight" section of `backlog.md` until 2026-11-15. It moved
 that the register's preamble and its entries are read without it. Only its links to the live
 entries changed, from `#a56` to `backlog.md#a56`.
 
+**The backlog batch for `eval-core` 0.16.3**, chosen at Phase 18's boundary
+([SR48](standing-rules.md#sr48)), runs without a plan. ma75a, its fix commit, opened no entry and
+fixed these: [A75](backlog-retired.md#a75), under `caseInsensitive` a write through `this` to a name
+no source holds uses the key as written, where it used `undefined`, which the write policy was
+handed and, over a host's plain object whose property named `undefined` is not `undefined`, the walk
+read and wrote; and [A66](backlog-retired.md#a66), `eval-core`'s CHANGELOG names the two
+consequences of 0.16.1's key conversion that its section left out, and a row witnesses each.
+
 **The [Phase 18 plan](forms/phase-18-plan.md) is complete**, at Revision 4, steps 1 to 11:
 `@zvenigora/ng-eval-forms` 0.10.0, the template, `class` and `style` properties, published
 2026-12-13.
@@ -20,7 +28,8 @@ below, so [F37](backlog.md#f37) was opened by its own docs commit, on 2026-12-12
 beside two older versions until a reload that bypassed the cache, so [F38](backlog.md#f38) was
 opened by its own docs commit, on 2026-12-13, not scheduled. At the boundary after it, step 11,
 the retrospect, records the batch the maintainer chose ([SR48](standing-rules.md#sr48)):
-[A66](backlog.md#a66) and [A75](backlog.md#a75), each `eval-core`'s, for its next release.
+[A66](backlog-retired.md#a66) and [A75](backlog-retired.md#a75), each `eval-core`'s, for its next
+release.
 
 **The backlog batch [F34](backlog-retired.md#f34), [F35](backlog-retired.md#f35) and
 [F31](backlog-retired.md#f31)**, which the maintainer chose 2026-12-07, at Phase 17's boundary, ran
@@ -69,7 +78,8 @@ them able to fail.
 `@zvenigora/ng-eval-template` 0.1.0, a new package, published 2026-12-06. Steps 2 to 10 fixed no
 entry and opened none in their own commits; four findings outside this package
 were opened by docs commits of their own: [A71](backlog-retired.md#a71), from step 4's review,
-[A72](backlog-retired.md#a72) and [A73](backlog.md#a73), from step 5, and [A75](backlog.md#a75),
+[A72](backlog-retired.md#a72) and [A73](backlog.md#a73), from step 5, and
+[A75](backlog-retired.md#a75),
 from
 step 6. The commit that opened A75 opened [A74](backlog-retired.md#a74) too, from step 6: the
 README's write limits did not name a write through `this`. 17-6e, its own commit after step 6,

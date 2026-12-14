@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { EvalService } from './eval.service';
-import { EvalScope } from '../../internal/classes/eval';
+import { EvalContext, EvalHooks, EvalMemberWrite, EvalScope } from '../../internal/classes/eval';
 
 describe('EvalService - Prototype Pollution Prevention', () => {
   let service: EvalService;
@@ -417,6 +417,38 @@ describe('EvalService - Prototype Pollution Prevention', () => {
       expect(service.simpleEval('o[["b"]] = 1', { o })).toBe(1);
       expect(o['b']).toBe(1);
       expect(service.simpleEval('({ [["a"]]: 1 })', {})).toEqual({ a: 1 });
+    });
+
+    it.each([
+      ['null', '({ [null]: 1 })', { null: 1 }],
+      ['a BigInt', '({ [1n]: 1 })', { 1: 1 }],
+      ['a boolean', '({ [true]: 1 })', { true: 1 }],
+      ['an array held in a name', '({ [k]: 1 })', { a: 1 }],
+    ])('creates the property an object literal\'s computed key of %s converts to, which 0.16.0 dropped (A66)',
+      (_name, expr, expected) => {
+        expect(service.simpleEval(expr, { k: ['a'] })).toEqual(expected);
+      });
+
+    it('hands a read hook and a write policy the converted key, not the array (A66)', () => {
+      class RecordingContext extends EvalContext {
+        readonly keys: unknown[] = [];
+
+        override checkMemberWrite(write: EvalMemberWrite): void {
+          this.keys.push(write.key);
+        }
+      }
+      const hooks = new EvalHooks();
+      const read: unknown[] = [];
+      hooks.onRead(event => { read.push(event.key); });
+      const o: Record<string, unknown> = { a: 7 };
+      const context = new RecordingContext({ o }, {});
+
+      expect(service.simpleEval('o[["a"]]', context, { hooks })).toBe(7);
+      expect(read).toEqual(['o', 'a']);
+
+      expect(service.simpleEval('o[["a"]] = 1', context)).toBe(1);
+      expect(context.keys).toEqual(['a']);
+      expect(o['a']).toBe(1);
     });
 
     it('converts a key object once, so the check and the access see one name', () => {

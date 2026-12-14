@@ -235,7 +235,7 @@ and `v0.2.3`: lightweight tags from before the `<project>@<version>` names, whic
 | [A63](#a63) | No published package of the workspace loads in plain Node as installed: each throws at import, `ParserService` needing the JIT compiler, unless `@angular/compiler` was imported first | core | decision | Open, not scheduled ([SR48](standing-rules.md#sr48)) — opened 2026-11-18 by the [Phase 12 plan](eval-rules/plan.md)'s step 1, from its finding 25 (M14) |
 | [A64](#a64) | `eval-core` asks a write policy only at an expression's own assignments and updates and its own calls of the built-ins in its table of writers, so three kinds of route write: a table built-in that native code calls (`[1].forEach(t.push, t)`), a built-in outside the table that changes what it is handed (`getOrInsert` on a `Map` or a `WeakMap`, a regex's `lastIndex`, `RegExp#compile`, a `DataView`'s setters, `ArrayBuffer#transfer` and `resize`, an array iterator's `next`), and a function the host supplies (`Reflect.set`, `Atomics.store`); each writes what an expression was given under `eval-signals`', `eval-forms`' and `eval-rules`' contexts | core, signals, forms, rules, template | fix | Open — Not scheduled (SR48). Opened 2026-11-20 by the [Phase 12 plan](eval-rules/plan.md)'s step 4, from its second code review (I-A); its first commit, 2026-11-25, corrected the published packages' sentences false on 0.16.1 ([SR31](standing-rules.md#sr31)) and opened [A67](#a67); the fix's code commit, the same day, asks about a table built-in handed as an argument to a function the walk did not create: the direct-argument case is closed; the rest of the first kind and the other two kinds are open |
 | [A65](backlog-retired.md#a65) | A computed member key that is not a string, number or symbol passed the dangerous-name blocklist unconverted and was converted at the access: `o[["constructor"]]` read `Object`. Up to 0.12.0 a route to code execution, and from 0.12.1 to writes into `Object.prototype` | core | fix, security | **Retired — fixed 2026-11-21**; released 2026-11-22 in `eval-core` 0.16.1, tagged 188c0d9. Opened and retired by its post-publish commit |
-| [A66](#a66) | `eval-core` 0.16.1's CHANGELOG leaves out two consequences of its key conversion: an object literal's computed key that is not a string or number now creates the property, where 0.16.0 dropped it; and a read hook and a write policy receive the converted key, where they received the array | core | docs | Open — opened 2026-11-22 by 0.16.1's post-publish commit, from 188c0d9's code review; for `eval-core`'s next release, the backlog batch chosen at Phase 18's boundary ([SR48](standing-rules.md#sr48)), with [A75](#a75) |
+| [A66](backlog-retired.md#a66) | `eval-core` 0.16.1's CHANGELOG left out two consequences of its key conversion: an object literal's computed key that is not a string, number or symbol creates the property, where 0.16.0 dropped it; and a read hook and a write policy receive the converted key, where they received the array | core | docs | **Retired — fixed** by ma75a, the fix commit of `eval-core`'s backlog batch, for `eval-core` 0.16.3: its CHANGELOG's Unreleased section names both, and a row witnesses each. Opened 2026-11-22 by 0.16.1's post-publish commit, from 188c0d9's code review |
 | [A67](#a67) | A write of a name on `eval-core`'s blocklist of dangerous names is refused with `eval-core`'s own `Error` before the context is asked, for a bare name and for a member key on an object or array, so `eval-signals`' and `eval-forms`' write bypass, which matches `SignalContextWriteError` by class, routes it through `onError` like a runtime failure: under `'undefined'`, `eval-forms`' default, `o.constructor = 1` renders a blank. Nothing is written | core, signals, forms | fix | Open — not scheduled ([SR48](standing-rules.md#sr48)): a refused write, nothing written, and the READMEs say so. Opened 2026-11-25 by [A64](#a64)'s first commit, from its sweep |
 | [A68](#a68) | With a read hook installed, a fact's getter read by bare name runs twice per read: `fact + 1` calls it twice and `fact + fact` four times, against once and twice without the hook; a member read, `obj.fact + 1`, calls it once either way | core | fix | Open, not scheduled ([SR48](standing-rules.md#sr48)). Opened 2026-11-26 by the [Phase 12 plan](eval-rules/plan.md)'s step 5, from its second commit's review (M-2) |
 | [A70](backlog-retired.md#a70) | `eval-rules`' README did not say what the `{}` in `effects: { notify: {} }` is: an effect's declaration, which takes no key in 0.1.0 | rules | docs | **Retired — fixed 2026-12-06** by r011a (6c54a6e), the fix commit of `eval-rules`' backlog batch; released in `eval-rules` 0.1.1, published 2026-12-07, tagged at a65a5ef: the Quick start says that the `{}` is the effect's declaration and takes no key. Opened 2026-11-30 by the [Phase 12 plan](eval-rules/plan.md)'s step 11, from a reader's question on the Quick start |
@@ -243,7 +243,7 @@ and `v0.2.3`: lightweight tags from before the `<project>@<version>` names, whic
 | [A72](backlog-retired.md#a72) | The comment on `eval-rules`' internal `checkFacts` and the [Phase 12 plan](eval-rules/plan.md)'s finding 26 said that `eval-core` reads nothing from an array, a `Map`, a `Date` or a function, so refusing them as the facts loses nothing; it reads an array's and a function's own keys and `length`, a `Map`'s `size`, and inherited members such as an array's `map` and a `Date`'s `getTime` | rules | docs | **Retired — fixed 2026-12-06** by r011a (6c54a6e), the fix commit of `eval-rules`' backlog batch; released in `eval-rules` 0.1.1, published 2026-12-07, tagged at a65a5ef: the comment gives the measured reason, and finding 26 gains a note. Opened 2026-12-04 by its own docs commit, from the [Phase 17 plan](eval-template/plan.md)'s step 5 |
 | [A73](#a73) | `caseInsensitive` is read in places that can disagree: a `Registry` fixes its mode when built and keeps its `options` public and changeable, which `eval-core`'s store test reads at each call; the evaluation options are read truthy, a `Registry`'s only as a boolean; an `EvalContext`'s own `options` reach only its lookups; `createSignalContext` reads the option truthy | core, signals | decision | Open, not scheduled ([SR48](standing-rules.md#sr48)). Opened 2026-12-04 by its own docs commit, from the [Phase 17 plan](eval-template/plan.md)'s step 5 (17-5b); no published sentence is false: each README sentence describes `caseInsensitive: true` |
 | [A74](backlog-retired.md#a74) | `eval-template`'s README did not say where a write through `this` goes: with `contextReadOnly` on it is a member write, refused; with it off it goes to the object, never to an arrow function's parameter, and `eval-core` may refuse it, as it does where the object's value for the name is `undefined` | template | docs | **Retired — fixed 2026-12-05** by 17-6e, before `eval-template` 0.1.0: the README's write limits name a write through `this`. Opened 2026-12-04 by its own docs commit, from the [Phase 17 plan](eval-template/plan.md)'s step 6 (17-6c's review, R4) |
-| [A75](#a75) | Under `caseInsensitive`, a write through `this` to a name no receiver holds reaches the write policy with `key` undefined, so `eval-template`'s `contextReadOnly` refusal names `'undefined'` | core | fix | Open. Opened 2026-12-04 by its own docs commit, from the [Phase 17 plan](eval-template/plan.md)'s step 6 (measured for A74); below the fix bar: the walk refuses the write, and no property is written; the backlog batch chosen at Phase 18's boundary ([SR48](standing-rules.md#sr48)), with [A66](#a66), for `eval-core`'s next release |
+| [A75](backlog-retired.md#a75) | Under `caseInsensitive`, a write through `this` to a name no receiver held reached the write policy with `key` undefined, so `eval-template`'s `contextReadOnly` refusal named `'undefined'` | core | fix | **Retired — fixed** by ma75a, the fix commit of `eval-core`'s backlog batch, for `eval-core` 0.16.3: every write through `this` uses the key as written: the policy receives it, and nothing is read or written under `undefined`. Opened 2026-12-04 by its own docs commit, from the [Phase 17 plan](eval-template/plan.md)'s step 6 (measured for A74) |
 | [A69](backlog-retired.md#a69) | `runRuleTest`'s comparison recursed once per level of nesting the expectation and the result share, so a deep enough pair, or a cyclic expectation against a cyclic value, threw a `RangeError` | rules | fix | **Retired — fixed 2026-11-27** by 12.6e, before `eval-rules` 0.1.0: the comparison reads to a depth of 100. Opened 2026-11-27 by the [Phase 12 plan](eval-rules/plan.md)'s step 6, from 12.6b's review (I-2) |
 | [B1](backlog-retired.md#b1) | The `!isPrimitive` carve-out in `member-expression.ts` | core | decision → fix | **Retired — fixed 2026-10-02**; released 2026-10-03 in `eval-core` 0.9.0, tagged eb403c0. A primitive receiver is refused `constructor`, `__proto__`, `prototype` and the four accessor definers; `toString` and its five kin stay readable |
 | [B2](backlog-retired.md#b2) | `pattern.ts:83` logs the whole `EvalState` | core | fix | **Retired — fixed**, Phase 2 step 0; released in `eval-core` 0.4.0 |
@@ -1287,36 +1287,6 @@ Then patch releases of
 
 *Recorded*: the [Phase 12 plan](eval-rules/plan.md) § 3.5's note and "Step 4, as written".
 
-<a id="a66"></a>
-## A66 — `eval-core` 0.16.1's CHANGELOG leaves out two consequences of its key conversion
-
-**Package** core · **Kind** docs · **Status** Open. Opened 2026-11-22 by 0.16.1's post-publish commit, from 188c0d9's code review; for `eval-core`'s next release, the backlog batch chosen at Phase 18's boundary ([SR48](standing-rules.md#sr48)), with [A75](#a75)
-
-[A65](backlog-retired.md#a65)'s fix converts a computed key before every check. Two consequences
-hold in 0.16.1 and are not in its `[0.16.1]` CHANGELOG section:
-
-- **An object literal's computed key that is not a string or number creates the property**, as in
-  JavaScript: `({ [null]: 1 })` is `{ null: 1 }`, `({ [1n]: 1 })` is `{ "1": 1 }`, `({ [true]: 1 })`
-  is `{ true: 1 }`, and `({ [k]: 1 })` with `k` the array `["a"]` is `{ a: 1 }`. 0.16.0 gave `{}` for
-  each: the property was dropped. The section's "`{ [["a"]]: 1 }` is `{ a: 1 }`" is true, and does
-  not say that this changed. `toPropertyKey`'s JSDoc says a literal key is not passed through it,
-  which holds in a member access and not in an object literal, where every computed key is; that
-  JSDoc is internal and does not ship.
-- **A read hook and a write policy receive the converted key.** For `o[["a"]]` a read hook's
-  `EvalReadEvent.key` was the array `["a"]`, outside its declared `string | number | symbol`, and
-  is `"a"`; for `o[["a"]] = 1` a write policy's `EvalMemberWrite.key` was `["a"]` and is `"a"`. The
-  section names only `SignalContextWriteError.key`.
-
-**Verified** by the reviewing chat on the build of 188c0d9's tree, against 0.16.0's published
-bundle: `m1.mjs` and `m2.mjs`, with their logs, in `ng-eval-0.16.1-record.zip`.
-
-**Not corrected in 0.16.1**: neither is false on a path the shipped section names, so they wait
-for the next release, as 0.16.0's M1 and M2 did (bf01f87).
-
-**The fix**: a line for each in `eval-core`'s next CHANGELOG section, saying it changed in 0.16.1;
-the JSDoc qualified to a member access; and a row for each, an object literal's non-string key and
-the key a read hook and a write policy receive.
-
 <a id="a67"></a>
 ## A67 — A blocklisted name's write is routed through `onError`, so `'undefined'` renders a blank
 
@@ -1434,30 +1404,6 @@ where the option is taken, as `eval-template` does for an `EvalContext`'s own; a
 either reading changes behaviour in `eval-core` and, through it, `eval-signals`, so it waits
 for a minor of each.
 
-<a id="a75"></a>
-## A75 — Under `caseInsensitive`, a write through `this` to a name no receiver holds reaches the write policy with no `key`
-
-**Package** core · **Kind** fix · **Status** Open. Opened 2026-12-04 by its own docs commit, from the [Phase 17 plan](eval-template/plan.md)'s step 6 (measured for [A74](backlog-retired.md#a74)); below the fix bar: `EvalMemberWrite`'s JSDoc gives `key` as the property about to be written, corrected under `caseInsensitive` to the spelling the target holds, and here the target holds none and the walk refuses the write after the policy is asked; the backlog batch chosen at Phase 18's boundary ([SR48](standing-rules.md#sr48)), with [A66](#a66), for `eval-core`'s next release
-
-Under `caseInsensitive`, `this.y = 1` over a context whose object does not hold `y` asks
-`EvalContext.checkMemberWrite` with `key` undefined. Case-sensitively the same write gives `'y'`,
-and `o.y = 1` gives `'y'` in both modes. The walk then refuses the write,
-`Write to the evaluation context is blocked for security reasons`: with no receiver, the target is
-the context ([A56](#a56)). A policy that names the key in its own refusal names `undefined`:
-`eval-template`'s `contextReadOnly` refusal reads `Cannot assign to member 'undefined'`
-([A74](backlog-retired.md#a74)).
-
-**Verified** 2026-12-04 by the reviewing chat on `@zvenigora/ng-eval-core` 0.16.2 installed from npm
-(`ma74`'s `key.mjs` and `key.log`): an `EvalContext` subclass that records each `checkMemberWrite`,
-over `{ x: 1 }` and, under `caseInsensitive`, over a `Registry` built from it, through
-`EvalService.simpleEval` with `onError: 'throw'`. `this.y = 1` records no `key` under
-`caseInsensitive` and `'y'` case-sensitively; `this.x = 5` records `'x'`; `this.X = 7` records `'x'`
-under `caseInsensitive`; `o.y = 1`, `o["y"] = 1` and `o.y++` over `{ o: { x: 1 } }` record `'y'`,
-and `o.X = 1` records `'x'` under `caseInsensitive` and `'X'` case-sensitively. Pinned by no row.
-
-**Fix**: hand the policy the key as the expression wrote it when the target holds no spelling of it,
-and say so in the JSDoc; `eval-template`'s refusal then names the key. It changes what a published
-policy receives, so it waits for a release of `eval-core`.
 ---
 
 # B. `eval-core` — security and hygiene
