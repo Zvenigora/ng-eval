@@ -4398,10 +4398,11 @@ README equal 0.16.0's. Left for the next release: [A66](#a66).
 <a id="a66"></a>
 ## A66 — `eval-core` 0.16.1's CHANGELOG left out two consequences of its key conversion
 
-**Package** core · **Kind** docs · **Status** **Retired — fixed** by ma75a, the fix commit of
-`eval-core`'s backlog batch, its own commit after the [Phase 18 plan](forms/phase-18-plan.md), for
-`eval-core` 0.16.3. Opened 2026-11-22 by 0.16.1's post-publish commit, from 188c0d9's code review;
-the backlog batch chosen at Phase 18's boundary ([SR48](standing-rules.md#sr48)), with [A75](#a75)
+**Package** core · **Kind** docs · **Status** **Retired — fixed** by ma75b (a6db56a), the fix commit
+of `eval-core`'s backlog batch, its own commit after the [Phase 18 plan](forms/phase-18-plan.md), a
+re-cut of ma75a; released in `eval-core` 0.16.3, pending publish. Opened 2026-11-22 by 0.16.1's
+post-publish commit, from 188c0d9's code review; the backlog batch chosen at Phase 18's boundary
+([SR48](standing-rules.md#sr48)), with [A75](#a75)
 
 As opened: [A65](#a65)'s fix converts a computed key before every check. Two consequences
 hold in 0.16.1 and are not in its `[0.16.1]` CHANGELOG section:
@@ -4428,7 +4429,7 @@ for the next release, as 0.16.0's M1 and M2 did (bf01f87).
 the JSDoc qualified to a member access; and a row for each, an object literal's non-string key and
 the key a read hook and a write policy receive.
 
-**Fixed** (ma75a): `eval-core`'s CHANGELOG names both in its Unreleased section, under Fixed,
+**Fixed** (ma75b): `eval-core`'s CHANGELOG names both in its Unreleased section, under Fixed,
 measured on 0.16.0 and 0.16.1 installed from npm and on the fix's build. It scopes the first to a
 key whose value is not a string, a number or a symbol: 0.16.0 kept a symbol key. `toPropertyKey`'s
 JSDoc says that a literal key is not converted in a member access and is in an object literal.
@@ -4639,11 +4640,12 @@ Registry in both modes"; 17-6e's record in the plan names its probes.
 <a id="a75"></a>
 ## A75 — Under `caseInsensitive`, a write through `this` to a name no receiver held reached the write policy with no `key`
 
-**Package** core · **Kind** fix · **Status** **Retired — fixed** by ma75a, the fix commit of
-`eval-core`'s backlog batch, its own commit after the [Phase 18 plan](forms/phase-18-plan.md), for
-`eval-core` 0.16.3. Opened 2026-12-04 by its own docs commit, from the
-[Phase 17 plan](eval-template/plan.md)'s step 6 (measured for [A74](#a74)); below the fix bar; the
-backlog batch chosen at Phase 18's boundary ([SR48](standing-rules.md#sr48)), with [A66](#a66)
+**Package** core · **Kind** fix · **Status** **Retired — fixed** by ma75b (a6db56a), the fix commit
+of `eval-core`'s backlog batch, its own commit after the [Phase 18 plan](forms/phase-18-plan.md), a
+re-cut of ma75a; released in `eval-core` 0.16.3, pending publish. Opened 2026-12-04 by its own docs
+commit, from the [Phase 17 plan](eval-template/plan.md)'s step 6 (measured for [A74](#a74)); below
+the fix bar; the backlog batch chosen at Phase 18's boundary ([SR48](standing-rules.md#sr48)), with
+[A66](#a66)
 
 As opened: under `caseInsensitive`, `this.y = 1` over a context whose object does not hold `y` asks
 `EvalContext.checkMemberWrite` with `key` undefined. Case-sensitively the same write gives `'y'`,
@@ -4666,7 +4668,7 @@ and `o.X = 1` records `'x'` under `caseInsensitive` and `'X'` case-sensitively. 
 and say so in the JSDoc; `eval-template`'s refusal then names the key. It changes what a published
 policy receives, so it waits for a release of `eval-core`.
 
-**Fixed** (ma75a): both context branches of `member-expression.ts` fall back to the key as written
+**Fixed** (ma75b): both context branches of `member-expression.ts` fall back to the key as written
 when `getKey` finds no spelling, as an identifier write does ([A43](#a43)): `resolveMemberTarget`'s,
 which `=` takes, and `evaluateMember`'s, which a compound or logical assignment and an update take.
 The entry measured the policy's key for `this.y = 1`; the fix's measurement, on 0.16.2's published

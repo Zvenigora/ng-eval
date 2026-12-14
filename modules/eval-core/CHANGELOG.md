@@ -1,6 +1,6 @@
 # Changelog — `@zvenigora/ng-eval-core`
 
-All notable changes to `@zvenigora/ng-eval-core` are documented in this file. The other two packages in this repository keep their own, listed in the [root changelog](../../CHANGELOG.md).
+All notable changes to `@zvenigora/ng-eval-core` are documented in this file. The other packages in this repository keep their own, listed in the [root changelog](../../CHANGELOG.md).
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this package adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
@@ -11,6 +11,17 @@ Versions 0.1.104–0.1.107 are on npm without entries here.
 ---
 
 ## [Unreleased]
+
+---
+
+## [0.16.3] - 2026-12-14
+
+**A patch that fixes [A75](../../docs/backlog-retired.md#a75)**, the key a write through `this` uses
+under `caseInsensitive` for a name the context holds under no spelling, and documents
+[A66](../../docs/backlog-retired.md#a66), two consequences of 0.16.1's key conversion. No exported
+symbol changes shape: the types differ from 0.16.2's only in `EvalMemberWrite.key`'s JSDoc.
+`eval-signals`, `eval-forms`, `eval-rules` and `eval-template` take it through their `eval-core`
+ranges and do not release.
 
 ### Fixed
 - **Under `caseInsensitive`, a write through `this` to a name the context holds under no spelling

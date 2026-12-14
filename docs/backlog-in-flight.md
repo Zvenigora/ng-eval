@@ -8,12 +8,14 @@ that the register's preamble and its entries are read without it. Only its links
 entries changed, from `#a56` to `backlog.md#a56`.
 
 **The backlog batch for `eval-core` 0.16.3**, chosen at Phase 18's boundary
-([SR48](standing-rules.md#sr48)), runs without a plan. ma75a, its fix commit, opened no entry and
-fixed these: [A75](backlog-retired.md#a75), under `caseInsensitive` a write through `this` to a name
-no source holds uses the key as written, where it used `undefined`, which the write policy was
-handed and, over a host's plain object whose property named `undefined` is not `undefined`, the walk
-read and wrote; and [A66](backlog-retired.md#a66), `eval-core`'s CHANGELOG names the two
-consequences of 0.16.1's key conversion that its section left out, and a row witnesses each.
+([SR48](standing-rules.md#sr48)), runs without a plan. ma75b (a6db56a), its fix commit, a re-cut of
+ma75a, opened no entry and fixed these: [A75](backlog-retired.md#a75), under `caseInsensitive` a
+write through `this` to a name no source holds uses the key as written, where it used `undefined`,
+which the write policy was handed and, over a host's plain object whose property named `undefined`
+is not `undefined`, the walk read and wrote; and [A66](backlog-retired.md#a66), `eval-core`'s
+CHANGELOG names the two consequences of 0.16.1's key conversion that its section left out, and a row
+witnesses each. mc163a, the release commit, released them as `eval-core` 0.16.3, a patch, pending
+publish; the record waits on the publish.
 
 **The [Phase 18 plan](forms/phase-18-plan.md) is complete**, at Revision 4, steps 1 to 11:
 `@zvenigora/ng-eval-forms` 0.10.0, the template, `class` and `style` properties, published
