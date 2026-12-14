@@ -350,7 +350,12 @@ What is left is smaller, and none of it blocks a plan:
 3. **The "Default" rows** of the questionnaire were agreed in blocks and never discussed one by one.
 4. **`onError` and `onInit`.** Whether a failing `onInit` item runs the rule's `onError` section was
    not asked.
+   *Answered* by Phase 13's [plan](phase-13-plan.md#2-decisions--recorded-not-reopened), its D7: it
+   does not, and the engine's `onError` callback hears of the failure, with the phase `'init'`.
 5. **Where the async rule run ships.** It is placed after `/signals`, as 0.5.0; the order of those
    two slices was not asked, and neither depends on the other.
 6. **A filter's `when` and the event index.** The engine indexes rules by event name and `match`;
    a `when` predicate is evaluated per candidate rule, so its cost is per event, not per index.
+   *Taken up* by Phase 13's [plan](phase-13-plan.md#12-findings-that-shape-the-plan), its finding 9
+   and reading R16: the README states that a `when` runs per candidate rule per event, and gives no
+   figure.
