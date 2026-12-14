@@ -5,6 +5,7 @@ import {
   type CompileRuleOptions,
   type RuleProblem,
 } from './compile-rule';
+import { evaluateInit } from './evaluate-rule';
 
 /**
  * `compileRule`: the Phase 12 plan's § 3.4, step 3's exit criteria.
@@ -783,7 +784,8 @@ describe('compileRule: one row per rejection (§ 3.4)', () => {
 
   it('gives every code the source can give, in some row', () => {
     // A code in the list that no row gives is either dead or untested.
-    const given = new Set(REJECTIONS.map((row) => row.problem.code));
+    // `duplicate-id` is an engine's `load`'s, and `rule-engine.spec.ts` gives it.
+    const given = new Set([...REJECTIONS.map((row) => row.problem.code), 'duplicate-id']);
     expect(RULE_PROBLEM_CODES.filter((code) => !given.has(code))).toEqual([]);
   });
 });
@@ -901,23 +903,72 @@ describe('compileRule\'s options (§ 8 q21)', () => {
     expect(result.ok ? compiledRuleInternals(result.rule)?.effects : undefined).toEqual(['shown', 'notify']);
   });
 
-  it('throws for a symbol or a non-enumerable key in an effect\'s declaration (step 4 ninth review, M-1)', () => {
+  it('throws for a symbol or a non-enumerable key other than key in an effect\'s declaration (step 4 ninth review, M-1)', () => {
     expect(() =>
       compileRule(ORDER, { effects: { notify: { [Symbol('k')]: 1 } } } as unknown as CompileRuleOptions)
     ).toThrow('compileRule: the effect "notify" declares "Symbol(k)", which this release does not define.');
-    const hidden = Object.defineProperty({}, 'key', { value: 1, enumerable: false });
+    const hidden = Object.defineProperty({}, 'kye', { value: () => 1, enumerable: false });
     expect(() => compileRule(ORDER, { effects: { notify: hidden } } as unknown as CompileRuleOptions)).toThrow(
-      'compileRule: the effect "notify" declares "key", which this release does not define.'
+      'compileRule: the effect "notify" declares "kye", which this release does not define.'
     );
   });
 
-  it('throws for a key in an effect\'s declaration, which this release does not define', () => {
-    expect(() =>
-      compileRule(ORDER, { effects: { notify: { key: 1 } } } as unknown as CompileRuleOptions)
-    ).toThrow(
-      'compileRule: the effect "notify" declares "key", which this release does not define. ' +
-      'An effect\'s declaration is an empty object.'
+  it('throws for a key other than key in an effect\'s declaration, which this release does not define (R8)', () => {
+    let error: unknown;
+    try {
+      compileRule(ORDER, { effects: { notify: { key: () => 1, kye: () => 1 } } } as unknown as CompileRuleOptions);
+    } catch (caught) {
+      error = caught;
+    }
+    expect(error).toBeInstanceOf(Error);
+    expect((error as Error).message).toBe(
+      'compileRule: the effect "notify" declares "kye", which this release does not define. ' +
+      'An effect\'s declaration is {} or { key }, its key a function.'
     );
+  });
+
+  it('throws a TypeError for a key in an effect\'s declaration that is not a function, a non-enumerable one included (R8)', () => {
+    const hidden = Object.defineProperty({}, 'key', { value: 1, enumerable: false });
+    for (const declaration of [{ key: 1 }, { key: null }, { key: 'k' }, { key: {} }, hidden]) {
+      let error: unknown;
+      try {
+        compileRule(ORDER, { effects: { notify: declaration } } as unknown as CompileRuleOptions);
+      } catch (caught) {
+        error = caught;
+      }
+      expect(error).toBeInstanceOf(TypeError);
+      expect((error as Error).message).toBe(
+        'compileRule: the effect "notify" declares key, which is a function of the effect\'s arguments'
+      );
+    }
+  });
+
+  it('accepts a function key in an effect\'s declaration, does not call it, and compiles the same rule as without it (R8)', () => {
+    const rule = { id: 'r', onInit: ['setValue("f", 1)'] };
+    let calls = 0;
+    const key = (args: readonly unknown[]): unknown => {
+      calls++;
+      return args[0];
+    };
+    const hidden = Object.defineProperty({}, 'key', { value: key, enumerable: false });
+    const plain = compileRule(rule, { effects: { setValue: {} } });
+    for (const declaration of [{ key }, hidden, { key: undefined }]) {
+      const keyed = compileRule(rule, { effects: { setValue: declaration } });
+      expect(keyed.ok).toBe(true);
+      expect(keyed.problems).toEqual([]);
+      if (keyed.ok && plain.ok) {
+        expect(compiledRuleInternals(keyed.rule)?.effects).toEqual(['setValue']);
+        // A trace entry's `at` is a time, so the runs are compared by their status and effects.
+        const run = (compiled: typeof plain.rule) => {
+          const { status, effects } = evaluateInit(compiled, { facts: {} });
+          return { status, effects };
+        };
+        expect(run(keyed.rule)).toEqual(run(plain.rule));
+        expect(run(keyed.rule)).toEqual({ status: 'completed', effects: [{ name: 'setValue', args: ['f', 1] }] });
+      }
+    }
+    expect(plain.ok).toBe(true);
+    expect(calls).toBe(0);
   });
 });
 

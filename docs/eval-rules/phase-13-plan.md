@@ -1,8 +1,8 @@
 # Phase 13 Plan — `@zvenigora/ng-eval-rules` 0.2.0, the engine
 
-**Status: Revision 1, active: step 1 done, step 2 next.** Step 1 ran
+**Status: Revision 1, active: steps 1 and 2 done, step 3 next.** Step 1 ran
 [§ 1.3](#13-mechanism-questions-measured)'s measurements again on the maintainer's machine and made
-the plan active.
+the plan active; step 2 built R8, `createRuleEngine` and `load`.
 
 The design is [`design-session.md`](design-session.md)'s
 [§ 2.5](design-session.md#25-rule-sets-and-workflows) and [§ 2.6](design-session.md#26-the-engine),
@@ -398,6 +398,33 @@ loads nothing (the previous set still runs, once step 3 can show it); a duplicat
 
 **Probes**: the `key` check removed; the index prefix removed; a partial load (the good rules kept).
 
+- **Outcome** (2026-12-14, Revision 1). R8: `compileRule` accepts a declaration's `key` that is a
+  function, or `undefined`, which is absent, and does not call it; a `key` of any other type throws
+  a `TypeError`, and any other own key throws as before, its message now saying that a declaration
+  is `{}` or `{ key }`. `CompileRuleOptions.effects` is typed with the new `RuleEffectDeclaration`.
+  `createRuleEngine`, in the new `rule-engine.ts`, defines the options that loading reads, with the
+  ports: `facts`, `sink`, `functions`, `effects`, `statements` and `colonIdentifiers`. Of § 3.2's
+  others, `onRun` and `onError` join in step 3, `maxDepth` in step 4 and `onConflict` in step 5,
+  each with the step that reads it, so the exit criterion's "each option of the wrong type" is read
+  as each option this step defines; this reading is Claude's. `statements`, `colonIdentifiers` and
+  `effects` go through `compileRule`'s own reader, whose throws pass through with its message, as
+  `RuleRegistry`'s `compile` options do. The engine is frozen and holds `load` alone. `load`
+  prefixes each problem's path with its rule's index, a rule's own problem at `[i]`, and gives a new
+  code, `duplicate-id`, at `[i].id`, for a rule that compiled whose `id` an earlier rule that
+  compiled has; a rule that did not compile is compared with none, a reading of Claude's. The
+  README's table of problem codes gains its row, which widens step 2's Files line, and
+  `compile-rule.spec.ts`' row that gives every code counts it as `rule-engine.spec.ts`' to give.
+  That a failed `load` loads nothing has no witness yet: P3, a partial load, turned no row red, as
+  predicted, and step 3's exit criteria now hold it. The README's Quick start says what a
+  declaration takes; the CHANGELOG's `[Unreleased]` gains Added and Changed lines
+  ([SR11](../standing-rules.md#sr11)); `src/export-list.spec.ts` allowlists the new exports under
+  `pending-readme`, a reason this copy alone defines, until step 7. Probes P1 to P20, pinned in the
+  pack `m13-2a`, each turned red the rows predicted for it, and every new row is red under at least
+  one. The gate on the final tree: `eval-core` 3583, `eval-signals` 478, `eval-forms` 589,
+  `eval-rules` 638, `demo` 33 and `eval-template` 1151; doc-links 508 files, 4073 links, 29
+  published, 0 dangling; release-tags 62 rows, 72 tags, all annotated, 0 failing. Ships in
+  `eval-rules` 0.2.0.
+
 ### Step 3 — `emit`: matching, the facts, the batch, the sink, the report
 
 § 3.4's steps 1 to 5 and 7, R4 to R7, R10, and the report (§ 3.9). D9 is put at this step's gate.
@@ -407,7 +434,8 @@ decides (finding 2); a rule with two matching triggers runs once; a rule with no
 runs; `facts` is called once per event with a match, and not for one with none; every rule reads the
 same frozen event; the batch is in load order; an empty batch does not call the sink; a sink that
 throws gives "failed, state unknown" and the next `emit` runs; a sink that returns a thenable fails
-its batch with D1's message, and its `then` is not called; `onRun` is called once per event.
+its batch with D1's message, and its `then` is not called; `onRun` is called once per event; after
+a `load` that returned problems, the set loaded before it still runs (step 2's P3).
 
 **Probes**: facts read once per rule; the event rebuilt per rule; the batch in run order reversed;
 the thenable awaited.

@@ -8,6 +8,32 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+- **The engine's factory, `createRuleEngine(options)`**, with the types `RuleEngine`,
+  `RuleEngineOptions` and `RuleEngineLoadResult`. Its options are the ports `facts` and `sink`, each
+  a required function; `functions`, the host's implementations by name, whose names are declared to
+  `compileRule`; and `effects`, `statements` and `colonIdentifiers`, handed to `compileRule`. It
+  throws a `TypeError` for options that are not a plain object; for an own key it does not define, a
+  symbol or a non-enumerable one included; for a `facts` or a `sink` that is not a function, absent
+  included; and for `functions` that is not a plain object, or whose own keys include a symbol or a
+  name whose implementation is not a function. What `compileRule` throws for `statements`,
+  `colonIdentifiers` and `effects` passes through. The engine is frozen.
+- **`RuleEngine.load(rules)`** compiles each rule of an array with the engine's options. When none
+  has a problem, and no rule's `id` is that of an earlier rule, the rules become the engine's set;
+  otherwise nothing loads, and the result holds every problem, each path prefixed by its rule's
+  index in the array, `[2].calculations[0].value`, and a rule's own problem at `[2]`. It throws a
+  `TypeError` for `rules` that is not an array.
+- **The problem code `duplicate-id`**, which `load` gives at `[i].id` for each rule that compiled
+  whose `id` an earlier rule that compiled has; a rule that did not compile is compared with none.
+  `compileRule` alone never gives it.
+
+### Changed
+- **An effect's declaration takes `key`**, a function of the effect's arguments, typed by the new
+  `RuleEffectDeclaration`, with which `CompileRuleOptions.effects` is typed. `compileRule` does not
+  call it. A `key` that is neither a function nor `undefined` throws a `TypeError`, and any other
+  key in a declaration still throws, its message now saying that a declaration is `{}` or `{ key }`.
+  0.1.x threw for `key` too.
+
 ---
 
 ## [0.1.1] - 2026-12-07

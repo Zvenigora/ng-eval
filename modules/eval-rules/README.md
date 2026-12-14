@@ -83,12 +83,13 @@ evaluateRule(compiled.rule, {
 }).status; // 'skipped'
 ```
 
-The first order matches the filter, so the calculations run in order, the decision takes the
-label of its first case whose `if` is truthy, and the output, on that label, runs its item.
-`notify` is declared to `compileRule` as an effect, so its call is recorded in `effects` and not
-performed: performing it is the host's. The `{}` is the effect's declaration, an object that
-takes no key in this release: a key in it throws, as an unknown option does. The second order's
-`status` does not match the filter, and the run is skipped.
+The first order matches the filter, so the calculations run in order, the decision takes the label
+of its first case whose `if` is truthy, and the output, on that label, runs its item. `notify` is
+declared to `compileRule` as an effect, so its call is recorded in `effects` and not performed:
+performing it is the host's. The `{}` is the effect's declaration: an object that may hold `key`, a
+function of the effect's arguments, which `compileRule` does not call. A `key` that is neither a
+function nor `undefined` throws a `TypeError`, and any other key throws, as an unknown option does.
+The second order's `status` does not match the filter, and the run is skipped.
 
 ## The rule format
 
@@ -178,6 +179,7 @@ The list of codes is open: a later release may add one, so a host handles a code
 | `unknown-field` | A field the format does not list |
 | `invalid-name` | A calculation's or a decision's name is not an identifier |
 | `duplicate-name` | A decision's name is a calculation's or another decision's |
+| `duplicate-id` | In a set an engine loads, a rule that compiled has the `id` of an earlier rule that compiled; `compileRule` alone never gives it |
 | `invalid-declaration` | A declared function or effect has a reserved name, is declared twice, or is not one identifier |
 | `refused-name` | `eval-core` refuses to read a calculation's name or to call a declared name |
 | `parse-error` | An expression does not parse, or is nested too deeply to check |

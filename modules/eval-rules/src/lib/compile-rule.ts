@@ -47,6 +47,7 @@ export const RULE_PROBLEM_CODES = [
   'unknown-field',
   'invalid-name',
   'duplicate-name',
+  'duplicate-id',
   'invalid-declaration',
   'refused-name',
   'parse-error',
@@ -104,13 +105,24 @@ export type CompileRuleResult =
   | { readonly ok: false; readonly rule?: undefined; readonly problems: readonly RuleProblem[] };
 
 /**
+ * An effect's declaration: an object that may hold `key`, a function of the
+ * effect's arguments. `compileRule` checks that a `key` it finds is a
+ * function, and does not call it; a `key` whose value is `undefined` is
+ * absent. Any other own key throws, a symbol or a non-enumerable one
+ * included, and so does a `key` that is not a function.
+ */
+export interface RuleEffectDeclaration {
+  readonly key?: (args: readonly unknown[]) => unknown;
+}
+
+/**
  * The options `compileRule` defines. Any other key throws, a symbol or a
  * non-enumerable one included.
  *
  * `functions` declares the names of the host's functions, whose
  * implementations `evaluateRule` takes; `effects` declares the effect
- * functions, which this library records. An effect's declaration is an empty
- * object in this release.
+ * functions, which this library records, each by a
+ * {@link RuleEffectDeclaration}.
  */
 export interface CompileRuleOptions {
   /** Statements in a filter, a calculation and a decision. Default `false`. */
@@ -119,12 +131,10 @@ export interface CompileRuleOptions {
   readonly colonIdentifiers?: boolean;
   readonly functions?: readonly string[];
   /**
-   * From each effect's name to its declaration, an object (§ 8 q6), so that
-   * Phase 13's `key(args)` has a place. Every own key names an effect, a
-   * non-enumerable one included, and a symbol throws. Empty in this release:
-   * a key in a declaration throws, as an unknown option does.
+   * From each effect's name to its declaration (§ 8 q6). Every own key names
+   * an effect, a non-enumerable one included, and a symbol throws.
    */
-  readonly effects?: Readonly<Record<string, Readonly<Record<string, never>>>>;
+  readonly effects?: Readonly<Record<string, RuleEffectDeclaration>>;
 }
 
 /** A field's text, parsed once and compiled. */
@@ -319,12 +329,18 @@ export const readOptions = (options: CompileRuleOptions | undefined): Settings =
     if (!isPlainObject(declaration)) {
       throw new TypeError(`compileRule: the effect "${name}" is declared by an object`);
     }
-    const keys = Reflect.ownKeys(declaration);
-    if (keys.length > 0) {
-      throw new Error(
-        `compileRule: the effect "${name}" declares "${String(keys[0])}", which this release does not define. ` +
-        `An effect's declaration is an empty object.`
-      );
+    for (const key of Reflect.ownKeys(declaration)) {
+      if (key !== 'key') {
+        throw new Error(
+          `compileRule: the effect "${name}" declares "${String(key)}", which this release does not define. ` +
+          `An effect's declaration is {} or { key }, its key a function.`
+        );
+      }
+      // Read once, to check its type, and kept nowhere (the Phase 13 plan's R8).
+      const keyValue: unknown = declaration['key'];
+      if (keyValue !== undefined && typeof keyValue !== 'function') {
+        throw new TypeError(`compileRule: the effect "${name}" declares key, which is a function of the effect's arguments`);
+      }
     }
   }
   return {
