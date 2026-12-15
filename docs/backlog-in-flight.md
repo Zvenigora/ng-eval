@@ -8,8 +8,10 @@ that the register's preamble and its entries are read without it. Only its links
 entries changed, from `#a56` to `backlog.md#a56`.
 
 **The [Phase 13 plan](eval-rules/phase-13-plan.md) is active**, at Revision 1:
-`@zvenigora/ng-eval-rules` 0.2.0, the engine. Steps 1 to 3 are done and step 4 is next. No step
-so far fixed an entry or opened one, and no entry in the register sends work to this phase.
+`@zvenigora/ng-eval-rules` 0.2.0, the engine. Steps 1 to 3 are done and step 4 is next. No step so
+far fixed an entry or opened one. [A76](backlog.md#a76), opened 2026-12-14 by its own docs commit,
+from the reviewing chat's sandbox work for step 3, sends work to step 6: the `invalid-declaration`
+messages for an effect's declaration read "A effect".
 
 **The backlog batch for `eval-core` 0.16.3**, chosen at Phase 18's boundary
 ([SR48](standing-rules.md#sr48)), ran without a plan and is complete. ma75b (a6db56a), its fix

@@ -530,6 +530,11 @@ with `'init'`; a second `init()` runs them again.
 **Probes**: `onError` items run in the main batch; every rule's `onError` run on a commit failure;
 the rule's section run for a failing `onInit`.
 
+**Also in this step**: [A76](../backlog.md#a76), scheduled here by the maintainer on 2026-12-14, as
+recommended, via the question card: the `invalid-declaration` messages for an effect's declaration
+read "An effect", with a row for each and a CHANGELOG line. And `Rule`'s JSDoc in `rule.ts`, which
+since step 3 says that nothing runs `onError` in this release, says what runs it.
+
 ### Step 7 — The README
 
 The engine's section: the ports, `load`, `emit` and the queue, the loop guard, the batch and
