@@ -26,8 +26,8 @@ export interface RuleEngineRun {
  * What became of an event's batch. Open: a later release may add one, so a
  * host handles an outcome it does not know.
  *
- * - `'none'`: the sink was not called, as the batch is empty or the event
- *   ended before it.
+ * - `'none'`: the sink was not called, as the batch is empty, the event
+ *   ended before it, or the loop guard refused the event.
  * - `'committed'`: the sink returned, and returned no thenable.
  * - `'failed'`: the sink threw, or returned a thenable: what it committed is
  *   unknown.
@@ -35,16 +35,22 @@ export interface RuleEngineRun {
 export type RuleEngineOutcome = 'none' | 'committed' | 'failed';
 
 /**
- * What `onRun` is handed, once for each event the engine runs. Frozen.
+ * What `onRun` is handed, once for each event the engine runs, and for each it
+ * does not run as its chain of causes holds `maxDepth` events; an event `emit`
+ * throws for, instead of queuing or running it, has no report. Frozen.
  *
- * `runs` holds each rule that ran, in the set's order. `effects` is the
+ * `depth` is how many events the event's chain of causes holds: 0 for an
+ * event emitted while the engine was idle, and one more than its cause's for
+ * an event emitted while the engine ran its cause. `runs` holds each rule
+ * that ran, in the set's order. `effects` is the
  * batch, the effects of every completed run in that order, each rule's in its
  * own order, frozen: the array the sink was handed, if it was; it is empty
- * when the event ended before its batch. `error` is what ended the event or
- * failed its batch, and absent otherwise.
+ * when the event ended before its batch. `error` is what refused or ended the
+ * event or failed its batch, and absent otherwise.
  */
 export interface RuleEngineReport {
   readonly event: RuleEngineEvent;
+  readonly depth: number;
   readonly runs: readonly RuleEngineRun[];
   readonly effects: readonly RuleEffect[];
   readonly outcome: RuleEngineOutcome;
@@ -57,14 +63,17 @@ export interface RuleEngineReport {
  *
  * - `'match'`: a trigger's `match` threw as it read the payload; the event
  *   ends, and no rule runs.
- * - `'facts'`: the facts port threw, gave facts that are not a plain object,
- *   or the facts threw as a filter's `match` read them; the event ends, and
- *   its batch is not committed.
+ * - `'facts'`: the facts port threw; the facts are not a plain object, or
+ *   threw, as the engine checked them, or again as a rule's run checked them;
+ *   or they threw as a filter's `match` read them. The event ends, and its
+ *   batch is not committed.
  * - `'evaluate'`: a rule's run failed; `rule` names it, and the other rules'
  *   effects stay in the batch.
  * - `'commit'`: the batch failed (see {@link RuleEngineOutcome}).
+ * - `'loop'`: the loop guard refused the event, as its chain of causes holds
+ *   `maxDepth` events; it does not run, and `chain` names them.
  */
-export type RuleEngineErrorPhase = 'match' | 'facts' | 'evaluate' | 'commit';
+export type RuleEngineErrorPhase = 'match' | 'facts' | 'evaluate' | 'commit' | 'loop';
 
 /** What the engine's `onError` is handed with the error. Frozen. */
 export interface RuleEngineErrorInfo {
@@ -72,4 +81,10 @@ export interface RuleEngineErrorInfo {
   readonly event: RuleEngineEvent;
   /** The `id` of the rule whose run failed, for the phase `'evaluate'` alone. */
   readonly rule?: string;
+  /**
+   * For the phase `'loop'` alone: the events that caused the refused one,
+   * oldest first, it not included, each with its name and the `id` of each
+   * rule that ran for it, in the set's order. Frozen, each element too.
+   */
+  readonly chain?: readonly { readonly name: string; readonly rules: readonly string[] }[];
 }

@@ -47,7 +47,16 @@ export interface RuleEngineOptions {
   readonly statements?: boolean;
   /** Handed to `compileRule` for every rule the engine loads. Default `false`. */
   readonly colonIdentifiers?: boolean;
-  /** Called with the report, once for each event the engine runs. */
+  /**
+   * The loop guard: an event whose chain of causes holds this many events is
+   * not run. A positive integer. Default 16.
+   */
+  readonly maxDepth?: number;
+  /**
+   * Called with the report, once for each event the engine runs, and for each
+   * it does not run as its chain of causes holds `maxDepth` events; an event
+   * `emit` throws for, instead of queuing or running it, has no report.
+   */
   readonly onRun?: (report: RuleEngineReport) => void;
   /** Called for each failure an event meets, with what failed and where. */
   readonly onError?: (error: unknown, info: RuleEngineErrorInfo) => void;
@@ -84,27 +93,41 @@ export interface RuleEngine {
    * the set's order, an inactive rule never; with none, the event ends there.
    * Then `facts` is called once, and every rule that runs reads what it gave,
    * and the event as `event`. A payload that throws as a trigger's `match`
-   * reads it, a `facts` that throws or gives facts that are not a plain object,
-   * and facts that throw as a filter's `match` reads them each end the event,
+   * reads it, a `facts` that throws, facts that are not a plain object, or that
+   * throw, as the engine checks them or as a rule's run checks them again, and
+   * facts that throw as a filter's `match` reads them each end the event,
    * and nothing is committed. Otherwise the effects of every completed run, in
    * that order, are the batch, handed to `sink` once unless the batch is empty:
    * a sink that throws or returns a thenable, whose `then` is not called, fails
    * it, and what it committed is unknown. `onError` hears of each failure, and
    * `onRun` is called with the report last.
    *
+   * An `emit` made while the engine runs an event, from a port, the payload, a
+   * host function or a callback, is caused by that event: it queues its own, one
+   * level deeper in the chain, and returns, unless that event was refused by the
+   * loop guard (see `@throws`). An `emit` made while the engine is idle
+   * starts a chain, runs its event, then the queue, first in first out, each
+   * event to its end before the next, and returns when the queue is empty. An
+   * event whose chain of causes holds `maxDepth` events is not run: `onError`
+   * hears of it, phase `'loop'`, with the chain, and `onRun` with its report.
+   *
    * @param name the event's name
    * @param payload what a trigger's `match` tests, and a rule reads as
    *   `event.payload`
    * @throws TypeError for a `name` that is not a string, or is empty; and,
-   *   once the event is done, the first value `onRun` or `onError` threw
+   *   for an `emit` made while the engine is idle, once the queue is empty, the
+   *   first value `onRun` or `onError` threw for any of its events
+   * @throws RangeError for an `emit` made while the engine calls `onRun` or
+   *   `onError` for an event the loop guard refused
    */
   emit(name: string, payload?: unknown): void;
 }
 
 const CALLER = 'createRuleEngine';
 const OPTION_KEYS: readonly string[] = [
-  'facts', 'sink', 'functions', 'effects', 'statements', 'colonIdentifiers', 'onRun', 'onError',
+  'facts', 'sink', 'functions', 'effects', 'statements', 'colonIdentifiers', 'maxDepth', 'onRun', 'onError',
 ];
+const MAX_DEPTH = 16;
 const THENABLE =
   'The sink returned a thenable, which this release does not await: a batch is committed synchronously, so ' +
   'what this one committed is unknown. Async commit is planned for a later release.';
@@ -115,6 +138,7 @@ interface EngineSettings {
   readonly sink: (effects: readonly RuleEffect[]) => void;
   readonly functions: Readonly<Record<string, unknown>>;
   readonly compile: Settings;
+  readonly maxDepth: number;
   readonly onRun: ((report: RuleEngineReport) => void) | undefined;
   readonly onError: ((error: unknown, info: RuleEngineErrorInfo) => void) | undefined;
 }
@@ -133,14 +157,14 @@ const readEngineOptions = (options: unknown): EngineSettings => {
   if (!isPlainObject(options)) {
     throw new TypeError(
       `${CALLER} takes its options as a plain object, { facts, sink, functions?, effects?, statements?, ` +
-      `colonIdentifiers?, onRun?, onError? }: this is ${describeShape(options)}.`
+      `colonIdentifiers?, maxDepth?, onRun?, onError? }: this is ${describeShape(options)}.`
     );
   }
   for (const key of Reflect.ownKeys(options)) {
     if (typeof key !== 'string' || !OPTION_KEYS.includes(key)) {
       throw new TypeError(
         `${CALLER}'s options have no field ${String(key)}: they are facts, sink, functions, effects, ` +
-        `statements, colonIdentifiers, onRun and onError.`
+        `statements, colonIdentifiers, maxDepth, onRun and onError.`
       );
     }
   }
@@ -162,6 +186,14 @@ const readEngineOptions = (options: unknown): EngineSettings => {
   };
   const onRun = callback('onRun') as EngineSettings['onRun'];
   const onError = callback('onError') as EngineSettings['onError'];
+  const depth = ownField(options, 'maxDepth');
+  if (depth !== undefined && (typeof depth !== 'number' || !Number.isInteger(depth) || depth < 1)) {
+    throw new TypeError(
+      `${CALLER}'s option maxDepth is a positive integer: this is ` +
+      `${typeof depth === 'number' ? String(depth) : describeShape(depth)}.`
+    );
+  }
+  const maxDepth = depth === undefined ? MAX_DEPTH : depth;
   const given = ownField(options, 'functions');
   const functions: Record<string, unknown> = Object.create(null) as Record<string, unknown>;
   const names: string[] = [];
@@ -207,7 +239,7 @@ const readEngineOptions = (options: unknown): EngineSettings => {
       `${CALLER}'s option ${option} declares ${JSON.stringify(name)}, which compileRule refuses: ${problem.message}`
     );
   }
-  return { facts, sink, functions: Object.freeze(functions), compile, onRun, onError };
+  return { facts, sink, functions: Object.freeze(functions), compile, maxDepth, onRun, onError };
 };
 
 /** A set's rule's problem: its path prefixed by the rule's index. */
@@ -237,18 +269,46 @@ const isThenable = (value: unknown): boolean =>
 
 const NO_EFFECT: readonly RuleEffect[] = Object.freeze([]);
 
+/** An event `emit` queued: run, or refused by the loop guard, in its turn. Internal. */
+interface Queued {
+  readonly name: string;
+  readonly payload: unknown;
+  /** How many events its chain of causes holds: 0 for an event emitted while the engine was idle. */
+  readonly depth: number;
+  /** The event that was running when it was emitted, absent at depth 0. */
+  readonly cause: Queued | undefined;
+  /** Each rule that ran for it, as it runs. */
+  readonly runs: RuleEngineRun[];
+  /** Whether the loop guard refused it. */
+  refused: boolean;
+}
+
+/** A link of a chain, as `onError`'s `info` holds it. */
+type ChainLink = NonNullable<RuleEngineErrorInfo['chain']>[number];
+
+/** What caused an event: each event of its chain, oldest first, its name and the ids of the rules that ran for it. */
+const chainOf = (event: Queued): readonly ChainLink[] => {
+  const links: ChainLink[] = [];
+  for (let cause = event.cause; cause !== undefined; cause = cause.cause) {
+    links.unshift(Object.freeze({ name: cause.name, rules: Object.freeze(cause.runs.map((one) => one.id)) }));
+  }
+  return Object.freeze(links);
+};
+
 /**
  * Creates a rule engine, with no rule loaded.
  *
  * @param options `facts` and `sink`, the ports, each a function and required;
  *   `functions`, the host's implementations by name; `effects`,
- *   `statements` and `colonIdentifiers`, which every compile uses; and
- *   `onRun` and `onError`, the host's callbacks, each optional
+ *   `statements` and `colonIdentifiers`, which every compile uses;
+ *   `maxDepth`, the loop guard's bound; and `onRun` and `onError`, the
+ *   host's callbacks, each optional
  * @returns the engine, frozen
  * @throws TypeError for options that are not a plain object, or that hold an
  *   own key it does not define, a symbol or a non-enumerable one included;
  *   for a `facts` or a `sink` that is not a function, absent included; for
- *   an `onRun` or an `onError` that is present and not a function; for
+ *   an `onRun` or an `onError` that is present and not a function; for a
+ *   `maxDepth` that is present and not a positive integer; for
  *   `functions` that is not a plain object, or whose own keys include a
  *   symbol or a name whose implementation is not a function; and for the
  *   first name in `functions` or `effects` that `compileRule` refuses to
@@ -260,6 +320,10 @@ export const createRuleEngine = (options: RuleEngineOptions): RuleEngine => {
   const settings = readEngineOptions(options);
   // The set the engine runs, replaced whole by a load that succeeds.
   const state: { rules: readonly CompiledRule[] } = { rules: Object.freeze([]) };
+  // The events emitted while the engine runs one, first in first out, and the
+  // event it runs, `undefined` while it is idle.
+  const queue: Queued[] = [];
+  let current: Queued | undefined;
 
   const load = (rules: readonly unknown[]): RuleEngineLoadResult => {
     if (!Array.isArray(rules)) {
@@ -298,13 +362,14 @@ export const createRuleEngine = (options: RuleEngineOptions): RuleEngine => {
   };
 
   /**
-   * One event, run to its end (the plan's § 3.4). What the host's callbacks
-   * throw goes to `caught`, and the event goes on (D9).
+   * One event, run to its end (the plan's § 3.4), against the set current
+   * when it starts (R14). What the host's callbacks throw goes to `caught`,
+   * and the event goes on (D9).
    */
-  const run = (name: string, payload: unknown, caught: (thrown: unknown) => void): void => {
+  const run = (queued: Queued, caught: (thrown: unknown) => void): void => {
     const rules = state.rules;
+    const { name, payload, depth, runs } = queued;
     const event: RuleEngineEvent = Object.freeze({ name, payload });
-    const runs: RuleEngineRun[] = [];
     const host = (call: () => void): void => {
       try {
         call();
@@ -312,10 +377,14 @@ export const createRuleEngine = (options: RuleEngineOptions): RuleEngine => {
         caught(thrown);
       }
     };
-    const failure = (phase: RuleEngineErrorPhase, error: unknown, rule?: string): void => {
+    const failure = (
+      phase: RuleEngineErrorPhase,
+      error: unknown,
+      more: Pick<RuleEngineErrorInfo, 'rule' | 'chain'> = {}
+    ): void => {
       const { onError } = settings;
       if (onError !== undefined) {
-        const info: RuleEngineErrorInfo = rule === undefined ? { phase, event } : { phase, event, rule };
+        const info: RuleEngineErrorInfo = { phase, event, ...more };
         host(() => onError(error, Object.freeze(info)));
       }
     };
@@ -326,6 +395,7 @@ export const createRuleEngine = (options: RuleEngineOptions): RuleEngine => {
       if (onRun !== undefined) {
         const value: RuleEngineReport = Object.freeze({
           event,
+          depth,
           runs: Object.freeze(runs),
           effects,
           outcome,
@@ -335,6 +405,15 @@ export const createRuleEngine = (options: RuleEngineOptions): RuleEngine => {
       }
     };
 
+    if (depth >= settings.maxDepth) {
+      queued.refused = true;
+      const error = new RangeError(
+        `The event ${JSON.stringify(name)} was not run: its chain of causes holds ${depth} events, and ` +
+        `maxDepth is ${settings.maxDepth}.`
+      );
+      failure('loop', error, { chain: chainOf(queued) });
+      return report(NO_EFFECT, 'none', [error]);
+    }
     let matching: CompiledRule[];
     try {
       matching = rules.filter((rule) => runsFor(rule, name, payload));
@@ -358,14 +437,15 @@ export const createRuleEngine = (options: RuleEngineOptions): RuleEngine => {
       try {
         result = evaluateRule(rule, input);
       } catch (error) {
-        // The engine gives evaluateRule an input it accepts, so what it throws
-        // here, the facts threw as a filter's match read them.
+        // The engine gives evaluateRule an input it accepts but for the facts,
+        // which it checks again: what it throws here, the facts threw or were
+        // refused as it checked them, or threw as a filter's match read them.
         failure('facts', error);
         return report(NO_EFFECT, 'none', [error]);
       }
       runs.push(Object.freeze({ id: rule.id, result }));
       if (result.status === 'failed') {
-        failure('evaluate', result.error, rule.id);
+        failure('evaluate', result.error, { rule: rule.id });
       }
     }
     const effects: readonly RuleEffect[] = Object.freeze(runs.flatMap((one) => one.result.effects));
@@ -394,8 +474,28 @@ export const createRuleEngine = (options: RuleEngineOptions): RuleEngine => {
         `${name === '' ? 'the empty string' : describeShape(name)}.`
       );
     }
+    if (current !== undefined) {
+      if (current.refused) {
+        throw new RangeError(
+          `RuleEngine.emit does not queue the event ${JSON.stringify(name)}: the event ` +
+          `${JSON.stringify(current.name)}, whose callback emits it, was refused by the loop guard.`
+        );
+      }
+      queue.push({ name, payload, depth: current.depth + 1, cause: current, runs: [], refused: false });
+      return;
+    }
     const thrown: unknown[] = [];
-    run(name, payload, (value) => thrown.push(value));
+    queue.push({ name, payload, depth: 0, cause: undefined, runs: [], refused: false });
+    try {
+      for (let next = queue.shift(); next !== undefined; next = queue.shift()) {
+        current = next;
+        run(next, (value) => thrown.push(value));
+      }
+    } finally {
+      // So that a throw `run` does not expect leaves the engine idle.
+      current = undefined;
+      queue.length = 0;
+    }
     if (thrown.length > 0) {
       throw thrown[0];
     }

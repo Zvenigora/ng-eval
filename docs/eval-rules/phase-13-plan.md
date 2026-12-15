@@ -1,9 +1,9 @@
 # Phase 13 Plan — `@zvenigora/ng-eval-rules` 0.2.0, the engine
 
-**Status: Revision 1, active: steps 1 to 3 done, step 4 next.** Step 1 ran
+**Status: Revision 1, active: steps 1 to 4 done, step 5 next.** Step 1 ran
 [§ 1.3](#13-mechanism-questions-measured)'s measurements again on the maintainer's machine and made
 the plan active; step 2 built R8, `createRuleEngine` and `load`; step 3 built `emit`, the batch, the
-sink and the report.
+sink and the report; step 4 built the queue and the loop guard.
 
 The design is [`design-session.md`](design-session.md)'s
 [§ 2.5](design-session.md#25-rule-sets-and-workflows) and [§ 2.6](design-session.md#26-the-engine),
@@ -22,8 +22,9 @@ the reviewing chat's sandbox, on bundles built from 10c6dd9; step 1 ran them aga
 maintainer's machine, on the bundles its gate built, and pinned the scripts and their output in the
 pack `m13-1a` ([SR47](../standing-rules.md#sr47)). No row changed.
 
-**Question D9 was decided at step 3's gate**, and is in [§ 2](#2-decisions--recorded-not-reopened);
-**D10 is open**, in [§ 8](#8-questions), to be put to the maintainer at step 6's gate.
+**Question D9 was decided at step 3's gate, and D11 to D13 at step 4's**, and are in
+[§ 2](#2-decisions--recorded-not-reopened); **D10 is open**, in [§ 8](#8-questions), to be put to
+the maintainer at step 6's gate.
 
 This phase ships **one release, `eval-rules` 0.2.0**, and no other package's. Its `eval-core` peer
 is expected to stay `>=0.16.2 <0.17.0`, which step 1 checks. It has a demo step before its release
@@ -127,6 +128,9 @@ with its alternative stated, and the cards' wording was Claude's.
 | D7 | A failing `onInit` (evaluation or commit) | The rule's `onError` section does not run; the engine's `onError` callback does, its `info` phase `'init'` (the design record's § 6 item 4, answered) | Yes, `error.phase` `'init'` |
 | D8 | A conflict: how arguments compare | Element by element, with `Object.is`: equal-looking objects differ, so they are flagged, and under `onConflict: 'error'` the batch fails | Deep equality |
 | D9 | A throw from the host's `onRun` or `onError` (decided 2026-12-14, at step 3's gate) | The engine catches it and finishes the event, and, from step 4, drains the queue; then the outermost `emit` or `init` throws the first such throw, so the host hears of it and the queue never halts | Caught and dropped |
+| D11 | An event the loop guard refuses: whether `onRun` hears of it (decided 2026-12-15, at step 4's gate) | Yes: `onRun` is called with its report, with no run, the outcome `'none'` and the loop guard's `error`, so every event the engine runs, and every one it does not run as its chain of causes holds `maxDepth` events, has one report; an event `emit` throws for, instead of queuing or running it, has none. The card said "every `emit`", which D13 makes false, and the first correction "an `emit` that throws gets none", which D9's rethrow makes false: both Claude's slips. The maintainer approved this reading on 2026-12-15, as recommended, via the question card | `onError` only, and no report |
+| D12 | Where the depth and the chain go (decided 2026-12-15, at step 4's gate) | Every report holds `depth`, 0 for an `emit` made while the engine is idle; `onError`'s `info` holds `chain` for the phase `'loop'` alone: the events that caused the refused one, oldest first, each `{ name, rules }`, the ids of the rules that ran for it | The depth and the whole chain on every report, and `info.chain` for `'loop'` as well |
+| D13 | An `emit` made while the engine calls `onRun` or `onError` for an event the loop guard refused (decided 2026-12-15, at step 4's gate) | It throws a `RangeError` to its caller; a callback that does not catch it has the outermost `emit` throw it (D9). Queued, it would be refused in turn, and a callback that always emits would never end | Dropped, and reported nowhere |
 
 **Readings that follow**, Claude's, not put as questions. A reading is a published behaviour, so
 each is a row of the step that builds it.
@@ -135,9 +139,9 @@ each is a row of the step that builds it.
   it calls the host's `onRun` or `onError` for that event, is caused by that event: it is queued one
   level deeper in that event's chain. An `emit` made when the engine is idle starts a chain at depth
   0. Follows from D1.
-- **R2, the queue.** A re-entrant `emit` only queues. The outermost `emit` drains the queue, first
-  in first out, one event at a time, each event's commit and its `onError` batch finishing before
-  the next event starts.
+- **R2, the queue.** A re-entrant `emit` only queues, but for D13's and a bad name's throws. The
+  outermost `emit` drains the queue, first in first out, one event at a time, each event's commit
+  and its `onError` batch finishing before the next event starts.
 - **R3, the loop guard.** An event queued at depth `maxDepth` or deeper is not run, so a chain runs
   at most `maxDepth` events; the default is 16, an engine option (Q53). The engine's `onError` hears
   of it, phase `'loop'`, with the chain: for each event in it, its name and the ids of the rules
@@ -258,7 +262,7 @@ one runs.
   names, and in the report.
 - **`init()`'s failures**: D7. No rule's `onError` section runs; the engine's `onError` is called
   with phase `'init'`.
-- **The loop guard**: R3, phase `'loop'`.
+- **The loop guard**: R3, D11 to D13, phase `'loop'`.
 - **A throw from `onRun` or `onError`**: D9.
 
 The phases named here are the `info` phases; the list is documented as open, so a later release can
@@ -284,8 +288,8 @@ build, so a later release can add an optional field. Step 3 showed it at its gat
 via the question card, the alternative put being a record of results by id: `event`, the frozen
 `{ name, payload }`; `runs`, `{ id, result }` for each rule that ran, in the set's order; `effects`,
 the batch; `outcome`, `'none'`, `'committed'` or `'failed'`, an open list; and `error`, what ended
-the event or failed its batch. Step 4 adds the depth, step 5 the conflicts, and step 6 the `onError`
-batch, and `init()`'s report, whose `event` that step decides.
+the event or failed its batch. Step 4 added the depth (D12); step 5 adds the conflicts, and step 6
+the `onError` batch, and `init()`'s report, whose `event` that step decides.
 
 ### 3.10 The package
 
@@ -305,6 +309,7 @@ with no triggers", R9, and every refusal of § 3.2 and § 3.4.
 | `calc.` in an `onError` item (D6) | A later minor |
 | A function value among an effect's arguments (R15) | [E10](../backlog.md#e10), unscheduled |
 | Running a rule with no triggers through the engine (R6) | A later minor, when asked for |
+| A cap on the events one `emit` runs: `maxDepth` bounds a chain's length, not a fan-out within it (step 4's review; no cap in 0.2.0, the maintainer on 2026-12-15, as recommended, via the question card) | A later minor, as an option unlimited by default |
 
 ### 3.12 What Phase 14 needs from 0.2.0's shapes
 
@@ -505,6 +510,55 @@ event and not the current one.
 **Probes**: depth not carried (the chain never stops before a bound of the test's own); the queue
 run as a stack; the guard counting runs per rule.
 
+- **Outcome** (2026-12-15, Revision 1). D11 to D13 were put at the gate and decided as recommended
+  (§ 2). `emit` keeps a queue: an `emit` made while the engine runs an event, from the facts port, a
+  payload a trigger's `match` reads, a host function, the sink, `onRun` or `onError`, queues its
+  event one level deeper in that event's chain and returns. R1 names evaluation, the commit and the
+  callbacks; the facts port and the payload are this step's reading, Claude's, as the engine is not
+  idle then. An `emit` made while the engine is idle runs its event and then the queue, first in
+  first out, each event to its end before the next, returns when the queue is empty, and then throws
+  the first value a callback threw for any of its events (D9); a `finally` leaves the engine idle,
+  with an empty queue, should `run` throw, which no row reaches. A re-entrant `emit` still throws
+  its `TypeError` for a bad name, to its own caller. A queued event runs against the set current
+  when it starts, and the running one against its own (R14). The option `maxDepth`, a positive
+  integer, default 16, any other value a `TypeError` at creation, bounds a chain: an event whose
+  chain of causes holds `maxDepth` events is not run, `onError` hears of it, phase `'loop'`, a new
+  member of the open list, with `info.chain`, and `onRun` with its report (D11, D12); an `emit` made
+  from either callback for it throws a `RangeError` and gets no report (D13). Every report holds
+  `depth`. As the queue is first in first out, the depths in it never fall, so once an event is
+  refused, every later event of that queue is refused too, each reported; the next `emit` made while
+  the engine is idle starts again at depth 0. **The facts' second check**: re-reading the
+  `evaluateRule` catch comment, as `m13-3a`'s review asked (note 4), found it already narrow at step
+  3: the engine checks the facts, and `evaluateRule` checks them again for each rule, so facts whose
+  prototype read throws, or answers otherwise, end the event there, phase `'facts'`, with no filter
+  involved. The comment, `emit`'s JSDoc, the phase's in `engine-report.ts` and the CHANGELOG now say
+  so, and a row witnesses it. The same check in 0.1.x's `evaluateRule` and `evaluateInit`, unnamed
+  by their `@throws` and the README, is [A77](../backlog.md#a77), opened by this commit and
+  scheduled for step 6 by the maintainer, as recommended, via the question card. `engine-report.ts`
+  (`depth`, `chain`, `'loop'`, which D12 put there), and `docs/backlog.md` and
+  `docs/backlog-history.md` (A77, opened here by the maintainer's choice), widen this step's Files
+  line; no export is added, `chain`'s element type being inline. The CHANGELOG's `[Unreleased]`
+  gains an Added line for the queue and the loop guard, and the factory's, `emit`'s and the report
+  types' lines gain `maxDepth`, the facts' second check, `depth`, `chain` and `'loop'`
+  ([SR11](../standing-rules.md#sr11)). The code-reviewer ran on `m13-4a` and stopped on `onRun`'s
+  JSDoc and the report's, which said that every event `emit` was given gets a report, false on D13's
+  path, where the `emit` throws. `m13-4b` re-cut both with the review's suggested wording, "an
+  `emit` that throws gets none", unmeasured, and stopped before its probes, by its prompt's rule: an
+  idle `emit` that rethrows under D9 has reported its events. `m13-4c` re-cut the patch with both
+  sentences saying that `onRun` is called once for each event the engine runs, and for each it does
+  not run as its chain of causes holds `maxDepth` events, and that an event `emit` throws for,
+  instead of queuing or running it, has no report; and with `emit`'s JSDoc, whose re-entrant `emit`
+  "only" queued, naming D13's exception. The review's other findings are folded: D11's row in § 2
+  carries the corrected reading, which the maintainer approved, the cards' wording being Claude's;
+  the fan-out it measured, 131,071 events from one `emit` whose sink emits twice per event, at the
+  default `maxDepth`, is recorded in § 3.11, § 7 and step 7's list, with no cap in 0.2.0, the
+  maintainer's choice; and the Files widening is stated above. A re-cut for Claude's own pre-flight
+  miss gets no second review. Probes P1 to P16, pinned in the pack `m13-4c`, each turned red the
+  rows predicted for it, and every new row is red under at least one. The gate on the final tree:
+  `eval-core` 3583, `eval-signals` 478, `eval-forms` 589, `eval-rules` 672, `demo` 33 and
+  `eval-template` 1151; doc-links 509 files, 4089 links, 29 published, 0 dangling; release-tags 62
+  rows, 72 tags, all annotated, 0 failing. Ships in `eval-rules` 0.2.0.
+
 ### Step 5 — Conflicts
 
 § 3.7, D8, R9.
@@ -533,15 +587,20 @@ the rule's section run for a failing `onInit`.
 **Also in this step**: [A76](../backlog.md#a76), scheduled here by the maintainer on 2026-12-14, as
 recommended, via the question card: the `invalid-declaration` messages for an effect's declaration
 read "An effect", with a row for each and a CHANGELOG line. And `Rule`'s JSDoc in `rule.ts`, which
-since step 3 says that nothing runs `onError` in this release, says what runs it.
+since step 3 says that nothing runs `onError` in this release, says what runs it. And
+[A77](../backlog.md#a77), opened by step 4 and scheduled here by the maintainer on 2026-12-15, as
+recommended, via the question card: `evaluateRule`'s and `evaluateInit`'s `@throws` name what the
+facts throw as their prototype is read, with a row for each; the README's sentence follows in step
+7.
 
 ### Step 7 — The README
 
 The engine's section: the ports, `load`, `emit` and the queue, the loop guard, the batch and
 conflicts, failures and `onError`, `init()`, the report, and the limits: R6, R15 (E10), R16, finding
-2, and D1's refusal of a thenable. Every sentence has its claim → witness row, and every `ts` block
-a case in `readme-examples.spec.ts`. The sentences of 0.1.x that 0.2.0 makes false: "nothing runs
-them in this release" for `triggers` and `onError`.
+2, D1's refusal of a thenable, and that `maxDepth` bounds a chain's length and not how many events
+one `emit` runs (§ 3.11). Every sentence has its claim → witness row, and every `ts` block a case in
+`readme-examples.spec.ts`. The sentences of 0.1.x that 0.2.0 makes false: "nothing runs them in this
+release" for `triggers` and `onError`.
 
 ### Step 8 — The demo page
 
@@ -584,14 +643,15 @@ green `test` is not a type-check ([SR9](../standing-rules.md#sr9)).
 | A conflict check that compares by value | Step 5's equal-looking-objects row |
 | A commit failure runs the wrong rules' `onError` | Step 6's "of no other" row |
 | A thenable from the sink treated as done | Step 3's thenable row |
+| A fan-out of `emit`s within `maxDepth` runs a great many events from one `emit` (step 4's review measured 131,071 for two emits per event, at the default) | Nothing in the gate: no cap in 0.2.0 (§ 3.11); step 7's README states the limit |
 | A shape published in 0.2.0 cannot carry what Phase 14 needs | Nothing in the gate. Held by § 3.12, read at step 1's gate and in step 7 |
 | A shipped sentence wider than its witnesses | Held by review, [SR45](../standing-rules.md#sr45) |
 
 ## 8. Questions
 
 D10 is open, with its recommendation first; the maintainer decides it at the gate of the step named.
-D9 was decided at step 3's gate, as recommended, via the question card, and is in
-[§ 2](#2-decisions--recorded-not-reopened).
+D9 was decided at step 3's gate, and D11 to D13 at step 4's, each as recommended, via the question
+card, and are in [§ 2](#2-decisions--recorded-not-reopened).
 
 - **D10, the thrown value in `error`** (step 6). *Recommended*: not in it (P-1): `error` holds
   `phase` and `message` only, and the thrown value reaches the engine's `onError`, which is the

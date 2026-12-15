@@ -12,12 +12,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **The engine's factory, `createRuleEngine(options)`**, with the types `RuleEngine`,
   `RuleEngineOptions` and `RuleEngineLoadResult`. Its options are the ports `facts` and `sink`, each
   a required function; `functions`, the host's implementations by name, whose names are declared to
-  `compileRule`; `effects`, `statements` and `colonIdentifiers`, handed to `compileRule`; and
-  `onRun` and `onError`, the host's callbacks. It throws a `TypeError` for options that are not a
-  plain object; for an own key it does not define, a symbol or a non-enumerable one included; for a
-  `facts` or a `sink` that is not a function, absent included; for an `onRun` or an `onError` that
-  is present and not a function; for `functions` that is not a plain object, or whose own keys
-  include a symbol or a name whose implementation is not a function; and for the first name in
+  `compileRule`; `effects`, `statements` and `colonIdentifiers`, handed to `compileRule`;
+  `maxDepth`, the loop guard's bound; and `onRun` and `onError`, the host's callbacks. It throws a
+  `TypeError` for options that are not a plain object; for an own key it does not define, a symbol
+  or a non-enumerable one included; for a `facts` or a `sink` that is not a function, absent
+  included; for an `onRun` or an `onError` that is present and not a function; for a `maxDepth` that
+  is present and not a positive integer; for `functions` that is not a plain object, or whose own
+  keys include a symbol or a name whose implementation is not a function; and for the first name in
   `functions` or `effects` that `compileRule` refuses to declare, with `compileRule`'s message, so
   `load` never gives a problem of the options. What `compileRule` throws for `statements`,
   `colonIdentifiers` and `effects` passes through. The engine is frozen.
@@ -38,20 +39,35 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   or that returns a thenable, whose `then` is not called, fails the batch, and what it committed is
   unknown. `onError` hears of a failed run, phase `'evaluate'`, naming the rule, whose failure
   leaves the other rules' effects in the batch; of a failed batch, `'commit'`; of a `facts` that
-  throws or gives facts that are not a plain object, or facts that throw as a filter's `match` reads
-  them, `'facts'`; and of a payload that throws as a trigger's `match` reads it, `'match'`. A
-  `'facts'` or `'match'` failure ends the event, and nothing is committed. `onRun` is called last,
-  once, with the report. A throw from `onRun` or `onError` does not stop the event: `emit` throws
-  the first such value once the event is done. It throws a `TypeError` for a name that is not a
-  string, or is empty.
+  throws, of facts that are not a plain object, or that throw, as the engine checks them or as a
+  rule's run checks them again, and of facts that throw as a filter's `match` reads them, `'facts'`;
+  and of a payload that throws as a trigger's `match` reads it, `'match'`. A `'facts'` or `'match'`
+  failure ends the event, and nothing is committed. `onRun` is called last, once, with the report. A
+  throw from `onRun` or `onError` does not stop the event: an `emit` made while the engine is idle
+  throws the first such value once the queue is empty. It throws a `TypeError` for a name that is
+  not a string, or is empty.
+- **The queue and the loop guard.** An `emit` made while the engine runs an event, from the facts
+  port, a payload a trigger's `match` reads, a host function, the sink, `onRun` or `onError`, queues
+  its event and returns. An `emit` made while the engine is idle runs its event, then the queue,
+  first in first out, each event to its end before the next, and returns when the queue is empty. A
+  queued event runs against the set current when it starts, so a `load` made during an event applies
+  from the next one. The new option `maxDepth`, a positive integer, default 16, bounds a chain of
+  events, each emitted while the engine ran the one before: an event whose chain of causes holds
+  `maxDepth` events is not run, `onError` hears of it, phase `'loop'`, with the chain, and `onRun`
+  is called with its report, whose outcome is `'none'`. An `emit` made while `onRun` or `onError` is
+  called for such an event throws a `RangeError`. A re-entrant `emit` throws its `TypeError` for a
+  bad name to its own caller.
 - **The report's types.** `RuleEngineReport`, what `onRun` is handed: `event`, a `RuleEngineEvent`;
-  `runs`, a `RuleEngineRun`, `{ id, result }`, for each rule that ran, in the set's order;
+  `depth`, how many events the event's chain of causes holds, 0 for an `emit` made while the engine
+  is idle; `runs`, a `RuleEngineRun`, `{ id, result }`, for each rule that ran, in the set's order;
   `effects`, the batch, the array the sink was handed, if it was; `outcome`, a `RuleEngineOutcome`,
-  `'none'`, `'committed'` or `'failed'`; and `error`, what ended the event or failed its batch,
-  absent otherwise. `RuleEngineErrorInfo`, what `onError` is handed with the error: `phase`, a
-  `RuleEngineErrorPhase`, `'match'`, `'facts'`, `'evaluate'` or `'commit'`; `event`; and, for
-  `'evaluate'`, `rule`, the rule's `id`. The report and the info are frozen. The lists of outcomes
-  and of phases are open: a later release may add one.
+  `'none'`, `'committed'` or `'failed'`; and `error`, what refused or ended the event or failed its
+  batch, absent otherwise. `RuleEngineErrorInfo`, what `onError` is handed with the error: `phase`,
+  a `RuleEngineErrorPhase`, `'match'`, `'facts'`, `'evaluate'`, `'commit'` or `'loop'`; `event`; for
+  `'evaluate'`, `rule`, the rule's `id`; and, for `'loop'`, `chain`, the events that caused the
+  refused one, oldest first, each `{ name, rules }`, with the ids of the rules that ran for it. The
+  report and the info are frozen, and the chain and its elements. The lists of outcomes and of
+  phases are open: a later release may add one.
 - **The problem code `duplicate-id`**, which `load` gives at `[i].id` for each rule that compiled
   whose `id` an earlier rule that compiled has; a rule that did not compile is compared with none.
   `compileRule` alone never gives it.
