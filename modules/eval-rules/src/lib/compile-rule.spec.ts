@@ -1165,7 +1165,7 @@ describe('outputs, triggers and onError', () => {
     ).toEqual([]);
   });
 
-  it('compiles triggers and onError items, which nothing runs in this release (§ 8 q2)', () => {
+  it('compiles triggers and onError items, which evaluateRule does not run (§ 8 q2)', () => {
     const result = compileRule(
       {
         id: 'orderDiscount',

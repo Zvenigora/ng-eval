@@ -12,8 +12,9 @@
  * One rule. Only `id` is required; a missing section is an empty one.
  *
  * `name`, `description` and `meta` are carried and never read. `triggers` and
- * `onError` are checked and compiled, and nothing runs them in this release
- * (the plan's § 8 q2).
+ * `onError` are checked and compiled, and `evaluateRule` runs neither: an
+ * engine `createRuleEngine` returns reads `triggers` to choose the rules an
+ * event runs, and nothing runs `onError` in this release (the plan's § 8 q2).
  */
 export interface Rule {
   /** Any non-empty string; it need not be an identifier. */

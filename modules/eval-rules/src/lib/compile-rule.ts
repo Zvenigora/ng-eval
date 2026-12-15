@@ -283,6 +283,17 @@ export const compileWithSettings = (rule: unknown, settings: Settings): CompileR
 };
 
 /**
+ * The problems of the declared names alone, as every compile with these
+ * settings gives them, in the same order: a name's problems do not depend on
+ * the rule. Exported to `rule-engine.ts`, and not from the barrel.
+ */
+export const declarationProblems = (settings: Settings): readonly RuleProblem[] => {
+  const compiler = new RuleCompiler(settings);
+  compiler.declarations();
+  return [...compiler.problems];
+};
+
+/**
  * The options, checked. A mistake here is the caller's code, so it throws.
  * Only `undefined` is an absent option: `null` is of the wrong type (A71).
  * Exported to `rule-registry.ts`, and not from the barrel.
@@ -841,8 +852,11 @@ class RuleCompiler {
   // Declarations and name probes (§ 3.4, finding 11, § 8 q6)
   // -------------------------------------------------------------------------
 
-  /** The declared function and effect names, each checked and probed. */
-  private declarations(): void {
+  /**
+   * The declared function and effect names, each checked and probed. Called
+   * by `compile`, and by `declarationProblems` alone.
+   */
+  declarations(): void {
     const seen = new Map<string, string>();
     const check = (name: string, path: string, kind: 'function' | 'effect'): void => {
       const earlier = seen.get(name);

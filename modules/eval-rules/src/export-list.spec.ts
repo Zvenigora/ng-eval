@@ -491,8 +491,14 @@ const UNDOCUMENTED: Readonly<Record<string, UndocumentedReason>> = {
   createRuleEngine: 'pending-readme',
   RuleEffectDeclaration: 'pending-readme',
   RuleEngine: 'pending-readme',
+  RuleEngineErrorInfo: 'pending-readme',
+  RuleEngineErrorPhase: 'pending-readme',
+  RuleEngineEvent: 'pending-readme',
   RuleEngineLoadResult: 'pending-readme',
   RuleEngineOptions: 'pending-readme',
+  RuleEngineOutcome: 'pending-readme',
+  RuleEngineReport: 'pending-readme',
+  RuleEngineRun: 'pending-readme',
 };
 
 describe('every export is documented or allowlisted (F10, eval-rules copy)', () => {

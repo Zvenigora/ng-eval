@@ -1,8 +1,9 @@
 # Phase 13 Plan — `@zvenigora/ng-eval-rules` 0.2.0, the engine
 
-**Status: Revision 1, active: steps 1 and 2 done, step 3 next.** Step 1 ran
+**Status: Revision 1, active: steps 1 to 3 done, step 4 next.** Step 1 ran
 [§ 1.3](#13-mechanism-questions-measured)'s measurements again on the maintainer's machine and made
-the plan active; step 2 built R8, `createRuleEngine` and `load`.
+the plan active; step 2 built R8, `createRuleEngine` and `load`; step 3 built `emit`, the batch, the
+sink and the report.
 
 The design is [`design-session.md`](design-session.md)'s
 [§ 2.5](design-session.md#25-rule-sets-and-workflows) and [§ 2.6](design-session.md#26-the-engine),
@@ -21,8 +22,8 @@ the reviewing chat's sandbox, on bundles built from 10c6dd9; step 1 ran them aga
 maintainer's machine, on the bundles its gate built, and pinned the scripts and their output in the
 pack `m13-1a` ([SR47](../standing-rules.md#sr47)). No row changed.
 
-**Questions D9 and D10 are open**, in [§ 8](#8-questions), each put to the maintainer at the gate of
-the step that meets it. Neither blocks step 1 or step 2.
+**Question D9 was decided at step 3's gate**, and is in [§ 2](#2-decisions--recorded-not-reopened);
+**D10 is open**, in [§ 8](#8-questions), to be put to the maintainer at step 6's gate.
 
 This phase ships **one release, `eval-rules` 0.2.0**, and no other package's. Its `eval-core` peer
 is expected to stay `>=0.16.2 <0.17.0`, which step 1 checks. It has a demo step before its release
@@ -125,6 +126,7 @@ with its alternative stated, and the cards' wording was Claude's.
 | D6 | `calc.` in an `onError` item | Still refused: 0.1.x's compile-time refusal stays, and a later minor can lift it | Admitted |
 | D7 | A failing `onInit` (evaluation or commit) | The rule's `onError` section does not run; the engine's `onError` callback does, its `info` phase `'init'` (the design record's § 6 item 4, answered) | Yes, `error.phase` `'init'` |
 | D8 | A conflict: how arguments compare | Element by element, with `Object.is`: equal-looking objects differ, so they are flagged, and under `onConflict: 'error'` the batch fails | Deep equality |
+| D9 | A throw from the host's `onRun` or `onError` (decided 2026-12-14, at step 3's gate) | The engine catches it and finishes the event, and, from step 4, drains the queue; then the outermost `emit` or `init` throws the first such throw, so the host hears of it and the queue never halts | Caught and dropped |
 
 **Readings that follow**, Claude's, not put as questions. A reading is a published behaviour, so
 each is a row of the step that builds it.
@@ -154,7 +156,8 @@ each is a row of the step that builds it.
 - **R7, the batch.** The effects of every completed run, rule by rule in load order, each rule's in
   its own order (Q46). An empty batch does not call the sink.
 - **R8, `key(args)`.** `compileRule` accepts a declaration's `key` when it is a function, and reads
-  it no further; a `key` that is not a function throws, and any other key still throws. The engine
+  it no further; a `key` whose value is `undefined` is absent, as an option's is (A71), a reading of
+  Claude's at step 2; a `key` of any other type throws, and any other key still throws. The engine
   reads it. The declaration's type widens (finding 8).
 - **R9, a `key` that throws** fails the batch as a conflict under `onConflict: 'error'` does:
   nothing is committed (P-1).
@@ -192,7 +195,10 @@ until the steps write them.
 ### 3.2 The engine's options
 
 `createRuleEngine(options)` returns a `RuleEngine`. Any key the options do not define throws, as
-`compileRule`'s do.
+`compileRule`'s do. The names `functions` and `effects` declare are checked once, at creation, as
+every compile would check them: the first that `compileRule` refuses throws a `TypeError` with its
+message, so `load` never gives a problem of the options. The maintainer decided this on 2026-12-14,
+as recommended, via the question card (M2 of step 2's review), and step 3 built it.
 
 | Option | Type | Read |
 | :--- | :--- | :--- |
@@ -206,8 +212,8 @@ until the steps write them.
 | `onRun` | `(report) => void` | D4 |
 | `onError` | `(error, info) => void` | § 3.6 |
 
-`onConflict`'s first value, `onRun`'s name and the report's fields are proposals until the step that
-writes each.
+`onConflict`'s first value is a proposal until step 5 writes it; step 3 wrote `onRun`, `onError` and
+the report.
 
 ### 3.3 `load(rules)`
 
@@ -253,7 +259,7 @@ one runs.
 - **`init()`'s failures**: D7. No rule's `onError` section runs; the engine's `onError` is called
   with phase `'init'`.
 - **The loop guard**: R3, phase `'loop'`.
-- **A throw from `onRun` or `onError`** is D9 (§ 8).
+- **A throw from `onRun` or `onError`**: D9.
 
 The phases named here are the `info` phases; the list is documented as open, so a later release can
 add one.
@@ -273,10 +279,13 @@ R13 and D7. It is a run of its own in the report, with no event.
 ### 3.9 The report
 
 What `onRun` is handed, once per event and once per `init()` (D4): a value a host reads and does not
-build, so a later release can add an optional field. Proposed: the event (`undefined` for `init()`),
-its depth, each matching rule's `RuleResult` by id, the batch's outcome (`'none'`, `'committed'` or
-`'failed'`), the conflicts, and the `onError` batch's runs and outcome. Step 3 writes it and shows
-it at its gate before it is exported ([SR12](../standing-rules.md#sr12)).
+build, so a later release can add an optional field. Step 3 showed it at its gate
+([SR12](../standing-rules.md#sr12)), and the maintainer chose `runs` as an array, as recommended,
+via the question card, the alternative put being a record of results by id: `event`, the frozen
+`{ name, payload }`; `runs`, `{ id, result }` for each rule that ran, in the set's order; `effects`,
+the batch; `outcome`, `'none'`, `'committed'` or `'failed'`, an open list; and `error`, what ended
+the event or failed its batch. Step 4 adds the depth, step 5 the conflicts, and step 6 the `onError`
+batch, and `init()`'s report, whose `event` that step decides.
 
 ### 3.10 The package
 
@@ -440,6 +449,49 @@ a `load` that returned problems, the set loaded before it still runs (step 2's P
 **Probes**: facts read once per rule; the event rebuilt per rule; the batch in run order reversed;
 the thenable awaited.
 
+- **Outcome** (2026-12-14, Revision 1). D9 and the report's shape were put at the gate and decided
+  as recommended (§ 2, § 3.9). `RuleEngine.emit(name, payload?)`, in `rule-engine.ts`: a rule runs
+  for an event when it is active and a trigger names the event and has no `match` or one the payload
+  matches, once however many match; `facts` is called once, and not for an event no rule runs for;
+  each rule reads one frozen `{ name, payload }`; the batch, in the set's order, goes to the sink
+  once, frozen, and not when empty; a sink that throws or returns a thenable, whose `then` is not
+  called, fails it. The options gain `onRun` and `onError`, each an optional function. `onError`'s
+  phases, named here as § 3.4 asked: `'match'`, a trigger's `match` that throws as it reads the
+  payload; `'facts'`, a facts port that throws or gives facts that are not a plain object, or facts
+  that throw as a filter's `match` reads them; both end the event, with nothing committed, the
+  completed runs' effects included (**P-1**: the stricter reading; failing that rule alone and
+  committing the rest is the alternative); `'evaluate'`, a failed run, naming the rule, whose
+  failure leaves the others' effects in the batch; and `'commit'`, a failed batch. The engine's
+  `onError` hears of a failed run and a failed batch from this step, which § 3.6 states, and the
+  rules' own `onError` sections stay step 6's; `RuleEngineErrorInfo` therefore joins here, not in
+  step 6 (§ 5); these readings are Claude's. A throw from `onRun` or `onError` is caught, and `emit`
+  throws the first once the event is done (D9). The new `engine-report.ts` holds the report's types.
+  M2: `createRuleEngine` checks the declared names once, through a new internal
+  `declarationProblems` in `compile-rule.ts`, and throws a `TypeError` for the first `compileRule`
+  refuses, so step 2's row whose `load` gave `invalid-declaration` at `[0].options.functions[0]` is
+  now a row of the factory; the functions are witnessed by a run instead. M1 is in R8, M4 in step
+  7's list, and M5 in `.claude/agents/code-reviewer.md`'s `eval-rules` item 3. `rule.ts`' JSDoc on
+  `Rule`, which reaches the `.d.ts`, and a title of `compile-rule.spec.ts` said that nothing runs
+  `triggers`: both now say that `evaluateRule` runs neither section, and the JSDoc that the engine
+  reads `triggers` and nothing runs `onError` yet, which step 6 makes false; the README's table
+  keeps 0.1.x's sentences until step 7. With `compile-rule.ts` and
+  `.claude/agents/code-reviewer.md`, these widen step 3's Files line. Step 2's P3 now has its row:
+  after a `load` that returned problems, the set loaded before it still runs. The CHANGELOG's
+  `[Unreleased]` gains Added lines for `emit` and the report's types, and the factory's line gains
+  the callbacks and M2's throw ([SR11](../standing-rules.md#sr11)); `src/export-list.spec.ts`
+  allowlists the new types under `pending-readme`. The code-reviewer ran on `m13-3a` and stopped on
+  `emit`'s JSDoc, which said that the effects of every completed run are the batch, false when a
+  facts or `match` failure ends the event; `m13-3b` re-cut the patch with that sentence fixed, and
+  its Minors and Notes folded: the report's `effects` and the `'evaluate'` phase in
+  `engine-report.ts`, `Rule`'s JSDoc, `createRuleEngine`'s `@param`, the facts row's assertion of
+  the completed run, a row for an engine with neither callback ([SR19](../standing-rules.md#sr19)),
+  P-1 above, and the reviewer item's wording; a re-cut for Claude's own pre-flight miss gets no
+  second review. Probes P1 to P30, pinned in the pack `m13-3b`, each turned red the rows predicted
+  for it, and every new row is red under at least one. The gate on the final tree: `eval-core` 3583,
+  `eval-signals` 478, `eval-forms` 589, `eval-rules` 661, `demo` 33 and `eval-template` 1151;
+  doc-links 509 files, 4077 links, 29 published, 0 dangling; release-tags 62 rows, 72 tags, all
+  annotated, 0 failing. Ships in `eval-rules` 0.2.0.
+
 ### Step 4 — The queue and the loop guard
 
 R1 to R3, R14.
@@ -484,7 +536,7 @@ The engine's section: the ports, `load`, `emit` and the queue, the loop guard, t
 conflicts, failures and `onError`, `init()`, the report, and the limits: R6, R15 (E10), R16, finding
 2, and D1's refusal of a thenable. Every sentence has its claim → witness row, and every `ts` block
 a case in `readme-examples.spec.ts`. The sentences of 0.1.x that 0.2.0 makes false: "nothing runs
-them in this release" for `triggers` and `onError`, and the declaration's "takes no key".
+them in this release" for `triggers` and `onError`.
 
 ### Step 8 — The demo page
 
@@ -506,9 +558,8 @@ their shapes are bound ([SR12](../standing-rules.md#sr12)).
 | Symbol | Kind | Step |
 | :--- | :--- | :--- |
 | `createRuleEngine`, `RuleEngine`, `RuleEngineOptions`, `RuleEffectDeclaration`, `RuleEngineLoadResult` | Function and types | 2 |
-| `RuleEngineReport` and the types of its fields | Types | 3 |
+| `RuleEngineReport`, `RuleEngineEvent`, `RuleEngineRun`, `RuleEngineOutcome`, `RuleEngineErrorInfo`, `RuleEngineErrorPhase` | Types | 3 |
 | `RuleEngineConflict` | Type | 5 |
-| `RuleEngineErrorInfo` | Type | 6 |
 
 `CompileRuleOptions.effects` widens from `Record<string, never>` declarations to
 `RuleEffectDeclaration`s (R8, finding 8).
@@ -533,13 +584,10 @@ green `test` is not a type-check ([SR9](../standing-rules.md#sr9)).
 
 ## 8. Questions
 
-D9 and D10 are open, each with its recommendation first; the maintainer decides each at the gate of
-the step named.
+D10 is open, with its recommendation first; the maintainer decides it at the gate of the step named.
+D9 was decided at step 3's gate, as recommended, via the question card, and is in
+[§ 2](#2-decisions--recorded-not-reopened).
 
-- **D9, a throw from the host's `onRun` or `onError`** (step 3). *Recommended*: the engine catches
-  it, finishes the event and drains the queue, and then throws the first such throw from the
-  outermost `emit` or `init`, so the host hears of it and the queue never halts. *Alternative*:
-  caught and dropped.
 - **D10, the thrown value in `error`** (step 6). *Recommended*: not in it (P-1): `error` holds
   `phase` and `message` only, and the thrown value reaches the engine's `onError`, which is the
   host's. A later minor can add `cause`. *Alternative*: `error.cause`, the thrown value, which a

@@ -12,17 +12,46 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **The engine's factory, `createRuleEngine(options)`**, with the types `RuleEngine`,
   `RuleEngineOptions` and `RuleEngineLoadResult`. Its options are the ports `facts` and `sink`, each
   a required function; `functions`, the host's implementations by name, whose names are declared to
-  `compileRule`; and `effects`, `statements` and `colonIdentifiers`, handed to `compileRule`. It
-  throws a `TypeError` for options that are not a plain object; for an own key it does not define, a
-  symbol or a non-enumerable one included; for a `facts` or a `sink` that is not a function, absent
-  included; and for `functions` that is not a plain object, or whose own keys include a symbol or a
-  name whose implementation is not a function. What `compileRule` throws for `statements`,
+  `compileRule`; `effects`, `statements` and `colonIdentifiers`, handed to `compileRule`; and
+  `onRun` and `onError`, the host's callbacks. It throws a `TypeError` for options that are not a
+  plain object; for an own key it does not define, a symbol or a non-enumerable one included; for a
+  `facts` or a `sink` that is not a function, absent included; for an `onRun` or an `onError` that
+  is present and not a function; for `functions` that is not a plain object, or whose own keys
+  include a symbol or a name whose implementation is not a function; and for the first name in
+  `functions` or `effects` that `compileRule` refuses to declare, with `compileRule`'s message, so
+  `load` never gives a problem of the options. What `compileRule` throws for `statements`,
   `colonIdentifiers` and `effects` passes through. The engine is frozen.
 - **`RuleEngine.load(rules)`** compiles each rule of an array with the engine's options. When none
   has a problem, and no rule's `id` is that of an earlier rule, the rules become the engine's set;
   otherwise nothing loads, and the result holds every problem, each path prefixed by its rule's
   index in the array, `[2].calculations[0].value`, and a rule's own problem at `[2]`. It throws a
   `TypeError` for `rules` that is not an array.
+- **`RuleEngine.emit(name, payload?)`** runs an event against the engine's set. A rule runs for it
+  when the rule is active and one of its triggers names the event and has no `match`, or a `match`
+  that the payload matches by the pattern matcher a filter's `match` uses; it runs once however many
+  of its triggers match, and a rule with no `triggers` never runs. When no rule runs, the event ends
+  there, and `facts` is not called. Otherwise `facts` is called once, and each rule that runs is
+  evaluated in the set's order, as `evaluateRule` evaluates it, with those facts, the engine's
+  functions and the event, which it reads as `event`: one frozen `{ name, payload }` for every rule,
+  the payload by reference. The batch, the effects of every completed run in the set's order, each
+  rule's in its own order, is handed to `sink` once, frozen, unless it is empty. A sink that throws,
+  or that returns a thenable, whose `then` is not called, fails the batch, and what it committed is
+  unknown. `onError` hears of a failed run, phase `'evaluate'`, naming the rule, whose failure
+  leaves the other rules' effects in the batch; of a failed batch, `'commit'`; of a `facts` that
+  throws or gives facts that are not a plain object, or facts that throw as a filter's `match` reads
+  them, `'facts'`; and of a payload that throws as a trigger's `match` reads it, `'match'`. A
+  `'facts'` or `'match'` failure ends the event, and nothing is committed. `onRun` is called last,
+  once, with the report. A throw from `onRun` or `onError` does not stop the event: `emit` throws
+  the first such value once the event is done. It throws a `TypeError` for a name that is not a
+  string, or is empty.
+- **The report's types.** `RuleEngineReport`, what `onRun` is handed: `event`, a `RuleEngineEvent`;
+  `runs`, a `RuleEngineRun`, `{ id, result }`, for each rule that ran, in the set's order;
+  `effects`, the batch, the array the sink was handed, if it was; `outcome`, a `RuleEngineOutcome`,
+  `'none'`, `'committed'` or `'failed'`; and `error`, what ended the event or failed its batch,
+  absent otherwise. `RuleEngineErrorInfo`, what `onError` is handed with the error: `phase`, a
+  `RuleEngineErrorPhase`, `'match'`, `'facts'`, `'evaluate'` or `'commit'`; `event`; and, for
+  `'evaluate'`, `rule`, the rule's `id`. The report and the info are frozen. The lists of outcomes
+  and of phases are open: a later release may add one.
 - **The problem code `duplicate-id`**, which `load` gives at `[i].id` for each rule that compiled
   whose `id` an earlier rule that compiled has; a rule that did not compile is compared with none.
   `compileRule` alone never gives it.
