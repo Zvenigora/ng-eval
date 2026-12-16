@@ -8,7 +8,9 @@ import {
   declarationProblems,
   readOptions,
 } from './compile-rule';
+import { type EffectKey, checkBatch } from './engine-batch';
 import type {
+  RuleEngineConflict,
   RuleEngineErrorInfo,
   RuleEngineErrorPhase,
   RuleEngineEvent,
@@ -41,7 +43,11 @@ export interface RuleEngineOptions {
    * `compileRule` for every rule the engine loads.
    */
   readonly functions?: Readonly<Record<string, (...args: never[]) => unknown>>;
-  /** The effects declared to `compileRule` for every rule the engine loads. */
+  /**
+   * The effects declared to `compileRule` for every rule the engine loads.
+   * `createRuleEngine` reads each declaration's `key` once, and the engine
+   * calls it to find a batch's conflicts (see `emit`).
+   */
   readonly effects?: Readonly<Record<string, RuleEffectDeclaration>>;
   /** Handed to `compileRule` for every rule the engine loads. Default `false`. */
   readonly statements?: boolean;
@@ -52,6 +58,12 @@ export interface RuleEngineOptions {
    * not run. A positive integer. Default 16.
    */
   readonly maxDepth?: number;
+  /**
+   * What a conflict in a batch does: `'report'`, the default, lists it in the
+   * report, and the batch is handed to the sink; `'error'` lists it, and
+   * refuses the batch. Any other value throws; a later release may define one.
+   */
+  readonly onConflict?: 'report' | 'error';
   /**
    * Called with the report, once for each event the engine runs, and for each
    * it does not run as its chain of causes holds `maxDepth` events; an event
@@ -95,21 +107,30 @@ export interface RuleEngine {
    * and the event as `event`. A payload that throws as a trigger's `match`
    * reads it, a `facts` that throws, facts that are not a plain object, or that
    * throw, as the engine checks them or as a rule's run checks them again, and
-   * facts that throw as a filter's `match` reads them each end the event,
-   * and nothing is committed. Otherwise the effects of every completed run, in
-   * that order, are the batch, handed to `sink` once unless the batch is empty:
-   * a sink that throws or returns a thenable, whose `then` is not called, fails
-   * it, and what it committed is unknown. `onError` hears of each failure, and
-   * `onRun` is called with the report last.
+   * facts that throw as a filter's `match` reads them each end the event, and
+   * nothing is committed. Otherwise the effects of every completed run, in that
+   * order, are the batch. An empty batch ends the event, and `sink` is not
+   * called. Otherwise the `key` of each of its effects whose declaration has
+   * one is called once, with the effect's arguments, in the batch's order,
+   * until one throws: effects of one name whose keys are the same value
+   * (`Object.is`), and whose arguments are not all equal, a different count or
+   * an element not `Object.is` to its partner, are a conflict, which the report
+   * lists. A `key` that throws refuses the batch, and so does a conflict when
+   * `onConflict` is `'error'`: the sink is not called, and nothing is
+   * committed. Otherwise the batch is handed to `sink` once: a sink that throws
+   * or returns a thenable, whose `then` is not called, fails it, and what it
+   * committed is unknown. `onError` hears of each failure, and `onRun` is
+   * called with the report last.
    *
    * An `emit` made while the engine runs an event, from a port, the payload, a
-   * host function or a callback, is caused by that event: it queues its own, one
-   * level deeper in the chain, and returns, unless that event was refused by the
-   * loop guard (see `@throws`). An `emit` made while the engine is idle
-   * starts a chain, runs its event, then the queue, first in first out, each
-   * event to its end before the next, and returns when the queue is empty. An
-   * event whose chain of causes holds `maxDepth` events is not run: `onError`
-   * hears of it, phase `'loop'`, with the chain, and `onRun` with its report.
+   * host function, an effect's `key` or a callback, is caused by that event:
+   * it queues its own, one level deeper in the chain, and returns, unless that
+   * event was refused by the loop guard (see `@throws`). An `emit` made while
+   * the engine is idle starts a chain, runs its event, then the queue, first
+   * in first out, each event to its end before the next, and returns when the
+   * queue is empty. An event whose chain of causes holds `maxDepth` events is
+   * not run: `onError` hears of it, phase `'loop'`, with the chain, and `onRun`
+   * with its report.
    *
    * @param name the event's name
    * @param payload what a trigger's `match` tests, and a rule reads as
@@ -125,7 +146,8 @@ export interface RuleEngine {
 
 const CALLER = 'createRuleEngine';
 const OPTION_KEYS: readonly string[] = [
-  'facts', 'sink', 'functions', 'effects', 'statements', 'colonIdentifiers', 'maxDepth', 'onRun', 'onError',
+  'facts', 'sink', 'functions', 'effects', 'statements', 'colonIdentifiers', 'maxDepth', 'onConflict', 'onRun',
+  'onError',
 ];
 const MAX_DEPTH = 16;
 const THENABLE =
@@ -139,6 +161,9 @@ interface EngineSettings {
   readonly functions: Readonly<Record<string, unknown>>;
   readonly compile: Settings;
   readonly maxDepth: number;
+  /** Each effect name's `key`, for the names whose declaration has one. */
+  readonly keys: ReadonlyMap<string, EffectKey>;
+  readonly onConflict: 'report' | 'error';
   readonly onRun: ((report: RuleEngineReport) => void) | undefined;
   readonly onError: ((error: unknown, info: RuleEngineErrorInfo) => void) | undefined;
 }
@@ -157,14 +182,14 @@ const readEngineOptions = (options: unknown): EngineSettings => {
   if (!isPlainObject(options)) {
     throw new TypeError(
       `${CALLER} takes its options as a plain object, { facts, sink, functions?, effects?, statements?, ` +
-      `colonIdentifiers?, maxDepth?, onRun?, onError? }: this is ${describeShape(options)}.`
+      `colonIdentifiers?, maxDepth?, onConflict?, onRun?, onError? }: this is ${describeShape(options)}.`
     );
   }
   for (const key of Reflect.ownKeys(options)) {
     if (typeof key !== 'string' || !OPTION_KEYS.includes(key)) {
       throw new TypeError(
         `${CALLER}'s options have no field ${String(key)}: they are facts, sink, functions, effects, ` +
-        `statements, colonIdentifiers, maxDepth, onRun and onError.`
+        `statements, colonIdentifiers, maxDepth, onConflict, onRun and onError.`
       );
     }
   }
@@ -194,6 +219,14 @@ const readEngineOptions = (options: unknown): EngineSettings => {
     );
   }
   const maxDepth = depth === undefined ? MAX_DEPTH : depth;
+  const conflict = ownField(options, 'onConflict');
+  if (conflict !== undefined && conflict !== 'report' && conflict !== 'error') {
+    throw new TypeError(
+      `${CALLER}'s option onConflict is 'report' or 'error': this is ` +
+      `${typeof conflict === 'string' ? JSON.stringify(conflict) : describeShape(conflict)}.`
+    );
+  }
+  const onConflict = conflict === undefined ? 'report' : conflict;
   const given = ownField(options, 'functions');
   const functions: Record<string, unknown> = Object.create(null) as Record<string, unknown>;
   const names: string[] = [];
@@ -220,12 +253,17 @@ const readEngineOptions = (options: unknown): EngineSettings => {
       names.push(name);
     }
   }
-  const compile = readOptions({
-    statements: ownField(options, 'statements') as boolean | undefined,
-    colonIdentifiers: ownField(options, 'colonIdentifiers') as boolean | undefined,
-    functions: names,
-    effects: ownField(options, 'effects') as Readonly<Record<string, RuleEffectDeclaration>> | undefined,
-  });
+  // compileRule's reader reads each key once, to check it, and hands it here.
+  const keys = new Map<string, EffectKey>();
+  const compile = readOptions(
+    {
+      statements: ownField(options, 'statements') as boolean | undefined,
+      colonIdentifiers: ownField(options, 'colonIdentifiers') as boolean | undefined,
+      functions: names,
+      effects: ownField(options, 'effects') as Readonly<Record<string, RuleEffectDeclaration>> | undefined,
+    },
+    keys
+  );
   // The declared names are checked once, here, as every compile would: a
   // name compileRule refuses is the caller's code (step 2's review, M2).
   const [problem] = declarationProblems(compile);
@@ -239,7 +277,7 @@ const readEngineOptions = (options: unknown): EngineSettings => {
       `${CALLER}'s option ${option} declares ${JSON.stringify(name)}, which compileRule refuses: ${problem.message}`
     );
   }
-  return { facts, sink, functions: Object.freeze(functions), compile, maxDepth, onRun, onError };
+  return { facts, sink, functions: Object.freeze(functions), compile, maxDepth, keys, onConflict, onRun, onError };
 };
 
 /** A set's rule's problem: its path prefixed by the rule's index. */
@@ -268,6 +306,13 @@ const isThenable = (value: unknown): boolean =>
   typeof (value as { then?: unknown }).then === 'function';
 
 const NO_EFFECT: readonly RuleEffect[] = Object.freeze([]);
+const NO_CONFLICT: readonly RuleEngineConflict[] = Object.freeze([]);
+
+/** The positions of a conflict's effects in the batch: `[0] and [2]`, `[0], [1] and [3]`. */
+const positions = (conflict: RuleEngineConflict): string => {
+  const list = conflict.effects.map((effect) => `[${effect.index}]`);
+  return `${list.slice(0, -1).join(', ')} and ${list[list.length - 1]}`;
+};
 
 /** An event `emit` queued: run, or refused by the loop guard, in its turn. Internal. */
 interface Queued {
@@ -301,14 +346,16 @@ const chainOf = (event: Queued): readonly ChainLink[] => {
  * @param options `facts` and `sink`, the ports, each a function and required;
  *   `functions`, the host's implementations by name; `effects`,
  *   `statements` and `colonIdentifiers`, which every compile uses;
- *   `maxDepth`, the loop guard's bound; and `onRun` and `onError`, the
- *   host's callbacks, each optional
+ *   `maxDepth`, the loop guard's bound; `onConflict`, what a conflict in a
+ *   batch does; and `onRun` and `onError`, the host's callbacks, each
+ *   optional
  * @returns the engine, frozen
  * @throws TypeError for options that are not a plain object, or that hold an
  *   own key it does not define, a symbol or a non-enumerable one included;
  *   for a `facts` or a `sink` that is not a function, absent included; for
  *   an `onRun` or an `onError` that is present and not a function; for a
- *   `maxDepth` that is present and not a positive integer; for
+ *   `maxDepth` that is present and not a positive integer; for an
+ *   `onConflict` that is present and not `'report'` or `'error'`; for
  *   `functions` that is not a plain object, or whose own keys include a
  *   symbol or a name whose implementation is not a function; and for the
  *   first name in `functions` or `effects` that `compileRule` refuses to
@@ -390,7 +437,12 @@ export const createRuleEngine = (options: RuleEngineOptions): RuleEngine => {
     };
     // `failed` holds what ended the event or failed its batch, as the one
     // element of an array, so a thrown `undefined` is still present.
-    const report = (effects: readonly RuleEffect[], outcome: RuleEngineOutcome, failed: readonly unknown[]): void => {
+    const report = (
+      effects: readonly RuleEffect[],
+      conflicts: readonly RuleEngineConflict[],
+      outcome: RuleEngineOutcome,
+      failed: readonly unknown[]
+    ): void => {
       const { onRun } = settings;
       if (onRun !== undefined) {
         const value: RuleEngineReport = Object.freeze({
@@ -398,6 +450,7 @@ export const createRuleEngine = (options: RuleEngineOptions): RuleEngine => {
           depth,
           runs: Object.freeze(runs),
           effects,
+          conflicts,
           outcome,
           ...(failed.length === 0 ? {} : { error: failed[0] }),
         });
@@ -412,24 +465,24 @@ export const createRuleEngine = (options: RuleEngineOptions): RuleEngine => {
         `maxDepth is ${settings.maxDepth}.`
       );
       failure('loop', error, { chain: chainOf(queued) });
-      return report(NO_EFFECT, 'none', [error]);
+      return report(NO_EFFECT, NO_CONFLICT, 'none', [error]);
     }
     let matching: CompiledRule[];
     try {
       matching = rules.filter((rule) => runsFor(rule, name, payload));
     } catch (error) {
       failure('match', error);
-      return report(NO_EFFECT, 'none', [error]);
+      return report(NO_EFFECT, NO_CONFLICT, 'none', [error]);
     }
     if (matching.length === 0) {
-      return report(NO_EFFECT, 'none', []);
+      return report(NO_EFFECT, NO_CONFLICT, 'none', []);
     }
     let facts: Record<string, unknown>;
     try {
       facts = checkFacts(settings.facts(), 'RuleEngine');
     } catch (error) {
       failure('facts', error);
-      return report(NO_EFFECT, 'none', [error]);
+      return report(NO_EFFECT, NO_CONFLICT, 'none', [error]);
     }
     const input = { facts, event, functions: settings.functions as RuleEngineOptions['functions'] };
     for (const rule of matching) {
@@ -441,7 +494,7 @@ export const createRuleEngine = (options: RuleEngineOptions): RuleEngine => {
         // which it checks again: what it throws here, the facts threw or were
         // refused as it checked them, or threw as a filter's match read them.
         failure('facts', error);
-        return report(NO_EFFECT, 'none', [error]);
+        return report(NO_EFFECT, NO_CONFLICT, 'none', [error]);
       }
       runs.push(Object.freeze({ id: rule.id, result }));
       if (result.status === 'failed') {
@@ -450,7 +503,23 @@ export const createRuleEngine = (options: RuleEngineOptions): RuleEngine => {
     }
     const effects: readonly RuleEffect[] = Object.freeze(runs.flatMap((one) => one.result.effects));
     if (effects.length === 0) {
-      return report(effects, 'none', []);
+      return report(effects, NO_CONFLICT, 'none', []);
+    }
+    const owners = runs.flatMap((one) => one.result.effects.map(() => one.id));
+    const { conflicts, thrown } = checkBatch(effects, owners, settings.keys);
+    let refusal: readonly unknown[] = thrown;
+    if (refusal.length === 0 && conflicts.length > 0 && settings.onConflict === 'error') {
+      const [first] = conflicts;
+      refusal = [
+        new Error(
+          `The batch was not committed, as onConflict is 'error': the effects ${JSON.stringify(first.name)} at ` +
+          `${positions(first)} of the batch have the same key, and not all the same arguments.`
+        ),
+      ];
+    }
+    if (refusal.length > 0) {
+      failure('commit', refusal[0]);
+      return report(effects, conflicts, 'refused', refusal);
     }
     let failed: readonly unknown[] = [];
     try {
@@ -462,9 +531,9 @@ export const createRuleEngine = (options: RuleEngineOptions): RuleEngine => {
     }
     if (failed.length > 0) {
       failure('commit', failed[0]);
-      return report(effects, 'failed', failed);
+      return report(effects, conflicts, 'failed', failed);
     }
-    return report(effects, 'committed', []);
+    return report(effects, conflicts, 'committed', []);
   };
 
   const emit = (name: string, payload?: unknown): void => {

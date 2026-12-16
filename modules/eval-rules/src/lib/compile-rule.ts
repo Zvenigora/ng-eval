@@ -296,9 +296,14 @@ export const declarationProblems = (settings: Settings): readonly RuleProblem[] 
 /**
  * The options, checked. A mistake here is the caller's code, so it throws.
  * Only `undefined` is an absent option: `null` is of the wrong type (A71).
- * Exported to `rule-registry.ts`, and not from the barrel.
+ * Exported to `rule-registry.ts` and `rule-engine.ts`, and not from the
+ * barrel. `keys`, which only the engine passes, receives each effect's `key`
+ * as this reads it, once, to check it.
  */
-export const readOptions = (options: CompileRuleOptions | undefined): Settings => {
+export const readOptions = (
+  options: CompileRuleOptions | undefined,
+  keys?: Map<string, NonNullable<RuleEffectDeclaration['key']>>
+): Settings => {
   if (options === undefined) {
     return { statements: false, colonIdentifiers: false, functions: [], effects: [] };
   }
@@ -347,10 +352,13 @@ export const readOptions = (options: CompileRuleOptions | undefined): Settings =
           `An effect's declaration is {} or { key }, its key a function.`
         );
       }
-      // Read once, to check its type, and kept nowhere (the Phase 13 plan's R8).
+      // Read once, to check its type, and kept only in the engine's `keys` (the Phase 13 plan's R8).
       const keyValue: unknown = declaration['key'];
       if (keyValue !== undefined && typeof keyValue !== 'function') {
         throw new TypeError(`compileRule: the effect "${name}" declares key, which is a function of the effect's arguments`);
+      }
+      if (keyValue !== undefined) {
+        keys?.set(name, keyValue as NonNullable<RuleEffectDeclaration['key']>);
       }
     }
   }

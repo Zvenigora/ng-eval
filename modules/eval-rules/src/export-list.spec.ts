@@ -491,6 +491,7 @@ const UNDOCUMENTED: Readonly<Record<string, UndocumentedReason>> = {
   createRuleEngine: 'pending-readme',
   RuleEffectDeclaration: 'pending-readme',
   RuleEngine: 'pending-readme',
+  RuleEngineConflict: 'pending-readme',
   RuleEngineErrorInfo: 'pending-readme',
   RuleEngineErrorPhase: 'pending-readme',
   RuleEngineEvent: 'pending-readme',

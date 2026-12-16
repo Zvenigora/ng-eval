@@ -13,11 +13,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   `RuleEngineOptions` and `RuleEngineLoadResult`. Its options are the ports `facts` and `sink`, each
   a required function; `functions`, the host's implementations by name, whose names are declared to
   `compileRule`; `effects`, `statements` and `colonIdentifiers`, handed to `compileRule`;
-  `maxDepth`, the loop guard's bound; and `onRun` and `onError`, the host's callbacks. It throws a
+  `maxDepth`, the loop guard's bound; `onConflict`, what a conflict in a batch does; and `onRun` and
+  `onError`, the host's callbacks. It throws a
   `TypeError` for options that are not a plain object; for an own key it does not define, a symbol
   or a non-enumerable one included; for a `facts` or a `sink` that is not a function, absent
   included; for an `onRun` or an `onError` that is present and not a function; for a `maxDepth` that
-  is present and not a positive integer; for `functions` that is not a plain object, or whose own
+  is present and not a positive integer; for an `onConflict` that is present and not `'report'` or
+  `'error'`; for `functions` that is not a plain object, or whose own
   keys include a symbol or a name whose implementation is not a function; and for the first name in
   `functions` or `effects` that `compileRule` refuses to declare, with `compileRule`'s message, so
   `load` never gives a problem of the options. What `compileRule` throws for `statements`,
@@ -35,10 +37,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   evaluated in the set's order, as `evaluateRule` evaluates it, with those facts, the engine's
   functions and the event, which it reads as `event`: one frozen `{ name, payload }` for every rule,
   the payload by reference. The batch, the effects of every completed run in the set's order, each
-  rule's in its own order, is handed to `sink` once, frozen, unless it is empty. A sink that throws,
+  rule's in its own order, is handed to `sink` once, frozen, unless it is empty or the engine
+  refuses it (see the conflicts). A sink that throws,
   or that returns a thenable, whose `then` is not called, fails the batch, and what it committed is
   unknown. `onError` hears of a failed run, phase `'evaluate'`, naming the rule, whose failure
-  leaves the other rules' effects in the batch; of a failed batch, `'commit'`; of a `facts` that
+  leaves the other rules' effects in the batch; of a failed or refused batch, `'commit'`; of a
+  `facts` that
   throws, of facts that are not a plain object, or that throw, as the engine checks them or as a
   rule's run checks them again, and of facts that throw as a filter's `match` reads them, `'facts'`;
   and of a payload that throws as a trigger's `match` reads it, `'match'`. A `'facts'` or `'match'`
@@ -47,7 +51,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   throws the first such value once the queue is empty. It throws a `TypeError` for a name that is
   not a string, or is empty.
 - **The queue and the loop guard.** An `emit` made while the engine runs an event, from the facts
-  port, a payload a trigger's `match` reads, a host function, the sink, `onRun` or `onError`, queues
+  port, a payload a trigger's `match` reads, a host function, an effect's `key`, the sink, `onRun`
+  or `onError`, queues
   its event and returns. An `emit` made while the engine is idle runs its event, then the queue,
   first in first out, each event to its end before the next, and returns when the queue is empty. A
   queued event runs against the set current when it starts, so a `load` made during an event applies
@@ -57,12 +62,25 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   is called with its report, whose outcome is `'none'`. An `emit` made while `onRun` or `onError` is
   called for such an event throws a `RangeError`. A re-entrant `emit` throws its `TypeError` for a
   bad name to its own caller.
+- **Conflicts.** Before the sink, the engine calls the `key` of each effect of the batch whose
+  declaration has one, once, with the effect's arguments, in the batch's order, until one throws; it
+  reads each declaration's `key` once, as it is created. Effects of one name whose keys are the same
+  value (`Object.is`), and whose arguments are not all equal, a different count or an element not
+  `Object.is` to its partner, are a conflict, so equal-looking objects conflict. The report's
+  `conflicts` lists one `RuleEngineConflict` for each such name and key, `{ name, key, effects }`,
+  `effects` holding every effect of the batch with that name and key, each its `index` in the batch
+  and its rule's `id`. A `key` that throws refuses the batch, and so does a conflict when the new
+  option `onConflict` is `'error'`; when it is `'report'`, the default, a batch with conflicts is
+  handed to the sink. A refused batch is not: its outcome is `'refused'`, and `onError` hears of it,
+  phase `'commit'`. An effect whose declaration has no `key` is never checked.
 - **The report's types.** `RuleEngineReport`, what `onRun` is handed: `event`, a `RuleEngineEvent`;
   `depth`, how many events the event's chain of causes holds, 0 for an `emit` made while the engine
   is idle; `runs`, a `RuleEngineRun`, `{ id, result }`, for each rule that ran, in the set's order;
-  `effects`, the batch, the array the sink was handed, if it was; `outcome`, a `RuleEngineOutcome`,
-  `'none'`, `'committed'` or `'failed'`; and `error`, what refused or ended the event or failed its
-  batch, absent otherwise. `RuleEngineErrorInfo`, what `onError` is handed with the error: `phase`,
+  `effects`, the batch, the array the sink was handed, if it was; `conflicts`, a
+  `RuleEngineConflict` for each conflict of the batch; `outcome`, a `RuleEngineOutcome`, `'none'`,
+  `'committed'`, `'failed'` or `'refused'`; and `error`, what refused or ended the event, or failed
+  or refused its batch, absent otherwise. `RuleEngineErrorInfo`, what `onError` is handed with the
+  error: `phase`,
   a `RuleEngineErrorPhase`, `'match'`, `'facts'`, `'evaluate'`, `'commit'` or `'loop'`; `event`; for
   `'evaluate'`, `rule`, the rule's `id`; and, for `'loop'`, `chain`, the events that caused the
   refused one, oldest first, each `{ name, rules }`, with the ids of the rules that ran for it. The

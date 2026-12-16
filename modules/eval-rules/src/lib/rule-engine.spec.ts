@@ -1,4 +1,5 @@
 import type { RuleEngineErrorInfo, RuleEngineReport } from './engine-report';
+import { compileRule } from './compile-rule';
 import { createRuleEngine, type RuleEngine, type RuleEngineOptions } from './rule-engine';
 import type { RuleEffect } from './rule-result';
 
@@ -49,6 +50,7 @@ describe('createRuleEngine: the options (§ 3.2)', () => {
         statements: true,
         colonIdentifiers: true,
         maxDepth: 1,
+        onConflict: 'error',
         onRun: () => undefined,
         onError: () => undefined,
       })
@@ -61,6 +63,7 @@ describe('createRuleEngine: the options (§ 3.2)', () => {
         statements: undefined,
         colonIdentifiers: undefined,
         maxDepth: undefined,
+        onConflict: undefined,
         onRun: undefined,
         onError: undefined,
       })
@@ -80,7 +83,7 @@ describe('createRuleEngine: the options (§ 3.2)', () => {
       expect(error).toBeInstanceOf(TypeError);
       expect(error.message).toBe(
         'createRuleEngine takes its options as a plain object, { facts, sink, functions?, effects?, ' +
-        `statements?, colonIdentifiers?, maxDepth?, onRun?, onError? }: this is ${shape}.`
+        `statements?, colonIdentifiers?, maxDepth?, onConflict?, onRun?, onError? }: this is ${shape}.`
       );
     }
   });
@@ -88,7 +91,7 @@ describe('createRuleEngine: the options (§ 3.2)', () => {
   it('throws a TypeError for an own key it does not define, a symbol or a non-enumerable one included', () => {
     const message = (key: string): string =>
       `createRuleEngine's options have no field ${key}: they are facts, sink, functions, effects, statements, ` +
-      'colonIdentifiers, maxDepth, onRun and onError.';
+      'colonIdentifiers, maxDepth, onConflict, onRun and onError.';
     const hidden = Object.defineProperty({ ...PORTS }, 'caseInsensitive', { value: true, enumerable: false });
     const rows: readonly (readonly [unknown, string])[] = [
       [{ ...PORTS, logger: () => undefined }, 'logger'],
@@ -128,6 +131,105 @@ describe('createRuleEngine: the options (§ 3.2)', () => {
       expect(error).toBeInstanceOf(TypeError);
       expect(error.message).toBe(message);
     }
+  });
+
+  it("throws a TypeError for an onConflict that is present and not 'report' or 'error', naming it", () => {
+    const rows: readonly (readonly [unknown, string])[] = [
+      ['warn', '"warn"'],
+      ['Error', '"Error"'],
+      [null, 'null'],
+      [true, 'a boolean'],
+    ];
+    for (const [onConflict, shape] of rows) {
+      const error = thrown(() => create({ ...PORTS, onConflict }));
+      expect(error).toBeInstanceOf(TypeError);
+      expect(error.message).toBe(`createRuleEngine's option onConflict is 'report' or 'error': this is ${shape}.`);
+    }
+  });
+
+  it("reads each declaration's key once, as the engine is created, and keeps what it read", () => {
+    let reads = 0;
+    const keys: string[] = [];
+    const engine = createRuleEngine({
+      ...PORTS,
+      effects: {
+        setValue: {
+          get key() {
+            reads++;
+            return reads === 1
+              ? (args: readonly unknown[]) => {
+                  keys.push(String(args[0]));
+                  return args[0];
+                }
+              : 'not a function';
+          },
+        } as unknown as { key: (args: readonly unknown[]) => unknown },
+      },
+    });
+    expect(reads).toBe(1);
+    const loaded = engine.load([
+      {
+        id: 'a',
+        triggers: [{ event: 'save' }],
+        decisions: [{ name: 'd', cases: [{ value: 'go' }] }],
+        outputs: [{ on: { decision: 'd', is: 'go' }, items: ['setValue("f", 1)'] }],
+      },
+    ]);
+    expect(loaded.ok).toBe(true);
+    engine.emit('save');
+    expect(reads).toBe(1);
+    expect(keys).toEqual(['f']);
+  });
+
+  it("throws compileRule's message for a declaration's throwing accessor field, and before a later throwing declaration", () => {
+    const field = () => ({
+      setValue: {
+        get foo(): unknown {
+          throw new Error('getter foo');
+        },
+      },
+    });
+    const later = () => ({
+      a: { foo: 1 },
+      get b(): unknown {
+        throw new Error('getter b');
+      },
+    });
+    for (const effects of [field, later]) {
+      const expected = thrown(() => compileRule({ id: 'x' }, { effects: effects() as RuleEngineOptions['effects'] }));
+      expect(expected.message).toMatch(/declares "foo"/);
+      expect(thrown(() => create({ ...PORTS, effects: effects() })).message).toBe(expected.message);
+    }
+  });
+
+  it('never calls a key that a declaration only inherits', () => {
+    let calls = 0;
+    const engine = (() => {
+      Reflect.defineProperty(Object.prototype, 'key', {
+        value: () => {
+          calls++;
+          return 'k';
+        },
+        configurable: true,
+        writable: true,
+      });
+      try {
+        return createRuleEngine({ ...PORTS, effects: { setValue: {} } });
+      } finally {
+        Reflect.deleteProperty(Object.prototype, 'key');
+      }
+    })();
+    const loaded = engine.load([
+      {
+        id: 'a',
+        triggers: [{ event: 'save' }],
+        decisions: [{ name: 'd', cases: [{ value: 'go' }] }],
+        outputs: [{ on: { decision: 'd', is: 'go' }, items: ['setValue("f", 1)', 'setValue("f", 2)'] }],
+      },
+    ]);
+    expect(loaded.ok).toBe(true);
+    engine.emit('save');
+    expect(calls).toBe(0);
   });
 
   it('throws a TypeError for a maxDepth that is present and not a positive integer, naming it', () => {
@@ -433,7 +535,9 @@ describe('RuleEngine.emit (§ 3.4, R4 to R7, R10, D9)', () => {
     expect(reports).toHaveLength(1);
     const [report] = reports;
     expect(Object.isFrozen(report)).toBe(true);
-    expect(Object.keys(report)).toEqual(['event', 'depth', 'runs', 'effects', 'outcome']);
+    expect(Object.keys(report)).toEqual(['event', 'depth', 'runs', 'effects', 'conflicts', 'outcome']);
+    expect(report.conflicts).toEqual([]);
+    expect(Object.isFrozen(report.conflicts)).toBe(true);
     expect(report.depth).toBe(0);
     expect(report.effects).toBe(batches[0]);
     expect(Object.isFrozen(report.effects)).toBe(true);
@@ -1031,6 +1135,148 @@ describe('RuleEngine.emit (§ 3.4, R4 to R7, R10, D9)', () => {
         ['save', 0],
         ['x', 1],
         ['y', 1],
+      ]);
+    });
+  });
+
+  describe('conflicts (§ 3.7, D8, D14 to D16, R9)', () => {
+    /** setValue keyed on its first argument, and notify with no key. */
+    const keyed = (options: Record<string, unknown> = {}) =>
+      recorded({ effects: { setValue: { key: (args: readonly unknown[]) => args[0] }, notify: {} }, ...options });
+
+    it('flags two setValue effects with one key and different arguments, and commits both, in order', () => {
+      const { engine, batches, reports, errors } = keyed();
+      engine.load([firing('a', ['setValue("f", 1)']), firing('b', ['setValue("g", 5)', 'setValue("f", 2)'])]);
+      engine.emit('save');
+      expect(batches).toEqual([
+        [
+          { name: 'setValue', args: ['f', 1] },
+          { name: 'setValue', args: ['g', 5] },
+          { name: 'setValue', args: ['f', 2] },
+        ],
+      ]);
+      expect(reports[0].outcome).toBe('committed');
+      expect(reports[0].conflicts).toEqual([
+        { name: 'setValue', key: 'f', effects: [{ index: 0, rule: 'a' }, { index: 2, rule: 'b' }] },
+      ]);
+      expect(errors).toEqual([]);
+    });
+
+    it("refuses the batch under onConflict 'error': the sink is not called, and onError hears of it, phase commit", () => {
+      const { engine, batches, reports, errors } = keyed({ onConflict: 'error' });
+      engine.load([firing('a', ['setValue("f", 1)', 'notify("a")']), firing('b', ['setValue("f", 2)'])]);
+      engine.emit('save');
+      expect(batches).toEqual([]);
+      const [report] = reports;
+      expect(report.outcome).toBe('refused');
+      expect(report.effects).toHaveLength(3);
+      expect(report.conflicts).toEqual([
+        { name: 'setValue', key: 'f', effects: [{ index: 0, rule: 'a' }, { index: 2, rule: 'b' }] },
+      ]);
+      const error = report.error as Error;
+      expect(error).toBeInstanceOf(Error);
+      expect(error.message).toBe(
+        "The batch was not committed, as onConflict is 'error': the effects \"setValue\" at [0] and [2] of the " +
+        'batch have the same key, and not all the same arguments.'
+      );
+      expect(errors).toEqual([[error, { phase: 'commit', event: report.event }]]);
+    });
+
+    it("commits a batch with no conflict under onConflict 'error', and one whose keyed effects repeat the same arguments", () => {
+      const { engine, batches, reports } = keyed({ onConflict: 'error' });
+      engine.load([firing('a', ['setValue("f", 1)', 'setValue("g", 1)']), firing('b', ['setValue("f", 1)'])]);
+      engine.emit('save');
+      expect(batches).toHaveLength(1);
+      expect(reports[0].outcome).toBe('committed');
+      expect(reports[0].conflicts).toEqual([]);
+    });
+
+    it('flags equal-looking objects, and not the same object (D8)', () => {
+      const shared = { n: 1 };
+      const { engine, reports } = keyed({ functions: { shared: () => shared } });
+      engine.load([
+        firing('a', ['setValue("f", { n: 1 })', 'setValue("s", shared())']),
+        firing('b', ['setValue("f", { n: 1 })', 'setValue("s", shared())']),
+      ]);
+      engine.emit('save');
+      expect(reports[0].conflicts.map((conflict) => conflict.key)).toEqual(['f']);
+    });
+
+    it('never checks an effect with no key, under either value of onConflict', () => {
+      for (const onConflict of ['report', 'error']) {
+        const { engine, batches, reports } = keyed({ onConflict });
+        engine.load([firing('a', ['notify("a", 1)']), firing('b', ['notify("a", 2)'])]);
+        engine.emit('save');
+        expect(batches).toHaveLength(1);
+        expect(reports[0].conflicts).toEqual([]);
+      }
+    });
+
+    it('refuses the batch when a key throws, under either value of onConflict, and the next emit runs (R9)', () => {
+      for (const onConflict of ['report', 'error']) {
+        const boom = new Error('boom');
+        let calls = 0;
+        const { engine, batches, reports, errors } = recorded({
+          effects: {
+            setValue: {
+              key: () => {
+                calls++;
+                if (calls === 1) {
+                  throw boom;
+                }
+                return 'k';
+              },
+            },
+          },
+          onConflict,
+        });
+        engine.load([firing('a', ['setValue("f", 1)'])]);
+        engine.emit('save');
+        expect(batches).toEqual([]);
+        expect(reports[0].outcome).toBe('refused');
+        expect(reports[0].error).toBe(boom);
+        expect(reports[0].conflicts).toEqual([]);
+        expect(errors).toEqual([[boom, { phase: 'commit', event: reports[0].event }]]);
+        engine.emit('save');
+        expect(batches).toHaveLength(1);
+        expect(reports[1].outcome).toBe('committed');
+      }
+    });
+
+    it('lists no conflict for an event that ends before its batch, frozen', () => {
+      const { engine, reports } = keyed({
+        facts: () => {
+          throw new Error('facts');
+        },
+      });
+      engine.load([firing('a', ['setValue("f", 1)']), firing('b', ['setValue("f", 2)'])]);
+      engine.emit('load');
+      engine.emit('save');
+      expect(reports.map((report) => [report.event.name, report.outcome, report.conflicts])).toEqual([
+        ['load', 'none', []],
+        ['save', 'none', []],
+      ]);
+      expect(Object.isFrozen(reports[1].conflicts)).toBe(true);
+    });
+
+    it("queues an emit made from an effect's key, one level deeper (R1)", () => {
+      const holder: { engine?: RuleEngine } = {};
+      const { engine, reports } = recorded({
+        effects: {
+          setValue: {
+            key: (args: readonly unknown[]) => {
+              holder.engine?.emit('keyed');
+              return args[0];
+            },
+          },
+        },
+      });
+      holder.engine = engine;
+      engine.load([firing('a', ['setValue("f", 1)'])]);
+      engine.emit('save');
+      expect(reports.map((report) => [report.event.name, report.depth, report.outcome])).toEqual([
+        ['save', 0, 'committed'],
+        ['keyed', 1, 'none'],
       ]);
     });
   });

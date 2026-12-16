@@ -31,8 +31,27 @@ export interface RuleEngineRun {
  * - `'committed'`: the sink returned, and returned no thenable.
  * - `'failed'`: the sink threw, or returned a thenable: what it committed is
  *   unknown.
+ * - `'refused'`: the engine refused the batch, as an effect's `key` threw, or
+ *   as the batch holds a conflict and `onConflict` is `'error'`: the sink was
+ *   not called, and nothing was committed.
  */
-export type RuleEngineOutcome = 'none' | 'committed' | 'failed';
+export type RuleEngineOutcome = 'none' | 'committed' | 'failed' | 'refused';
+
+/**
+ * Effects of one name, in one batch, whose declaration's `key` gave the same
+ * value for each (`Object.is`), and whose arguments are not all equal: two
+ * differ in their count, or in an element that is not `Object.is` to its
+ * partner. Frozen, each element too.
+ *
+ * `key` is that value. `effects` holds every effect of the batch with that
+ * name and key, in the batch's order: its `index` in the report's
+ * `effects`, and the `id` of the rule whose run gave it.
+ */
+export interface RuleEngineConflict {
+  readonly name: string;
+  readonly key: unknown;
+  readonly effects: readonly { readonly index: number; readonly rule: string }[];
+}
 
 /**
  * What `onRun` is handed, once for each event the engine runs, and for each it
@@ -45,14 +64,18 @@ export type RuleEngineOutcome = 'none' | 'committed' | 'failed';
  * that ran, in the set's order. `effects` is the
  * batch, the effects of every completed run in that order, each rule's in its
  * own order, frozen: the array the sink was handed, if it was; it is empty
- * when the event ended before its batch. `error` is what refused or ended the
- * event or failed its batch, and absent otherwise.
+ * when the event ended before its batch. `conflicts` holds the batch's
+ * conflicts, in the order of each one's first effect, frozen: empty when it
+ * has none, when the event ended before its batch, and when an effect's
+ * `key` threw. `error` is what refused or ended the event, or failed or
+ * refused its batch, and absent otherwise.
  */
 export interface RuleEngineReport {
   readonly event: RuleEngineEvent;
   readonly depth: number;
   readonly runs: readonly RuleEngineRun[];
   readonly effects: readonly RuleEffect[];
+  readonly conflicts: readonly RuleEngineConflict[];
   readonly outcome: RuleEngineOutcome;
   readonly error?: unknown;
 }
@@ -69,7 +92,8 @@ export interface RuleEngineReport {
  *   batch is not committed.
  * - `'evaluate'`: a rule's run failed; `rule` names it, and the other rules'
  *   effects stay in the batch.
- * - `'commit'`: the batch failed (see {@link RuleEngineOutcome}).
+ * - `'commit'`: the batch failed, or the engine refused it (see
+ *   {@link RuleEngineOutcome}).
  * - `'loop'`: the loop guard refused the event, as its chain of causes holds
  *   `maxDepth` events; it does not run, and `chain` names them.
  */

@@ -17,6 +17,7 @@ export type {
 export { compileRule } from './lib/compile-rule';
 export type { RuleEngine, RuleEngineLoadResult, RuleEngineOptions } from './lib/rule-engine';
 export type {
+  RuleEngineConflict,
   RuleEngineErrorInfo,
   RuleEngineErrorPhase,
   RuleEngineEvent,

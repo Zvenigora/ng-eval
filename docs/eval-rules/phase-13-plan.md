@@ -1,9 +1,9 @@
 # Phase 13 Plan — `@zvenigora/ng-eval-rules` 0.2.0, the engine
 
-**Status: Revision 1, active: steps 1 to 4 done, step 5 next.** Step 1 ran
+**Status: Revision 1, active: steps 1 to 5 done, step 6 next.** Step 1 ran
 [§ 1.3](#13-mechanism-questions-measured)'s measurements again on the maintainer's machine and made
 the plan active; step 2 built R8, `createRuleEngine` and `load`; step 3 built `emit`, the batch, the
-sink and the report; step 4 built the queue and the loop guard.
+sink and the report; step 4 built the queue and the loop guard; step 5 built conflicts.
 
 The design is [`design-session.md`](design-session.md)'s
 [§ 2.5](design-session.md#25-rule-sets-and-workflows) and [§ 2.6](design-session.md#26-the-engine),
@@ -22,9 +22,9 @@ the reviewing chat's sandbox, on bundles built from 10c6dd9; step 1 ran them aga
 maintainer's machine, on the bundles its gate built, and pinned the scripts and their output in the
 pack `m13-1a` ([SR47](../standing-rules.md#sr47)). No row changed.
 
-**Question D9 was decided at step 3's gate, and D11 to D13 at step 4's**, and are in
-[§ 2](#2-decisions--recorded-not-reopened); **D10 is open**, in [§ 8](#8-questions), to be put to
-the maintainer at step 6's gate.
+**Question D9 was decided at step 3's gate, D11 to D13 at step 4's, and D14 to D16 at step 5's**,
+and are in [§ 2](#2-decisions--recorded-not-reopened); **D10 is open**, in [§ 8](#8-questions), to
+be put to the maintainer at step 6's gate.
 
 This phase ships **one release, `eval-rules` 0.2.0**, and no other package's. Its `eval-core` peer
 is expected to stay `>=0.16.2 <0.17.0`, which step 1 checks. It has a demo step before its release
@@ -131,6 +131,9 @@ with its alternative stated, and the cards' wording was Claude's.
 | D11 | An event the loop guard refuses: whether `onRun` hears of it (decided 2026-12-15, at step 4's gate) | Yes: `onRun` is called with its report, with no run, the outcome `'none'` and the loop guard's `error`, so every event the engine runs, and every one it does not run as its chain of causes holds `maxDepth` events, has one report; an event `emit` throws for, instead of queuing or running it, has none. The card said "every `emit`", which D13 makes false, and the first correction "an `emit` that throws gets none", which D9's rethrow makes false: both Claude's slips. The maintainer approved this reading on 2026-12-15, as recommended, via the question card | `onError` only, and no report |
 | D12 | Where the depth and the chain go (decided 2026-12-15, at step 4's gate) | Every report holds `depth`, 0 for an `emit` made while the engine is idle; `onError`'s `info` holds `chain` for the phase `'loop'` alone: the events that caused the refused one, oldest first, each `{ name, rules }`, the ids of the rules that ran for it | The depth and the whole chain on every report, and `info.chain` for `'loop'` as well |
 | D13 | An `emit` made while the engine calls `onRun` or `onError` for an event the loop guard refused (decided 2026-12-15, at step 4's gate) | It throws a `RangeError` to its caller; a callback that does not catch it has the outermost `emit` throw it (D9). Queued, it would be refused in turn, and a callback that always emits would never end | Dropped, and reported nowhere |
+| D14 | What the report lists as a conflict (decided 2026-12-15, at step 5's gate) | One `RuleEngineConflict` for each effect name and key whose effects do not all have equal arguments: `{ name, key, effects }`, `effects` holding every effect of the batch with that name and key, each `{ index, rule }`, its index in the report's `effects` and its rule's `id`. The report always holds `conflicts`, empty when there is none | One for each pair of effects whose arguments differ, `{ name, key, first, second }` |
+| D15 | The outcome of a batch the engine fails before calling the sink, a conflict under `onConflict: 'error'` or a `key` that throws (decided 2026-12-15, at step 5's gate) | A new outcome, `'refused'`: the sink was not called, and nothing was committed; `'failed'` keeps its meaning, the sink threw or returned a thenable and what it committed is unknown. `onError` hears of it, phase `'commit'`, and D5 applies at step 6 (§ 3.6) | `'failed'`, its documentation widened to "unknown, or nothing when the sink was not called" |
+| D16 | When the engine calls an effect's `key` (decided 2026-12-15, at step 5's gate) | Once for each effect of the batch whose declaration has a `key`, in the batch's order, before the sink, an effect alone of its name included, so that a `key` that throws always refuses the batch (R9). The first throw ends the check: no later `key` is called, and the report lists no conflict | Only for the effects whose name the batch holds at least twice |
 
 **Readings that follow**, Claude's, not put as questions. A reading is a published behaviour, so
 each is a row of the step that builds it.
@@ -216,8 +219,8 @@ as recommended, via the question card (M2 of step 2's review), and step 3 built 
 | `onRun` | `(report) => void` | D4 |
 | `onError` | `(error, info) => void` | § 3.6 |
 
-`onConflict`'s first value is a proposal until step 5 writes it; step 3 wrote `onRun`, `onError` and
-the report.
+Step 3 wrote `onRun`, `onError` and the report, step 4 `maxDepth`, and step 5 `onConflict`, whose
+default, `'report'`, is the design's ([§ 2.5](design-session.md#25-rule-sets-and-workflows), Q49).
 
 ### 3.3 `load(rules)`
 
@@ -238,8 +241,8 @@ runs the event and drains the queue; if not, it queues the event (R1, R2). Runni
    the engine's `onError` hears of it, its phase named by step 3.
 3. `evaluateRule` for each matching rule, with the facts, the event (R5) and the engine's functions.
 4. The batch (R7), and its conflicts (§ 3.7).
-5. The sink, once, with the batch, unless it is empty or a conflict failed it (§ 3.7). A throw, or a
-   thenable (D1, R10), fails it: "failed, state unknown".
+5. The sink, once, with the batch, unless it is empty or the engine refused it (§ 3.7, D15). A
+   throw, or a thenable (D1, R10), fails it: "failed, state unknown".
 6. The `onError` batch (R11, § 3.6).
 7. `onRun`, with the report (§ 3.9).
 
@@ -256,8 +259,9 @@ one runs.
 - **A rule's run fails** (`status: 'failed'`): its `onError` items run in the event's `onError`
   batch with `'evaluate'`, and the engine's `onError` is called with the run's `error` and an `info`
   naming the rule, the event and the phase.
-- **The main batch fails** (the sink threw, returned a thenable, or a conflict failed it): D5, with
-  `'commit'`; the engine's `onError` is called once for the batch.
+- **The main batch fails** (the sink threw or returned a thenable, the outcome `'failed'`; or the
+  engine refused it, as a conflict under `onConflict: 'error'` or a `key` that threw, the outcome
+  `'refused'`, D15): D5, with `'commit'`; the engine's `onError` is called once for the batch.
 - **The `onError` batch fails**: reported only (D5), to the engine's `onError`, with a phase step 6
   names, and in the report.
 - **`init()`'s failures**: D7. No rule's `onError` section runs; the engine's `onError` is called
@@ -274,7 +278,12 @@ Two effects in one batch conflict when they have the same name, their declaratio
 `key(args)` values are the same (`Object.is`), and their arguments differ: a different count, or an
 element that is not `Object.is` to its partner (D8). A function with no `key` is never checked
 (Q49). Under `onConflict: 'report'` both are committed, in order, and the report lists the conflict;
-under `'error'` the batch fails before the sink is called, and D5 applies. A `key` that throws: R9.
+under `'error'` the batch is refused before the sink is called (D15), and D5 applies. A `key` that
+throws: R9. Step 5 built it, with D14 to D16: the `key` of every effect whose declaration has one is
+called once, in the batch's order, before the sink, and the first that throws ends the check (D16);
+the report's `conflicts` holds one `RuleEngineConflict` for each name and key whose effects do not
+all have equal arguments (D14); a batch the engine fails before the sink has the outcome `'refused'`
+(D15). The engine reads each declaration's `key` once, as it is created, and keeps it.
 
 ### 3.8 `init()`
 
@@ -288,8 +297,9 @@ build, so a later release can add an optional field. Step 3 showed it at its gat
 via the question card, the alternative put being a record of results by id: `event`, the frozen
 `{ name, payload }`; `runs`, `{ id, result }` for each rule that ran, in the set's order; `effects`,
 the batch; `outcome`, `'none'`, `'committed'` or `'failed'`, an open list; and `error`, what ended
-the event or failed its batch. Step 4 added the depth (D12); step 5 adds the conflicts, and step 6
-the `onError` batch, and `init()`'s report, whose `event` that step decides.
+the event or failed its batch. Step 4 added the depth (D12); step 5 added the conflicts (D14) and
+the outcome `'refused'` (D15); step 6 adds the `onError` batch, and `init()`'s report, whose `event`
+that step decides.
 
 ### 3.10 The package
 
@@ -570,6 +580,41 @@ that throws fails the batch.
 
 **Probes**: deep equality; comparing the first argument only; `key` read when absent.
 
+- **Outcome** (2026-12-15, Revision 1). D14 to D16 were put at the gate and decided as recommended
+  (§ 2). The new `engine-batch.ts` holds `checkBatch`, internal: before the sink, it calls the `key`
+  of each effect of the batch whose declaration has one, once, with the effect's arguments, in the
+  batch's order, an effect alone of its name included, and groups the effects by name and key
+  (`Object.is`); a group whose arguments are not all equal, a different count or an element not
+  `Object.is` to its partner, is a conflict, listed in the order of its first effect (D8, D14, D16).
+  The first `key` that throws ends the check, and no conflict is listed (R9). `createRuleEngine`
+  gains the option `onConflict`, `'report'` or `'error'`, default `'report'`, any other value a
+  `TypeError` at creation. It reads each declaration's `key` once, as it is created: `compileRule`'s
+  reader, which reads an own `key` once to check it, hands the engine what it read, through an
+  internal, optional argument that `compileRule` and `RuleRegistry` do not pass, so the checks,
+  their order and their messages stay `compileRule`'s; this reading is Claude's. Every report holds
+  `conflicts`, frozen, each conflict and its `effects` too. A `key` that throws refuses the batch,
+  and so does a conflict under `'error'`: the sink is not called, the outcome is the new
+  `'refused'`, and `onError` hears of it, phase `'commit'`, with what the `key` threw or an `Error`
+  naming the first conflict's effects; under `'report'` a batch with conflicts is handed to the
+  sink. An `emit` made from a `key` is caused by the event (R1), and queues. `compile-rule.ts` (that
+  argument), `engine-report.ts` (`conflicts`, `RuleEngineConflict`, `'refused'`),
+  `rule-engine.spec.ts`, the barrel and `src/export-list.spec.ts`, which allowlists
+  `RuleEngineConflict` under `pending-readme`, widen this step's Files line. The CHANGELOG's
+  `[Unreleased]` gains an Added line for conflicts, and the factory's, `emit`'s, the queue's and the
+  report types' lines gain `onConflict`, the refusal, an effect's `key` among the sources of a
+  queued `emit`, `conflicts` and `'refused'` ([SR11](../standing-rules.md#sr11)). The code-reviewer
+  ran on `m13-5a` and stopped on a shipped sentence a measured counterexample showed false: that
+  pack's engine copied `effects`, reading every declaration and field first, so a throwing accessor
+  replaced `compileRule`'s message, which the `@throws` JSDoc and the CHANGELOG say passes through;
+  Claude's pre-flight miss. The fix, the reader handing over the keys, was decided as recommended,
+  via the question card, and `m13-5b` re-cut the step with it and a row each for the accessor and
+  for an inherited `key` (the review's Important 2); the review's Important 3, the check's quadratic
+  cost, is recorded in § 7 and step 7, as is its Minor 5, `this` undefined in a `key`; its Minor 4
+  corrected § 3.4 and § 3.7. Probes P1 to P20, pinned in the pack `m13-5b`, each turned red the rows
+  predicted for it, and every new row is red under at least one. The gate on the final tree:
+  `eval-core` 3583, `eval-signals` 478, `eval-forms` 589, `eval-rules` 695, `demo` 33 and
+  `eval-template` 1151; doc-links 511 files, 4091 links, 29 published, 0 dangling; release-tags 62
+  rows, 72 tags, all annotated, 0 failing. Ships in `eval-rules` 0.2.0.
 ### Step 6 — Failures and `init()`
 
 § 3.6, D5, D6, D7, R11, R13. D10 is put at this step's gate.
@@ -598,9 +643,10 @@ facts throw as their prototype is read, with a row for each; the README's senten
 The engine's section: the ports, `load`, `emit` and the queue, the loop guard, the batch and
 conflicts, failures and `onError`, `init()`, the report, and the limits: R6, R15 (E10), R16, finding
 2, D1's refusal of a thenable, and that `maxDepth` bounds a chain's length and not how many events
-one `emit` runs (§ 3.11). Every sentence has its claim → witness row, and every `ts` block a case in
-`readme-examples.spec.ts`. The sentences of 0.1.x that 0.2.0 makes false: "nothing runs them in this
-release" for `triggers` and `onError`.
+one `emit` runs (§ 3.11); that the cost of a batch's conflict check grows with the square of its
+keyed effects (§ 7); that a `key` is called with `this` undefined. Every sentence has its claim →
+witness row, and every `ts` block a case in `readme-examples.spec.ts`. The sentences of 0.1.x that
+0.2.0 makes false: "nothing runs them in this release" for `triggers` and `onError`.
 
 ### Step 8 — The demo page
 
@@ -644,14 +690,15 @@ green `test` is not a type-check ([SR9](../standing-rules.md#sr9)).
 | A commit failure runs the wrong rules' `onError` | Step 6's "of no other" row |
 | A thenable from the sink treated as done | Step 3's thenable row |
 | A fan-out of `emit`s within `maxDepth` runs a great many events from one `emit` (step 4's review measured 131,071 for two emits per event, at the default) | Nothing in the gate: no cap in 0.2.0 (§ 3.11); step 7's README states the limit |
+| A batch of many keyed effects makes the conflict check slow: it compares each with every group of its name before it, so its cost grows with the square of their number (step 5's review measured 2.9 s for 40,000 on a copy of the loop) | Nothing in the gate: recorded, not fixed (the maintainer, 2026-12-15, as recommended, via the question card); step 7's README states the limit, and a later release can make the check linear without changing the contract |
 | A shape published in 0.2.0 cannot carry what Phase 14 needs | Nothing in the gate. Held by § 3.12, read at step 1's gate and in step 7 |
 | A shipped sentence wider than its witnesses | Held by review, [SR45](../standing-rules.md#sr45) |
 
 ## 8. Questions
 
 D10 is open, with its recommendation first; the maintainer decides it at the gate of the step named.
-D9 was decided at step 3's gate, and D11 to D13 at step 4's, each as recommended, via the question
-card, and are in [§ 2](#2-decisions--recorded-not-reopened).
+D9 was decided at step 3's gate, D11 to D13 at step 4's, and D14 to D16 at step 5's, each as
+recommended, via the question card, and are in [§ 2](#2-decisions--recorded-not-reopened).
 
 - **D10, the thrown value in `error`** (step 6). *Recommended*: not in it (P-1): `error` holds
   `phase` and `message` only, and the thrown value reaches the engine's `onError`, which is the
