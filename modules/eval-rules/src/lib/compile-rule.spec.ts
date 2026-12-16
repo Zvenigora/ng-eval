@@ -754,6 +754,38 @@ const REJECTIONS: readonly Rejection[] = [
     validOptions: { functions: ['max'] },
   },
   {
+    title: 'an effect declared as calc, its message "An effect" (A76)',
+    rule: { id: 'r' },
+    options: { effects: { calc: {} } },
+    problem: p('invalid-declaration', 'options.effects.calc', 'An effect cannot be declared as "calc": calc is a reserved name.'),
+    valid: { id: 'r' },
+    validOptions: { effects: { calculate: {} } },
+  },
+  {
+    title: 'an effect name the parser does not read as one identifier, its message "An effect" (A76)',
+    rule: { id: 'r' },
+    options: { effects: { 'event.x': {} } },
+    problem: p(
+      'invalid-declaration',
+      'options.effects.event.x',
+      'An effect\'s name is one identifier, as the parser reads it, and "event.x" is not.'
+    ),
+    valid: { id: 'r' },
+    validOptions: { effects: { eventX: {} } },
+  },
+  {
+    title: 'an effect whose first segment is reserved, under colonIdentifiers, its message "An effect" (A76)',
+    rule: { id: 'r' },
+    options: { effects: { 'event:fire': {} }, colonIdentifiers: true },
+    problem: p(
+      'invalid-declaration',
+      'options.effects.event:fire',
+      'An effect cannot be declared as "event:fire": its first segment is the reserved name event.'
+    ),
+    valid: { id: 'r' },
+    validOptions: { effects: { 'events:fire': {} }, colonIdentifiers: true },
+  },
+  {
     title: 'a function whose first segment is reserved, under colonIdentifiers',
     rule: { id: 'r' },
     options: { functions: ['event:fire'], colonIdentifiers: true },

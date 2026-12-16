@@ -43,8 +43,8 @@ already retired.
 | `eval-rules` 0.1.1. A70, A71 and A72 fixed by r011a (6c54a6e), the fix commit of the backlog batch chosen at Phase 17's boundary, released in 0.1.1 | `a65a5ef` | 2026-12-07 | 39 | 0 | 3: A70, A71, A72 | 36 |
 | `eval-forms` 0.10.0. F34, F35 and F31 fixed by f34a, f35a and f31a, the backlog batch F34, F35 and F31, chosen 2026-12-07, in no package; E13 opened by the Phase 18 plan's step 1, marked not scheduled; F37 opened 2026-12-12 by its own docs commit, from the first gates of f31a and of the Phase 18 plan's step 6, marked not scheduled | `983cb33` | 2026-12-13 | 36 | 2: E13, F37 | 3: F34, F35, F31 | 35 |
 | `eval-core` 0.16.3. F38 opened 2026-12-13 by its own docs commit, from the Phase 18 plan's step 10, marked not scheduled; A66 and A75 fixed by ma75b (a6db56a), the fix commit of the backlog batch chosen at Phase 18's boundary, released in 0.16.3 | `0962d26` | 2026-12-14 | 35 | 1: F38 | 2: A66, A75 | 34 |
-| *Unreleased*. A76 opened 2026-12-14 by its own docs commit, from the reviewing chat's sandbox work for the Phase 13 plan's step 3, scheduled for its step 6, in `eval-rules` 0.2.0; A77 opened 2026-12-15 by the plan's step 4, scheduled for its step 6, in `eval-rules` 0.2.0 | | | 34 | 2: A76, A77 | 0 | 36 |
-| **Since the register opened** | | | **42** | **111** | **117** | **36** |
+| *Unreleased*. A76 opened 2026-12-14 by its own docs commit, from the reviewing chat's sandbox work for the Phase 13 plan's step 3, scheduled for its step 6, in `eval-rules` 0.2.0; A77 opened 2026-12-15 by the plan's step 4, scheduled for its step 6, in `eval-rules` 0.2.0; A76 and A77 fixed by the plan's step 6, for `eval-rules` 0.2.0 | | | 34 | 2: A76, A77 | 2: A76, A77 | 34 |
+| **Since the register opened** | | | **42** | **111** | **119** | **34** |
 
 **How a row is counted.** Each row compares the index at the previous row's commit (the first, at
 `ef5ac2b`) with the index at that release's tag commit. *Live* is a Status that starts with Open,

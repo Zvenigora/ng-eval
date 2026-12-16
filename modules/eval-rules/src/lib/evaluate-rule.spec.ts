@@ -251,6 +251,27 @@ describe('evaluateRule, § 3.5 line 2: the input is checked, and a failure throw
       new TypeError('evaluateRule takes a rule compileRule returned: this is a plain object.')
     );
   });
+
+  it.each([
+    ['evaluateRule', evaluateRule],
+    ['evaluateInit', evaluateInit],
+  ])('%s throws what the facts throw as their prototype is read, before any field runs (A77)', (_name, evaluate) => {
+    let calls = 0;
+    const facts = new Proxy(
+      {},
+      {
+        getPrototypeOf: () => {
+          throw new Error('the trap threw');
+        },
+      }
+    );
+    const rule = compiled({ id: 'r', onInit: ['note(count())'], calculations: [{ name: 'x', value: 'count()' }] }, {
+      functions: ['count'],
+      effects: { note: {} },
+    });
+    expect(() => evaluate(rule, { facts, functions: { count: () => ++calls } })).toThrow('the trap threw');
+    expect(calls).toBe(0);
+  });
 });
 
 describe('evaluateRule, § 3.5 line 3: one context, one pushed scope', () => {

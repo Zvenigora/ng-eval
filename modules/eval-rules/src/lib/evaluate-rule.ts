@@ -35,11 +35,20 @@ class RuleRunError extends Error {
   }
 }
 
-/** The input, checked: § 3.5 line 2. */
-interface CheckedInput {
+/**
+ * The input, checked: § 3.5 line 2. Exported to `rule-engine.ts`, not from the
+ * barrel: the engine hands an `onError` run the input its rules ran with.
+ */
+export interface CheckedInput {
   readonly facts: Record<string, unknown>;
   readonly event: unknown;
   readonly functions: Readonly<Record<string, unknown>>;
+}
+
+/** What an `onError` item reads as `error` (D10): frozen, the thrown value not in it. */
+export interface OnErrorValue {
+  readonly phase: 'evaluate' | 'commit';
+  readonly message: string;
 }
 
 /**
@@ -151,7 +160,8 @@ class Run {
 
   constructor(
     private readonly internals: CompiledRuleInternals,
-    input: CheckedInput
+    input: CheckedInput,
+    error?: OnErrorValue
   ) {
     this.context = createRuleContext(input.facts);
     // § 3.5 line 3: one pushed scope holding `calc`, `event`, the host's
@@ -164,6 +174,11 @@ class Run {
     const scope: Record<string, unknown> = {};
     scope['calc'] = this.calc;
     scope['event'] = input.event;
+    // `error` is bound for an `onError` run alone: `compileRule` refuses a
+    // read of it anywhere else.
+    if (error !== undefined) {
+      scope['error'] = error;
+    }
     for (const name of internals.functions) {
       scope[name] = input.functions[name];
     }
@@ -301,6 +316,13 @@ class Run {
     }
   }
 
+  /** The `onError` items, in order. */
+  onError(): void {
+    for (const item of this.internals.onError) {
+      this.field(item);
+    }
+  }
+
   /** Pops the run's scope, and whatever a host function left above it, to the depth the run started at. */
   close(): void {
     while (this.context.scopes.length > this.depth) {
@@ -338,6 +360,28 @@ const run = (internals: CompiledRuleInternals, input: CheckedInput, body: (run: 
 };
 
 /**
+ * Runs a rule's `onError` items, in order, under line 10's rule, with `error`
+ * bound: for the engine alone, which hands it the input the rule ran with,
+ * already checked, and runs it only for an active rule with an `onError`
+ * item. The filter does not run: the rule passed it for this event. Its
+ * result holds no calculation and no label. Internal, not in the barrel.
+ */
+export const evaluateOnError = (rule: CompiledRule, input: CheckedInput, error: OnErrorValue): RuleResult => {
+  const internals = internalsOf(rule, 'evaluateOnError');
+  const state = new Run(internals, input, error);
+  try {
+    try {
+      state.onError();
+    } catch (thrown) {
+      return result('failed', state.calc, state.labels, [], traceOf(internals.id, state.entries), { thrown });
+    }
+    return result('completed', state.calc, state.labels, state.effects, traceOf(internals.id, state.entries));
+  } finally {
+    state.close();
+  }
+};
+
+/**
  * Evaluates a rule `compileRule` accepted, against facts, and records its
  * effects without performing them (§ 3.5).
  *
@@ -351,8 +395,9 @@ const run = (internals: CompiledRuleInternals, input: CheckedInput, body: (run: 
  *   field the input inherits, facts
  *   that are not a plain object, `functions` that is an array or not an object,
  *   a declared function with no implementation, and an implementation with no
- *   declaration or that is not a function; and whatever the facts throw as the
- *   filter's `match` reads them. An inactive rule's input is not checked.
+ *   declaration or that is not a function; and whatever the facts throw as
+ *   their prototype is read, as they are checked, or as the filter's `match`
+ *   reads them. An inactive rule's input is not checked.
  */
 export const evaluateRule = (rule: CompiledRule, input: RuleInput): RuleResult => {
   const internals = internalsOf(rule, 'evaluateRule');
@@ -370,7 +415,9 @@ export const evaluateRule = (rule: CompiledRule, input: RuleInput): RuleResult =
  * @param input the facts, the event, and the declared functions' implementations
  * @returns the run's status, its effects in order, its trace, and the error a
  *   failed run threw
- * @throws TypeError as {@link evaluateRule} does
+ * @throws TypeError as {@link evaluateRule} does; and, as it does, whatever
+ *   the facts throw as their prototype is read, as they are checked, or as the
+ *   filter's `match` reads them
  */
 export const evaluateInit = (rule: CompiledRule, input: RuleInput): RuleResult => {
   const internals = internalsOf(rule, 'evaluateInit');

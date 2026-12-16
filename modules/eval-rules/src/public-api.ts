@@ -18,8 +18,10 @@ export { compileRule } from './lib/compile-rule';
 export type { RuleEngine, RuleEngineLoadResult, RuleEngineOptions } from './lib/rule-engine';
 export type {
   RuleEngineConflict,
+  RuleEngineErrorBatch,
   RuleEngineErrorInfo,
   RuleEngineErrorPhase,
+  RuleEngineErrorRun,
   RuleEngineEvent,
   RuleEngineOutcome,
   RuleEngineReport,

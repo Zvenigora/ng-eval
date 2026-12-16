@@ -867,6 +867,8 @@ class RuleCompiler {
   declarations(): void {
     const seen = new Map<string, string>();
     const check = (name: string, path: string, kind: 'function' | 'effect'): void => {
+      // "A function", "An effect" (A76).
+      const noun = `${kind === 'effect' ? 'An' : 'A'} ${kind}`;
       const earlier = seen.get(name);
       if (earlier !== undefined) {
         this.problem(
@@ -882,7 +884,7 @@ class RuleCompiler {
         this.problem(
           'invalid-declaration',
           path,
-          `A ${kind} cannot be declared as "${name}": ` +
+          `${noun} cannot be declared as "${name}": ` +
           (reserved === name
             ? `${name} is a reserved name.`
             : `its first segment is the reserved name ${reserved}.`)
@@ -902,7 +904,7 @@ class RuleCompiler {
         this.problem(
           'invalid-declaration',
           path,
-          `A ${kind}'s name is one identifier, as the parser reads it, and ${describe(name)} is not.`
+          `${noun}'s name is one identifier, as the parser reads it, and ${describe(name)} is not.`
         );
         return;
       }

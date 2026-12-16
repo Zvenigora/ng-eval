@@ -246,8 +246,8 @@ and `v0.2.3`: lightweight tags from before the `<project>@<version>` names, whic
 | [A74](backlog-retired.md#a74) | `eval-template`'s README did not say where a write through `this` goes: with `contextReadOnly` on it is a member write, refused; with it off it goes to the object, never to an arrow function's parameter, and `eval-core` may refuse it, as it does where the object's value for the name is `undefined` | template | docs | **Retired — fixed 2026-12-05** by 17-6e, before `eval-template` 0.1.0: the README's write limits name a write through `this`. Opened 2026-12-04 by its own docs commit, from the [Phase 17 plan](eval-template/plan.md)'s step 6 (17-6c's review, R4) |
 | [A75](backlog-retired.md#a75) | Under `caseInsensitive`, a write through `this` to a name no receiver held reached the write policy with `key` undefined, so `eval-template`'s `contextReadOnly` refusal named `'undefined'` | core | fix | **Retired — fixed 2026-12-13** by ma75b (a6db56a), the fix commit of `eval-core`'s backlog batch; released in `eval-core` 0.16.3, published 2026-12-14, tagged at 0962d26: every write through `this` uses the key as written: the policy receives it, and nothing is read or written under `undefined`. Opened 2026-12-04 by its own docs commit, from the [Phase 17 plan](eval-template/plan.md)'s step 6 (measured for A74) |
 | [A69](backlog-retired.md#a69) | `runRuleTest`'s comparison recursed once per level of nesting the expectation and the result share, so a deep enough pair, or a cyclic expectation against a cyclic value, threw a `RangeError` | rules | fix | **Retired — fixed 2026-11-27** by 12.6e, before `eval-rules` 0.1.0: the comparison reads to a depth of 100. Opened 2026-11-27 by the [Phase 12 plan](eval-rules/plan.md)'s step 6, from 12.6b's review (I-2) |
-| [A76](#a76) | `compileRule`'s problem messages for an effect's declaration read "A effect": a reserved name's, and a name's that is not one identifier | rules | fix | Open, scheduled for the [Phase 13 plan](eval-rules/phase-13-plan.md)'s step 6, in `eval-rules` 0.2.0. Opened 2026-12-14 by its own docs commit, from the reviewing chat's sandbox work for the plan's step 3 |
-| [A77](#a77) | `evaluateRule` and `evaluateInit` pass on what the facts throw as their prototype is read, which their `@throws` and the README do not name | rules | fix | Open, scheduled for the [Phase 13 plan](eval-rules/phase-13-plan.md)'s step 6, in `eval-rules` 0.2.0. Opened 2026-12-15 by the plan's step 4, from the reviewing chat's sandbox work for it |
+| [A76](backlog-retired.md#a76) | `compileRule`'s problem messages for an effect's declaration read "A effect": a reserved name's, and a name's that is not one identifier | rules | fix | **Retired — fixed** by the [Phase 13 plan](eval-rules/phase-13-plan.md)'s step 6, for `eval-rules` 0.2.0: they read "An effect", and a row witnesses each. Opened 2026-12-14 by its own docs commit, from the reviewing chat's sandbox work for the plan's step 3 |
+| [A77](backlog-retired.md#a77) | `evaluateRule` and `evaluateInit` pass on what the facts throw as their prototype is read, which their `@throws` and the README did not name | rules | fix | **Retired — fixed** by the [Phase 13 plan](eval-rules/phase-13-plan.md)'s step 6, for `eval-rules` 0.2.0: their `@throws` name it, and a row witnesses each; the README's sentence follows in step 7. Opened 2026-12-15 by the plan's step 4, from the reviewing chat's sandbox work for it |
 | [B1](backlog-retired.md#b1) | The `!isPrimitive` carve-out in `member-expression.ts` | core | decision → fix | **Retired — fixed 2026-10-02**; released 2026-10-03 in `eval-core` 0.9.0, tagged eb403c0. A primitive receiver is refused `constructor`, `__proto__`, `prototype` and the four accessor definers; `toString` and its five kin stay readable |
 | [B2](backlog-retired.md#b2) | `pattern.ts:83` logs the whole `EvalState` | core | fix | **Retired — fixed**, Phase 2 step 0; released in `eval-core` 0.4.0 |
 | [B3](backlog-retired.md#b3) | Two service-layer `console.*` calls reach the published bundle | core | decision | **Retired — fixed 2026-09-29**; released 2026-09-30 in `eval-core` 0.6.1, tagged 587ebf1. The last one, `parser.service.ts`'s cache-timer `console.debug`, deleted: none in the bundle, eleven in source, all `memory-manager.ts` |
@@ -1406,54 +1406,6 @@ where the option is taken, as `eval-template` does for an `EvalContext`'s own; a
 `Registry`'s mode follows its `options` or its `options` are fixed with it at build. A change to
 either reading changes behaviour in `eval-core` and, through it, `eval-signals`, so it waits
 for a minor of each.
-
-<a id="a76"></a>
-## A76 — `compileRule`'s messages for an effect's declaration read "A effect"
-
-**Package** rules · **Kind** fix · **Status** Open, scheduled for the [Phase 13 plan](eval-rules/phase-13-plan.md)'s step 6, in `eval-rules` 0.2.0, by the maintainer on 2026-12-14, as recommended, via the question card. Opened 2026-12-14 by its own docs commit, from the reviewing chat's sandbox work for the plan's step 3 (pack `m13-3a`)
-
-`compileRule` checks the declared names, and builds its `invalid-declaration` messages for a
-declaration from one template, `A ${kind}`, whose `kind` is `function` or `effect`
-(`compile-rule.ts`, the declaration check). For a function they read "A function", and rows assert
-them; for an effect they read "A effect", and no row asserts them:
-
-- for a reserved name, or a name whose first segment is reserved: "A effect cannot be declared as
-  "calc": calc is a reserved name.";
-- for a name that is not one identifier: "A effect's name is one identifier, as the parser reads it,
-  and "event.x" is not."
-
-Read, not measured: from the plan's step 3, `createRuleEngine`'s `TypeError` for a declared name
-carries `compileRule`'s message, unreleased.
-
-**Verified** 2026-12-14 by the reviewing chat, on `@zvenigora/ng-eval-rules` 0.1.1 installed from
-npm, with `@zvenigora/ng-eval-core` 0.16.3, on Node v22.23.5:
-`compileRule({ id: 'r' }, { effects: { calc: {} } })` gives `invalid-declaration` at
-`options.effects.calc` with the reserved name's message above, and `{ effects: { 'event.x': {} } }`
-gives it at `options.effects.event.x` with the identifier's. Pinned by no row.
-
-**The fix**, in the plan's step 6: the article follows the kind, "An effect" for an effect; a row
-for each message's effect form, and a line in the CHANGELOG's `[Unreleased]`.
-
-<a id="a77"></a>
-## A77 — `evaluateRule` and `evaluateInit` pass on what the facts throw as their prototype is read
-
-**Package** rules · **Kind** fix · **Status** Open, scheduled for the [Phase 13 plan](eval-rules/phase-13-plan.md)'s step 6, in `eval-rules` 0.2.0, by the maintainer on 2026-12-15, as recommended, via the question card. Opened 2026-12-15 by the plan's step 4 (pack `m13-4a`), from the reviewing chat's sandbox work for it
-
-Before any field runs, `evaluateRule` and `evaluateInit` check that the facts are a plain object by
-reading their prototype (`checkFacts`, in `rule-context.ts`). Facts whose prototype read throws,
-such as a `Proxy` whose `getPrototypeOf` trap throws, make either function throw what the trap
-threw. Their `@throws`, which reach the `.d.ts`, name a `TypeError` for facts that are not a plain
-object, and what the facts throw as the filter's `match` reads them, and not this; the README's
-sentence on the two functions, under "Evaluation", says the same.
-
-**Verified** 2026-12-15 by the reviewing chat, on `@zvenigora/ng-eval-rules` 0.1.1 installed from
-npm, with `@zvenigora/ng-eval-core` 0.16.3, on Node v22.23.5: for a rule that compiles,
-`evaluateRule(rule, { facts })` and `evaluateInit(rule, { facts })`, with `facts` a `Proxy` over
-`{}` whose `getPrototypeOf` trap throws, each throw the trap's own error. Pinned by no row.
-
-**The fix**, in the plan's step 6: the two `@throws` name what the facts throw as their prototype is
-read, with a row for each function; the README's sentence follows in step 7, which rewrites the
-README's 0.1.x sentences. The engine, which checks the facts the same way, says so since step 4.
 
 ---
 

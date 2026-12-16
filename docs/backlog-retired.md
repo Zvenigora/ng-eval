@@ -4693,6 +4693,54 @@ it", "should refuse %s over a plain object holding a property named undefined, w
 over three writes, and "should read undefined, not a property or a lookup's answer for the key
 undefined".
 
+<a id="a76"></a>
+## A76 — `compileRule`'s messages for an effect's declaration read "A effect"
+
+**Package** rules · **Kind** fix · **Status** **Retired — fixed** by the [Phase 13 plan](eval-rules/phase-13-plan.md)'s step 6, for `eval-rules` 0.2.0: each message reads "An effect" for an effect, and a row witnesses each. Opened 2026-12-14 by its own docs commit, from the reviewing chat's sandbox work for the plan's step 3 (pack `m13-3a`); scheduled for step 6 by the maintainer on 2026-12-14, as recommended, via the question card
+
+`compileRule` checks the declared names, and builds its `invalid-declaration` messages for a
+declaration from one template, `A ${kind}`, whose `kind` is `function` or `effect`
+(`compile-rule.ts`, the declaration check). For a function they read "A function", and rows assert
+them; for an effect they read "A effect", and no row asserts them:
+
+- for a reserved name, or a name whose first segment is reserved: "A effect cannot be declared as
+  "calc": calc is a reserved name.";
+- for a name that is not one identifier: "A effect's name is one identifier, as the parser reads it,
+  and "event.x" is not."
+
+Read, not measured: from the plan's step 3, `createRuleEngine`'s `TypeError` for a declared name
+carries `compileRule`'s message, unreleased.
+
+**Verified** 2026-12-14 by the reviewing chat, on `@zvenigora/ng-eval-rules` 0.1.1 installed from
+npm, with `@zvenigora/ng-eval-core` 0.16.3, on Node v22.23.5:
+`compileRule({ id: 'r' }, { effects: { calc: {} } })` gives `invalid-declaration` at
+`options.effects.calc` with the reserved name's message above, and `{ effects: { 'event.x': {} } }`
+gives it at `options.effects.event.x` with the identifier's. Pinned by no row.
+
+**The fix**, in the plan's step 6: the article follows the kind, "An effect" for an effect; a row
+for each message's effect form, and a line in the CHANGELOG's `[Unreleased]`.
+
+<a id="a77"></a>
+## A77 — `evaluateRule` and `evaluateInit` pass on what the facts throw as their prototype is read
+
+**Package** rules · **Kind** fix · **Status** **Retired — fixed** by the [Phase 13 plan](eval-rules/phase-13-plan.md)'s step 6, for `eval-rules` 0.2.0: each function's `@throws` names it, and a row witnesses each; the README's sentence follows in step 7. Opened 2026-12-15 by the plan's step 4 (pack `m13-4a`), from the reviewing chat's sandbox work for it; scheduled for step 6 by the maintainer on 2026-12-15, as recommended, via the question card
+
+Before any field runs, `evaluateRule` and `evaluateInit` check that the facts are a plain object by
+reading their prototype (`checkFacts`, in `rule-context.ts`). Facts whose prototype read throws,
+such as a `Proxy` whose `getPrototypeOf` trap throws, make either function throw what the trap
+threw. Their `@throws`, which reach the `.d.ts`, name a `TypeError` for facts that are not a plain
+object, and what the facts throw as the filter's `match` reads them, and not this; the README's
+sentence on the two functions, under "Evaluation", says the same.
+
+**Verified** 2026-12-15 by the reviewing chat, on `@zvenigora/ng-eval-rules` 0.1.1 installed from
+npm, with `@zvenigora/ng-eval-core` 0.16.3, on Node v22.23.5: for a rule that compiles,
+`evaluateRule(rule, { facts })` and `evaluateInit(rule, { facts })`, with `facts` a `Proxy` over
+`{}` whose `getPrototypeOf` trap throws, each throw the trap's own error. Pinned by no row.
+
+**The fix**, in the plan's step 6: the two `@throws` name what the facts throw as their prototype is
+read, with a row for each function; the README's sentence follows in step 7, which rewrites the
+README's 0.1.x sentences. The engine, which checks the facts the same way, says so since step 4.
+
 # B. `eval-core` — security and hygiene
 
 <a id="b1"></a>

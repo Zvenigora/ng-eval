@@ -14,7 +14,9 @@
  * `name`, `description` and `meta` are carried and never read. `triggers` and
  * `onError` are checked and compiled, and `evaluateRule` runs neither: an
  * engine `createRuleEngine` returns reads `triggers` to choose the rules an
- * event runs, and nothing runs `onError` in this release (the plan's § 8 q2).
+ * event runs, and runs a rule's `onError` items after its run for an event
+ * fails, unless the event ends before its batch, and after the event's batch
+ * fails or is refused with an effect of the rule in it.
  */
 export interface Rule {
   /** Any non-empty string; it need not be an identifier. */
@@ -45,7 +47,10 @@ export interface Rule {
   readonly calculations?: readonly RuleCalculation[];
   readonly decisions?: readonly RuleDecision[];
   readonly outputs?: readonly RuleOutput[];
-  /** Effect items, which may read `error`. */
+  /**
+   * Effect items, which may read `error`, `{ phase, message }`, `phase`
+   * `'evaluate'` or `'commit'`.
+   */
   readonly onError?: readonly string[];
 }
 

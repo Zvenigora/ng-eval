@@ -4,8 +4,9 @@ import { createRuleEngine, type RuleEngine, type RuleEngineOptions } from './rul
 import type { RuleEffect } from './rule-result';
 
 /**
- * `createRuleEngine`, `load` and `emit`: the Phase 13 plan's § 3.2 to § 3.5,
- * its steps 2 to 4's exit criteria, and R8 through the engine's `effects`.
+ * `createRuleEngine`, `load`, `emit` and `init`: the Phase 13 plan's § 3.2 to
+ * § 3.8, its steps 2 to 6's exit criteria, and R8 through the engine's
+ * `effects`; `engine-batch.spec.ts` holds the conflict check's own rows.
  */
 
 const facts = (): Record<string, unknown> => ({});
@@ -33,11 +34,12 @@ const broken = (id: string): Record<string, unknown> => ({ id, calculations: [{ 
 const EMPTY = 'The expression is empty.';
 
 describe('createRuleEngine: the options (§ 3.2)', () => {
-  it('returns a frozen engine whose members are load and emit, from facts and sink alone', () => {
+  it('returns a frozen engine whose members are load, emit and init, from facts and sink alone', () => {
     const engine = createRuleEngine(PORTS);
-    expect(Object.keys(engine)).toEqual(['load', 'emit']);
+    expect(Object.keys(engine)).toEqual(['load', 'emit', 'init']);
     expect(typeof engine.load).toBe('function');
     expect(typeof engine.emit).toBe('function');
+    expect(typeof engine.init).toBe('function');
     expect(Object.isFrozen(engine)).toBe(true);
   });
 
@@ -402,40 +404,40 @@ describe('RuleEngine.load (§ 3.3, D3)', () => {
   });
 });
 
-describe('RuleEngine.emit (§ 3.4, R4 to R7, R10, D9)', () => {
-  /** A rule triggered by `save` whose one output runs `items`, with `fields` added. */
-  const firing = (id: string, items: readonly string[], fields: Record<string, unknown> = {}) => ({
-    id,
-    triggers: [{ event: 'save' }],
-    decisions: [{ name: 'd', cases: [{ value: 'go' }] }],
-    outputs: [{ on: { decision: 'd', is: 'go' }, items }],
-    ...fields,
+/** A rule triggered by `save` whose one output runs `items`, with `fields` added. */
+const firing = (id: string, items: readonly string[], fields: Record<string, unknown> = {}) => ({
+  id,
+  triggers: [{ event: 'save' }],
+  decisions: [{ name: 'd', cases: [{ value: 'go' }] }],
+  outputs: [{ on: { decision: 'd', is: 'go' }, items }],
+  ...fields,
+});
+
+/** An engine whose sink, onRun and onError record what they are handed. */
+const recorded = (options: Record<string, unknown> = {}) => {
+  const batches: (readonly RuleEffect[])[] = [];
+  const reports: RuleEngineReport[] = [];
+  const errors: [unknown, RuleEngineErrorInfo][] = [];
+  const counts = { facts: 0 };
+  const engine = create({
+    facts: () => {
+      counts.facts++;
+      return { total: 5 };
+    },
+    sink: (effects: readonly RuleEffect[]) => {
+      batches.push(effects);
+    },
+    effects: { notify: {} },
+    onRun: (report: RuleEngineReport) => reports.push(report),
+    onError: (error: unknown, info: RuleEngineErrorInfo) => errors.push([error, info]),
+    ...options,
   });
+  return { engine, batches, reports, errors, counts };
+};
 
-  /** An engine whose sink, onRun and onError record what they are handed. */
-  const recorded = (options: Record<string, unknown> = {}) => {
-    const batches: (readonly RuleEffect[])[] = [];
-    const reports: RuleEngineReport[] = [];
-    const errors: [unknown, RuleEngineErrorInfo][] = [];
-    const counts = { facts: 0 };
-    const engine = create({
-      facts: () => {
-        counts.facts++;
-        return { total: 5 };
-      },
-      sink: (effects: readonly RuleEffect[]) => {
-        batches.push(effects);
-      },
-      effects: { notify: {} },
-      onRun: (report: RuleEngineReport) => reports.push(report),
-      onError: (error: unknown, info: RuleEngineErrorInfo) => errors.push([error, info]),
-      ...options,
-    });
-    return { engine, batches, reports, errors, counts };
-  };
+const names = (batch: readonly RuleEffect[] | undefined) => batch?.map((effect) => effect.args[0]);
 
-  const names = (batch: readonly RuleEffect[] | undefined) => batch?.map((effect) => effect.args[0]);
-
+describe('RuleEngine.emit (§ 3.4, R4 to R7, R10, D9)', () => {
   it("runs a rule for its trigger's event and not for another", () => {
     const { engine, batches, reports } = recorded();
     engine.load([firing('a', ['notify("a")'])]);
@@ -499,12 +501,12 @@ describe('RuleEngine.emit (§ 3.4, R4 to R7, R10, D9)', () => {
     expect(first.args[0]).toBe(reports[0].event);
     expect(reports[0].event).toEqual({ name: 'save', payload });
     expect(Object.isFrozen(reports[0].event)).toBe(true);
-    expect(reports[0].event.payload).toBe(payload);
+    expect(reports[0].event?.payload).toBe(payload);
     expect(Object.isFrozen(payload)).toBe(false);
     expect(second.args.slice(1)).toEqual(['save', 7]);
     engine.emit('save');
     expect(Object.prototype.hasOwnProperty.call(reports[1].event, 'payload')).toBe(true);
-    expect(reports[1].event.payload).toBeUndefined();
+    expect(reports[1].event?.payload).toBeUndefined();
   });
 
   it("makes the batch of every completed run's effects, in the set's order, each rule's in its own (R7)", () => {
@@ -535,7 +537,13 @@ describe('RuleEngine.emit (§ 3.4, R4 to R7, R10, D9)', () => {
     expect(reports).toHaveLength(1);
     const [report] = reports;
     expect(Object.isFrozen(report)).toBe(true);
-    expect(Object.keys(report)).toEqual(['event', 'depth', 'runs', 'effects', 'conflicts', 'outcome']);
+    expect(Object.keys(report)).toEqual(['event', 'depth', 'runs', 'effects', 'conflicts', 'outcome', 'onError']);
+    expect(report.onError).toEqual({ runs: [], effects: [], conflicts: [], outcome: 'none' });
+    expect('error' in report.onError).toBe(false);
+    expect(Object.isFrozen(report.onError)).toBe(true);
+    expect(Object.isFrozen(report.onError.runs)).toBe(true);
+    expect(Object.isFrozen(report.onError.effects)).toBe(true);
+    expect(Object.isFrozen(report.onError.conflicts)).toBe(true);
     expect(report.conflicts).toEqual([]);
     expect(Object.isFrozen(report.conflicts)).toBe(true);
     expect(report.depth).toBe(0);
@@ -867,7 +875,7 @@ describe('RuleEngine.emit (§ 3.4, R4 to R7, R10, D9)', () => {
     /** A rule triggered by `event` that emits `notify(<id>)`. */
     const on = (event: string, id: string = event) => firing(id, [`notify("${id}")`], { triggers: [{ event }] });
 
-    const events = (reports: readonly RuleEngineReport[]) => reports.map((report) => [report.event.name, report.depth]);
+    const events = (reports: readonly RuleEngineReport[]) => reports.map((report) => [report.event?.name, report.depth]);
 
     it('queues an emit from a host function, onError, the sink and onRun, runs each after the event, in order, and returns when the queue is empty (R1, R2)', () => {
       const log: string[] = [];
@@ -891,10 +899,10 @@ describe('RuleEngine.emit (§ 3.4, R4 to R7, R10, D9)', () => {
           log.push(`sink ${reports.length}`);
         },
         onRun: (self, report) => {
-          if (report.event.name === 'save') {
+          if (report.event?.name === 'save') {
             self.emit('fromRun');
           }
-          log.push(`run ${report.event.name}`);
+          log.push(`run ${report.event?.name}`);
         },
       });
       engine.load([
@@ -1055,7 +1063,7 @@ describe('RuleEngine.emit (§ 3.4, R4 to R7, R10, D9)', () => {
       const { engine, reports, errors } = looping({
         maxDepth: 1,
         onRun: (self, report) => {
-          if (report.event.name === 'save') {
+          if (report.event?.name === 'save') {
             self.emit('a');
             self.emit('b');
           }
@@ -1068,7 +1076,7 @@ describe('RuleEngine.emit (§ 3.4, R4 to R7, R10, D9)', () => {
         ['a', 1],
         ['b', 1],
       ]);
-      expect(errors.map(([, info]) => [info.phase, info.event.name, info.chain])).toEqual([
+      expect(errors.map(([, info]) => [info.phase, info.event?.name, info.chain])).toEqual([
         ['loop', 'a', [{ name: 'save', rules: ['save'] }]],
         ['loop', 'b', [{ name: 'save', rules: ['save'] }]],
       ]);
@@ -1086,7 +1094,7 @@ describe('RuleEngine.emit (§ 3.4, R4 to R7, R10, D9)', () => {
         maxDepth: 1,
         sink: (self) => self.emit('again'),
         onError: (self, _error, info) => {
-          if (info.event.name === 'again') {
+          if (info.event?.name === 'again') {
             try {
               self.emit('alarm');
             } catch (error) {
@@ -1095,7 +1103,7 @@ describe('RuleEngine.emit (§ 3.4, R4 to R7, R10, D9)', () => {
           }
         },
         onRun: (self, report) => {
-          if (report.event.name === 'again') {
+          if (report.event?.name === 'again') {
             self.emit('alarm');
           }
         },
@@ -1124,8 +1132,8 @@ describe('RuleEngine.emit (§ 3.4, R4 to R7, R10, D9)', () => {
           self.emit('y');
         },
         onRun: (_self, report) => {
-          if (report.event.name !== 'save') {
-            throw report.event.name === 'x' ? x : new Error('y');
+          if (report.event?.name !== 'save') {
+            throw report.event?.name === 'x' ? x : new Error('y');
           }
         },
       });
@@ -1252,7 +1260,7 @@ describe('RuleEngine.emit (§ 3.4, R4 to R7, R10, D9)', () => {
       engine.load([firing('a', ['setValue("f", 1)']), firing('b', ['setValue("f", 2)'])]);
       engine.emit('load');
       engine.emit('save');
-      expect(reports.map((report) => [report.event.name, report.outcome, report.conflicts])).toEqual([
+      expect(reports.map((report) => [report.event?.name, report.outcome, report.conflicts])).toEqual([
         ['load', 'none', []],
         ['save', 'none', []],
       ]);
@@ -1274,10 +1282,575 @@ describe('RuleEngine.emit (§ 3.4, R4 to R7, R10, D9)', () => {
       holder.engine = engine;
       engine.load([firing('a', ['setValue("f", 1)'])]);
       engine.emit('save');
-      expect(reports.map((report) => [report.event.name, report.depth, report.outcome])).toEqual([
+      expect(reports.map((report) => [report.event?.name, report.depth, report.outcome])).toEqual([
         ['save', 0, 'committed'],
         ['keyed', 1, 'none'],
       ]);
     });
+  });
+  describe('the onError batch (§ 3.6, D5, D10, D17, D18, R11)', () => {
+    const boom = new Error('boom');
+    /** An engine whose `fail()` throws boom, and whose `see(value)` records the value and returns it. */
+    const failing = (options: Record<string, unknown> = {}) => {
+      const seen: unknown[] = [];
+      const parts = recorded({
+        functions: {
+          fail: () => {
+            throw boom;
+          },
+          see: (value: unknown) => {
+            seen.push(value);
+            return value;
+          },
+        },
+        ...options,
+      });
+      return { ...parts, seen };
+    };
+    /** A rule triggered by `save` whose run fails, as its calculation calls `fail()`. */
+    const failed = (id: string, onError: readonly string[], fields: Record<string, unknown> = {}) =>
+      firing(id, [`notify("${id}")`], { calculations: [{ name: 'x', value: 'fail()' }], onError, ...fields });
+    /** A sink that records each batch, and throws `value` for its first `throws` calls. */
+    const throwing = (value: unknown, throws = 1) => {
+      const batches: (readonly RuleEffect[])[] = [];
+      const sink = (effects: readonly RuleEffect[]): void => {
+        batches.push(effects);
+        if (batches.length <= throws) {
+          throw value;
+        }
+      };
+      return { batches, sink };
+    };
+
+    it("runs a failed run's onError items after the batch, as a batch of their own, reading error.phase 'evaluate' and the message", () => {
+      const { engine, batches, reports, errors, seen, counts } = failing();
+      engine.load([
+        failed('a', ['notify(error.phase, error.message)', 'notify(see(error))', 'notify(event.name, total)']),
+        firing('b', ['notify("b")']),
+      ]);
+      engine.emit('save');
+      const [error] = seen;
+      expect(batches).toEqual([
+        [{ name: 'notify', args: ['b'] }],
+        [
+          { name: 'notify', args: ['evaluate', 'boom'] },
+          { name: 'notify', args: [error] },
+          { name: 'notify', args: ['save', 5] },
+        ],
+      ]);
+      expect(error).toEqual({ phase: 'evaluate', message: 'boom' });
+      expect(Object.keys(error as object)).toEqual(['phase', 'message']);
+      expect(Object.isFrozen(error)).toBe(true);
+      expect(counts.facts).toBe(1);
+      const [report] = reports;
+      expect(reports).toHaveLength(1);
+      expect(report.outcome).toBe('committed');
+      expect(Object.keys(report.onError)).toEqual(['runs', 'effects', 'conflicts', 'outcome']);
+      expect(report.onError.effects).toBe(batches[1]);
+      expect(report.onError.outcome).toBe('committed');
+      expect(report.onError.runs.map(({ id, phase, result }) => [id, phase, result.status])).toEqual([
+        ['a', 'evaluate', 'completed'],
+      ]);
+      expect(report.onError.runs[0].result.effects).toEqual(batches[1]);
+      expect(Object.isFrozen(report.onError)).toBe(true);
+      expect(Object.isFrozen(report.onError.runs)).toBe(true);
+      expect(Object.isFrozen(report.onError.runs[0])).toBe(true);
+      expect(Object.isFrozen(report.onError.effects)).toBe(true);
+      expect(Object.isFrozen(report.onError.conflicts)).toBe(true);
+      expect(errors).toEqual([[boom, { phase: 'evaluate', event: report.event, rule: 'a' }]]);
+    });
+
+    it('runs no filter for an onError section: the rule passed it for this event', () => {
+      let checks = 0;
+      const { engine, batches } = failing({
+        functions: {
+          fail: () => {
+            throw boom;
+          },
+          check: () => ++checks,
+        },
+      });
+      engine.load([failed('a', ['notify("a!")'], { filter: { when: 'check() > 0' } })]);
+      engine.emit('save');
+      expect(checks).toBe(1);
+      expect(batches).toEqual([[{ name: 'notify', args: ['a!'] }]]);
+    });
+
+    it("runs the onError items of every rule with an effect in a failed batch, reading 'commit' and the sink's message, and of no other", () => {
+      const { batches, sink } = throwing(boom);
+      const { engine, reports, errors } = failing({ sink });
+      engine.load([
+        firing('a', ['notify("a")'], { onError: ['notify("a!", error.phase, error.message)'] }),
+        { id: 'b', triggers: [{ event: 'save' }], onError: ['notify("b!")'] },
+        firing('c', ['notify("c")']),
+        firing('d', ['notify("d")'], { onError: ['notify("d!", error.phase)'] }),
+        firing('e', ['notify("e")'], { active: false, onError: ['notify("e!")'] }),
+      ]);
+      engine.emit('save');
+      expect(batches).toEqual([
+        [
+          { name: 'notify', args: ['a'] },
+          { name: 'notify', args: ['c'] },
+          { name: 'notify', args: ['d'] },
+        ],
+        [
+          { name: 'notify', args: ['a!', 'commit', 'boom'] },
+          { name: 'notify', args: ['d!', 'commit'] },
+        ],
+      ]);
+      const [report] = reports;
+      expect(report.runs.map((run) => run.id)).toEqual(['a', 'b', 'c', 'd']);
+      expect(report.outcome).toBe('failed');
+      expect(report.error).toBe(boom);
+      expect(report.onError.runs.map(({ id, phase }) => [id, phase])).toEqual([
+        ['a', 'commit'],
+        ['d', 'commit'],
+      ]);
+      expect(report.onError.outcome).toBe('committed');
+      expect('error' in report.onError).toBe(false);
+      expect(errors).toEqual([[boom, { phase: 'commit', event: report.event }]]);
+    });
+
+    it("runs them for a refused batch too, reading the refusal's message", () => {
+      const { engine, batches, reports } = recorded({
+        effects: { setValue: { key: (args: readonly unknown[]) => args[0] }, notify: {} },
+        onConflict: 'error',
+      });
+      const section = ['notify(error.phase, error.message)'];
+      engine.load([
+        firing('a', ['setValue("f", 1)'], { onError: section }),
+        firing('b', ['setValue("f", 2)'], { onError: section }),
+      ]);
+      engine.emit('save');
+      const message =
+        "The batch was not committed, as onConflict is 'error': the effects \"setValue\" at [0] and [1] of the " +
+        'batch have the same key, and not all the same arguments.';
+      expect((reports[0].error as Error).message).toBe(message);
+      expect(reports[0].outcome).toBe('refused');
+      expect(batches).toEqual([
+        [
+          { name: 'notify', args: ['commit', message] },
+          { name: 'notify', args: ['commit', message] },
+        ],
+      ]);
+      expect(reports[0].onError.runs.map((run) => run.id)).toEqual(['a', 'b']);
+    });
+
+    it('reports a failed onError batch to onError, phase onError, with no rule, and runs nothing further', () => {
+      const { batches, sink } = throwing(boom, 2);
+      const { engine, reports, errors } = failing({ sink });
+      engine.load([firing('a', ['notify("a")'], { onError: ['notify("a!")'] })]);
+      engine.emit('save');
+      expect(batches).toEqual([[{ name: 'notify', args: ['a'] }], [{ name: 'notify', args: ['a!'] }]]);
+      const [report] = reports;
+      expect(report.onError.runs).toHaveLength(1);
+      expect(report.onError.outcome).toBe('failed');
+      expect(report.onError.error).toBe(boom);
+      expect(errors).toEqual([
+        [boom, { phase: 'commit', event: report.event }],
+        [boom, { phase: 'onError', event: report.event }],
+      ]);
+      expect(Object.isFrozen(errors[1][1])).toBe(true);
+    });
+
+    it("reports a section that fails to onError, phase onError, naming its rule, and commits the others' effects", () => {
+      const { engine, batches, reports, errors } = failing();
+      engine.load([failed('a', ['notify("a!")', 'notify(fail())']), failed('b', ['notify("b!")'])]);
+      engine.emit('save');
+      const [report] = reports;
+      expect(report.outcome).toBe('none');
+      expect(batches).toEqual([[{ name: 'notify', args: ['b!'] }]]);
+      expect(report.onError.runs.map(({ id, result }) => [id, result.status, result.effects])).toEqual([
+        ['a', 'failed', []],
+        ['b', 'completed', [{ name: 'notify', args: ['b!'] }]],
+      ]);
+      expect(errors.map(([, info]) => [info.phase, info.rule])).toEqual([
+        ['evaluate', 'a'],
+        ['evaluate', 'b'],
+        ['onError', 'a'],
+      ]);
+      expect(errors[2][0]).toBe(report.onError.runs[0].result.error);
+    });
+
+    it("checks the onError batch's conflicts as the event's batch's, and refuses it under onConflict 'error', phase onError", () => {
+      const { batches, sink } = throwing(boom, 0);
+      const { engine, reports, errors } = failing({
+        sink,
+        effects: { setValue: { key: (args: readonly unknown[]) => args[0] }, notify: {} },
+        onConflict: 'error',
+      });
+      engine.load([failed('a', ['setValue("f", 1)']), failed('b', ['setValue("f", 2)'])]);
+      engine.emit('save');
+      expect(batches).toEqual([]);
+      const [report] = reports;
+      expect(report.onError.outcome).toBe('refused');
+      expect(Object.isFrozen(report.onError.conflicts)).toBe(true);
+      expect(report.onError.conflicts).toEqual([
+        { name: 'setValue', key: 'f', effects: [{ index: 0, rule: 'a' }, { index: 1, rule: 'b' }] },
+      ]);
+      expect(errors.map(([, info]) => info.phase)).toEqual(['evaluate', 'evaluate', 'onError']);
+      expect(errors[2][0]).toBe(report.onError.error);
+    });
+
+    it("checks the onError batch and hands it to the sink as the event's: conflicts listed under 'report', and a key that throws or a thenable from the sink fails it", () => {
+      const pair = [failed('a', ['setValue("f", 1)']), failed('b', ['setValue("f", 2)'])];
+      const listed = failing({ effects: { setValue: { key: (args: readonly unknown[]) => args[0] }, notify: {} } });
+      listed.engine.load(pair);
+      listed.engine.emit('save');
+      expect(listed.batches).toEqual([
+        [
+          { name: 'setValue', args: ['f', 1] },
+          { name: 'setValue', args: ['f', 2] },
+        ],
+      ]);
+      expect(listed.reports[0].onError.outcome).toBe('committed');
+      expect(listed.reports[0].onError.conflicts).toEqual([
+        { name: 'setValue', key: 'f', effects: [{ index: 0, rule: 'a' }, { index: 1, rule: 'b' }] },
+      ]);
+      const keyed = new Error('the key threw');
+      const throwingKey = failing({
+        effects: {
+          setValue: {
+            key: () => {
+              throw keyed;
+            },
+          },
+          notify: {},
+        },
+      });
+      throwingKey.engine.load(pair);
+      throwingKey.engine.emit('save');
+      expect(throwingKey.batches).toEqual([]);
+      expect(throwingKey.reports[0].onError.outcome).toBe('refused');
+      expect(throwingKey.reports[0].onError.error).toBe(keyed);
+      expect(throwingKey.errors.map(([error, info]) => [error, info.phase])).toEqual([
+        [boom, 'evaluate'],
+        [boom, 'evaluate'],
+        [keyed, 'onError'],
+      ]);
+      const thenable = failing({ sink: () => ({ then: () => undefined }) });
+      thenable.engine.load([failed('a', ['notify("a!")'])]);
+      thenable.engine.emit('save');
+      const [report] = thenable.reports;
+      expect(report.onError.outcome).toBe('failed');
+      expect(report.onError.error).toBeInstanceOf(TypeError);
+      expect(thenable.errors.map(([error, info]) => [error, info.phase])).toEqual([
+        [boom, 'evaluate'],
+        [report.onError.error, 'onError'],
+      ]);
+    });
+
+    it('runs no onError section for an event that ends before its batch', () => {
+      const { engine, batches, reports, errors } = failing({
+        facts: () => ({
+          get tier(): string {
+            throw new Error('the host fact threw');
+          },
+        }),
+      });
+      engine.load([failed('a', ['notify("a!")']), firing('b', ['notify("b")'], { filter: { match: { tier: 'gold' } } })]);
+      engine.emit('save');
+      expect(batches).toEqual([]);
+      expect(reports[0].onError.runs).toEqual([]);
+      expect(errors.map(([, info]) => info.phase)).toEqual(['evaluate', 'facts']);
+    });
+
+    it.each([
+      ['an Error', new TypeError('typed'), 'typed'],
+      ['a string', 'plain', 'plain'],
+      ['undefined', undefined, 'undefined'],
+      ['an object whose message is a string', { message: 'own' }, 'own'],
+      ['a function whose message is a string', Object.assign(() => undefined, { message: 'fn' }), 'fn'],
+      ['an object whose message is not a string', { message: 5 }, '[object Object]'],
+      ['a null-prototype object', Object.create(null) as unknown, 'The thrown value could not be read as text.'],
+      [
+        'an object whose message throws as it is read',
+        {
+          get message(): string {
+            throw new Error('unreadable');
+          },
+        },
+        'The thrown value could not be read as text.',
+      ],
+    ])('gives an onError item the message of %s the sink throws (D10)', (_shape, value, message) => {
+      const { batches, sink } = throwing(value);
+      const { engine, reports } = recorded({ sink });
+      engine.load([firing('a', ['notify("a")'], { onError: ['notify(error.message)'] })]);
+      engine.emit('save');
+      expect(reports[0].error).toBe(value);
+      expect(batches[1]).toEqual([{ name: 'notify', args: [message] }]);
+    });
+
+    it("queues an emit made from an onError section's host function, one level deeper (R1)", () => {
+      const holder: { engine?: RuleEngine } = {};
+      const { engine, reports } = failing({
+        functions: {
+          fail: () => {
+            throw boom;
+          },
+          again: () => holder.engine?.emit('again'),
+        },
+      });
+      holder.engine = engine;
+      engine.load([failed('a', ['notify(again())'])]);
+      engine.emit('save');
+      expect(reports.map((report) => [report.event?.name, report.depth])).toEqual([
+        ['save', 0],
+        ['again', 1],
+      ]);
+    });
+  });
+});
+
+describe('RuleEngine.init (§ 3.8, D7, D19, R13)', () => {
+  it("commits one batch of the onInit items of every active rule that has one, whatever its triggers, against one facts()", () => {
+    const { engine, batches, reports, counts } = recorded();
+    engine.load([
+      { id: 'a', onInit: ['notify("a", total, event)'] },
+      { id: 'b', onInit: ['notify("b")'], active: false },
+      rule('c'),
+      { id: 'd', onInit: ['notify("d")'], filter: { when: 'total > 10' } },
+      firing('e', ['notify("e!")'], { onInit: ['notify("e")'] }),
+    ]);
+    engine.init();
+    expect(counts.facts).toBe(1);
+    expect(batches).toEqual([
+      [
+        { name: 'notify', args: ['a', 5, undefined] },
+        { name: 'notify', args: ['e'] },
+      ],
+    ]);
+    expect(reports).toHaveLength(1);
+    const [report] = reports;
+    expect(Object.keys(report)).toEqual(['depth', 'runs', 'effects', 'conflicts', 'outcome', 'onError']);
+    expect(report.depth).toBe(0);
+    expect(report.runs.map(({ id, result }) => [id, result.status])).toEqual([
+      ['a', 'completed'],
+      ['d', 'skipped'],
+      ['e', 'completed'],
+    ]);
+    expect(report.effects).toBe(batches[0]);
+    expect(report.outcome).toBe('committed');
+    expect(report.onError).toEqual({ runs: [], effects: [], conflicts: [], outcome: 'none' });
+    expect(Object.isFrozen(report)).toBe(true);
+  });
+
+  it('runs the onInit items again on a second call', () => {
+    const { engine, batches, reports, counts } = recorded();
+    engine.load([{ id: 'a', onInit: ['notify("a")'] }]);
+    engine.init();
+    engine.init();
+    expect(batches).toEqual([[{ name: 'notify', args: ['a'] }], [{ name: 'notify', args: ['a'] }]]);
+    expect(counts.facts).toBe(2);
+    expect(reports.map((report) => report.outcome)).toEqual(['committed', 'committed']);
+  });
+
+  it("runs no onError section for a failing onInit run, and calls onError with 'init', naming the rule, and no event (D7)", () => {
+    const { engine, batches, reports, errors } = recorded({
+      functions: {
+        fail: () => {
+          throw new Error('boom');
+        },
+      },
+    });
+    engine.load([
+      { id: 'a', onInit: ['notify(fail())'], onError: ['notify("a!")'] },
+      { id: 'b', onInit: ['notify("b")'] },
+    ]);
+    engine.init();
+    expect(batches).toEqual([[{ name: 'notify', args: ['b'] }]]);
+    const [report] = reports;
+    expect(report.runs.map(({ result }) => result.status)).toEqual(['failed', 'completed']);
+    expect(report.onError.runs).toEqual([]);
+    expect(errors).toEqual([[report.runs[0].result.error, { phase: 'init', rule: 'a' }]]);
+    expect('event' in errors[0][1]).toBe(false);
+  });
+
+  it("runs no onError section for a failed or refused batch, and calls onError with 'init', no rule (D7)", () => {
+    const boom = new Error('boom');
+    const { engine, reports, errors } = recorded({
+      sink: () => {
+        throw boom;
+      },
+    });
+    engine.load([{ id: 'a', onInit: ['notify("a")'], onError: ['notify("a!")'] }]);
+    engine.init();
+    expect(reports[0].outcome).toBe('failed');
+    expect(reports[0].error).toBe(boom);
+    expect(reports[0].onError.runs).toEqual([]);
+    expect(errors).toEqual([[boom, { phase: 'init' }]]);
+    const refusing = recorded({ effects: { setValue: { key: () => 'k' } }, onConflict: 'error' });
+    refusing.engine.load([{ id: 'a', onInit: ['setValue(1)', 'setValue(2)'], onError: ['setValue(3)'] }]);
+    refusing.engine.init();
+    expect(refusing.batches).toEqual([]);
+    expect(refusing.reports[0].outcome).toBe('refused');
+    expect(refusing.reports[0].onError.runs).toEqual([]);
+    expect(refusing.errors.map(([, info]) => info)).toEqual([{ phase: 'init' }]);
+    const thenable = recorded({ sink: () => ({ then: () => undefined }) });
+    thenable.engine.load([{ id: 'a', onInit: ['notify("a")'], onError: ['notify("a!")'] }]);
+    thenable.engine.init();
+    expect(thenable.reports[0].outcome).toBe('failed');
+    expect(thenable.reports[0].error).toBeInstanceOf(TypeError);
+    expect(thenable.reports[0].onError.runs).toEqual([]);
+    expect(thenable.errors).toEqual([[thenable.reports[0].error, { phase: 'init' }]]);
+  });
+
+  it('ends there with no rule to run: facts is not called, and onRun hears of it with no run', () => {
+    const { engine, batches, reports, counts } = recorded();
+    engine.load([rule('c'), firing('e', ['notify("e")'])]);
+    engine.init();
+    expect(counts.facts).toBe(0);
+    expect(batches).toEqual([]);
+    expect(reports).toHaveLength(1);
+    expect(reports[0].runs).toEqual([]);
+    expect(reports[0].outcome).toBe('none');
+  });
+
+  it("ends the call, phase facts, when the facts port throws, gives facts that are not a plain object, or gives facts that throw as a filter's match reads them, and commits nothing", () => {
+    const boom = new Error('boom');
+    const { engine, batches, reports, errors } = recorded({
+      facts: () => {
+        throw boom;
+      },
+    });
+    engine.load([{ id: 'a', onInit: ['notify("a")'] }]);
+    engine.init();
+    expect(batches).toEqual([]);
+    expect(reports[0].outcome).toBe('none');
+    expect(reports[0].error).toBe(boom);
+    expect(errors).toEqual([[boom, { phase: 'facts' }]]);
+    const array = recorded({ facts: () => [] });
+    array.engine.load([{ id: 'a', onInit: ['notify("a")'] }]);
+    array.engine.init();
+    expect(array.batches).toEqual([]);
+    expect(array.reports[0].error).toBeInstanceOf(TypeError);
+    expect(array.errors).toEqual([[array.reports[0].error, { phase: 'facts' }]]);
+    const fact = new Error('the host fact threw');
+    const getter = recorded({
+      facts: () => ({
+        get tier(): string {
+          throw fact;
+        },
+      }),
+    });
+    getter.engine.load([
+      { id: 'a', onInit: ['notify("a")'] },
+      { id: 'b', onInit: ['notify("b")'], filter: { match: { tier: 'gold' } } },
+    ]);
+    getter.engine.init();
+    expect(getter.batches).toEqual([]);
+    expect(getter.reports[0].error).toBe(fact);
+    expect(getter.errors).toEqual([[fact, { phase: 'facts' }]]);
+  });
+
+  it('finishes the call when onRun throws, then throws that value from init() (D9)', () => {
+    const thrown = new Error('onRun threw');
+    const { engine, batches } = recorded({
+      onRun: () => {
+        throw thrown;
+      },
+    });
+    engine.load([{ id: 'a', onInit: ['notify("a")'] }]);
+    expect(() => engine.init()).toThrow(thrown);
+    expect(batches).toEqual([[{ name: 'notify', args: ['a'] }]]);
+  });
+
+  it('queues an init() made while the engine runs an event, one level deeper, and an emit made while it runs one (R13)', () => {
+    const holder: { engine?: RuleEngine } = {};
+    const { engine, reports } = recorded({
+      onRun: (report: RuleEngineReport) => {
+        reports.push(report);
+        if (report.event?.name === 'save') {
+          holder.engine?.init();
+        } else if (report.event === undefined && report.depth === 1) {
+          holder.engine?.emit('after');
+        }
+      },
+    });
+    holder.engine = engine;
+    engine.load([firing('a', ['notify("a")'], { onInit: ['notify("i")'] })]);
+    engine.emit('save');
+    expect(reports.map((report) => [report.event?.name, report.depth, report.outcome])).toEqual([
+      ['save', 0, 'committed'],
+      [undefined, 1, 'committed'],
+      ['after', 2, 'none'],
+    ]);
+  });
+
+  it('stops an init() at maxDepth, phase loop, with no event, and names an init() in a chain by its rules alone', () => {
+    const holder: { engine?: RuleEngine } = {};
+    const { engine, reports, errors } = recorded({
+      maxDepth: 2,
+      onRun: (report: RuleEngineReport) => {
+        reports.push(report);
+        if (report.depth < 2) {
+          holder.engine?.init();
+        }
+      },
+    });
+    holder.engine = engine;
+    engine.load([firing('a', ['notify("a")'], { onInit: ['notify("i")'] })]);
+    engine.emit('save');
+    expect(reports.map((report) => [report.event?.name, report.depth, report.outcome])).toEqual([
+      ['save', 0, 'committed'],
+      [undefined, 1, 'committed'],
+      [undefined, 2, 'none'],
+    ]);
+    const [error, info] = errors[0];
+    expect(errors).toHaveLength(1);
+    expect(error).toBeInstanceOf(RangeError);
+    expect((error as Error).message).toBe(
+      'The init() call was not run: its chain of causes holds 2 events, and maxDepth is 2.'
+    );
+    expect(info).toEqual({ phase: 'loop', chain: [{ name: 'save', rules: ['a'] }, { rules: ['a'] }] });
+    expect('event' in info).toBe(false);
+    expect('name' in (info.chain ?? [])[1]).toBe(false);
+    expect(reports[2].error).toBe(error);
+  });
+
+  it('throws a RangeError from an init() made while a callback runs for a refused event, and from an emit made while one runs for a refused init()', () => {
+    const holder: { engine?: RuleEngine } = {};
+    const messages: string[] = [];
+    const attempt = (call: () => void): void => {
+      try {
+        call();
+      } catch (error) {
+        messages.push((error as Error).message);
+      }
+    };
+    const { engine } = recorded({
+      maxDepth: 1,
+      onError: (_error: unknown, info: RuleEngineErrorInfo) => {
+        if (info.phase === 'loop') {
+          attempt(() => holder.engine?.init());
+          attempt(() => holder.engine?.emit('x'));
+        }
+      },
+      onRun: (report: RuleEngineReport) => {
+        if (report.depth === 0 && report.event === undefined) {
+          holder.engine?.init();
+        } else if (report.depth === 0) {
+          holder.engine?.emit('next');
+        } else if (report.event !== undefined) {
+          attempt(() => holder.engine?.init());
+        }
+      },
+    });
+    holder.engine = engine;
+    engine.load([firing('a', ['notify("a")'], { onInit: ['notify("i")'] })]);
+    engine.emit('save');
+    engine.init();
+    expect(messages).toEqual([
+      'RuleEngine.init does not queue an init() call: the event "next", whose callback calls it, was refused ' +
+        'by the loop guard.',
+      'RuleEngine.emit does not queue the event "x": the event "next", whose callback emits it, was refused by ' +
+        'the loop guard.',
+      'RuleEngine.init does not queue an init() call: the event "next", whose callback calls it, was refused ' +
+        'by the loop guard.',
+      'RuleEngine.init does not queue an init() call: the init() call, whose callback calls it, was refused by ' +
+        'the loop guard.',
+      'RuleEngine.emit does not queue the event "x": the init() call, whose callback emits it, was refused by ' +
+        'the loop guard.',
+    ]);
   });
 });
