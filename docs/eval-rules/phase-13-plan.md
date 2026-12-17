@@ -1,10 +1,10 @@
 # Phase 13 Plan — `@zvenigora/ng-eval-rules` 0.2.0, the engine
 
-**Status: Revision 1, active: steps 1 to 6 done, step 7 next.** Step 1 ran
+**Status: Revision 1, active: steps 1 to 7 done, step 8 next.** Step 1 ran
 [§ 1.3](#13-mechanism-questions-measured)'s measurements again on the maintainer's machine and made
 the plan active; step 2 built R8, `createRuleEngine` and `load`; step 3 built `emit`, the batch, the
 sink and the report; step 4 built the queue and the loop guard; step 5 built conflicts; step 6 built
-the `onError` batch and `init()`.
+the `onError` batch and `init()`; step 7 wrote the README's section on the engine.
 
 The design is [`design-session.md`](design-session.md)'s
 [§ 2.5](design-session.md#25-rule-sets-and-workflows) and [§ 2.6](design-session.md#26-the-engine),
@@ -716,6 +716,82 @@ keyed effects (§ 7); that a `key` is called with `this` undefined. Every senten
 witness row, and every `ts` block a case in `readme-examples.spec.ts`. The sentences of 0.1.x that
 0.2.0 makes false: "nothing runs them in this release" for `triggers` and `onError`. And A77's
 README sentence: what the facts throw as their prototype is read (step 6).
+
+**Claim → witness** ([SR21](../standing-rules.md#sr21)). Each row is a sentence, or a paragraph, of
+the README's new or changed text, and the rows that run it; a quoted title is a row of the file
+named before it.
+
+| README sentence | Witness |
+| :--- | :--- |
+| Intro: the engine holds a set, runs it for events, and hands the effects to the host | `readme-examples.spec.ts`, both engine cases |
+| The options' list, `facts` and `sink` required, `maxDepth` 16 by default, `onConflict` `'report'` by default | `rule-engine.spec.ts`, "accepts every option it defines, and reads an own field whose value is undefined as absent", "compiles each rule with the engine's effects, statements and colonIdentifiers", "runs each rule with the engine's functions, each the implementation given", "stops a chain at 16 events by default, and an emit while idle starts a chain at depth 0", "flags two setValue effects with one key and different arguments, and commits both, in order" |
+| What `createRuleEngine` throws; an `undefined` field absent; the engine frozen | `rule-engine.spec.ts`, "throws a TypeError for options that are not a plain object, naming the shape", "throws a TypeError for an own key it does not define, a symbol or a non-enumerable one included", "throws a TypeError for a facts or a sink that is absent or not a function", "throws a TypeError for an onRun or an onError that is present and not a function", "throws a TypeError for a maxDepth that is present and not a positive integer, naming it", "throws a TypeError for an onConflict that is present and not 'report' or 'error', naming it", "throws a TypeError for functions that are not a plain object, or that name an implementation by a symbol or hold one that is not a function", "throws a TypeError for the first name in functions or effects that compileRule refuses to declare, with its message (M2)", "throws what compileRule throws for statements, colonIdentifiers and effects, with its message", "returns a frozen engine whose members are load, emit and init, from facts and sink alone" |
+| `load`: the set replaced, or nothing loaded and the set kept; the prefixed paths; `duplicate-id`; empty before the first `load`; an empty array; the `TypeError` | `rule-engine.spec.ts`, "loads a set whose rules compile, and returns ok and no problem", "loads an empty set", "returns a problem of the third rule with its path prefixed [2], and is not ok", "returns every rule's problems in the order of the set, a rule's own problem at its index", "gives duplicate-id at [i].id for each rule whose id an earlier rule that compiled has", "compares the id of a rule that compiled with those of the earlier rules that compiled, and no other id", "keeps running the set loaded before a load that returned problems", "runs no rule before the first load, and calls onRun with no run", "runs a queued event against the set current when it starts, and the running one against its own (R14)", "throws a TypeError for rules that are not an array, naming the shape" |
+| `emit`: which rules run, once each, none with no `triggers`; `facts` once, or not at all; the frozen event | `rule-engine.spec.ts`, "runs a rule for its trigger's event and not for another", "lets a trigger's match on the payload decide, by 0.1.x's matcher (finding 2)", "runs a rule with two matching triggers once", "never runs a rule with no triggers, nor an inactive rule (R6)", "calls facts once for an event some rule runs for, and not for one none runs for (R4)", "hands every rule the same frozen event, { name, payload }, the payload by reference (R5, D2)" |
+| The batch, its order, frozen, not handed when empty or refused; a sink that throws or returns a thenable; `onRun` last; the name's `TypeError` | `rule-engine.spec.ts`, "makes the batch of every completed run's effects, in the set's order, each rule's in its own (R7)", "does not call the sink for an empty batch, and reports the outcome none", "fails the batch when the sink throws: what it committed is unknown, and the next emit runs", "fails the batch when the sink returns a thenable, with D1's message, and does not call its then (R10)", "calls onRun once per event, with a frozen report of the event, the runs, the batch and the outcome", "throws a TypeError for a name that is not a string, or is empty, and runs nothing" |
+| The engine performs no effect | Held by review: `rule-engine.ts` hands the batch to `sink` and calls nothing an effect names |
+| The first `ts` block, and the sentence after it | `readme-examples.spec.ts`, "Events — emit: runs both rules for the payload the trigger matches, and tier alone for no payload" |
+| The queue: what is caused by an event or an `init()` call, first in first out, each event to its end, the `onError` batch included; the set current when an event starts; a re-entrant bad name | `rule-engine.spec.ts`, "queues an emit from a host function, onError, the sink and onRun, runs each after the event, in order, and returns when the queue is empty (R1, R2)", "queues an emit from the facts port and from a payload a trigger's match reads, as caused by the event (R1)", "queues an emit made from an effect's key, one level deeper (R1)", "queues an emit made from an onError section's host function, one level deeper (R1)", "runs a queued event against the set current when it starts, and the running one against its own (R14)", "throws a TypeError to its own caller for a re-entrant emit's bad name, and queues nothing", "queues an init() made while the engine runs an event, one level deeper, and an emit made while it runs one (R13)" |
+| The loop guard: the refused event, its report, the queue going on, the `RangeError` | `rule-engine.spec.ts`, "stops a chain at maxDepth, phase loop, with its events and their rules, and reports the refused event (R3, D11, D12)", "goes on past a refused event to the next one in the queue, and the next emit runs", "throws a RangeError from an emit made while onRun or onError is called for a refused event, and emit throws it once the queue is empty", "throws a RangeError from an init() made while a callback runs for a refused event, and from an emit made while one runs for a refused init()" |
+| Conflicts: each `key` called once, `this` undefined, with the arguments, in order, until one throws; read once at creation | `rule-engine.spec.ts`, "calls each key with this undefined", "reads each declaration's key once, as the engine is created, and keeps what it read"; `engine-batch.spec.ts`, "calls each effect's key once, in the batch's order, with its arguments, an effect alone of its name included (D16)", "stops at the first key that throws: no later key is called, no conflict is listed, and a thrown undefined is kept (R9)" |
+| What conflicts: same name and key, arguments not all equal by count or `Object.is`; equal-looking objects; no `key`, never checked | `engine-batch.spec.ts`, "compares every argument, not the first alone, and the count"; `rule-engine.spec.ts`, "flags equal-looking objects, and not the same object (D8)", "never checks an effect with no key, under either value of onConflict" |
+| `'report'` and `'error'`; a throwing `key`; a refused batch's outcome, and its phase for each batch | `rule-engine.spec.ts`, "flags two setValue effects with one key and different arguments, and commits both, in order", "refuses the batch under onConflict 'error': the sink is not called, and onError hears of it, phase commit", "commits a batch with no conflict under onConflict 'error', and one whose keyed effects repeat the same arguments", "refuses the batch when a key throws, under either value of onConflict, and the next emit runs (R9)", "checks the onError batch's conflicts as the event's batch's, and refuses it under onConflict 'error', phase onError", "runs no onError section for a failed or refused batch, and calls onError with 'init', no rule (D7)" |
+| The phases and what each ends or names | `rule-engine.spec.ts`, "ends the event, phase match, when a trigger's match throws as it reads the payload, before facts", "ends the event, phase facts, when the facts port throws or gives facts that are not a plain object", "ends the event, phase facts, when the facts throw as a filter's match reads them, and commits nothing", "ends the event, phase facts, when the facts throw as the engine checks them, or throw or are refused as a rule's run checks them again", "reports a failed run to onError, phase evaluate, naming the rule, and still commits the others' effects", "reports a failed onError batch to onError, phase onError, with no rule, and runs nothing further", "reports a section that fails to onError, phase onError, naming its rule, and commits the others' effects", "runs no onError section for a failing onInit run, and calls onError with 'init', naming the rule, and no event (D7)", "runs no onError section for a failed or refused batch, and calls onError with 'init', no rule (D7)", "stops an init() at maxDepth, phase loop, with no event, and names an init() in a chain by its rules alone" |
+| The lists of phases and of outcomes are open | Held by review: `engine-report.ts`' JSDoc; no row can fail a promise about a later release |
+| The `onError` batch: whose sections, which phase, the order, `error` and its `message`, no filter, a failing section, the batch checked and handed on, no section when the event ends before its batch | `rule-engine.spec.ts`, "runs a failed run's onError items after the batch, as a batch of their own, reading error.phase 'evaluate' and the message", "runs no filter for an onError section: the rule passed it for this event", "runs the onError items of every rule with an effect in a failed batch, reading 'commit' and the sink's message, and of no other", "runs them for a refused batch too, reading the refusal's message", "gives an onError item the message of %s the sink throws (D10)", "checks the onError batch's conflicts as the event's batch's, and refuses it under onConflict 'error', phase onError", "checks the onError batch and hands it to the sink as the event's: conflicts listed under 'report', and a key that throws or a thenable from the sink fails it", "runs no onError section for an event that ends before its batch" |
+| The second `ts` block, and the sentences after it | `readme-examples.spec.ts`, "Failures: refuses the conflicting batch under onConflict 'error', and commits the onError sections' batch" |
+| A throw from `onRun` or `onError` | `rule-engine.spec.ts`, "finishes the event when onRun or onError throws, then throws the first such value from emit (D9)", "throws, once the queue is empty, the first value onRun threw for any of its events (D9)" |
+| `init()` | `rule-engine.spec.ts`, "commits one batch of the onInit items of every active rule that has one, whatever its triggers, against one facts()", "runs the onInit items again on a second call", "ends there with no rule to run: facts is not called, and onRun hears of it with no run", "ends the call, phase facts, when the facts port throws, gives facts that are not a plain object, or gives facts that throw as a filter's match reads them, and commits nothing", "finishes the call when onRun throws, then throws that value from init() (D9)", "queues an init() made while the engine runs an event, one level deeper, and an emit made while it runs one (R13)", and the two D7 rows above |
+| The report: when it is handed, and its fields | `rule-engine.spec.ts`, "calls onRun once per event, with a frozen report of the event, the runs, the batch and the outcome", "stops a chain at 16 events by default, and an emit while idle starts a chain at depth 0", "lists no conflict for an event that ends before its batch, frozen", and the outcome and `onError` batch rows above |
+| The format's table: `triggers`, `onInit` and `onError` | The `emit`, `init()` and `onError` batch rows above |
+| Quick start: the engine calls `key` to find conflicts | The conflicts rows above |
+| A77: what the facts throw as their prototype is read | `evaluate-rule.spec.ts`, "%s throws what the facts throw as their prototype is read, before any field runs (A77)" |
+| Limits: `createRuleEngine` throws for `caseInsensitive` | `rule-engine.spec.ts`, "throws a TypeError for an own key it does not define, a symbol or a non-enumerable one included" |
+| Limits: `emit` runs a rule only by its triggers; no engine method runs one without | `rule-engine.spec.ts`, "never runs a rule with no triggers, nor an inactive rule (R6)", "returns a frozen engine whose members are load, emit and init, from facts and sink alone", and the `init()` row above |
+| Limits: a trigger's `match` needs a payload that is an object (finding 2) | `rule-engine.spec.ts`, "runs a rule by a trigger with a match, an empty one included, only for a payload that is an object, not an array or a function (finding 2)" |
+| Limits: a filter runs on every event that selects its rule (R16) | `rule-engine.spec.ts`, "runs a chosen rule's filter, its when included, on every event that chooses it, and on no other (R16)" |
+| Limits: the sink is synchronous (D1) | `rule-engine.spec.ts`, "fails the batch when the sink returns a thenable, with D1's message, and does not call its then (R10)" |
+| Limits: an effect's arguments reach the sink as recorded (R15, E10) | `rule-engine.spec.ts`, "hands the sink each effect's arguments as the run recorded them: in a frozen array, an object by reference, and a function the rule made, which reads the facts' calc (R15)"; `evaluate-rule.spec.ts`, "pops its scope when the run ends: a function a field gave reads the facts' names after it (E10)" |
+| Limits: `maxDepth` bounds a chain, not a fan-out; the figures at the default | `rule-engine.spec.ts`, "bounds the length of a chain, and not how many events one emit runs: two emits from each event run 2 ** maxDepth - 1 events, and 2 ** maxDepth are refused", at `maxDepth` 3; the default's figures are that formula at 16, which the sandbox ran (65,535 run, 65,536 refused), as step 4's review did |
+| Limits: the conflict check grows with the square of the keyed effects | Held by review: `engine-batch.ts`' `checkBatch` looks through the groups found before each keyed effect; § 7's row; no timing is published |
+
+- **Outcome** (2026-12-16, Revision 1). The README gains `## The engine — createRuleEngine`, before
+  Limits: the options and what `createRuleEngine` throws, then `### Loading — load`,
+  `### Events — emit`, `### The queue and the loop guard`, `### Conflicts`, `### Failures`,
+  `### Initialization — init` and `### The report`, each export of the engine named in a code span,
+  so `src/export-list.spec.ts`' `UNDOCUMENTED` is emptied and its `pending-readme` reason removed,
+  as Phase 18's step 7 did for `eval-forms`. Two `ts` blocks, an event that runs two rules and one
+  with no payload, and a batch refused for a conflict whose rules' `onError` sections commit, each
+  have a case in `readme-examples.spec.ts`, whose block count moves with them. Limits gains the
+  step's list: R6, finding 2, R16, D1's thenable, R15 with [E10](../backlog.md#e10), the fan-out
+  `maxDepth` does not bound (§ 3.11), and the conflict check's square (§ 7); the `key`'s `this` is
+  in Conflicts, and `caseInsensitive` joins the names' limit. The format's table says what reads
+  `triggers` and runs `onError` and `onInit`, where 0.1.x's said that nothing runs the first two;
+  the opening line names the engine; Quick start says that the engine calls a declaration's `key`;
+  and the Evaluation paragraph names what the facts throw as their prototype is read,
+  [A77](../backlog-retired.md#a77)'s README sentence, whose register row and entry say so. New rows
+  of `rule-engine.spec.ts` witness the sentences no row ran: a trigger's `match`, an empty one
+  included, against payloads that are not such objects; a filter's `when` on every event that
+  chooses its rule; an effect's arguments as the sink is handed them; a fan-out of two emits from
+  each event at `maxDepth` 3, 7 run and 8 refused; and a `key` called with `this` undefined.
+  `rule-engine.spec.ts`, `docs/backlog.md` and `docs/backlog-retired.md` widen this step's Files
+  line. The CHANGELOG's `[Unreleased]` gains a Changed line for the README, and A77's Fixed line
+  names the README's sentence ([SR11](../standing-rules.md#sr11)). Every new row and case is red
+  under at least one of the probes pinned in the pack `m13-7a`. The gate on the final tree:
+  `eval-core` 3583, `eval-signals` 478, `eval-forms` 589, `eval-rules` 738, `demo` 33 and
+  `eval-template` 1151; doc-links 511 files, 4101 links, 29 published, 0 dangling; release-tags 62
+  rows, 72 tags, all annotated, 0 failing. Ships in `eval-rules` 0.2.0.
+  The code-reviewer stopped `m13-7a` on two README sentences that rows already in the suite show
+  false: Loading's "a repeated `id` being `duplicate-id`", where a rule that did not compile is
+  compared with no `id`, and Conflicts' "`onError` hears of it, phase `'commit'`", where a refused
+  `onError` batch is reported in the phase `'onError'` and an `init()` call's in `'init'`. The
+  CHANGELOG's Conflicts line, written in step 5, said the same, and is scoped with them. Claude's
+  pre-flight miss: the new sentences' witnesses were the event's batch's rows and the precise-titled
+  `duplicate-id` row alone. The review's Minor 2 was taken (the queue names an `init()` call). Its
+  Minor 1, that no row calls a declared function from a function the rule made after the run, is
+  recorded: the claim is 0.1.x's, and the sandbox ran it (the function names the facts' own); its
+  Minor 3, the Sibling packages' "all four", which predates the step, is left for a cross-package
+  correction. This is the re-cut, `m13-7b`: prose only, the rows and probes of `m13-7a` unchanged.
 
 ### Step 8 — The demo page
 

@@ -458,6 +458,48 @@ describe('RuleEngine.emit (§ 3.4, R4 to R7, R10, D9)', () => {
     expect(names(batches[0])).toEqual(['a']);
   });
 
+  it('runs a rule by a trigger with a match, an empty one included, only for a payload that is an object, not an array or a function (finding 2)', () => {
+    const { engine, reports, counts } = recorded();
+    engine.load([firing('a', ['notify("a")'], { triggers: [{ event: 'save', match: {} }] })]);
+    const payloads: unknown[] = [undefined, null, 5, 'x', [1], () => 1, {}];
+    payloads.forEach((payload) => engine.emit('save', payload));
+    expect(reports.map((report) => report.runs.length)).toEqual([0, 0, 0, 0, 0, 0, 1]);
+    expect(counts.facts).toBe(1);
+  });
+
+  it("runs a chosen rule's filter, its when included, on every event that chooses it, and on no other (R16)", () => {
+    let checks = 0;
+    const { engine, batches } = recorded({ functions: { check: () => ++checks } });
+    engine.load([firing('a', ['notify("a")'], { filter: { when: 'check() > 1' } })]);
+    engine.emit('save');
+    engine.emit('load');
+    engine.emit('save');
+    expect(checks).toBe(2);
+    expect(batches).toEqual([[{ name: 'notify', args: ['a'] }]]);
+  });
+
+  it("hands the sink each effect's arguments as the run recorded them: in a frozen array, an object by reference, and a function the rule made, which reads the facts' calc (R15)", () => {
+    const item = { n: 1 };
+    const batches: (readonly RuleEffect[])[] = [];
+    const engine = create({
+      facts: () => ({ item, calc: { k: 'facts' } }),
+      sink: (effects: readonly RuleEffect[]) => {
+        batches.push(effects);
+      },
+      effects: { put: {} },
+    });
+    engine.load([
+      firing('a', ['put(item, () => calc.k)'], { calculations: [{ name: 'k', value: '"run"' }] }),
+    ]);
+    engine.emit('save');
+    const [effect] = batches[0];
+    expect(Object.isFrozen(effect.args)).toBe(true);
+    expect(effect.args[0]).toBe(item);
+    const made = effect.args[1] as () => unknown;
+    expect(typeof made).toBe('function');
+    expect(made()).toBe('facts');
+  });
+
   it('runs a rule with two matching triggers once', () => {
     const { engine, batches, reports } = recorded();
     engine.load([firing('a', ['notify("a")'], { triggers: [{ event: 'save' }, { event: 'save', match: {} }] })]);
@@ -1059,6 +1101,23 @@ describe('RuleEngine.emit (§ 3.4, R4 to R7, R10, D9)', () => {
       expect(reports[17].depth).toBe(0);
     });
 
+    it('bounds the length of a chain, and not how many events one emit runs: two emits from each event run 2 ** maxDepth - 1 events, and 2 ** maxDepth are refused', () => {
+      const { engine, reports, errors } = looping({
+        maxDepth: 3,
+        sink: (self) => {
+          self.emit('tick');
+          self.emit('tick');
+        },
+      });
+      engine.load([on('tick')]);
+      engine.emit('tick');
+      expect(reports.filter((report) => report.outcome === 'committed').map((report) => report.depth)).toEqual([
+        0, 1, 1, 2, 2, 2, 2,
+      ]);
+      expect(errors.map(([, info]) => info.phase)).toEqual(Array(8).fill('loop'));
+      expect(reports).toHaveLength(15);
+    });
+
     it('goes on past a refused event to the next one in the queue, and the next emit runs', () => {
       const { engine, reports, errors } = looping({
         maxDepth: 1,
@@ -1265,6 +1324,23 @@ describe('RuleEngine.emit (§ 3.4, R4 to R7, R10, D9)', () => {
         ['save', 'none', []],
       ]);
       expect(Object.isFrozen(reports[1].conflicts)).toBe(true);
+    });
+
+    it('calls each key with this undefined', () => {
+      const seen: unknown[] = [];
+      const { engine } = recorded({
+        effects: {
+          setValue: {
+            key(this: unknown, args: readonly unknown[]) {
+              seen.push(this);
+              return args[0];
+            },
+          },
+        },
+      });
+      engine.load([firing('a', ['setValue("f", 1)', 'setValue("g", 2)'])]);
+      engine.emit('save');
+      expect(seen).toStrictEqual([undefined, undefined]);
     });
 
     it("queues an emit made from an effect's key, one level deeper (R1)", () => {

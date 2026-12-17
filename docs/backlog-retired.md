@@ -4723,7 +4723,7 @@ for each message's effect form, and a line in the CHANGELOG's `[Unreleased]`.
 <a id="a77"></a>
 ## A77 — `evaluateRule` and `evaluateInit` pass on what the facts throw as their prototype is read
 
-**Package** rules · **Kind** fix · **Status** **Retired — fixed** by the [Phase 13 plan](eval-rules/phase-13-plan.md)'s step 6, for `eval-rules` 0.2.0: each function's `@throws` names it, and a row witnesses each; the README's sentence follows in step 7. Opened 2026-12-15 by the plan's step 4 (pack `m13-4a`), from the reviewing chat's sandbox work for it; scheduled for step 6 by the maintainer on 2026-12-15, as recommended, via the question card
+**Package** rules · **Kind** fix · **Status** **Retired — fixed** by the [Phase 13 plan](eval-rules/phase-13-plan.md)'s step 6, for `eval-rules` 0.2.0: each function's `@throws` names it, and a row witnesses each; step 7 wrote the README's sentence. Opened 2026-12-15 by the plan's step 4 (pack `m13-4a`), from the reviewing chat's sandbox work for it; scheduled for step 6 by the maintainer on 2026-12-15, as recommended, via the question card
 
 Before any field runs, `evaluateRule` and `evaluateInit` check that the facts are a plain object by
 reading their prototype (`checkFacts`, in `rule-context.ts`). Facts whose prototype read throws,

@@ -1,7 +1,8 @@
 # @zvenigora/ng-eval-rules
 
 Rules for [`@zvenigora/ng-eval-core`](https://github.com/zvenigora/ng-eval/tree/master/modules/eval-core#readme)
-expressions: a rule compiled once and evaluated to a result.
+expressions: a rule compiled once and evaluated to a result, and an engine that runs a set of rules
+for the events a host emits and hands their effects to the host.
 
 The [demo site](https://zvenigora.github.io/ng-eval/) runs examples from this README in the browser,
 each page with a link to the section it comes from.
@@ -87,8 +88,9 @@ The first order matches the filter, so the calculations run in order, the decisi
 of its first case whose `if` is truthy, and the output, on that label, runs its item. `notify` is
 declared to `compileRule` as an effect, so its call is recorded in `effects` and not performed:
 performing it is the host's. The `{}` is the effect's declaration: an object that may hold `key`, a
-function of the effect's arguments, which `compileRule` does not call. A `key` that is neither a
-function nor `undefined` throws a `TypeError`, and any other key throws, as an unknown option does.
+function of the effect's arguments, which `compileRule` does not call and the engine calls to find
+conflicts ([Conflicts](#conflicts)). A `key` that is neither a function nor `undefined` throws a
+`TypeError`, and any other key throws, as an unknown option does.
 The second order's `status` does not match the filter, and the run is skipped.
 
 ## The rule format
@@ -108,13 +110,13 @@ problem, `unknown-field`.
 | `strict` | A boolean, default `false` | A decision that matches no case fails the run |
 | `statements` | A boolean | Overrides the compile option; an effect item is one call whatever it is |
 | `debug` | A boolean, default `false` | The trace's expression-level detail |
-| `triggers` | `{ event, match? }[]` | Checked and compiled; nothing runs them in this release |
+| `triggers` | `{ event, match? }[]` | Read by the engine: an event runs the rule when a trigger names it, and its `match`, if any, matches the payload |
 | `filter` | `{ match?, when? }` | `match` against the facts, and `when`; a miss of either skips the rule |
-| `onInit` | Effect items | Run by `evaluateInit` |
+| `onInit` | Effect items | Run by `evaluateInit`, and by the engine's `init()` |
 | `calculations` | `{ name, when?, value }[]` | In order: `when`, if present, then `value`, which becomes `calc.<name>`; a falsy `when` skips its `value` |
 | `decisions` | `{ name, strict?, cases: { if?, value }[] }[]` | In order: the label is the `value` of the first case whose `if` is truthy or absent; with none, the decision has no label |
 | `outputs` | `{ on: { decision, is }, items }[]` | In order: when the decision's label is one of `is`, the items run |
-| `onError` | Effect items, which may read `error` | Checked and compiled; nothing runs them in this release |
+| `onError` | Effect items, which may read `error` | Run by the engine after an event's batch: when the rule's run failed, or the batch held an effect of the rule and failed or was refused |
 
 A calculation's and a decision's `name` is an identifier, `[A-Za-z_$][A-Za-z0-9_$]*`, and a
 decision's is neither a calculation's nor another decision's. A case's `value` is a label, a
@@ -213,7 +215,8 @@ object, an own key of the input that `RuleInput` does not name, a symbol or a no
 included, a field the input inherits, facts that are not a plain object, `functions`
 that is an array or not an object (absent or `null` is none), a declared function with no
 implementation, and an implementation with no declaration or that is not a function, and passes
-on what the facts throw as the filter's `match` reads them; either throws for a rule `compileRule`
+on what the facts throw as their prototype is read, as they are checked, or as the filter's `match`
+reads them; either throws for a rule `compileRule`
 did not return, active or not; an inactive rule runs nothing else and checks nothing else. A
 function a field gives, such as an arrow among the calculations, runs later against the
 facts alone: called after the run, its `calc`, `event` and declared functions name the facts' own
@@ -377,6 +380,282 @@ registry.compile(text, '1') === first; // true: the stored result
 registry.compile(text, '2') === first; // false: compiled again
 ```
 
+## The engine — `createRuleEngine`
+
+`createRuleEngine(options)` returns a `RuleEngine`, which holds a set of rules and runs them for the
+events the host emits: the rules record effects, and the engine hands them to the host, which
+performs them. Its options, a `RuleEngineOptions`, are:
+
+- `facts` and `sink`, its two ports, each a required function: `facts` is called for the facts the
+  rules of an event read, and `sink` is handed the effects the rules record, a batch at a time;
+- `functions`, the host's implementations by name: each name is declared to `compileRule` for every
+  rule the engine loads, and each implementation is given to every run;
+- `effects`, the effects declared to `compileRule`, each by a `RuleEffectDeclaration`, `{}` or
+  `{ key }`, and `statements` and `colonIdentifiers`, handed to `compileRule` for every rule;
+- `maxDepth`, the loop guard's bound, a positive integer, 16 by default;
+- `onConflict`, what a conflict in a batch does: `'report'`, the default, or `'error'`;
+- `onRun` and `onError`, the host's callbacks, each an optional function: `onRun` is handed a report
+  of each event and each `init()` call, and `onError` each failure.
+
+`createRuleEngine` throws a `TypeError` for options that are not a plain object; for an own key it
+does not define, a symbol or a non-enumerable one included; for a `facts` or a `sink` that is not a
+function, absent included; for an `onRun`, an `onError`, a `maxDepth`, an `onConflict` or
+`functions` that is present and not what the list above says; and for the first name in `functions`
+or `effects` that `compileRule` refuses to declare, with `compileRule`'s message. What `compileRule`
+throws for `statements`, `colonIdentifiers` and `effects` passes through. An own field whose value
+is `undefined` is absent. The engine is frozen.
+
+### Loading — `load`
+
+`engine.load(rules)` compiles each rule of an array with the engine's options, and returns a
+`RuleEngineLoadResult`, `{ ok, problems }`. When no rule has a problem, and no rule's `id` is that
+of an earlier rule, the rules become the engine's set, in their order, in place of the set it held.
+Otherwise nothing loads, and the engine keeps its set: `problems` holds every problem, each path
+prefixed by its rule's index in the array, `[2].calculations[0].value`, and a rule's own problem at
+`[2]`. A rule that compiled whose `id` an earlier rule that compiled has gives `duplicate-id` at
+`[2].id`; a rule that did not compile is compared with none. Before the first `load` the set is
+empty, and an empty array loads an empty set. `load` throws a `TypeError` for `rules` that is not an
+array.
+
+### Events — `emit`
+
+`engine.emit(name, payload?)` runs an event against the engine's set. A rule runs for it when the
+rule is active and one of its `triggers` names the event and has no `match`, or a `match` that the
+payload matches, as a filter's `match` matches the facts. A rule runs once however many of its
+triggers match, and a rule with no `triggers` never runs for an event. When no rule runs, the event
+ends there, and `facts` is not called. Otherwise `facts` is called once, and each rule that runs is
+evaluated, in the set's order, as `evaluateRule` evaluates it, with those facts, the engine's
+functions and the event, which it reads as `event`: a `RuleEngineEvent`, `{ name, payload }`, one
+frozen object for every rule, the payload by reference.
+
+The batch is the effects of every completed run, in the set's order, each rule's in its own order.
+The engine checks it for conflicts, and hands it to `sink` once, frozen, unless it is empty or the
+engine refuses it; the engine performs no effect. A sink that throws, or that returns a thenable,
+fails the batch, and what it committed is unknown: the sink is synchronous in this release, and the
+engine neither awaits a promise nor calls a `then`. `onRun` is called last, once, with the event's
+report. `emit` throws a `TypeError` for a `name` that is not a string, or is empty.
+
+```ts
+import { createRuleEngine } from '@zvenigora/ng-eval-rules';
+
+const batches: unknown[] = [];
+const runs: string[][] = [];
+const engine = createRuleEngine({
+  facts: () => ({ order: { id: 7, total: 600 } }),
+  sink: (effects) => {
+    batches.push(effects);
+  },
+  effects: { setField: { key: (args) => args[0] }, notify: {} },
+  onRun: (report) => {
+    runs.push(report.runs.map((run) => run.id));
+  },
+});
+
+const loaded = engine.load([
+  {
+    id: 'tier',
+    triggers: [{ event: 'order-changed' }],
+    decisions: [
+      { name: 'tier', cases: [{ if: 'order.total >= 500', value: 'gold' }, { value: 'standard' }] },
+    ],
+    outputs: [
+      { on: { decision: 'tier', is: 'gold' }, items: ['setField("tier", "gold")'] },
+      { on: { decision: 'tier', is: 'standard' }, items: ['setField("tier", "standard")'] },
+    ],
+  },
+  {
+    id: 'vip',
+    triggers: [{ event: 'order-changed', match: { source: 'checkout' } }],
+    decisions: [
+      { name: 'vip', cases: [{ if: 'order.total >= 500', value: 'yes' }, { value: 'no' }] },
+    ],
+    outputs: [
+      { on: { decision: 'vip', is: 'yes' }, items: ['notify("vip", order.id, event.payload.source)'] },
+    ],
+  },
+]);
+loaded.ok; // true
+
+engine.emit('order-changed', { source: 'checkout' });
+engine.emit('order-changed');
+runs; // [['tier', 'vip'], ['tier']]
+batches;
+// [
+//   [
+//     { name: 'setField', args: ['tier', 'gold'] },
+//     { name: 'notify', args: ['vip', 7, 'checkout'] },
+//   ],
+//   [{ name: 'setField', args: ['tier', 'gold'] }],
+// ]
+```
+
+The first event's payload matches `vip`'s trigger, so both rules run, and their effects are one
+batch; the second event has no payload, so only `tier` runs.
+
+### The queue and the loop guard
+
+An `emit` made while the engine runs an event or an `init()` call, from the facts port, a payload a
+trigger's `match` reads, a host function, an effect's `key`, the sink, `onRun` or `onError`, is
+caused by it: it queues its own event, one level deeper in the event's chain of causes, and returns.
+An `emit` made while the engine is idle runs its event, then the queue, first in first out, each
+event to its end, its `onError` batch included, before the next, and returns when the queue is
+empty. A queued event runs against the set current when it starts, so a `load` made during an event
+applies from the next one. A re-entrant `emit` throws its `TypeError` for a bad name to its own
+caller, and queues nothing.
+
+An event whose chain of causes holds `maxDepth` events is not run: `onError` hears of it, phase
+`'loop'`, with the chain, and `onRun` is called with its report, whose outcome is `'none'`. The
+queue goes on to the next event. An `emit` or an `init()` call made while `onRun` or `onError` is
+called for an event, or an `init()` call, the loop guard refused throws a `RangeError`.
+
+### Conflicts
+
+Before the sink, the engine calls the `key` of each effect of the batch whose declaration has one,
+once, with `this` undefined and the effect's arguments, an array, in the batch's order, until one
+throws; it reads each declaration's `key` once, as the engine is created. Effects of one name whose
+keys are the same value, by `Object.is`, conflict when their arguments are not all equal: when two
+differ in their count, or in an element that is not `Object.is` to its partner. So equal-looking
+objects conflict, and the same object does not. An effect whose declaration has no `key` is never
+checked.
+
+Under `onConflict: 'report'`, the default, a batch with conflicts is handed to the sink, and the
+report lists them; under `'error'`, the engine refuses it. A `key` that throws refuses the batch
+under either value. A refused batch is not handed to the sink, and nothing is committed: its outcome
+is `'refused'`, and `onError` hears of it, phase `'commit'` for an event's batch, `'onError'` for
+its `onError` batch and `'init'` for an `init()` call's.
+
+### Failures
+
+`onError` is handed what was thrown and a `RuleEngineErrorInfo`: `phase`, a `RuleEngineErrorPhase`,
+which says where; `event`, absent for an `init()` call; `rule`, the `id` of the rule a failure
+names; and `chain`, for the phase `'loop'` alone. The phases:
+
+- `'match'`: a trigger's `match` threw as it read the payload. The event ends, and no rule runs.
+- `'facts'`: `facts` threw, or gave facts that are not a plain object, or that throw as the engine
+  checks them, as a rule's run checks them again, or as a filter's `match` reads them. The event, or
+  the `init()` call, ends, and nothing is committed.
+- `'evaluate'`: a rule's run failed, and `rule` names it. The other rules' effects stay in the
+  batch.
+- `'commit'`: the event's batch failed, or the engine refused it.
+- `'onError'`: a rule's `onError` section failed, and `rule` names it; or the event's `onError`
+  batch failed, or the engine refused it.
+- `'init'`: an `init()` call's run of a rule's `onInit` items failed, and `rule` names it; or its
+  batch failed, or the engine refused it.
+- `'loop'`: the loop guard refused the event, or the `init()` call, and `chain` names the events
+  that caused it, oldest first, each `{ name, rules }`, the `id` of each rule that ran for it, and
+  no `name` for an `init()` call.
+
+The list is open: a later release may add a phase, so a host handles one it does not know.
+
+After an event's batch, the engine runs its `onError` batch: the `onError` items of each rule whose
+run failed, which read `error.phase` as `'evaluate'`, and, when the batch failed or was refused, of
+each rule with an effect in it, which read it as `'commit'`, the rules in the set's order, each
+rule's items in their order. An item reads `error` as a frozen `{ phase, message }`, which holds no
+thrown value: `message` is the thrown value's `message` when that is an object or a function whose
+`message` is a string, and the value as a string otherwise, or the fixed text "The thrown value
+could not be read as text." when reading either throws. The items run with the event's facts and the
+event, and the filter does not run again. A section that fails contributes no effect. The effects of
+the others are a batch, checked and handed to `sink` as the event's is; when it fails or is refused,
+no `onError` section runs for it. An event that ends before its batch runs no `onError` section.
+
+```ts
+import { createRuleEngine } from '@zvenigora/ng-eval-rules';
+import type { RuleEngineErrorPhase, RuleEngineReport } from '@zvenigora/ng-eval-rules';
+
+const batches: unknown[] = [];
+const phases: RuleEngineErrorPhase[] = [];
+const reports: RuleEngineReport[] = [];
+const engine = createRuleEngine({
+  facts: () => ({ order: { express: true, items: 12 } }),
+  sink: (effects) => {
+    batches.push(effects);
+  },
+  effects: { setField: { key: (args) => args[0] }, log: {} },
+  onConflict: 'error',
+  onRun: (report) => {
+    reports.push(report);
+  },
+  onError: (_error, info) => {
+    phases.push(info.phase);
+  },
+});
+
+const shipping = (id: string, when: string, value: string) => ({
+  id,
+  triggers: [{ event: 'order-changed' }],
+  decisions: [{ name: 'applies', cases: [{ if: when, value: 'yes' }, { value: 'no' }] }],
+  outputs: [
+    { on: { decision: 'applies', is: 'yes' }, items: [`setField("shipping", "${value}")`] },
+  ],
+  onError: [`log("${id}", error.phase)`],
+});
+engine.load([
+  shipping('express', 'order.express', 'express'),
+  shipping('bulk', 'order.items > 10', 'freight'),
+]);
+
+engine.emit('order-changed');
+reports[0].outcome; // 'refused'
+reports[0].conflicts;
+// [
+//   {
+//     name: 'setField',
+//     key: 'shipping',
+//     effects: [{ index: 0, rule: 'express' }, { index: 1, rule: 'bulk' }],
+//   },
+// ]
+phases; // ['commit']
+batches;
+// [[{ name: 'log', args: ['express', 'commit'] }, { name: 'log', args: ['bulk', 'commit'] }]]
+```
+
+Both rules set `shipping`, to different values, so the batch holds a conflict, and under
+`onConflict: 'error'` the engine refuses it: the sink never sees it. The `onError` section of each
+rule with an effect in it runs, and their effects are the batch the sink is handed.
+
+A throw from `onRun` or `onError` does not stop the event or the queue: an `emit` made while the
+engine is idle throws, once the queue is empty, the first value either threw.
+
+### Initialization — `init`
+
+`engine.init()` runs the `onInit` items of the engine's set: each active rule with an `onInit` item,
+in the set's order, whatever its triggers, as `evaluateInit` runs it, the filter included, against
+one call of `facts`; its rules read `event` as `undefined`. With no such rule, `facts` is not
+called. The effects of every completed run are one batch, checked and handed to `sink` as an event's
+is. No `onError` section runs for an `init()` call: `onError` hears of a run that fails, naming the
+rule, and of a batch that fails or is refused, each phase `'init'`, and the facts end the call,
+phase `'facts'`, as they end an event. `onRun` is called last, with a report that has no `event`.
+Each call runs the items again. A call made while the engine runs an event is queued, and its chain
+counted, as an `emit` is; one made while the engine is idle throws, once the queue is empty, the
+first value `onRun` or `onError` threw, as `emit` does.
+
+### The report
+
+`onRun` is handed a `RuleEngineReport`, frozen, once for each event the engine runs or its loop
+guard refuses, and once for each `init()` call; an event `emit` throws for, instead of queuing or
+running it, has none, and so has an `init()` call that throws instead of queuing or running. Its
+fields:
+
+- `event`, the event, absent for an `init()` call;
+- `depth`, how many events the event's chain of causes holds: 0 for an `emit` made while the engine
+  is idle;
+- `runs`, a `RuleEngineRun`, `{ id, result }`, for each rule that ran, in the set's order, `result`
+  the `RuleResult` of its run;
+- `effects`, the batch: the array the sink was handed, if it was;
+- `conflicts`, a `RuleEngineConflict`, `{ name, key, effects }`, for each name and key whose effects
+  conflict, `effects` holding each of those effects as `{ index, rule }`, its index in the batch and
+  its rule's `id`;
+- `outcome`, a `RuleEngineOutcome`: `'none'` when the sink was not called with the batch, as it is
+  empty, the event ended before it, or the loop guard refused the event; `'committed'` when the sink
+  returned, and returned no thenable; `'failed'` when it threw or returned a thenable; and
+  `'refused'` when the engine refused the batch;
+- `onError`, a `RuleEngineErrorBatch`, the event's `onError` batch, on every report: `runs`, a
+  `RuleEngineErrorRun`, `{ id, phase, result }`, for each rule whose section ran, and the batch's
+  `effects`, `conflicts`, `outcome` and `error`, as the report's own are for the event's batch;
+- `error`, what refused or ended the event, or failed or refused its batch, and absent otherwise.
+
+The list of outcomes is open: a later release may add one, so a host handles one it does not know.
+
 ## Limits
 
 - **An unknown name reads `undefined`.** A name the facts do not hold, and a member of `undefined`
@@ -418,11 +697,35 @@ registry.compile(text, '2') === first; // false: compiled again
   async function's result included, fails the run, the promise its error's `cause`; a thenable that
   is not one, and a promise of another realm, are values. An effect's argument is recorded as
   given, a promise included.
-- **Names are compared as written.** `compileRule` throws for a `caseInsensitive` option, which
-  this release does not support.
+- **Names are compared as written.** `compileRule` throws for a `caseInsensitive` option, which this
+  release does not support, and `createRuleEngine` throws for one, as for any option it does not
+  define.
 - **An effect item is one call** of a declared effect, with `statements` on as with it off.
 - **An Angular build is required.** `eval-core`, which a run evaluates on, is an Angular library,
   and this release promises nothing about plain Node
   ([A63](https://github.com/zvenigora/ng-eval/blob/master/docs/backlog.md#a63)).
 - **A `version` is the caller's promise.** `registry.compile` reuses the entry stored with the same
   `version` without comparing the text.
+- **`emit` runs a rule only by its triggers.** A rule with no `triggers` never runs for an event:
+  `evaluateRule` runs it, and `init()` runs its `onInit` items. This release has no engine method
+  that runs it.
+- **A trigger's `match` needs a payload that is an object.** A trigger's `match` is an object, even
+  an empty one, and matches only an object that is not an array or a function: an event with no
+  payload, or with one that is not such an object, runs no rule by a trigger that has a `match`.
+- **A filter runs on every event that selects its rule.** The triggers choose which active rules run
+  for an event, and each rule they choose runs its filter, its `when` included, on that event, as
+  `evaluateRule` runs it: a filter's cost is paid on every event that selects its rule.
+- **The sink is synchronous.** A sink that returns a thenable, a promise included, fails its batch:
+  the engine calls no `then`, and what the sink committed is unknown. The error's message says that
+  async commit is planned for a later release.
+- **An effect's arguments reach the sink as the run recorded them.** Each is handed by reference, in
+  a frozen array: an object among them is the object the rule passed, a fact's included, and a
+  function among them that the rule made, called by the sink after the run, names the facts' own
+  `calc`, `event` and declared functions
+  ([E10](https://github.com/zvenigora/ng-eval/blob/master/docs/backlog.md#e10)).
+- **`maxDepth` bounds a chain, and not how many events one `emit` runs.** When each event emits two
+  more, one `emit` runs `2 ** maxDepth - 1` events, and the loop guard refuses `2 ** maxDepth`: at
+  the default, 65,535 and 65,536.
+- **A batch's conflict check grows with the square of its keyed effects.** For each effect with a
+  `key`, the engine looks through the names and keys it found before it in the batch, so a batch of
+  many keyed effects whose keys differ takes time that grows with the square of their number.

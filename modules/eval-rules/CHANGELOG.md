@@ -73,7 +73,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   and its rule's `id`. A `key` that throws refuses the batch, and so does a conflict when the new
   option `onConflict` is `'error'`; when it is `'report'`, the default, a batch with conflicts is
   handed to the sink. A refused batch is not: its outcome is `'refused'`, and `onError` hears of it,
-  phase `'commit'`. An effect whose declaration has no `key` is never checked.
+  phase `'commit'` for an event's batch, `'onError'` for its `onError` batch and `'init'` for an
+  `init()` call's. An effect whose declaration has no `key` is never checked.
 - **The report's types.** `RuleEngineReport`, what `onRun` is handed: `event`, a `RuleEngineEvent`,
   absent for an `init()` call; `depth`, how many events the event's chain of causes holds, 0 for an
   `emit` made while the engine is idle; `runs`, a `RuleEngineRun`, `{ id, result }`, for each rule
@@ -127,6 +128,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   call it. A `key` that is neither a function nor `undefined` throws a `TypeError`, and any other
   key in a declaration still throws, its message now saying that a declaration is `{}` or `{ key }`.
   0.1.x threw for `key` too.
+- **The README documents the engine**: a section on `createRuleEngine` and its options, `load`,
+  `emit`, the queue and the loop guard, conflicts, failures and the `onError` batch, `init()` and
+  the report, with an example of an event and one of a refused batch, and the engine's limits. Its
+  table of the format said that nothing runs `triggers` and `onError` in this release, which the
+  engine makes false: it now says what reads each, and that `init()` runs `onInit` too.
 
 ### Fixed
 - **`compileRule`'s messages for an effect's declaration read "An effect"**
@@ -136,9 +142,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **`evaluateRule`'s and `evaluateInit`'s documentation names what the facts throw as their
   prototype is read** ([A77](../../docs/backlog-retired.md#a77)), as they are checked before any
   field runs: facts whose prototype read throws, such as a `Proxy` whose `getPrototypeOf` trap
-  throws, make either function throw what the read threw, as in 0.1.x. Their `@throws` named a
-  `TypeError` for facts that are not a plain object, and what the facts throw as the filter's
-  `match` reads them, and not this.
+  throws, make either function throw what the read threw, as in 0.1.x. Their `@throws`, and the
+  README's sentence on the two functions, named a `TypeError` for facts that are not a plain
+  object, and what the facts throw as the filter's `match` reads them, and not this.
 
 ---
 

@@ -3,10 +3,20 @@ import * as path from 'path';
 // Through `../public-api` rather than `@zvenigora/ng-eval-rules`: the published
 // specifier is what the README prints, and from inside this project it is an
 // `@nx/enforce-module-boundaries` error (substitution 1 below).
-import { compileRule, defineRule, evaluateInit, evaluateRule, RuleRegistry, runRuleTest } from '../public-api';
+import {
+  compileRule,
+  createRuleEngine,
+  defineRule,
+  evaluateInit,
+  evaluateRule,
+  RuleRegistry,
+  runRuleTest,
+  type RuleEngineErrorPhase,
+  type RuleEngineReport,
+} from '../public-api';
 
 /** The ` ```ts ` fences in `modules/eval-rules/README.md`. */
-const README_TS_BLOCKS = 6;
+const README_TS_BLOCKS = 8;
 
 /** The ` ```sh ` fences in the same file. */
 const README_SH_BLOCKS = 1;
@@ -34,6 +44,9 @@ const README_SH_BLOCKS = 1;
  * 4. `### The trace`, its one block: one case.
  * 5. `## Testing — runRuleTest`, its one block: one case.
  * 6. `## Caching — RuleRegistry`, its one block: one case.
+ * 7. `### Events — emit`, under `## The engine — createRuleEngine`, its one
+ *    block: one case.
+ * 8. `### Failures`, under the same section, its one block: one case.
  *
  * Not executed: the `sh` block, `npm install`.
  *
@@ -42,6 +55,9 @@ const README_SH_BLOCKS = 1;
  * number; a `match`'s scalar or object never matches an array, and its object
  * never matches a function; and the result's `calc` and `labels` are frozen,
  * its `trace` there and its `error` on a failed run alone, on every status.
+ *
+ * The engine's other subsections have no block: `rule-engine.spec.ts` and
+ * `engine-batch.spec.ts` witness their sentences, and the engine's limits.
  *
  * `## Limits` has no block either. Its cases witness the limits no other row
  * runs: a name the facts do not hold, and a member of `undefined` or `null`,
@@ -57,7 +73,9 @@ const README_SH_BLOCKS = 1;
  *    `status`, `calc`, `labels`, `effects` and the second run's `status`; its
  *    case asserts each. `calc` and `labels` are frozen and have null
  *    prototypes, which the comments do not print; `toEqual` compares their
- *    keys and values.
+ *    keys and values. The engine's blocks print `runs`, `batches`, `phases`
+ *    and the first report's `outcome` and `conflicts`, each asserted; the
+ *    batches are frozen, which the comments do not print.
  */
 describe('documented examples', () => {
   describe('Quick start', () => {
@@ -256,6 +274,110 @@ describe('documented examples', () => {
       expect(first.ok).toBe(true);
       expect(registry.compile(text, '1') === first).toBe(true);
       expect(registry.compile(text, '2') === first).toBe(false);
+    });
+  });
+
+  describe('The engine — createRuleEngine', () => {
+    it('Events — emit: runs both rules for the payload the trigger matches, and tier alone for no payload', () => {
+      const batches: unknown[] = [];
+      const runs: string[][] = [];
+      const engine = createRuleEngine({
+        facts: () => ({ order: { id: 7, total: 600 } }),
+        sink: (effects) => {
+          batches.push(effects);
+        },
+        effects: { setField: { key: (args) => args[0] }, notify: {} },
+        onRun: (report) => {
+          runs.push(report.runs.map((run) => run.id));
+        },
+      });
+
+      const loaded = engine.load([
+        {
+          id: 'tier',
+          triggers: [{ event: 'order-changed' }],
+          decisions: [
+            { name: 'tier', cases: [{ if: 'order.total >= 500', value: 'gold' }, { value: 'standard' }] },
+          ],
+          outputs: [
+            { on: { decision: 'tier', is: 'gold' }, items: ['setField("tier", "gold")'] },
+            { on: { decision: 'tier', is: 'standard' }, items: ['setField("tier", "standard")'] },
+          ],
+        },
+        {
+          id: 'vip',
+          triggers: [{ event: 'order-changed', match: { source: 'checkout' } }],
+          decisions: [
+            { name: 'vip', cases: [{ if: 'order.total >= 500', value: 'yes' }, { value: 'no' }] },
+          ],
+          outputs: [
+            { on: { decision: 'vip', is: 'yes' }, items: ['notify("vip", order.id, event.payload.source)'] },
+          ],
+        },
+      ]);
+      expect(loaded.ok).toBe(true);
+
+      engine.emit('order-changed', { source: 'checkout' });
+      engine.emit('order-changed');
+      expect(runs).toEqual([['tier', 'vip'], ['tier']]);
+      expect(batches).toEqual([
+        [
+          { name: 'setField', args: ['tier', 'gold'] },
+          { name: 'notify', args: ['vip', 7, 'checkout'] },
+        ],
+        [{ name: 'setField', args: ['tier', 'gold'] }],
+      ]);
+    });
+
+    it("Failures: refuses the conflicting batch under onConflict 'error', and commits the onError sections' batch", () => {
+      const batches: unknown[] = [];
+      const phases: RuleEngineErrorPhase[] = [];
+      const reports: RuleEngineReport[] = [];
+      const engine = createRuleEngine({
+        facts: () => ({ order: { express: true, items: 12 } }),
+        sink: (effects) => {
+          batches.push(effects);
+        },
+        effects: { setField: { key: (args) => args[0] }, log: {} },
+        onConflict: 'error',
+        onRun: (report) => {
+          reports.push(report);
+        },
+        onError: (_error, info) => {
+          phases.push(info.phase);
+        },
+      });
+
+      const shipping = (id: string, when: string, value: string) => ({
+        id,
+        triggers: [{ event: 'order-changed' }],
+        decisions: [{ name: 'applies', cases: [{ if: when, value: 'yes' }, { value: 'no' }] }],
+        outputs: [
+          { on: { decision: 'applies', is: 'yes' }, items: [`setField("shipping", "${value}")`] },
+        ],
+        onError: [`log("${id}", error.phase)`],
+      });
+      engine.load([
+        shipping('express', 'order.express', 'express'),
+        shipping('bulk', 'order.items > 10', 'freight'),
+      ]);
+
+      engine.emit('order-changed');
+      expect(reports[0].outcome).toBe('refused');
+      expect(reports[0].conflicts).toEqual([
+        {
+          name: 'setField',
+          key: 'shipping',
+          effects: [{ index: 0, rule: 'express' }, { index: 1, rule: 'bulk' }],
+        },
+      ]);
+      expect(phases).toEqual(['commit']);
+      expect(batches).toEqual([
+        [
+          { name: 'log', args: ['express', 'commit'] },
+          { name: 'log', args: ['bulk', 'commit'] },
+        ],
+      ]);
     });
   });
 
