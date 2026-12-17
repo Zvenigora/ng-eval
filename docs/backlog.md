@@ -1727,7 +1727,9 @@ override, and `deepmerge`, which that re-audit no longer reports, no longer hold
 2026-12-02 found 34, from six advisories: `cross-spawn` and `ws` were lifted in range the same day,
 and new advisories on `minimatch` and `glob`, with no patched release in range, were recorded
 (below). A re-audit 2026-12-13 found 34, from eight advisories: `css-what` was lifted in range the
-same day, and a new advisory on `glob`, with no patched release in range, was recorded (below).
+same day, and a new advisory on `glob`, with no patched release in range, was recorded (below). A
+re-audit 2026-12-16 found 39, from seven advisories: new ones on `vite` (critical) and `semver`
+were fixed the same day, by two overrides (below).
 Recorded
 2026-09-26, by the commit that cleared the
 Dependabot high alert
@@ -2171,7 +2173,35 @@ moderate, from `minimatch` and `glob`. No tracked file outside `package-lock.jso
 latest). They hold this entry open with part 2's `undici` override. None reaches a consumer, as this
 entry's opening argues.
 
-*Recorded*: this entry; `package.json` `overrides.nx` and `overrides.qs`.
+**Re-audit 2026-12-16.** The maintainer reported three open Dependabot alerts on the push of
+98d6fe9, 1 critical and 2 moderate; their numbers and packages were not read here.
+`npm audit --package-lock-only` at 98d6fe9, npm 11.21.3, reported 39 findings, 2 critical and 37
+moderate, from seven root advisories, all `development` scope: the five recorded 2026-10-31,
+2026-12-02 and 2026-12-13 on `minimatch` and `glob`, and two new:
+
+| Package (installed) | Advisory | Under |
+| :--- | :--- | :--- |
+| `vite` 8.3.5 | GHSA-p4f5-76q4-ffq7 (critical; a development server exposed to the network permits remote code execution), `>=8.3.0 <8.3.7` | `@angular/build` 22.2.5, nested, which pins `8.3.5` exactly; every 22.2.x release pins it, and 22.3.2 pins `8.3.8` |
+| `semver` 7.8.5, 6.3.1 | GHSA-rfgr-cjwv-66j6 (moderate; regular-expression denial of service in range parsing), `>=7.0.0 <7.8.6` and `>=6.0.0 <6.3.2` | 7.8.5 at the root, pinned exactly by `@angular/build` 22.2.5, `@angular/cli` 22.2.4, `nx` 23.3.0 and `@angular-eslint/schematics` 22.5.0; 6.3.1 under six `@babel/*` packages, `babel-plugin-polyfill-corejs2` and `postcss-url`, each declaring `^6.3.1` |
+
+**Fixed 2026-12-16, the same day, with no release.** Two overrides and an update in range, chosen by
+the maintainer, each as recommended, via the question card, whose wording was Claude's:
+`overrides.vite` `8.3.8`, exact, the version `@angular/build` 22.3.2 pins (a caret would resolve
+8.4.4, past what any 22.x `@angular/build` uses), and `overrides["semver@^7.8.5"]` `^7.8.6`, which
+lifts only the 7.x pins; `npm update semver` lifted the eight 6.3.1 copies to 6.3.2 in their own
+range. The lockfile's `vite` entry moves to 8.3.8, which adds its own `rolldown` 1.2.19, nested,
+with `@oxc-project/types` 0.156.0 and that release's platform bindings, which are optional; `semver`
+moves to 7.8.6 at the root and 6.3.2 in the eight copies; nothing else changes. Audit then reported
+33, all moderate, from `minimatch` and `glob`, as on 2026-12-13.
+
+**Remove the overrides** when the toolchain no longer needs them: `vite`'s once `@angular/build`
+pins 8.3.7 or later (22.3.2 does), and `semver`'s once `@angular/build`, `@angular/cli`, `nx` and
+`@angular-eslint/schematics` each pin 7.8.6 or later (22.3.2, 22.3.2, 24.1.1 and 22.8.0 do).
+`minimatch` and `glob` hold this entry open, with part 2's `undici` override, as recorded; none of
+the seven reaches a consumer, as this entry's opening argues.
+
+*Recorded*: this entry; `package.json` `overrides.nx` and `overrides.qs`, and, from 2026-12-16,
+`overrides.vite` and `overrides["semver@^7.8.5"]`.
 *Verified*: `npm audit --package-lock-only`, 2026-09-26. Before the override: 12 high, 9 moderate.
 After: 0 high, 0 critical, 9 moderate, as listed above. Again 2026-09-27, after part 1: 0 at every
 severity. Again 2026-09-30, npm 12.0.1: 14 high, 8 moderate, as tabled above; traced with
@@ -2228,6 +2258,15 @@ objects; the lockfile's entries read for the ranges declared on `css-what` and `
 `npm view` for each one's versions. After `npm update css-what --package-lock-only`: `package.json`
 unchanged, the lockfile's diff that one entry's three lines; audit 33 moderate, none on `css-what`.
 On the maintainer's machine: a clean `npm ci` left the lockfile as written, and the gate was green.
+Again 2026-12-16 at 98d6fe9, npm 11.21.3 on Node 22.23.5 (the reviewing chat's sandbox):
+`npm audit --package-lock-only --json` before, 39 (2 critical, 37 moderate), its root advisories
+read from the `via` objects; the lockfile's entries read for the pins on `vite` and `semver`, and
+`npm view` for `@angular/build`'s releases and their `vite` and `semver` pins, and for
+`@angular/cli`, `nx` and `@angular-eslint/schematics`. After the two overrides, `npm install` and
+`npm update semver`: `npm ls` gives `vite` 8.3.8 under `@angular/build` and `semver` 7.8.6 and
+6.3.2; a clean `npm ci` left the lockfile as written; `npm ls --all` lists the same `invalid`
+entries as before; audit 33 moderate; the library and demo builds green. On the maintainer's
+machine: a clean `npm ci` left the lockfile as written, and the gate was green.
 
 <a id="f17"></a>
 ## F17 — An unhandled rejection reaches no channel a spec would normally watch
