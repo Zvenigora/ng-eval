@@ -8,13 +8,15 @@ that the register's preamble and its entries are read without it. Only its links
 entries changed, from `#a56` to `backlog.md#a56`.
 
 **The [Phase 13 plan](eval-rules/phase-13-plan.md) is active**, at Revision 1:
-`@zvenigora/ng-eval-rules` 0.2.0, the engine. Steps 1 to 7 are done and step 8 is next. Step 6 fixed
+`@zvenigora/ng-eval-rules` 0.2.0, the engine. Steps 1 to 8 are done and step 9 is next. Step 6 fixed
 the entries scheduled for it: [A76](backlog-retired.md#a76), opened 2026-12-14 by its own docs
 commit, from the reviewing chat's sandbox work for step 3, whose `invalid-declaration` messages for
 an effect's declaration now read "An effect"; and [A77](backlog-retired.md#a77), opened 2026-12-15
 by step 4, from the reviewing chat's sandbox work for it, whose fix has `evaluateRule`'s and
 `evaluateInit`'s `@throws` name what the facts throw as their prototype is read, and step 7 wrote
-the README's sentence.
+the README's sentence. Step 8, the demo page, fixed no entry and opened none; its second commit
+added the survey-rule page's timeout, in step 7's first gate, to [F37](backlog.md#f37)'s cases, and
+the Dependabot alerts open after [F16](backlog.md#f16)'s fix of 2026-12-16 to that entry.
 
 **The backlog batch for `eval-core` 0.16.3**, chosen at Phase 18's boundary
 ([SR48](standing-rules.md#sr48)), ran without a plan and is complete. ma75b (a6db56a), its fix

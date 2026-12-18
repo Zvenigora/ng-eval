@@ -1,10 +1,11 @@
 # Phase 13 Plan — `@zvenigora/ng-eval-rules` 0.2.0, the engine
 
-**Status: Revision 1, active: steps 1 to 7 done, step 8 next.** Step 1 ran
+**Status: Revision 1, active: steps 1 to 8 done, step 9 next.** Step 1 ran
 [§ 1.3](#13-mechanism-questions-measured)'s measurements again on the maintainer's machine and made
 the plan active; step 2 built R8, `createRuleEngine` and `load`; step 3 built `emit`, the batch, the
 sink and the report; step 4 built the queue and the loop guard; step 5 built conflicts; step 6 built
-the `onError` batch and `init()`; step 7 wrote the README's section on the engine.
+the `onError` batch and `init()`; step 7 wrote the README's section on the engine; step 8
+added the demo page.
 
 The design is [`design-session.md`](design-session.md)'s
 [§ 2.5](design-session.md#25-rule-sets-and-workflows) and [§ 2.6](design-session.md#26-the-engine),
@@ -798,6 +799,36 @@ named before it.
 One page under `features/rules/`: a set of two rules, an `emit` from a form field, the sink applying
 the effects, and the report shown. Claude Code writes it and stops for the maintainer's reading
 ([SR49](../standing-rules.md#sr49)).
+
+- **Outcome** (2026-12-18). Two commits. **8a**, 7030d2a (pack `m13-8a`): the page
+  `features/rules/engine`, "Events and the sink", its example `engine.example.ts`, one registry
+  entry, after the testing page's, and its smoke case. It creates an engine with `createRuleEngine`,
+  with the effects of the README's first engine block, `setField` keyed by its first argument and
+  `notify`, and loads that block's two rules, `tier` and `vip`. It emits `order-changed` once as it
+  opens, and again on each edit of the total, a number input, or of the source, a select of
+  `checkout` and `store`, with `{ source }` as the payload and the order's `id` and `total` as the
+  facts. The sink applies the batch: `setField` writes a field, and `notify` adds its arguments as
+  JSON. The page shows the fields, the notifications, and the last report's `depth`, the `id` of
+  each rule that ran, its `outcome` and its `effects`, and links the README's `### Events — emit`.
+  The maintainer chose the page's shape before it was written, on 2026-12-17, each as recommended,
+  via the question card, whose wording was Claude's: the data box holds the order,
+  `{ "id": 7, "total": 600, "source": "checkout" }`, and the rules are fixed in the code, where the
+  alternative was the rules as JSON, with `load`'s problems; both fields emit, where it was the
+  total alone; and the page shows the last report, where it was every report. The values the page
+  shows were measured on the built bundles first: as it opens, `tier: gold` and
+  `["vip",7,"checkout"]`, both rules run and the batch committed; after the total changes to 300,
+  `tier: standard`; once the source is `store`, `tier` alone runs. No other plumbing: `eval-rules`
+  was already in the demo's lint boundary, footer and assets. The maintainer read the page before
+  the commit (its pack's `reading.md`). Jest 30 prints no case lines when `AI_AGENT` or `CLAUDECODE`
+  is set, as Claude Code sets both: the spec's run and the gate cleared them, which changes Jest's
+  output alone. The gate on 8a's tree: `eval-core` 3583, `eval-signals` 478, `eval-forms` 589,
+  `eval-rules` 738, `demo` 34 and `eval-template` 1151; doc-links 513 files, 4101 links, 29
+  published, 0 dangling; release-tags 62 rows, 72 tags, all annotated, 0 failing. **8b**, this
+  commit: the Outcome and the progress sweep, and two register notes the maintainer chose, on
+  2026-12-18, as recommended, via the question card, to carry with it: [F37](../backlog.md#f37)
+  gains the survey-rule page's timeout in step 7's first gate, a third demo case, and
+  [F16](../backlog.md#f16) the Dependabot alerts open after its fix of 2026-12-16. `docs/backlog.md`
+  widens this step's Files line. No register entry was opened or fixed. Ships in no package.
 
 ### Steps 9 to 11 — Release, record, retrospect
 
