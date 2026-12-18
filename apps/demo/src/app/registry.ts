@@ -250,6 +250,21 @@ export const REGISTRY: readonly RegistryEntry[] = [
     readme: { file: 'modules/eval-rules/README.md', anchor: 'testing--runruletest' },
   },
   {
+    path: 'features/rules/engine',
+    title: 'Events and the sink',
+    summary: 'Creates an engine with `createRuleEngine` and loads the README\'s two rules, `tier` and '
+      + '`vip`, with `load`. It emits `order-changed` with `emit` once as it opens, and again on each '
+      + 'edit of the total or the source, with `{ source }` as the payload and the order\'s `id` and '
+      + '`total` as the facts. The sink applies the batch: `setField` writes a field, which the list '
+      + 'shows, and `notify` adds its arguments as JSON. It shows the last report\'s `depth`, the `id` '
+      + 'of each rule that ran, its `outcome`, and its `effects` as JSON.',
+    file: 'features/rules/engine.example.ts',
+    load: () => import('./features/rules/engine.example').then((m) => m.RulesEngineExample),
+    expression: null,
+    data: '{ "id": 7, "total": 600, "source": "checkout" }',
+    readme: { file: 'modules/eval-rules/README.md', anchor: 'events--emit' },
+  },
+  {
     path: 'features/template/quick-start',
     title: 'Compile and render a template',
     summary: 'Compiles the README\'s Quick start template with `compileTemplate`, and renders it '
