@@ -38,8 +38,9 @@ that anchor, `<a id="…"></a>` in the first cell.
 
 ## Active plan
 
-None. Phase 14's plan, [`eval-rules/phase-14-plan.md`](eval-rules/phase-14-plan.md), is at Revision
-1 and no step has run: its step 1 makes it active. Phase 13's plan,
+[`eval-rules/phase-14-plan.md`](eval-rules/phase-14-plan.md), Phase 14, `@zvenigora/ng-eval-rules`
+0.3.0, workflows: step 1 is done and step 2 is next; its step 7 is the demo step
+([`demo/plan.md`](demo/plan.md) § 9). Phase 13's plan,
 [`eval-rules/phase-13-plan.md`](eval-rules/phase-13-plan.md), is complete, in the table of phases
 below.
 
