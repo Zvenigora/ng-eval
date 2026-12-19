@@ -1,11 +1,12 @@
 # Phase 13 Plan — `@zvenigora/ng-eval-rules` 0.2.0, the engine
 
-**Status: Revision 1, active: steps 1 to 8 done, step 9 next.** Step 1 ran
+**Status: Revision 1, active: steps 1 to 9 done, `eval-rules` 0.2.0 released, pending publish;
+step 10 next.** Step 1 ran
 [§ 1.3](#13-mechanism-questions-measured)'s measurements again on the maintainer's machine and made
 the plan active; step 2 built R8, `createRuleEngine` and `load`; step 3 built `emit`, the batch, the
 sink and the report; step 4 built the queue and the loop guard; step 5 built conflicts; step 6 built
 the `onError` batch and `init()`; step 7 wrote the README's section on the engine; step 8
-added the demo page.
+added the demo page; step 9, the release commit, released `eval-rules` 0.2.0, pending publish.
 
 The design is [`design-session.md`](design-session.md)'s
 [§ 2.5](design-session.md#25-rule-sets-and-workflows) and [§ 2.6](design-session.md#26-the-engine),
@@ -830,11 +831,54 @@ the effects, and the report shown. Claude Code writes it and stops for the maint
   [F16](../backlog.md#f16) the Dependabot alerts open after its fix of 2026-12-16. `docs/backlog.md`
   widens this step's Files line. No register entry was opened or fixed. Ships in no package.
 
-### Steps 9 to 11 — Release, record, retrospect
+### Step 9 — The release commit
 
-As [CONTRIBUTING's Releasing](../../CONTRIBUTING.md#releasing) and Phase 18's steps 9 to 11.
+As [CONTRIBUTING's Releasing](../../CONTRIBUTING.md#releasing) and Phase 18's step 9.
 `eval-rules` 0.2.0 is a minor of a 0.x package: its CHANGELOG names each published behaviour that
 changed, R8's and the two "run by nothing" sentences.
+
+- **Outcome** (2026-12-18, Revision 1). One commit (pack `m13-9a`): Claude's exact patch, applied,
+  gated and committed by Claude Code (Opus), which ran the `code-reviewer` once, alone, after the
+  green gate; no code changes. Before the push, Antigravity amended it (pack `m13-9a2`), with no
+  second review: the date, since the publish falls after 19:00 Toronto on 2026-12-18, and the
+  review's Minors 1 and 3. Minors 2 and 4 are step 10's to record. [§ 4](#4-work-breakdown)'s
+  paragraph gave this step to Antigravity; its change under `modules/` puts it under
+  [SR33](../standing-rules.md#sr33), as Phase 18's step 9 was. `package.json`'s version is 0.2.0,
+  and the CHANGELOG's `[Unreleased]` moves under `[0.2.0] - 2026-12-19`, npm's UTC date for a
+  publish before 2026-12-20 00:00 UTC; step 10 corrects it if npm's differs. Its summary states what
+  the built `.d.ts` shows against 0.1.1's, with comments removed (the pack's `dts.txt`, from the
+  gate's build and npm's 0.1.1 tarball): no declaration or member of 0.1.1's is removed, the one
+  that changes is `CompileRuleOptions.effects`, widened to `RuleEffectDeclaration`s (R8), and the
+  declarations added are [§ 5](#5-public-api-surface-added)'s. Its Changed and Fixed name the
+  published behaviours this step's text names, R8's `key` and the format table's "run by nothing"
+  sentences, with [A76](../backlog-retired.md#a76)'s messages; A77's bullet names an active rule, as
+  the README's sentence does (Minor 1). The README's Sibling packages adds `eval-template`, by a
+  link `tools/published-links.txt` already holds, and names the packages' sources count-free
+  ([SR52](../standing-rules.md#sr52)). Grepped for "npm", "published" and "0.0.0", it holds no
+  publication sentence false at 0.2.0: the one hit is the `## Install` command, and the demo-site
+  link was already there. Of the previous release commits' lists, `SECURITY.md`, `CONTRIBUTING.md`
+  and the root `README.md` and `CHANGELOG.md` are unchanged: none holds a sentence 0.2.0 makes
+  false. A76 and [A77](../backlog-retired.md#a77), fixed by step 6, read released in 0.2.0, pending
+  publish. `CLAUDE.md` says 0.2.0 is released, pending publish, and its "Published at" is step 10's.
+  The progress lines and the register history's *Unreleased* row say released, pending publish, and
+  `docs/release-history.md` lists the phase under what shipped. Steps 9 to 11's section is split
+  into one per step, so that each ends with its own Outcome. No register entry opened or fixed. Gate
+  on the commit: `eval-core` 3583, `eval-signals` 478, `eval-forms` 589, `eval-rules` 738, `demo` 34
+  and `eval-template` 1151; doc-links 513 files, 4118 links, 29 published, 0 dangling; release-tags
+  62 rows, 72 tags, all annotated, 0 failing. What the review finds is step 10's to record.
+
+### Step 10 — The post-publish record
+
+As Phase 18's step 10: after the publish and the annotated `eval-rules@0.2.0` tag, the Publication
+status row, first, with its tag, the tag paragraph's counts, the register history's *Unreleased* row
+made the release's, A76's and A77's entries dated, `CLAUDE.md`'s "Published at", and the progress
+sweep. Then the maintainer starts the `Pages` workflow from `master` and reads the footer after a
+reload that bypasses the cache ([F38](../backlog.md#f38)).
+
+### Step 11 — The retrospect
+
+[§ 9](#9-contract-after-this-lands) and [§ 10](#10-retrospect), one retrospect for the phase
+([SR7](../standing-rules.md#sr7)), and the state lines, as Phase 18's step 11.
 
 ## 5. Public API surface added
 

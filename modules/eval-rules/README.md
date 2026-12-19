@@ -27,8 +27,10 @@ Peer dependencies: `@zvenigora/ng-eval-core >=0.16.2 <0.17.0` and `acorn-walk ^8
 - [`@zvenigora/ng-eval-forms`](https://github.com/zvenigora/ng-eval/tree/master/modules/eval-forms#readme)
   — Angular form field properties driven by expressions that arrive as strings at runtime, for
   Reactive Forms and Signal Forms.
+- [`@zvenigora/ng-eval-template`](https://github.com/zvenigora/ng-eval/tree/master/modules/eval-template#readme)
+  — text with macros, each macro an `eval-core` expression.
 
-The sources for all four are in the [@zvenigora/ng-eval](https://github.com/zvenigora/ng-eval)
+The sources for each are in the [@zvenigora/ng-eval](https://github.com/zvenigora/ng-eval)
 repository.
 
 ## Security

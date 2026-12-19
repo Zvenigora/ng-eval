@@ -8,6 +8,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+---
+
+## [0.2.0] - 2026-12-19
+
+**The engine: `createRuleEngine`, which runs a set of rules for the events a host emits and hands
+their effects to the host's sink.** A minor
+([the Phase 13 plan](../../docs/eval-rules/phase-13-plan.md)): with documentation comments removed,
+no declaration or member in 0.1.1's `.d.ts` is removed, the one that changes is
+`CompileRuleOptions.effects`, whose declarations are typed `RuleEffectDeclaration`, which `{}` still
+satisfies, and the declarations added are `createRuleEngine`, `RuleEffectDeclaration`, and the types
+of the engine, its options, its load result, its report and its `onError` callback. An effect's
+declaration now takes `key`, which 0.1.x refused, and some of `compileRule`'s messages about an
+effect's declaration read differently: see Changed and Fixed. The peers are unchanged:
+`@zvenigora/ng-eval-core` `>=0.16.2 <0.17.0` and `acorn-walk` `^8.3.0`.
+
 ### Added
 - **The engine's factory, `createRuleEngine(options)`**, with the types `RuleEngine`,
   `RuleEngineOptions` and `RuleEngineLoadResult`. Its options are the ports `facts` and `sink`, each
@@ -141,10 +156,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   not one identifier read "A effect" in 0.1.x.
 - **`evaluateRule`'s and `evaluateInit`'s documentation names what the facts throw as their
   prototype is read** ([A77](../../docs/backlog-retired.md#a77)), as they are checked before any
-  field runs: facts whose prototype read throws, such as a `Proxy` whose `getPrototypeOf` trap
-  throws, make either function throw what the read threw, as in 0.1.x. Their `@throws`, and the
-  README's sentence on the two functions, named a `TypeError` for facts that are not a plain
-  object, and what the facts throw as the filter's `match` reads them, and not this.
+  field runs: for an active rule, facts whose prototype read throws, such as a `Proxy` whose
+  `getPrototypeOf` trap throws, make either function throw what the read threw, as in 0.1.x. Their
+  `@throws`, and the README's sentence on the two functions, named a `TypeError` for facts that are
+  not a plain object, and what the facts throw as the filter's `match` reads them, and not this.
 
 ---
 
