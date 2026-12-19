@@ -116,9 +116,9 @@ design, with its 61 questions, is
 | :--- | :--- | :--- | :--- |
 | 12 | 0.1.0 | Pure rule evaluation: the format, `compileRule`, the result with its trace, the tests runner, the registry cache | Published 2026-11-30; the [plan](docs/eval-rules/plan.md) is complete, and [its § 10](docs/eval-rules/plan.md#10-retrospect) is the retrospect |
 | 13 | 0.2.0 | The engine: rule sets, events, the sink, batch commit, the queue and the loop guard | Published 2026-12-19; the [plan](docs/eval-rules/phase-13-plan.md) is complete, and [its § 10](docs/eval-rules/phase-13-plan.md#10-retrospect) is the retrospect |
-| 14 | 0.3.0 | Workflows: the node-kind registry, `sequence`, `branch`, async commit and cancellation | Designed, no plan |
+| 14 | 0.3.0 | Workflows: `sequence`, `branch`, `run` exports and labels, over a closed set of node kinds | Designed; the [plan](docs/eval-rules/phase-14-plan.md) at Revision 1, no step run. Its D1 moved async commit and cancellation to Phase 16 |
 | 15 | 0.4.0 | The `/signals` entry point: a value-change event source | Designed, no plan |
-| 16 | 0.5.0 | The async rule run: `await` in a calculation | Designed, no plan |
+| 16 | 0.5.0 | The async engine: `await` in a calculation, async commit and cancellation | Designed, no plan |
 
 Phases 15 and 16 do not depend on each other and may swap. What the design defers outright — a
 converter from an earlier rule format, `parallel` and `fanOut`, a rule as a `computed`, timer and

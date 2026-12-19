@@ -199,6 +199,10 @@ plain functions in the main entry (no Angular DI); a `/signals` entry with an op
 | 0.5.0 | The async rule run: `await` in a calculation, with a timeout and cancellation on the evaluation |
 | any | `onStep` debugger, with the first release that needs it |
 
+*Revised* by Phase 14's [plan](phase-14-plan.md#2-decisions--recorded-not-reopened), its D1: 0.3.0
+ships the workflows without async commit and cancellation, which join the async rule run in Phase
+16's release.
+
 Not built: a converter from any earlier rule format, and any host's function vocabulary, which
 belong to the host application; `parallel` and `fanOut`; timer and route event sources; a rule as
 a `computed` that re-runs when a fact it read changes.
@@ -348,6 +352,8 @@ What is left is smaller, and none of it blocks a plan:
 2. **Trace size under `debug`** is unmeasured ([SR28](../standing-rules.md#sr28)). The plan measures
    it before any figure is published.
 3. **The "Default" rows** of the questionnaire were agreed in blocks and never discussed one by one.
+   *Taken up in part* by Phase 14's [plan](phase-14-plan.md#2-decisions--recorded-not-reopened): its
+   D1, D3, D5 and D6 decided Q41, Q12, Q14 and Q40 one by one.
 4. **`onError` and `onInit`.** Whether a failing `onInit` item runs the rule's `onError` section was
    not asked.
    *Answered* by Phase 13's [plan](phase-13-plan.md#2-decisions--recorded-not-reopened), its D7: it

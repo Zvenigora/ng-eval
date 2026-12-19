@@ -1,0 +1,515 @@
+# Phase 14 Plan — `@zvenigora/ng-eval-rules` 0.3.0, workflows
+
+**Status: Revision 1, no step run.** Step 1 runs [§ 1.3](#13-mechanism-questions-measured)'s
+measurements again on the maintainer's machine and makes the plan active.
+
+The design is [`design-session.md`](design-session.md)'s
+[§ 2.5](design-session.md#25-rule-sets-and-workflows), with questions Q12, Q14, Q37, Q40 and Q51,
+and the shapes Phase 13 published for it, [`phase-13-plan.md`](phase-13-plan.md)'s
+[§ 3.12](phase-13-plan.md#312-what-phase-14-needs-from-020s-shapes) and
+[§ 9](phase-13-plan.md#9-contract-after-this-lands), with Phase 12's
+[§ 3.8](plan.md#38-what-phases-13-to-16-need-from-010s-shapes). This plan's own questions, D1 to D9,
+were decided by the maintainer on 2026-12-19, each as recommended, via the question card, whose
+wording was Claude's; D9 corrects the wording of D5, Claude's slip, which was put to the maintainer
+before this record states it. [§ 2](#2-decisions--recorded-not-reopened) holds them, and the
+readings that follow from them, which are Claude's and were not put as questions. This plan does not
+restate the design: it cites a decision by its number, and adds what a plan needs: measurements,
+scope, steps, exit criteria, and what goes red.
+
+A statement here about how `eval-core` or `eval-rules` 0.2.0 behaves is a row of
+[§ 1.3](#13-mechanism-questions-measured), or it says it is a prediction. Revision 1's rows ran in
+the reviewing chat's sandbox, on bundles built from 152af23, and are not pinned
+([SR47](../standing-rules.md#sr47)); step 1 runs them again on the maintainer's machine, on the
+bundles its gate builds.
+
+**Two questions are open**, in [§ 8](#8-questions), each put to the maintainer at the gate of the
+step that meets it. Neither blocks step 1 or step 2.
+
+This phase ships **one release, `eval-rules` 0.3.0**, and no other package's. Its `eval-core` peer
+is expected to stay `>=0.16.2 <0.17.0`, which step 1 checks. It has a demo step before its release
+step. **Async commit and cancellation are not in it**: D1 moves them to Phase 16, with the async
+rule run.
+
+## 0. Rules the plan adds
+
+- **P-1** is [SR51](../standing-rules.md#sr51), not restated here. Each use is marked **P-1** where
+  it is made. D9 departs from it, by the maintainer's decision, and is marked so.
+
+## 1. Current state
+
+### 1.1 What exists today
+
+- Published: `eval-core` 0.16.3, `eval-signals` 0.9.0, `eval-forms` 0.10.0, `eval-rules` 0.2.0 and
+  `eval-template` 0.1.0. `eval-rules`' peers are `@zvenigora/ng-eval-core` `>=0.16.2 <0.17.0` and
+  `acorn-walk` `^8.3.0`.
+- `eval-rules` 0.2.0 adds the engine to 0.1.1's names: `createRuleEngine`, whose engine has `load`,
+  `emit` and `init`, and the report's types (Phase 13's
+  [§ 5](phase-13-plan.md#5-public-api-surface-added)). One event takes one snapshot of the facts,
+  runs every matching rule against it, and hands one batch to a synchronous sink; `onRun` hears of
+  each event once.
+- `load` takes rule JSON, an array of rules, compiled with the engine's options; nothing loads if
+  any rule has a problem. A rule is compiled by `compileRule`, which rejects a field the format does
+  not list, and reserves `calc`, `event`, `error`, `labels` and `run`.
+- The report, the result and the problem are values a host reads and does not build; the report's
+  `outcome`, the `info`'s `phase` and the result's `status` are documented as open lists
+  ([§ 3.12](phase-13-plan.md#312-what-phase-14-needs-from-020s-shapes)).
+
+### 1.2 Findings that shape the plan
+
+1. **Every shape this phase adds is refused today** (M1 to M3): `kind`, `exports` and a sequence's
+   `nodes` are `unknown-field`; `run` and `labels` are `reserved-name` in any position; an array
+   inside `load`'s array is `invalid-field`; and `evaluateRule` throws for an input key `run`. So
+   each acceptance is additive, as
+   [§ 3.12](phase-13-plan.md#312-what-phase-14-needs-from-020s-shapes) and Phase 12's
+   [§ 3.8](plan.md#38-what-phases-13-to-16-need-from-010s-shapes) planned.
+2. **An optional field added to the report, the result or the input is source-compatible** (M8): a
+   value typed as 0.2.0's `RuleEngineReport`, `RuleResult` or `RuleInput` is assignable to the type
+   with the new optional field, and back; a required field is not.
+3. **The reserved-name message says that nothing reads `run` or `labels` "in this release"** (M2).
+   In 0.3.0 a rule reads `run.<name>`, and a branch's guard reads `labels`, so both messages change;
+   a rule still reads no `labels` (Q51).
+4. **A label read on a rule that did not run must not throw.** `labels.<ruleId>.<decision>` reads a
+   member of `labels.<ruleId>`: if that is `undefined`, the read throws a `TypeError`. D9's
+   `undefined` needs `labels` to hold an entry, empty, for every rule a guard may read (R7).
+5. **0.2.0 calls the sink once per event with one batch** (M5), and its JSDoc and README say that
+   `facts` is called once per event and that `runs` holds each rule that ran. A workflow commits per
+   node, so those sentences are scoped to the top-level rules in the step that adds workflows
+   ([§ 3.10](#310-the-package)).
+6. **A thenable from the sink still fails its batch** (M6), and its message says async commit is
+   planned "for a later release", which D1 keeps true.
+7. **`init()` runs a rule's `onInit` items whatever its triggers** (M7), so a rule inside a workflow
+   with an `onInit` item would run at `init()` outside the workflow's order; R10 refuses it.
+
+### 1.3 Mechanism questions, measured
+
+Run on the sandbox's bundles of `eval-rules` and `eval-core`, built from 152af23 (the `eval-rules`
+bundle's SHA-256 `a5126936…`, `eval-core`'s `60c87074…`), under Node v22.23.5; M8 by `tsc --strict`
+against the built `.d.ts`. Not pinned ([SR47](../standing-rules.md#sr47)); step 1 pins its own run.
+
+| Row | Question | Result |
+| :--- | :--- | :--- |
+| M1 | `compileRule` with `kind: 'rule'`; with `exports`; `load` of `{ id, kind: 'sequence', nodes: [] }`; `load` of `[{ id: 'a' }, [{ id: 'b' }]]` | `unknown-field` at `kind`; `unknown-field` at `exports`; `unknown-field` at `[0].kind` and at `[0].nodes`; `invalid-field` at `[1]`, "A rule is an object." |
+| M2 | A calculation reading `run.total`; `labels.pricing.offer`; `labels['a-b'].offer`, under each parser; `run:total` under `colonIdentifiers`; a filter's `when` reading `run.ok` | `reserved-name`, "run is a reserved name, and nothing reads it in this release"; the same for `labels`, three times; `reserved-prefix`; `reserved-name` at `filter.when` |
+| M3 | `evaluateRule(rule, { facts: {}, run: {} })` | Throws `TypeError`: "evaluateRule's input has no field run: it takes facts, event and functions." |
+| M4 | A result's keys; a report's keys, after one event | `status`, `calc`, `labels`, `effects`, `trace`, frozen; `event`, `depth`, `runs`, `effects`, `conflicts`, `outcome`, `onError`, frozen, a run's `labels` frozen |
+| M5 | Two matching rules with an effect each, one event | The sink is called once |
+| M6 | A sink that returns a resolved promise | `failed`, "The sink returned a thenable, which this release does not await: … Async commit is planned for a later release." |
+| M7 | A rule with no `triggers` and one `onInit` item; `init()` | Its effect is committed |
+| M8 | `RuleEngineReport`, `RuleResult` and `RuleInput`, each with an optional field added, assigned to and from 0.2.0's; the same with the field required | Compiles; the required field is a compile error, TS2322 |
+| M9 | The `eval-core` names `eval-rules`' source imports | `EvalContext`, `EvalMemberWrite`, `EvalState`, `EvalTraceItem`, `ParserOptions`, `Registry`, `call`, `compile`, `createDependencyTracker`, `defaultParserOptions`, `extractExpression`, `findUnsupportedStatement`, `parse` and `stateCallback`; § 3 needs no other (a prediction) |
+
+## 2. Decisions — recorded, not reopened
+
+Decided by the maintainer on 2026-12-19, each as recommended, via the question card. Each was put
+with its alternative stated, and the cards' wording was Claude's.
+
+| # | Question | Decided | Alternative put |
+| :--- | :--- | :--- | :--- |
+| D1 | The scope of 0.3.0 | Sync workflows only: the node kinds, `sequence`, `branch`, `run` exports and labels. Async commit and cancellation move to Phase 16, with the async rule run: one async engine, one model of what an event caused. The sink still refuses a thenable (Phase 13's D1 and R10) | Async commit and cancellation in 0.3.0, as the roadmap had it |
+| D2 | One event matches top-level rules and top-level workflows | The matching top-level rules run first, as 0.2.0's batch, one snapshot and one commit, unchanged; then each matching workflow, in the set's order, with its own commits | Strict load order: consecutive top-level rules a batch, so a set's batch can split around a workflow |
+| D3 | The `kind` registry | Internal and closed: a rule (no `kind`, or `kind: 'rule'`), `'sequence'` and `'branch'`; an unknown `kind` is a load problem; a later minor can open it (P-1). No node-kind interface is published | A public option for a host's own kinds, its interface bound from 0.3.0 |
+| D4 | How a `branch` selects | First match, as a decision does: `cases: [{ if?, node }]`, in order; the first whose `if` is truthy runs its node; a case with no `if` is the else; with no match nothing runs. A guard reads the facts, `event`, `run.<name>` and `labels.<ruleId>.<decision>` | Every case whose guard holds runs, in order |
+| D5 | `run` exports | Flat `run.<name>`, one exporter: a new rule section, `exports: [{ name, value }]`, evaluated after `outputs`; a later node reads `run.<name>`; a name two rules of one workflow export is a load problem (P-1) | Namespaced, `run.<ruleId>.<name>` |
+| D6 | What ends a `sequence` under `onError: 'stop'`, the default | A failed run, or a batch that failed or was refused, in a node: the node's `onError` batch runs first, as in 0.2.0; then no later node runs | Only a batch that failed or was refused |
+| D7 | How the host sees a workflow's commits | One report per event, as in 0.2.0, with a new optional field: one tree per workflow that ran, each node with its runs, effects, conflicts, outcome and `onError` batch. The report's existing fields keep the top-level rules' batch | A report per commit, with the node's path, which changes "once per event" |
+| D8 | A child that is several rules committed together | Yes: an array of rules, rules only, runs as 0.2.0's set does, one snapshot and one batch, as one node | No set: each child one node, a set added by a later minor (P-1) |
+| D9 | A read whose source did not run (corrects D5's "a read of a name no earlier node exported is a load problem") | `load` refuses a `run.<name>` read, and a guard's `labels.<ruleId>.<decision>` read, that no node able to run earlier could provide. At run time a read whose source did not run, as a case not taken, a filter that skipped, an inactive rule, or a failed run under `'continue'`, gives `undefined`, as an unmatched decision's label already does. **A departure from P-1**, the maintainer's decision | The P-1 reading: the reading rule's run fails, and a guard that reads it fails its branch |
+
+**Readings that follow**, Claude's, not put as questions. A reading is a published behaviour, so
+each is a row of the step that builds it.
+
+- **R1, the node shapes.** A rule is rule JSON, with an optional `kind: 'rule'`. A sequence is
+  `{ kind: 'sequence', id, name?, description?, meta?, active?, triggers?, onError?, nodes }`,
+  `onError` `'stop'` or `'continue'`, default `'stop'` (Q40). A branch is
+  `{ kind: 'branch', id, name?, description?, meta?, active?, triggers?, cases }`, each case
+  `{ if?, node }`. A child, in `nodes` or a case's `node`, is a rule, a sequence, a branch, or an
+  array of rules (D8). The field names are proposals until step 2 writes them.
+- **R2, a workflow's own checks** (P-1): `nodes` and `cases` are non-empty arrays; a case after a
+  case with no `if` is a problem, as a decision's is; an array child holds at least one rule and no
+  workflow node; `name`, `description`, `meta` and `active` read as a rule's do.
+- **R3, ids.** Every node's `id`, a workflow node's and every rule's at any depth, is unique in the
+  loaded set: a repeated one is `duplicate-id` at its path, as in 0.2.0.
+- **R4, triggers on top-level nodes only** (Q37): a nested node with `triggers` is a load problem
+  (P-1). A top-level workflow runs for an event as a top-level rule does (Phase 13's R6): active,
+  and one of its triggers names the event and matches the payload; one with no `triggers` never
+  runs.
+- **R5, the facts.** Called once for the top-level rules, as in 0.2.0, and once before each node of
+  a workflow that is a rule or an array of rules, and before a branch's guards, after the previous
+  node's commit, so a later node reads what an earlier one committed (design § 2.5). Each call's
+  result is checked as 0.2.0 checks the facts.
+- **R6, `run`.** One per workflow run, one top-level workflow for one event, holding each exported
+  name. A rule's exports are evaluated after its `outputs`, and are its run's: they hold whatever
+  becomes of its node's batch. A completed run's exports are visible to every later node; a failed
+  or skipped run exports nothing. Inside an array of rules, no rule reads another's: `load` refuses
+  such a read (D9). `run` is frozen as each node reads it.
+- **R7, `labels`.** One per workflow run, holding an entry for each rule of the workflow, the rule's
+  labels once it completed and an empty object before or otherwise, so `labels.<ruleId>.<decision>`
+  gives `undefined` for a rule that did not run, and never throws (finding 4, D9). An id that is not
+  an identifier is read by a computed member, `labels['a-b'].offer` (Phase 12's § 8 q11). A rule
+  reads no `labels` (Q51): only a guard does.
+- **R8, a guard.** One expression, statements off (P-1), compiled by `load` with the engine's
+  `colonIdentifiers` and functions: it reads the facts, `event`, `run.<name>`,
+  `labels.<ruleId>.<decision>` and the declared functions, and no `calc`, `error` or effect; a write
+  is refused as a rule's is.
+- **R9, what reads `run`.** A rule's filter's `when`, calculations, decisions, outputs and exports,
+  and a guard. Not an `onInit` or `onError` item (P-1), whose runs are outside a workflow's order or
+  after its failure. `compileRule` accepts `run.<name>` and `run?.<name>`, in that form alone, as it
+  accepts `calc.<name>`, and `load` makes D9's check against the workflow; a top-level rule that
+  reads `run` is a load problem, since no node runs before it.
+- **R10, `init()`.** A rule inside a workflow with an `onInit` item is a load problem (P-1, finding
+  7); the top-level rules' run as in 0.2.0.
+- **R11, `'continue'`.** After a node fails, the next node runs; the failed node's `onError` batch
+  ran as 0.2.0's.
+- **R12, what fails a node** (D6): a rule whose run failed, a batch that failed or was refused,
+  facts that end the node as they end a 0.2.0 event, a guard that throws, and a child node that
+  failed. A workflow's failure ends that workflow alone: the event's other workflows run, and so
+  does the queue ("failures never halt the queue").
+- **R13, the queue.** An event is its whole run, its workflows included: an `emit` made during a
+  node is caused by the event and runs after it (Phase 13's R1 and R2), and its depth counts as
+  there.
+- **R14, `onConflict`** applies to every batch, each node's included.
+- **R15, standalone.** A workflow runs through the engine alone; `evaluateRule` takes an optional
+  `run` input, a plain object, so a host can test a rule that reads `run`; `runRuleTest`'s `given`
+  does not gain it (P-1).
+- **R16, the report.** The tree's field names are a question of step 3's gate ([§ 8](#8-questions),
+  [SR12](../standing-rules.md#sr12)).
+
+## 3. Design of 0.3.0
+
+### 3.1 Where each part lives
+
+All in the main entry point, `@zvenigora/ng-eval-rules`, as plain functions. New files under
+`modules/eval-rules/src/lib/`: `workflow.ts` (the node shapes and `load`'s checks of a tree),
+`workflow-run.ts` (running a sequence and a branch) and their specs. `compile-rule.ts` gains
+`exports` and the `run.<name>` read, and records each rule's exports and `run` reads for `load`;
+`evaluate-rule.ts` gains the `run` input and the exports; `rule-engine.ts` loads a tree and runs
+workflows; `engine-report.ts` gains the tree's types. The file names are proposals until the steps
+write them.
+
+### 3.2 The format
+
+| Field | Where | In 0.3.0 |
+| :--- | :--- | :--- |
+| `kind` | Any node | `'rule'`, the default, `'sequence'` or `'branch'`; any other value is a problem (D3) |
+| `exports` | A rule | `{ name, value }[]`: `name` an identifier, `value` an expression; evaluated after `outputs` (D5) |
+| `nodes` | A sequence | A non-empty array of children (R1, R2) |
+| `onError` | A sequence | `'stop'` or `'continue'`, default `'stop'` (D6, R11). A rule's `onError` stays its effect items |
+| `cases` | A branch | A non-empty array of `{ if?, node }` (D4, R2) |
+| `triggers` | A top-level node | As a rule's (R4) |
+
+### 3.3 `load(nodes)`
+
+`load` keeps its signature, an array, its atomicity, nothing loading if any node has a problem, and
+its index-prefixed paths, extended down the tree:
+`[1].nodes[0].cases[1].node.calculations[0].value`. It adds the problems of R2, R3, R4, R9, R10, D3,
+D5 and D9. The new problem codes are proposals until step 2 writes them, each joining the README's
+table and the open list: an unknown kind; `triggers` below the top; an `onInit` item inside a
+workflow; a name exported twice in one workflow; a `run.<name>` that no earlier node can export; a
+guard's label of a rule that cannot run before it, or of a decision that rule does not have.
+
+**D9's check, by order.** A node "able to run earlier" than a read is one that precedes it on some
+path through the tree: in a sequence, every node before it and everything inside them, every case of
+a branch included; in a branch, nothing in another case. A read in an array of rules sees the nodes
+before the array, and none of the array's own. A guard reads what its branch's predecessors provide.
+
+### 3.4 One event
+
+1. The matching top-level rules, as 0.2.0's event: one `facts()`, the runs, one batch, its
+   conflicts, the sink, the `onError` batch. With none, nothing is called for them (D2).
+2. Each matching top-level workflow, in the set's order (D2, R4), each with its own `run` and
+   `labels`, empty at its start.
+3. `onRun`, once, with the report (D7).
+
+**Running a node.** A rule, or an array of rules: `facts()` (R5), each active rule's run with the
+facts, the event and `run`, its exports added to `run` and its labels to `labels` once it completed,
+the batch, its conflicts (R14), the sink, and the node's `onError` batch, as 0.2.0's event runs
+them. A sequence: its nodes in order, until one fails under `'stop'` (D6, R11, R12). A branch:
+`facts()`, then its guards in order, the first truthy one's node, and none if no guard holds (D4).
+An inactive workflow node does nothing, as an inactive rule does.
+
+### 3.5 Failures
+
+The engine's `onError` hears of each, with the phases of 0.2.0 (`'facts'`, `'evaluate'`, `'commit'`,
+`'onError'`) and one new one for a guard that throws, whose name is a proposal, `'guard'`; the
+`info` gains an optional field naming the workflow node, the node's `id`. The list of phases is
+open, and the field is additive (finding 2). A failed node under `'stop'` ends its sequence after
+its own `onError` batch; a failed node in a branch fails the branch; and a failed node in a sequence
+nested in another fails the inner sequence, which is a failed node of the outer one (R12).
+
+### 3.6 The report
+
+D7: the report's existing fields hold the top-level rules' batch, as in 0.2.0, and a new optional
+field holds one entry per workflow that ran, in the set's order: a tree of node reports, each a
+batch node's runs, effects, conflicts, outcome and `onError` batch, a sequence's nodes and whether
+it stopped, a branch's chosen case. Frozen, as the report is. Its names and shapes are shown at step
+3's gate before they are bound ([SR12](../standing-rules.md#sr12)).
+
+### 3.7 `init()`
+
+As 0.2.0's, over the top-level rules alone: R10 refuses an `onInit` item inside a workflow, so no
+workflow node takes part in it.
+
+### 3.8 Out of scope, and where it goes
+
+| Not in 0.3.0 | Goes to |
+| :--- | :--- |
+| Async commit, an `AbortSignal`, cancellation (D1) | Phase 16, with the async rule run |
+| A public `kind` registry, a host's own node kinds (D3) | A later minor |
+| `parallel` and `fanOut` | [E7](../backlog.md#e7), unscheduled |
+| `run` in an `onInit` or `onError` item, `calc.` in an `onError` item, statements in a guard (R8, R9, P-1) | A later minor |
+| A name exported by two rules of one workflow (D5, P-1) | A later minor |
+| `runRuleTest`'s `given.run`; a workflow run without the engine (R15) | A later minor, when asked for |
+| A cap on the events one `emit` runs; a linear conflict check (Phase 13's § 7) | A later minor |
+| A function value among an effect's arguments, or an export's value | [E10](../backlog.md#e10), unscheduled |
+
+### 3.9 What Phases 15 and 16 need from 0.3.0's shapes
+
+| Later need | What 0.3.0 must already be |
+| :--- | :--- |
+| Phase 16: an async sink, and `emit` awaited | A thenable refused, as in 0.2.0 (M6) |
+| Phase 16: a cancelled run stops before its next node | A workflow run node by node, and the report's node outcome and `RuleStatus` documented as open |
+| Phase 16: new failure phases, a timeout | `info.phase` documented as open, as in 0.2.0 |
+| A later minor: a host's own node kinds | An unknown `kind` refused today (D3) |
+| A later minor: `run` in more places, a name exported twice | Each refused today (R9, D5) |
+| Phase 15: nothing | — |
+
+### 3.10 The package
+
+No new peer and no new entry point; the peer is expected to stay `>=0.16.2 <0.17.0` (M9, a
+prediction step 1 checks). The README gains a section on workflows in step 6, and the demo a page in
+step 7.
+
+**Sentences of 0.2.0 that 0.3.0 makes false**, each scoped in the step that changes the flow it
+describes, not left for step 6
+([§ 10.4](phase-13-plan.md#104-predictions-that-missed-and-process-traps) of Phase 13): in `emit`'s
+JSDoc and the README's Events, that `facts` is called once per event and that the batch is handed to
+`sink` once (finding 5); in the report's JSDoc and the README's report, that `runs` holds each rule
+that ran; the reserved-name messages for `run` and `labels` (finding 3) and the README's reserved
+names; the format's table, which gains `kind`, `exports` and the workflow fields; `load`'s JSDoc,
+"each rule"; and Limits' "`emit` runs a rule only by its triggers". **And one 0.2.0 left open**
+([§ 9](phase-13-plan.md#9-contract-after-this-lands) of Phase 13): `emit`'s JSDoc puts the first
+value `onRun` or `onError` threw under `@throws TypeError`, while the code rethrows that value as it
+is; step 3 corrects it, as it rewrites that JSDoc.
+
+**P-1 in this phase**: D3, D5's second exporter, R2, R4, R8's statements, R9, R10 and R15. **Not
+P-1, by decision**: D9.
+
+## 4. Work breakdown
+
+One step per session and per commit ([SR2](../standing-rules.md#sr2),
+[SR34](../standing-rules.md#sr34)); the gate after each ([SR8](../standing-rules.md#sr8)); the
+`code-reviewer` before each commit that changes a file under `modules/` or `tools/`
+([SR33](../standing-rules.md#sr33)), but for the files under `apps/demo` in step 7
+([SR49](../standing-rules.md#sr49)). Behaviour is written test-first
+([SR13](../standing-rules.md#sr13)), and every new check gets a probe, applied alone and read case
+by case ([SR15](../standing-rules.md#sr15), [SR16](../standing-rules.md#sr16)). `eval-rules`' count
+moves in steps 2 to 6, and `demo`'s in step 7; the other projects' counts do not move
+([SR10](../standing-rules.md#sr10)). No step publishes a timing.
+
+The `step` skill reads a plan's state from this table and from the last step with a recorded
+**Outcome**: each step's section ends with that bullet, written in the step's own commit. Every
+step's list holds this plan, the skill, and the lines that say which step is next, in `CLAUDE.md`,
+`ROADMAP.md`, `docs/README.md`, `docs/backlog-in-flight.md` and `docs/release-history.md`. A step
+that adds a line under the CHANGELOG's `[Unreleased]` names it in its Outcome
+([SR11](../standing-rules.md#sr11)). A new export enters `src/export-list.spec.ts`' `UNDOCUMENTED`
+until step 6.
+
+| Step | Subject | Files | Ships in |
+| :--- | :--- | :--- | :--- |
+| 1 | The measurements pinned, the plan active | This plan, the skill, `CLAUDE.md`, `ROADMAP.md`, `docs/README.md`, `docs/backlog-in-flight.md`, `docs/release-history.md` | No package |
+| 2 | The format and `load` | `compile-rule.ts` and its spec, `workflow.ts` and its spec (new), `rule-engine.ts` and its spec, `rule.ts`, the barrel and its specs, the README's problem codes and reserved names, `CHANGELOG.md` | `eval-rules` 0.3.0 |
+| 3 | `sequence`, an array of rules, and the report's tree | `workflow-run.ts` and its spec (new), `rule-engine.ts` and its spec, `engine-report.ts`, the barrel and its specs, `CHANGELOG.md` | `eval-rules` 0.3.0 |
+| 4 | `run` and `labels` at run time | `evaluate-rule.ts`, `rule-result.ts`, `workflow-run.ts`, their specs, `CHANGELOG.md` | `eval-rules` 0.3.0 |
+| 5 | `branch` | `workflow-run.ts`, `rule-engine.ts`, `engine-report.ts`, their specs, `CHANGELOG.md` | `eval-rules` 0.3.0 |
+| 6 | The README | `modules/eval-rules/README.md`, `readme-examples.spec.ts`, `src/export-list.spec.ts` (`UNDOCUMENTED` emptied), `CHANGELOG.md`, `tools/published-links.txt` if a link into the repository is added | `eval-rules` 0.3.0 |
+| 7 | The demo page | Under `apps/demo/src/app/features/rules/`: one page and its spec, `registry.ts`, and the files Phase 13's step 8 changed | No package: the demo ships in none |
+| 8 | The release commit | The previous release commit's list (`eval-rules` 0.2.0's, 19926d7), adapted | The release, `eval-rules` 0.3.0 |
+| 9 | The post-publish record | As Phase 13's step 10 | No package |
+| 10 | The retrospect | § 9 and § 10 of this plan, `docs/standing-rules.md` if a rule is promoted, the state lines | No package |
+
+How each commit runs follows the 2026-11-25 agreements: steps 2 to 6 are exact patches Claude writes
+and measures on the sandbox mirror, run by Claude Code with its probes and the `code-reviewer`; step
+7 is pages and plumbing by Claude Code, which stops for the maintainer's reading
+([SR49](../standing-rules.md#sr49)), then its Outcome by exact patch; step 1's run and commit, 8's
+amend if one is needed, 9 and 10 go to Antigravity, and step 8 to Claude Code, as Phase 13's step 9
+did.
+
+### Step 1 — The measurements pinned, the plan active
+
+- Run [§ 1.3](#13-mechanism-questions-measured)'s script on the bundles the gate builds, on the
+  maintainer's machine, alone, output into `m14-1a`, and M8's `tsc` against the gate's `.d.ts`; pin
+  the scripts and their output by SHA-256 in the step's commit body
+  ([SR47](../standing-rules.md#sr47)). Write into § 1.3 any row that differs from Revision 1's, and
+  read § 2 against the rows: a decision a row now contradicts goes back to the maintainer, and is
+  not adjusted in place.
+- Check the peer: M9's list against `eval-rules`' imports at the step's tree.
+- Grep the register for entries that send work to Phase 14.
+- Point `CLAUDE.md` and the skill at this plan as the active one; `ROADMAP.md`, `docs/README.md`,
+  `docs/release-history.md` and `docs/backlog-in-flight.md` name step 1 done and step 2 next. Record
+  the gate's baseline counts.
+
+**Exit criteria**: every row of § 1.3 ran on the gate's bundles, and the output's first line names
+its Node; no decision of § 2 is contradicted, or the step stopped; doc-links and release-tags are
+green; the gate is green with every project's count unchanged.
+
+**The wrong implementation** ([SR20](../standing-rules.md#sr20)): a row copied from Revision 1
+without its script run on the gate's bundles.
+
+### Step 2 — The format and `load`
+
+R1 to R4, R8 to R10, D3, D5 and D9's load check; `compileRule` accepts `exports` and `run.<name>`,
+and its messages for `run` and `labels` change (finding 3). A workflow loads in this step and runs
+in step 3: until then `emit` runs no workflow, which no published sentence promises, as the step
+ships in no release on its own.
+
+**Exit criteria**, each a failing assertion before the code: `compileRule` compiles `exports` and a
+`run.<name>` read, and refuses `run` in an `onInit` or `onError` item and in any other position, and
+`labels` in every position, with the new messages; `load` accepts a sequence, a branch and an array
+of rules at each depth; it returns each problem of R2, R4, R10 and D3 at its full path; a repeated
+`id` at any depth is `duplicate-id`; a name two rules of one workflow export is a problem, and two
+rules in different workflows may export it; a `run.<name>` read is a problem in a top-level rule, in
+a node before its exporter's, and in a rule of the array its exporter is in, and is not one after a
+branch one of whose cases exports it, as that case can run before it (D9); a guard's label of a
+later rule, or of a decision the rule lacks, is a problem; a set with a problem loads nothing, and
+the set before it still runs.
+
+**Probes**: D9's check removed; the full path cut to the top-level index; the tree-wide `id` check
+reduced to the top level; `triggers` accepted below the top.
+
+### Step 3 — `sequence`, an array of rules, and the report's tree
+
+§ 3.4 for a sequence and an array of rules, R5, R11 to R14, D2, D6, D7 and D8; § 3.5 but the guard's
+phase; the report's tree (§ 3.6, R16), put at this step's gate. `emit`'s JSDoc is rewritten for
+workflows, the sentences [§ 3.10](#310-the-package) lists for this flow scoped, and its `@throws`
+corrected.
+
+**Exit criteria**: an event matching top-level rules and two workflows commits the rules' batch
+first, then each workflow's batches, in order (D2); a sequence of three rules calls `facts` before
+each and the sink once per node, and a later node reads what the sink wrote for an earlier one (R5);
+an array of two rules is one snapshot and one batch (D8); under `'stop'`, a failed run in node 2
+runs node 2's `onError` batch and no node 3, and so does a refused batch; under `'continue'`, node 3
+runs (D6, R11); a nested sequence that fails fails its node of the outer one (R12); one workflow's
+failure leaves the next workflow and the queue running; an `emit` from a node's sink runs after the
+whole event (R13); `onConflict: 'error'` refuses a node's batch (R14); `onRun` is called once per
+event, its existing fields the top-level rules' batch, and its tree as decided at the gate (D7); a
+thenable from the sink fails the node's batch (M6).
+
+**Probes**: one batch for the whole sequence; `'continue'` read as `'stop'`; the node's `onError`
+batch skipped before stopping; facts read once per workflow.
+
+### Step 4 — `run` and `labels` at run time
+
+R6, R7, R15 and D9's run-time `undefined`: `RuleResult` gains an optional field holding the exports,
+and `RuleInput` an optional `run` (finding 2, M3, M8).
+
+**Exit criteria**: an export is read by every later node, and by no rule of its own array; a failed
+or skipped run exports nothing, and its readers read `undefined` (D9); the exports hold whatever
+becomes of the node's batch (R6); `labels.<ruleId>.<decision>` gives the label of a rule that
+completed earlier, and `undefined`, not a throw, for one that did not run, and for an unmatched
+decision (finding 4, R7); `evaluateRule` reads an optional `run` input, a plain object, and refuses
+one of another shape, as it refuses facts; `run` is frozen as a node reads it, so a rule's write to
+it is refused.
+
+**Probes**: exports added before the run completes; `labels` built only for rules that ran (finding
+4); `run` shared across workflows of one event.
+
+### Step 5 — `branch`
+
+D4, R8, and § 3.5's guard phase and node field.
+
+**Exit criteria**: the first case whose `if` is truthy runs its node, and no later case's guard is
+evaluated; a case with no `if` runs when no earlier guard holds; with no match nothing runs and the
+branch has not failed; a guard reads the facts read before it, `event`, `run.<name>` and `labels`,
+and its declared functions; a guard that throws fails the branch, and `onError` hears of it in the
+new phase, naming the branch; a guard's write is refused.
+
+**Probes**: every matching case run; a guard evaluated against the workflow's first facts; a guard's
+throw dropped.
+
+### Step 6 — The README
+
+A section on workflows: the node shapes, `load`'s checks, an event's order, `run` and `labels`, a
+sequence's `onError`, a branch, the report's tree, and the limits: D1's sync sink, D9's `undefined`,
+R9's places, R10, R15. Every sentence has its claim → witness row
+([SR21](../standing-rules.md#sr21), [SR45](../standing-rules.md#sr45)), and every `ts` block a case
+in `readme-examples.spec.ts`. The README sentences [§ 3.10](#310-the-package) lists that steps 2 to
+5 did not reach.
+
+### Step 7 — The demo page
+
+One page under `features/rules/`: a sequence whose second node reads what the first committed, and a
+branch on a label, with the report's tree shown. Claude Code writes it and stops for the
+maintainer's reading ([SR49](../standing-rules.md#sr49)).
+
+### Step 8 — The release commit
+
+As [CONTRIBUTING's Releasing](../../CONTRIBUTING.md#releasing) and Phase 13's step 9. `eval-rules`
+0.3.0 is a minor of a 0.x package: its CHANGELOG names each published behaviour that changed, the
+reserved-name messages and the sentences of [§ 3.10](#310-the-package).
+
+### Step 9 — The post-publish record
+
+As Phase 13's step 10: after the publish and the annotated `eval-rules@0.3.0` tag, the Publication
+status row, first, with its tag, the tag paragraph's counts, the register history's *Unreleased* row
+made the release's, `CLAUDE.md`'s "Published at", and the progress sweep. Then the maintainer starts
+the `Pages` workflow from `master` and reads the footer after a plain reload
+([F38](../backlog-retired.md#f38)).
+
+### Step 10 — The retrospect
+
+[§ 9](#9-contract-after-this-lands) and [§ 10](#10-retrospect), one retrospect for the phase
+([SR7](../standing-rules.md#sr7)), and the state lines, as Phase 13's step 11.
+
+## 5. Public API surface added
+
+All from `@zvenigora/ng-eval-rules`. Names are proposals until the steps write them; from 0.3.0
+their shapes are bound ([SR12](../standing-rules.md#sr12)).
+
+| Symbol | Kind | Step |
+| :--- | :--- | :--- |
+| The node types: a sequence, a branch and its case, and the union of a node; `Rule.kind`, `Rule.exports` and an export's type | Types | 2 |
+| The report's tree: a workflow's report and a node's | Types | 3 |
+| `RuleResult`'s exports, `RuleInput.run` | Optional fields | 4 |
+| `RuleEngineErrorInfo`'s node, the guard's phase | Optional field, phase | 5 |
+
+`load`'s parameter stays `readonly unknown[]`. No declaration or member of 0.2.0's is removed or
+narrowed.
+
+## 6. Verification gates
+
+The gate of [SR8](../standing-rules.md#sr8), unfiltered, after every step, over every project. A
+green `test` is not a type-check ([SR9](../standing-rules.md#sr9)).
+
+## 7. Risks
+
+| Risk | What goes red |
+| :--- | :--- |
+| A later node reads the facts an earlier one read, not what it committed | Step 3's facts-before-each-node row |
+| A sequence commits once at its end | Step 3's sink-once-per-node row |
+| `'continue'` stops, or `'stop'` skips the failed node's `onError` batch | Step 3's stop and continue rows |
+| A rule reads an export of a rule in its own array | Step 2's load-check row and step 4's run-time row |
+| A label of a rule that did not run throws | Step 4's `undefined` row (finding 4) |
+| D9's check refuses a read a branch can provide, or admits one nothing can | Step 2's sequence, branch and array rows |
+| A sentence of 0.2.0 that a workflow makes false is shipped unchanged | Held by each step's pre-flight ([§ 3.10](#310-the-package)) and review, [SR45](../standing-rules.md#sr45) |
+| A shape published in 0.3.0 cannot carry Phase 16's async run | Nothing in the gate. Held by [§ 3.9](#39-what-phases-15-and-16-need-from-030s-shapes), read at step 1's gate and in step 6 |
+
+## 8. Questions
+
+Two are open, each with its recommendation first; the maintainer decides each at the gate of the
+step named.
+
+- **Q1, the report's tree** (step 3). *Recommended*: the report gains `workflows`, one entry per
+  workflow that ran, in the set's order; a node's report is `{ kind, id, … }`, a batch node with
+  0.2.0's `runs`, `effects`, `conflicts`, `outcome` and `onError`, a sequence with `nodes` and
+  `stopped`, a branch with the chosen case's index and its node. *Alternative*: a flat list of node
+  reports, each with its path.
+- **Q2, the guard's phase** (step 5). *Recommended*: a new phase, `'guard'`, with the branch's `id`
+  in the `info`'s new node field. *Alternative*: `'evaluate'`, with that field naming the branch.
+
+## 9. Contract after this lands
+
+Written by step 10.
+
+## 10. Retrospect
+
+Written by step 10.
