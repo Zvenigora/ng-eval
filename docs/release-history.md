@@ -19,7 +19,7 @@ version each package is published at, and which plan is active.
 
 ## What shipped, in order
 
-Phases 1, 2, 3, 4, 5, 6, 9, 10, 11, 12, 17, 18 and 19 are complete, and their plan documents are
+Phases 1, 2, 3, 4, 5, 6, 9, 10, 11, 12, 13, 17, 18 and 19 are complete, and their plan documents are
 design records rather than active work. So are the tracks below.
 
 | Phase or track | Subject | Shipped as | Plan |
@@ -125,6 +125,11 @@ isolation.
   0.10.0, § 3.10 what a later minor needs from its shapes, § 1.3 the measurements, which step 1 ran
   again on the maintainer's machine, and § 10 the retrospect, which found § 0's P-1, SR51, used no
   time and promoted no rule.
+- [`eval-rules/phase-13-plan.md`](eval-rules/phase-13-plan.md) — Phase 13,
+  `@zvenigora/ng-eval-rules` 0.2.0, the engine. Its § 9 is what Phase 14 starts from and what a
+  release of `eval-rules` keeps; § 3 is the design of 0.2.0, § 3.12 what Phase 14 needs from its
+  shapes, § 1.3 the measurements, which step 1 ran again on the maintainer's machine, and § 10 the
+  retrospect, which counted § 0's P-1, SR51, and promoted no rule.
 
 Their open questions are settled unless the document says otherwise. They stay as written, and
 their line citations, and those in their summaries, refer to the code at the commits that wrote
@@ -134,9 +139,6 @@ unrelated subjects.
 
 ## Plans written and not released
 
-Phase 13's is active, steps 1 to 10 done, `eval-rules` 0.2.0 published 2026-12-19.
-
-- [`eval-rules/phase-13-plan.md`](eval-rules/phase-13-plan.md) — Phase 13,
-  `@zvenigora/ng-eval-rules` 0.2.0: active.
+None: every plan written has released.
 
 Each plan's first lines give its revision and what is open in it.

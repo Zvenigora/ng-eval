@@ -1,13 +1,13 @@
 # Phase 13 Plan — `@zvenigora/ng-eval-rules` 0.2.0, the engine
 
-**Status: Revision 1, active: steps 1 to 10 done, `eval-rules` 0.2.0 published 2026-12-19; step
-11 next.** Step 1 ran
-[§ 1.3](#13-mechanism-questions-measured)'s measurements again on the maintainer's machine and made
-the plan active; step 2 built R8, `createRuleEngine` and `load`; step 3 built `emit`, the batch, the
-sink and the report; step 4 built the queue and the loop guard; step 5 built conflicts; step 6 built
-the `onError` batch and `init()`; step 7 wrote the README's section on the engine; step 8
-added the demo page; step 9, the release commit, released `eval-rules` 0.2.0, published
-2026-12-19; step 10 recorded the publish.
+**Status: Revision 1, complete: steps 1 to 11 done, `eval-rules` 0.2.0 published 2026-12-19.**
+Step 1 ran [§ 1.3](#13-mechanism-questions-measured)'s measurements again on the maintainer's
+machine and made the plan active; step 2 built R8, `createRuleEngine` and `load`; step 3 built
+`emit`, the batch, the sink and the report; step 4 built the queue and the loop guard; step 5 built
+conflicts; step 6 built the `onError` batch and `init()`; step 7 wrote the README's section on the
+engine; step 8 added the demo page; step 9, the release commit, released `eval-rules` 0.2.0,
+published 2026-12-19; step 10 recorded the publish; and step 11 wrote
+[§ 9](#9-contract-after-this-lands) and [§ 10](#10-retrospect), the retrospect.
 
 The design is [`design-session.md`](design-session.md)'s
 [§ 2.5](design-session.md#25-rule-sets-and-workflows) and [§ 2.6](design-session.md#26-the-engine),
@@ -902,6 +902,22 @@ reload that bypasses the cache ([F38](../backlog.md#f38)).
 [§ 9](#9-contract-after-this-lands) and [§ 10](#10-retrospect), one retrospect for the phase
 ([SR7](../standing-rules.md#sr7)), and the state lines, as Phase 18's step 11.
 
+- **Outcome** (2026-12-18, Revision 1). One commit (pack `m13-11a`): Claude's exact patch, applied,
+  gated and committed by Antigravity; docs only, no review. After step 10's push the maintainer
+  started the `Pages` workflow from `master` and read the footer: "Built from commit 38052dc", with
+  `eval-core` 0.16.3, `eval-signals` 0.9.0, `eval-forms` 0.10.0, `eval-rules` 0.2.0 and
+  `eval-template` 0.1.0. [§ 9](#9-contract-after-this-lands) is the contract after 0.2.0, and
+  [§ 10](#10-retrospect) the retrospect. At this boundary the maintainer chose the backlog batch,
+  [F37](../backlog.md#f37) and [F38](../backlog.md#f38), each the demo's, and promoted no rule, each
+  as recommended, via the question card, whose wording was Claude's ([§ 10.5](#105-rules-weighed)).
+  `CLAUDE.md`, the skill and `docs/README.md` name no active plan; `ROADMAP.md`, `docs/README.md`
+  and `docs/release-history.md` list Phase 13 as complete; `docs/backlog-in-flight.md` records the
+  batch; and F37's and F38's index rows and entries name it, which widens this step's Files line
+  with `docs/backlog.md`. No register entry opened or fixed. Gate on the commit: `eval-core` 3583,
+  `eval-signals` 478, `eval-forms` 589, `eval-rules` 738, `demo` 34 and `eval-template` 1151;
+  doc-links 513 files, 4181 links, 29 published, 0 dangling; release-tags 63 rows, 73 tags, all
+  annotated, 0 failing.
+
 ## 5. Public API surface added
 
 All from `@zvenigora/ng-eval-rules`. Names are proposals until the steps write them; from 0.2.0
@@ -946,8 +962,185 @@ No question is open. D9 was decided at step 3's gate, D11 to D13 at step 4's, D1
 
 ## 9. Contract after this lands
 
-Written by step 11.
+Written by step 11, from the code at `19926d7`, which the tag `eval-rules@0.2.0` names. It is what
+Phase 14 starts from, and what a release of `eval-rules` keeps.
+
+**What there is.** `@zvenigora/ng-eval-rules` 0.2.0 on npm, published 2026-12-19, whose peers are
+`@zvenigora/ng-eval-core` `>=0.16.2 <0.17.0` and `acorn-walk` `^8.3.0`, as 0.1.1's; the names of
+[§ 5](#5-public-api-surface-added), whose shapes are bound from 0.2.0
+([SR12](../standing-rules.md#sr12)), with no declaration or member of 0.1.1's removed and one
+widened, `CompileRuleOptions.effects` (step 9); its README's section on the engine, whose `ts`
+blocks each have a case in `readme-examples.spec.ts` (step 7); and the demo's page "Events and the
+sink", under `features/rules/`, on the site since its deploy from `38052dc` (steps 8 and 11).
+
+**What Phase 14 starts from**, and cannot change, is
+[§ 3.12](#312-what-phase-14-needs-from-020s-shapes)'s table. A refusal of 0.2.0 can be lifted by a
+later minor, and an acceptance cannot be withdrawn: [§ 10.2](#102-p-1-counted) lists the refusals,
+and the one a later need already asks to lift: the thenable from the sink, for Phase 14's async
+commit.
+
+**A release of `eval-rules`** follows [CONTRIBUTING's Releasing](../../CONTRIBUTING.md#releasing).
+Its `eval-core` peer stops below 0.17.0, as the other downstream packages' do, so an `eval-core`
+0.17.0 releases it in the same commit, with its range raised ([SR42](../standing-rules.md#sr42)).
+
+**Left open.** This phase opened two entries, [A76](../backlog-retired.md#a76), by a commit of its
+own, and [A77](../backlog-retired.md#a77), by step 4, and step 6 fixed both; it leaves none open of
+its own. Step 8's second commit added to [F37](../backlog.md#f37) a third case, from step 7's first
+gate, and to [F16](../backlog.md#f16) the Dependabot alerts open after F16's fix of 2026-12-16; both
+stay open, and F37 is in the batch (§ 10.5). The reviews' Minors recorded and not fixed are in the
+Outcomes. Two reach the package: step 9's Minor 2, that `emit`'s JSDoc puts the first value `onRun`
+or `onError` threw under a `@throws TypeError` tag while the code rethrows the value as it is, read
+from the code and not measured, in the `.d.ts` since steps 4 and 6, left for a later release; and
+step 7's Minor 1, that no row calls a declared function from a function the rule made after the run.
+The README states two costs 0.2.0 does not bound, each in [§ 7](#7-risks): the events one `emit`
+runs, as `maxDepth` bounds a chain's length and not a fan-out within it, and the conflict check,
+whose cost grows with the square of a batch's keyed effects.
 
 ## 10. Retrospect
 
-Written by step 11.
+Written in step 11, 2026-12-18 ([SR7](../standing-rules.md#sr7)). Like Phase 18's, it keeps what a
+later plan can reuse; each step's Outcome in § 4 says what that step did.
+
+### 10.1 What landed
+
+`@zvenigora/ng-eval-rules` 0.2.0, published 2026-12-19 and tagged at `19926d7`, in ten steps and 11
+commits from 2026-12-14 to 2026-12-18, and this record; Revision 1 was a commit of its own,
+`4868bc9`, on 2026-12-13. Beside the plan ran two commits of their own: `e625c3b`, which opened
+[A76](../backlog-retired.md#a76), and `c55e9dc`, [F16](../backlog.md#f16)'s overrides of `vite` and
+`semver`.
+
+| Step | Commits | Trailer | `eval-rules` cases |
+| :--- | :--- | :--- | ---: |
+| 1 | `b0d1134` | Claude Opus 5.5 and Gemini 4 Neon | 620 |
+| 2 | 13-2a, `03a3857` | Claude Opus 5.5 | 638 |
+| 3 | 13-3b, `5cae614`, the re-cut of 13-3a | Claude Opus 5.5 | 661 |
+| 4 | 13-4c, `0f65cb1`, the re-cut of 13-4a and 13-4b | Claude Opus 5.5 | 672 |
+| 5 | 13-5b, `9c681b5`, the re-cut of 13-5a | Claude Opus 5.5 | 695 |
+| 6 | 13-6b, `d82e6b4`, the re-cut of 13-6a | Claude Opus 5.5 and Gemini 4 Neon | 731 |
+| 7 | 13-7b, `98d6fe9`, the re-cut of 13-7a | Claude Opus 5.5 | 738 |
+| 8 | 8a, `7030d2a`, and 8b, `583159f` | Claude Opus 5.5, with Gemini 4 Neon for 8b | 738; `demo` 33 → 34 |
+| 9 | 13-9a, `19926d7`, amended by 13-9a2 | Claude Opus 5.5 and Gemini 4 Neon | 738 |
+| 10 | 13-10a, `38052dc` | Claude Opus 5.5 and Gemini 4 Neon | 738 |
+| 11 | This commit | This commit's | 738 |
+
+The other libraries' counts moved in no step ([SR10](../standing-rules.md#sr10)): `eval-core` 3583,
+`eval-signals` 478, `eval-forms` 589 and `eval-template` 1151 from step 1 to this commit, and
+`demo`'s moved in step 8 alone. No commit of the phase changed a file under `modules/` outside
+`modules/eval-rules`, or under `tools/`. The register's live entries went from 34 to 36 and back to
+34: a commit of its own opened [A76](../backlog-retired.md#a76), step 4 opened
+[A77](../backlog-retired.md#a77), and step 6 fixed both.
+
+### 10.2 P-1, counted
+
+[§ 0](#0-rules-the-plan-adds)'s rule, which is [SR51](../standing-rules.md#sr51), is marked in
+[§ 2](#2-decisions--recorded-not-reopened) at D1, by its link, at D4 and D10, and at the readings R6
+and R9; [§ 3.10](#310-the-package) marks every refusal of § 3.2 and § 3.4 with them; and step 3's
+Outcome marks one reading of its own. Step 6's review noted two of that step's readings not marked,
+a Minor left as it is. The refusals 0.2.0 ships:
+
+| # | What 0.2.0 refuses | Decided | Asked to lift by |
+| ---: | :--- | :--- | :--- |
+| 1 | A sink that returns a thenable: its `then` is not called, and the batch fails, the outcome `'failed'` | D1, R10 | Phase 14's async commit ([§ 3.12](#312-what-phase-14-needs-from-020s-shapes)) |
+| 2 | `calc.` in an `onError` item, refused at compile, as in 0.1.x | D6 | — |
+| 3 | A rule with no `triggers`, which the engine never runs; `evaluateRule` runs it | R6 | — |
+| 4 | A batch in which an effect's `key` throws, refused with nothing committed, the outcome `'refused'` | R9, D15 | — |
+| 5 | An event whose facts, or a trigger's `match` reading the payload, throw, which ends with nothing committed, the completed runs' effects included | Step 3, P-1 | — |
+| 6 | An `emit` made from `onRun` or `onError` for an event the loop guard refused, which throws a `RangeError` | D13 | — |
+| 7 | The thrown value in an `onError` item's `error`, which holds `phase` and `message` alone | D10 | — |
+| 8 | An option `createRuleEngine` does not define, or one of the wrong type, and an event name that is not a non-empty string, each of which throws | § 3.2, § 3.4 | — |
+
+One is already asked to lift, row 1, by Phase 14 (§ 9). Rows 2 and 3 are in
+[§ 3.11](#311-out-of-scope-and-where-it-goes)'s table, for a later minor, as are the format's `log`
+flag and a logger, which 0.2.0 does not have (D4), and a cap on the events one `emit` runs, which is
+not a refusal; of row 7, D10 says that a later minor can add `cause`.
+
+### 10.3 How the commits ran
+
+**Five of the seven code reviews stopped a commit, each on a sentence Claude's patch shipped.**
+Under the agreements of 2026-11-25 (§ 10.5) a review stops on a Critical or on a shipped sentence a
+measured counterexample shows false, and these five were the second kind: `m13-3a`'s, on `emit`'s
+JSDoc, whose batch held the effects of every completed run, false when a failure of the facts or of
+a `match` ends the event; `m13-4a`'s, on `onRun`'s JSDoc and the report's, which gave every event
+`emit` was given a report, false on D13's path; `m13-5a`'s, on the `@throws` and the CHANGELOG line
+that say `compileRule`'s message passes through, which that pack's copy of `effects` replaced by a
+throwing accessor's; `m13-6a`'s, on `emit`'s "An empty batch ends the event, and `sink` is not
+called", shipped by step 3, which the step's `onError` batch made false, and on "the rule's
+`onError` section runs", with no exception for an event that ends before its batch or for `init()`;
+and `m13-7a`'s, on two README sentences, Loading's `duplicate-id` and Conflicts' phase `'commit'`,
+which rows already in the suite showed false. Each was Claude's pre-flight miss, so each re-cut,
+`m13-3b`, `m13-4c`, `m13-5b`, `m13-6b` and `m13-7b`, was not a fix round and had no second review
+(agreement 1): `m13-5b` changed the code, with the fix the maintainer chose, and added rows,
+`m13-3b` added rows, and the others changed prose alone. The reviews of step 2 and of the release
+commit did not stop, and the release commit's Minors 1 and 3 were folded by an amend, `m13-9a2`. The
+rule those five sentences broke is [SR45](../standing-rules.md#sr45).
+
+**The commits were split by what they needed.** Of the 13 commits from `b0d1134` to `38052dc`, seven
+name Antigravity's Gemini 4 Neon in their message. Every one was Claude's exact patch, written and
+measured in the reviewing chat's sandbox and applied through the index with the tree compared.
+Claude Code on Opus ran each pack that needed a new spec case, a probe sweep on the maintainer's
+tree or the `code-reviewer`: steps 2 to 5 and the first packs of steps 6 and 7, the release commit,
+and step 8's page, which the maintainer read before it was committed
+([SR49](../standing-rules.md#sr49)). Antigravity applied the others: step 1's run and commit, A76's
+docs commit, the prose re-cuts of steps 6 and 7, F16's overrides, step 8's second commit, the
+release commit's amend and step 10; `98d6fe9`, step 7's re-cut, does not name it in its message. A
+mirror in the sandbox ran whole spec files against the built bundles and gave each probe's red set
+before the maintainer's machine ran it.
+
+### 10.4 Predictions that missed, and process traps
+
+- **A new flow makes older sentences false.** Step 6's pre-flight read the sentences the step added,
+  and not one step 3 had shipped about the same flow, which the `onError` batch made false. Step 7's
+  README sentences were checked against the rows of the event's own batch alone, while a refused
+  `onError` batch is reported in the phase `'onError'` and an `init()` call's in `'init'`, and
+  against the `duplicate-id` row alone, while a rule that did not compile is compared with no `id`
+  (§ 10.3).
+- **A copy reads what the reader refuses unread.** `m13-5a`'s engine copied every declaration and
+  field before `compileRule`'s reader ran, so a throwing accessor replaced the reader's message; the
+  fix has the reader hand the engine each `key` it read, once.
+- **A review's suggested wording is a claim too.** `m13-4b` re-cut step 4's two sentences with the
+  wording the review gave, "an `emit` that throws gets none", unmeasured, and stopped before its
+  probes by its prompt's rule: an idle `emit` that rethrows under D9 has reported its events.
+  `m13-4c` wrote the reading the rows hold. The question card for D11 carried both readings in turn,
+  each Claude's slip, and the maintainer approved the corrected reading (§ 2).
+- **A wrong implementation the plan named turned no row red.** Step 2's P3, a partial load, turned
+  none, as predicted, and step 3's exit criteria took the witness: after a `load` that returned
+  problems, the set loaded before it still runs.
+- **Probe predictions** ([SR16](../standing-rules.md#sr16)), written before each run from the
+  mirror: every probe on the maintainer's machine turned red the rows predicted for it (each
+  Outcome).
+- **Jest 30 prints no case lines when `AI_AGENT` or `CLAUDECODE` is set**, as Claude Code sets both:
+  step 8's spec run and gate cleared them, which changes Jest's output alone.
+- **Git Bash rewrites the `/c` of `cmd /c` as a path**: the release commit's gate ran through
+  `cmd //c`.
+- **A publish after 19:00 Toronto takes the next day's date on npm.** The release commit was amended
+  before its push to date the CHANGELOG 2026-12-19, npm's UTC date, and the publish held it (steps 9
+  and 10).
+- **A third demo case timed out once** in a full gate, step 7's first, and passed on the next run,
+  alone, with no edit: [F37](../backlog.md#f37)'s third row, which made scheduling it the
+  maintainer's choice at this boundary (§ 10.5).
+- **What npm holds is the maintainer's checkout**, as in Phases 12, 17 and 18: the tarball's files
+  equal Claude's build of `19926d7` after line ends (step 10).
+
+What held: step 1's run of § 1.3 on the maintainer's machine changed no row, and the peer stayed
+`>=0.16.2 <0.17.0`, as step 1 predicted; the built `.d.ts` against 0.1.1's removed no declaration or
+member (step 9); and the footer after the deploy from `38052dc` showed `eval-rules` 0.2.0 (step 11's
+Outcome).
+
+### 10.5 Rules weighed
+
+Each rule of § 0, the rule the reviews applied, and the agreements of § 10.3 were weighed against
+the steps they governed. The rule texts are in `docs/standing-rules.md`, each with its *Origin* and
+*Red*.
+
+| Candidate | Decision | Reason | *Origin* in this plan |
+| :--- | :--- | :--- | :--- |
+| P-1, where the design leaves a reading open, the release ships the stricter one | **Stands as [SR51](../standing-rules.md#sr51)**, unchanged | Marked where § 2, § 3.10 and step 3 used it; the refusal a later need asks to lift, the thenable, is Phase 14's, and lifting it is additive (§ 10.2) | § 0; § 10.2 |
+| [SR45](../standing-rules.md#sr45), a shipped sentence claims no more than its witnesses run | **Stands**, unchanged | Five sentences of Claude's patches broke it, and the review stopped each before its commit (§ 10.3): the rule held where it is applied | § 10.3; § 10.4 |
+| A step that changes a flow re-reads every shipped sentence about that flow, not only its new ones, and measures a review's suggested wording before shipping it | **Declined**, the maintainer's decision at this step | SR45 already says it, and the reviewing chat's pre-flight, agreement 2 of 2026-11-25, is where it is applied | § 10.3; § 10.4 |
+| The working agreements of 2026-11-25 | **Kept as agreements**, as Phase 18's [§ 10.5](../forms/phase-18-plan.md#105-rules-weighed) decided | They held: no commit had a second review or a second fix round, and each re-cut was Claude's pre-flight miss, not a round (§ 10.3). They govern how the reviewing chat and the local agents divide a commit, outside this repository | § 10.3 |
+
+At this phase boundary the maintainer chose the backlog batch ([SR48](../standing-rules.md#sr48)):
+[F37](../backlog.md#f37) and [F38](../backlog.md#f38), each the demo's, which ships in no package.
+F37, demo cases that time out once in a full gate, named this choice for this boundary when its
+third case timed out in step 7; F38, the footer's cached manifests, was below the fix bar. The next
+phase is the maintainer's choice; Phases 14 to 16 are designed, with no plan.

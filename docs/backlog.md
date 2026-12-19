@@ -324,8 +324,8 @@ and `v0.2.3`: lightweight tags from before the `<project>@<version>` names, whic
 | [F34](backlog-retired.md#f34) | `tools/doc-links.mjs` exited with an unhandled `ENOENT` on a tracked file deleted from the working tree and not staged, where it reports a dangling link once the deletion is staged | repo | fix | **Retired — fixed 2026-12-08** by f34a, the first commit of the backlog batch F34, F35 and F31, an exception to [SR48](standing-rules.md#sr48); ships in no package: the file is not read, and each link to it dangles, as once the deletion is staged. Opened 2026-11-18 by the [Phase 19 plan](demo/plan.md)'s step 8, noticed at its step 3 |
 | [F35](backlog-retired.md#f35) | `eval-rules`' and `eval-signals`' `test-setup.ts` did not type-check under their spec configs: `tsc` reported `TS2353` for `errorOnUnknownElements`, which ts-jest never sees | rules, signals | fix | **Retired — fixed 2026-12-08** by f35a, the second commit of the backlog batch F34, F35 and F31, an exception to [SR48](standing-rules.md#sr48); ships in no package: both spec configs resolve modules as `bundler`, as `eval-forms`' does. Opened 2026-11-20 by the [Phase 12 plan](eval-rules/plan.md)'s step 4; noticed at its step 3 |
 | [F36](backlog-retired.md#f36) | A case of the demo's `dependencies.example.spec.ts` reached Jest's 5 s timeout under a full gate's load and passed on the next run | demo | test gap | **Retired — fixed 2026-12-01**: the case's timeout is 20 s, with its reason beside it; ships in no package. Opened 2026-11-22 by 0.16.1's post-publish commit, from two step 4 reports |
-| [F37](#f37) | Cases of the demo's specs, each on a different page, have reached Jest's 5 s timeout in a full gate on the maintainer's machine and passed on the next run, alone, on the same tree, with no edit | demo | test gap | Open, not scheduled ([SR48](standing-rules.md#sr48)) — opened 2026-12-12 by its own docs commit, from the first gates of f31a and of the Phase 18 plan's step 6 |
-| [F38](#f38) | The demo's footer reads each package's manifest by a plain `fetch`, which the browser may answer from its cache: after a deploy, the footer showed the new commit beside two older versions until a reload that bypassed the cache | demo | fix | Open, not scheduled ([SR48](standing-rules.md#sr48)) — opened 2026-12-13 by its own docs commit, from the Phase 18 plan's step 10 |
+| [F37](#f37) | Cases of the demo's specs, each on a different page, have reached Jest's 5 s timeout in a full gate on the maintainer's machine and passed on the next run, alone, on the same tree, with no edit | demo | test gap | Open — opened 2026-12-12 by its own docs commit, from the first gates of f31a and of the Phase 18 plan's step 6; the backlog batch chosen at the Phase 13 plan's boundary ([SR48](standing-rules.md#sr48)), with [F38](#f38) |
+| [F38](#f38) | The demo's footer reads each package's manifest by a plain `fetch`, which the browser may answer from its cache: after a deploy, the footer showed the new commit beside two older versions until a reload that bypassed the cache | demo | fix | Open — opened 2026-12-13 by its own docs commit, from the Phase 18 plan's step 10; the backlog batch chosen at the Phase 13 plan's boundary ([SR48](standing-rules.md#sr48)), with [F37](#f37) |
 | [R1](backlog-retired.md#r1) | `ASYNC_HOOK_MESSAGE`'s dangling `{@link}` | core | — | **Retired — fixed** |
 | [R2](backlog-retired.md#r2) | `model-source.spec.ts`'s "registrars are stubs" comment | forms | — | **Retired — fixed** |
 | [R3](backlog-retired.md#r3) | `eval-core` missing its `release.version` blocks | core | — | **Retired — superseded** |
@@ -2396,9 +2396,10 @@ reference differently. No row's subject changes.
 <a id="f37"></a>
 ## F37 — Demo cases have each timed out once in a full gate, and passed on the next run
 
-**Package** demo · **Kind** test gap · **Status** Open, not scheduled
-([SR48](standing-rules.md#sr48)). Opened 2026-12-12 by its own docs commit, from the first gates of
-f31a (2026-12-09) and of the [Phase 18 plan](forms/phase-18-plan.md)'s step 6 (m18-6a, 2026-12-12)
+**Package** demo · **Kind** test gap · **Status** Open. Opened 2026-12-12 by its own docs commit,
+from the first gates of f31a (2026-12-09) and of the [Phase 18 plan](forms/phase-18-plan.md)'s
+step 6 (m18-6a, 2026-12-12); the backlog batch chosen at the Phase 13 plan's boundary
+([SR48](standing-rules.md#sr48)), with [F38](#f38)
 
 Cases of `apps/demo`'s specs have reached Jest's 5 s timeout in a full gate
 ([SR8](standing-rules.md#sr8)) on the maintainer's machine, and each passed on the next run, alone,
@@ -2420,7 +2421,9 @@ step 8.
 
 **Not measured** by the reviewing chat: it runs no Jest. No case has been timed alone.
 
-**Not scheduled**, by SR48: the timeout fails the gate, so nothing false passes, and the re-run
+**Scheduled** on 2026-12-18, with [F38](#f38), as the backlog batch the maintainer chose at the
+[Phase 13 plan](eval-rules/phase-13-plan.md)'s boundary ([SR48](standing-rules.md#sr48)). Until then
+it was not scheduled, by SR48: the timeout fails the gate, so nothing false passes, and the re-run
 tells it from a failure. Meanwhile a prompt that runs the gate re-runs it once, alone, when one demo
 case alone times out, and red twice is a stop.
 
@@ -2437,8 +2440,9 @@ demo's specs take one longer default instead is the fix's to decide. No case's s
 <a id="f38"></a>
 ## F38 — The demo's footer can show a new commit beside a previous deploy's versions
 
-**Package** demo · **Kind** fix · **Status** Open, not scheduled ([SR48](standing-rules.md#sr48)).
-Opened 2026-12-13 by its own docs commit, from the [Phase 18 plan](forms/phase-18-plan.md)'s step 10
+**Package** demo · **Kind** fix · **Status** Open. Opened 2026-12-13 by its own docs commit, from
+the [Phase 18 plan](forms/phase-18-plan.md)'s step 10; the backlog batch chosen at the Phase 13
+plan's boundary ([SR48](standing-rules.md#sr48)), with [F37](#f37)
 
 The footer (`apps/demo/src/app/footer.ts`) shows the commit the site is built from, which the Pages
 workflow writes into the bundle, and each package's name and version, which it reads at run time
@@ -2461,7 +2465,9 @@ previous deploy's source beside a new page in the same way; not observed.
 stale copy would have lasted without the reload. Which cache answered, the browser's or one between
 it and the site, is not known either.
 
-**Not scheduled**, by SR48: the demo ships in no package, the commit line is right, and a reload
+**Scheduled** on 2026-12-18, with [F37](#f37), as the backlog batch the maintainer chose at the
+[Phase 13 plan](eval-rules/phase-13-plan.md)'s boundary ([SR48](standing-rules.md#sr48)). Until then
+it was not scheduled, by SR48: the demo ships in no package, the commit line is right, and a reload
 shows the versions the commit holds. Meanwhile a release's footer read is made after a reload that
 bypasses the cache.
 
