@@ -50,3 +50,37 @@ describe('the source view, zoneless', () => {
     expect(written).toBe(code.textContent);
   });
 });
+
+// F38: the default asks the browser to revalidate a copy it holds. The global `fetch` is replaced
+// for this case alone, and put back as it was.
+describe("SOURCE_FETCH's default", () => {
+  it("calls the global fetch with the address and cache: 'no-cache', and returns its response", async () => {
+    const response: SourceResponse = {
+      ok: true,
+      status: 200,
+      statusText: 'OK',
+      text: () => Promise.resolve(''),
+    };
+    const calls: unknown[][] = [];
+    const original = Object.getOwnPropertyDescriptor(globalThis, 'fetch');
+    Object.defineProperty(globalThis, 'fetch', {
+      configurable: true,
+      writable: true,
+      value: (...args: unknown[]) => {
+        calls.push(args);
+        return Promise.resolve(response);
+      },
+    });
+    try {
+      const fetchFile = TestBed.inject(SOURCE_FETCH);
+      expect(await fetchFile('packages/eval-core/package.json')).toBe(response);
+    } finally {
+      if (original) {
+        Object.defineProperty(globalThis, 'fetch', original);
+      } else {
+        Reflect.deleteProperty(globalThis, 'fetch');
+      }
+    }
+    expect(calls).toEqual([['packages/eval-core/package.json', { cache: 'no-cache' }]]);
+  });
+});

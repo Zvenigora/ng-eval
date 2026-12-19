@@ -9191,7 +9191,7 @@ and the case carries none of its own.
 package. Opened 2026-12-12 by its own docs commit,
 from the first gates of f31a (2026-12-09) and of the [Phase 18 plan](forms/phase-18-plan.md)'s
 step 6 (m18-6a, 2026-12-12); the backlog batch chosen at the Phase 13 plan's boundary
-([SR48](standing-rules.md#sr48)), with [F38](backlog.md#f38)
+([SR48](standing-rules.md#sr48)), with [F38](#f38)
 
 Cases of `apps/demo`'s specs have reached Jest's 5 s timeout in a full gate
 ([SR8](standing-rules.md#sr8)) on the maintainer's machine, and each passed on the next run, alone,
@@ -9214,7 +9214,7 @@ step 8.
 **Not measured** by the reviewing chat: it runs no Jest. The timings below are the maintainer's
 machine's, from the pack `mf37b`.
 
-**Scheduled** on 2026-12-18, with [F38](backlog.md#f38), as the backlog batch the maintainer chose
+**Scheduled** on 2026-12-18, with [F38](#f38), as the backlog batch the maintainer chose
 at the
 [Phase 13 plan](eval-rules/phase-13-plan.md)'s boundary ([SR48](standing-rules.md#sr48)). Until then
 it was not scheduled, by SR48: the timeout fails the gate, so nothing false passes, and the re-run
@@ -9236,6 +9236,55 @@ it, and F36's case, which carried its own 20 s, now takes the default; a hang st
 is lightened, and none changes its subject.
 
 *Recorded*: the entry; the run logs of the pack `mf37b`.
+
+<a id="f38"></a>
+## F38 — The demo's footer can show a new commit beside a previous deploy's versions
+
+**Package** demo · **Kind** fix · **Status** **Retired — fixed 2026-12-19**; ships in no package.
+Opened 2026-12-13 by its own docs commit, from
+the [Phase 18 plan](forms/phase-18-plan.md)'s step 10; the backlog batch chosen at the Phase 13
+plan's boundary ([SR48](standing-rules.md#sr48)), with [F37](#f37)
+
+The footer (`apps/demo/src/app/footer.ts`) shows the commit the site is built from, which the Pages
+workflow writes into the bundle, and each package's name and version, which it reads at run time
+from `packages/<folder>/package.json`, the manifests the build copies. It reads them through
+`SOURCE_FETCH`, whose default was `fetch(url)` with no options (`apps/demo/src/app/source-view.ts`),
+so the browser could answer from its HTTP cache. The bundle's file name changes with each build and
+a manifest's address does not, so the two can come from different deploys, and the page says nothing
+of it.
+
+On 2026-12-13, after the `Pages` deploy from 8e91465 (the Phase 18 plan's step 10), the maintainer's
+browser showed "Built from commit 8e91465" with `@zvenigora/ng-eval-forms 0.9.0` and
+`@zvenigora/ng-eval-rules 0.1.0`, where that commit's manifests read 0.10.0 and 0.1.1. The deployed
+files read 0.10.0 and 0.1.1 when fetched apart from the page, and after a reload that bypassed the
+cache (Ctrl+Shift+R) the footer listed 0.10.0 and 0.1.1.
+
+The source view reads an example's file from `source/` through the same function, so it could show a
+previous deploy's source beside a new page in the same way; not observed.
+
+**Not measured** by the reviewing chat: the cache headers the site's responses carry, and how long a
+stale copy would have lasted without the reload. Which cache answered, the browser's or one between
+it and the site, is not known either.
+
+**Scheduled** on 2026-12-18, with [F37](#f37), as the backlog batch the maintainer
+chose at the
+[Phase 13 plan](eval-rules/phase-13-plan.md)'s boundary ([SR48](standing-rules.md#sr48)). Until then
+it was not scheduled, by SR48: the demo ships in no package, the commit line is right, and a reload
+shows the versions the commit holds. Meanwhile a release's footer read is made after a reload that
+bypasses the cache.
+
+**What reopens it**: a footer or source view that stays stale after such a reload, or a release
+record that cites a stale footer.
+
+**The fix** (2026-12-19), in the demo only: `SOURCE_FETCH`'s default is
+`fetch(url, { cache: 'no-cache' })`, in `apps/demo/src/app/source-view.ts` with that reason beside
+it, so the browser revalidates a copy it holds before using it, for the footer's manifests and the
+source view's examples alike. A case in `source-view.spec.ts` replaces the global `fetch` for itself
+alone and checks that the default calls it with the address and that option, and returns its
+response. The probes of the pack `mf38b` turned that case red with the option removed, with
+`cache: 'reload'`, and with another response returned. No package changes.
+
+*Recorded*: the entry; the probe logs of the pack `mf38b`.
 
 ---
 

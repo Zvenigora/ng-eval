@@ -324,8 +324,8 @@ and `v0.2.3`: lightweight tags from before the `<project>@<version>` names, whic
 | [F34](backlog-retired.md#f34) | `tools/doc-links.mjs` exited with an unhandled `ENOENT` on a tracked file deleted from the working tree and not staged, where it reports a dangling link once the deletion is staged | repo | fix | **Retired — fixed 2026-12-08** by f34a, the first commit of the backlog batch F34, F35 and F31, an exception to [SR48](standing-rules.md#sr48); ships in no package: the file is not read, and each link to it dangles, as once the deletion is staged. Opened 2026-11-18 by the [Phase 19 plan](demo/plan.md)'s step 8, noticed at its step 3 |
 | [F35](backlog-retired.md#f35) | `eval-rules`' and `eval-signals`' `test-setup.ts` did not type-check under their spec configs: `tsc` reported `TS2353` for `errorOnUnknownElements`, which ts-jest never sees | rules, signals | fix | **Retired — fixed 2026-12-08** by f35a, the second commit of the backlog batch F34, F35 and F31, an exception to [SR48](standing-rules.md#sr48); ships in no package: both spec configs resolve modules as `bundler`, as `eval-forms`' does. Opened 2026-11-20 by the [Phase 12 plan](eval-rules/plan.md)'s step 4; noticed at its step 3 |
 | [F36](backlog-retired.md#f36) | A case of the demo's `dependencies.example.spec.ts` reached Jest's 5 s timeout under a full gate's load and passed on the next run | demo | test gap | **Retired — fixed 2026-12-01**: the case's timeout was made 20 s, with its reason beside it, and is the demo's default since [F37](backlog-retired.md#f37)'s fix; ships in no package. Opened 2026-11-22 by 0.16.1's post-publish commit, from two step 4 reports |
-| [F37](backlog-retired.md#f37) | Cases of the demo's specs, each on a different page, reached Jest's 5 s timeout in a full gate on the maintainer's machine and passed on the next run, alone, on the same tree, with no edit | demo | test gap | **Retired — fixed 2026-12-19**: the demo's default timeout is 20 s, with its reason beside it; ships in no package. Opened 2026-12-12 by its own docs commit, from the first gates of f31a and of the Phase 18 plan's step 6; the backlog batch chosen at the Phase 13 plan's boundary ([SR48](standing-rules.md#sr48)), with [F38](#f38) |
-| [F38](#f38) | The demo's footer reads each package's manifest by a plain `fetch`, which the browser may answer from its cache: after a deploy, the footer showed the new commit beside two older versions until a reload that bypassed the cache | demo | fix | Open — opened 2026-12-13 by its own docs commit, from the Phase 18 plan's step 10; the backlog batch chosen at the Phase 13 plan's boundary ([SR48](standing-rules.md#sr48)), with [F37](backlog-retired.md#f37) |
+| [F37](backlog-retired.md#f37) | Cases of the demo's specs, each on a different page, reached Jest's 5 s timeout in a full gate on the maintainer's machine and passed on the next run, alone, on the same tree, with no edit | demo | test gap | **Retired — fixed 2026-12-19**: the demo's default timeout is 20 s, with its reason beside it; ships in no package. Opened 2026-12-12 by its own docs commit, from the first gates of f31a and of the Phase 18 plan's step 6; the backlog batch chosen at the Phase 13 plan's boundary ([SR48](standing-rules.md#sr48)), with [F38](backlog-retired.md#f38) |
+| [F38](backlog-retired.md#f38) | The demo's footer read each package's manifest by a plain `fetch`, which the browser could answer from its cache: after a deploy, the footer showed the new commit beside two older versions until a reload that bypassed the cache | demo | fix | **Retired — fixed 2026-12-19**: `SOURCE_FETCH`'s default asks with `cache: 'no-cache'`; ships in no package. Opened 2026-12-13 by its own docs commit, from the Phase 18 plan's step 10; the backlog batch chosen at the Phase 13 plan's boundary ([SR48](standing-rules.md#sr48)), with [F37](backlog-retired.md#f37) |
 | [R1](backlog-retired.md#r1) | `ASYNC_HOOK_MESSAGE`'s dangling `{@link}` | core | — | **Retired — fixed** |
 | [R2](backlog-retired.md#r2) | `model-source.spec.ts`'s "registrars are stubs" comment | forms | — | **Retired — fixed** |
 | [R3](backlog-retired.md#r3) | `eval-core` missing its `release.version` blocks | core | — | **Retired — superseded** |
@@ -2392,46 +2392,3 @@ again, with no edit, and red twice is a stop.
 without it. Record the failure message the next time, then decide whether `collect` waits
 differently or the positive control holds its
 reference differently. No row's subject changes.
-
-<a id="f38"></a>
-## F38 — The demo's footer can show a new commit beside a previous deploy's versions
-
-**Package** demo · **Kind** fix · **Status** Open. Opened 2026-12-13 by its own docs commit, from
-the [Phase 18 plan](forms/phase-18-plan.md)'s step 10; the backlog batch chosen at the Phase 13
-plan's boundary ([SR48](standing-rules.md#sr48)), with [F37](backlog-retired.md#f37)
-
-The footer (`apps/demo/src/app/footer.ts`) shows the commit the site is built from, which the Pages
-workflow writes into the bundle, and each package's name and version, which it reads at run time
-from `packages/<folder>/package.json`, the manifests the build copies. It reads them through
-`SOURCE_FETCH`, whose default is `fetch(url)` with no options (`apps/demo/src/app/source-view.ts`),
-so the browser may answer from its HTTP cache. The bundle's file name changes with each build and a
-manifest's address does not, so the two can come from different deploys, and the page says nothing
-of it.
-
-On 2026-12-13, after the `Pages` deploy from 8e91465 (the Phase 18 plan's step 10), the maintainer's
-browser showed "Built from commit 8e91465" with `@zvenigora/ng-eval-forms 0.9.0` and
-`@zvenigora/ng-eval-rules 0.1.0`, where that commit's manifests read 0.10.0 and 0.1.1. The deployed
-files read 0.10.0 and 0.1.1 when fetched apart from the page, and after a reload that bypassed the
-cache (Ctrl+Shift+R) the footer listed 0.10.0 and 0.1.1.
-
-The source view reads an example's file from `source/` through the same function, so it may show a
-previous deploy's source beside a new page in the same way; not observed.
-
-**Not measured** by the reviewing chat: the cache headers the site's responses carry, and how long a
-stale copy would have lasted without the reload. Which cache answered, the browser's or one between
-it and the site, is not known either.
-
-**Scheduled** on 2026-12-18, with [F37](backlog-retired.md#f37), as the backlog batch the maintainer
-chose at the
-[Phase 13 plan](eval-rules/phase-13-plan.md)'s boundary ([SR48](standing-rules.md#sr48)). Until then
-it was not scheduled, by SR48: the demo ships in no package, the commit line is right, and a reload
-shows the versions the commit holds. Meanwhile a release's footer read is made after a reload that
-bypasses the cache.
-
-**What reopens it**: a footer or source view that stays stale after such a reload, or a release
-record that cites a stale footer.
-
-**The fix** is in the demo only: `SOURCE_FETCH`'s default asks past the cache, by
-`fetch(url, { cache: 'no-cache' })` or an address that changes with the commit, which the fix
-decides; a spec case with its own `SOURCE_FETCH` checks what the footer and the source view ask for.
-No package changes.

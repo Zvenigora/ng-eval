@@ -7,12 +7,14 @@ This was the "Work in flight" section of `backlog.md` until 2026-11-15. It moved
 that the register's preamble and its entries are read without it. Only its links to the live
 entries changed, from `#a56` to `backlog.md#a56`.
 
-**The backlog batch [F37](backlog-retired.md#f37) and [F38](backlog.md#f38)**, each the demo's,
-chosen at the Phase 13 plan's boundary ([SR48](standing-rules.md#sr48)), runs without a plan and
-ships in no package. mf37c, its first commit, opened no entry and fixed F37: timed alone on the
-maintainer's machine, three runs each, none of its three cases took more than 1,363 ms, so the
-demo's default timeout is 20 s, the one [F36](backlog-retired.md#f36)'s case carried, with that
-reason beside it.
+**The backlog batch [F37](backlog-retired.md#f37) and [F38](backlog-retired.md#f38)**, each the
+demo's, chosen at the Phase 13 plan's boundary ([SR48](standing-rules.md#sr48)), ran without a plan,
+shipped in no package, and is complete. mf37c, its first commit, opened no entry and fixed F37:
+timed alone on the maintainer's machine, three runs each, none of its three cases took more than
+1,363 ms, so the demo's default timeout is 20 s, the one [F36](backlog-retired.md#f36)'s case
+carried, with that reason beside it. mf38b, its second, opened no entry and fixed F38:
+`SOURCE_FETCH`'s default asks with `cache: 'no-cache'`, so the browser revalidates the footer's
+manifests and the source view's examples before using a copy it holds.
 
 **The [Phase 13 plan](eval-rules/phase-13-plan.md) is complete**, at Revision 1, steps 1 to 11:
 `@zvenigora/ng-eval-rules` 0.2.0, the engine, published 2026-12-19. Step 6 fixed
@@ -28,7 +30,8 @@ the Dependabot alerts open after [F16](backlog.md#f16)'s fix of 2026-12-16 to th
 the release commit, opened and fixed no entry, and released A76's and A77's fixes in `eval-rules`
 0.2.0, published 2026-12-19; step 10, the record, and step 11, the retrospect, opened and fixed
 none. At the plan's boundary, step 11 records the batch the maintainer chose
-([SR48](standing-rules.md#sr48)): [F37](backlog-retired.md#f37) and [F38](backlog.md#f38), each the
+([SR48](standing-rules.md#sr48)): [F37](backlog-retired.md#f37) and [F38](backlog-retired.md#f38),
+each the
 demo's,
 which ships in no package.
 
@@ -58,7 +61,8 @@ page's, and its re-run, alone, on the same tree, was green: the second demo time
 below, so [F37](backlog-retired.md#f37) was opened by its own docs commit, on 2026-12-12, not
 scheduled
 ([SR48](standing-rules.md#sr48)). After step 10's `Pages` deploy the footer showed the new commit
-beside two older versions until a reload that bypassed the cache, so [F38](backlog.md#f38) was
+beside two older versions until a reload that bypassed the cache, so [F38](backlog-retired.md#f38)
+was
 opened by its own docs commit, on 2026-12-13, not scheduled. At the boundary after it, step 11,
 the retrospect, records the batch the maintainer chose ([SR48](standing-rules.md#sr48)):
 [A66](backlog-retired.md#a66) and [A75](backlog-retired.md#a75), each `eval-core`'s, for its next

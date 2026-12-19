@@ -6,11 +6,13 @@ export type SourceResponse = Pick<Response, 'ok' | 'status' | 'statusText' | 'te
 
 /**
  * How a file the build copied is fetched: the source view's example, and the footer's
- * manifests. The default is the browser's `fetch`; a spec provides its own.
+ * manifests. The default is the browser's `fetch` with `cache: 'no-cache'`, so that a copy the
+ * browser holds is revalidated before it is used: a file's address is the same from one deploy to
+ * the next (F38). A spec that renders a view provides its own.
  */
 export const SOURCE_FETCH = new InjectionToken<(url: string) => Promise<SourceResponse>>('SOURCE_FETCH', {
   providedIn: 'root',
-  factory: () => (url: string) => fetch(url),
+  factory: () => (url: string) => fetch(url, { cache: 'no-cache' }),
 });
 
 function messageOf(error: unknown): string {

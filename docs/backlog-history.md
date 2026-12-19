@@ -44,8 +44,8 @@ already retired.
 | `eval-forms` 0.10.0. F34, F35 and F31 fixed by f34a, f35a and f31a, the backlog batch F34, F35 and F31, chosen 2026-12-07, in no package; E13 opened by the Phase 18 plan's step 1, marked not scheduled; F37 opened 2026-12-12 by its own docs commit, from the first gates of f31a and of the Phase 18 plan's step 6, marked not scheduled | `983cb33` | 2026-12-13 | 36 | 2: E13, F37 | 3: F34, F35, F31 | 35 |
 | `eval-core` 0.16.3. F38 opened 2026-12-13 by its own docs commit, from the Phase 18 plan's step 10, marked not scheduled; A66 and A75 fixed by ma75b (a6db56a), the fix commit of the backlog batch chosen at Phase 18's boundary, released in 0.16.3 | `0962d26` | 2026-12-14 | 35 | 1: F38 | 2: A66, A75 | 34 |
 | `eval-rules` 0.2.0. A76 opened 2026-12-14 by its own docs commit, from the reviewing chat's sandbox work for the Phase 13 plan's step 3, scheduled for its step 6, in `eval-rules` 0.2.0; A77 opened 2026-12-15 by the plan's step 4, scheduled for its step 6, in `eval-rules` 0.2.0; A76 and A77 fixed by the plan's step 6 (d82e6b4), released in 0.2.0 | `19926d7` | 2026-12-19 | 34 | 2: A76, A77 | 2: A76, A77 | 34 |
-| *Unreleased*. F37 fixed 2026-12-19 by mf37c, in no package, the first commit of the backlog batch F37 and F38, chosen at the Phase 13 plan's boundary: the demo's default timeout is 20 s | | | 34 | 0 | 1: F37 | 33 |
-| **Since the register opened** | | | **42** | **111** | **120** | **33** |
+| *Unreleased*. F37 and F38 fixed 2026-12-19 by mf37c and mf38b, in no package, the backlog batch F37 and F38, chosen at the Phase 13 plan's boundary: the demo's default timeout is 20 s, and `SOURCE_FETCH`'s default asks with `cache: 'no-cache'` | | | 34 | 0 | 2: F37, F38 | 32 |
+| **Since the register opened** | | | **42** | **111** | **121** | **32** |
 
 **How a row is counted.** Each row compares the index at the previous row's commit (the first, at
 `ef5ac2b`) with the index at that release's tag commit. *Live* is a Status that starts with Open,

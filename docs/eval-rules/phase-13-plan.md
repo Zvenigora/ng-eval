@@ -875,7 +875,7 @@ As Phase 18's step 10: after the publish and the annotated `eval-rules@0.2.0` ta
 status row, first, with its tag, the tag paragraph's counts, the register history's *Unreleased* row
 made the release's, A76's and A77's entries dated, `CLAUDE.md`'s "Published at", and the progress
 sweep. Then the maintainer starts the `Pages` workflow from `master` and reads the footer after a
-reload that bypasses the cache ([F38](../backlog.md#f38)).
+reload that bypasses the cache ([F38](../backlog-retired.md#f38)).
 
 - **Outcome** (2026-12-18, Revision 1). One commit (pack `m13-10a`): Claude's exact patch, applied,
   gated and committed by Antigravity; docs only, no review. The release: 19926d7 pushed;
@@ -909,7 +909,8 @@ reload that bypasses the cache ([F38](../backlog.md#f38)).
   `eval-core` 0.16.3, `eval-signals` 0.9.0, `eval-forms` 0.10.0, `eval-rules` 0.2.0 and
   `eval-template` 0.1.0. [§ 9](#9-contract-after-this-lands) is the contract after 0.2.0, and
   [§ 10](#10-retrospect) the retrospect. At this boundary the maintainer chose the backlog batch,
-  [F37](../backlog-retired.md#f37) and [F38](../backlog.md#f38), each the demo's, and promoted no
+  [F37](../backlog-retired.md#f37) and [F38](../backlog-retired.md#f38), each the demo's, and
+  promoted no
   rule, each
   as recommended, via the question card, whose wording was Claude's ([§ 10.5](#105-rules-weighed)).
   `CLAUDE.md`, the skill and `docs/README.md` name no active plan; `ROADMAP.md`, `docs/README.md`
@@ -1143,7 +1144,8 @@ the steps they governed. The rule texts are in `docs/standing-rules.md`, each wi
 | The working agreements of 2026-11-25 | **Kept as agreements**, as Phase 18's [§ 10.5](../forms/phase-18-plan.md#105-rules-weighed) decided | They held: no commit had a second review or a second fix round, and each re-cut was Claude's pre-flight miss, not a round (§ 10.3). They govern how the reviewing chat and the local agents divide a commit, outside this repository | § 10.3 |
 
 At this phase boundary the maintainer chose the backlog batch ([SR48](../standing-rules.md#sr48)):
-[F37](../backlog-retired.md#f37) and [F38](../backlog.md#f38), each the demo's, which ships in no
+[F37](../backlog-retired.md#f37) and [F38](../backlog-retired.md#f38), each the demo's, which ships
+in no
 package.
 F37, demo cases that time out once in a full gate, named this choice for this boundary when its
 third case timed out in step 7; F38, the footer's cached manifests, was below the fix bar. The next
