@@ -9174,14 +9174,68 @@ tells it from a failure.
 
 **What reopens it**: a timeout in a gate run with nothing else running, or a third one.
 
-**The fix** (2026-12-01): timed alone on the maintainer's machine (Windows, Node 26.4.0), three
-runs one after another with nothing else running: 1,859 ms with Jest's cache off (`--no-cache`),
-then 1,161 ms and 177 ms. In a full gate, the three timeouts above are the measurement. The
-case's timeout is 20 s, with that reason beside it in the spec; a hang still fails. The case is not
-lightened: what it checks, the page's value and keys before and after an edit, is the page's
-claim.
+**The fix** (2026-12-01): timed alone on the maintainer's machine (Windows, Node 26.4.0), three runs
+one after another with nothing else running: 1,859 ms with Jest's cache off (`--no-cache`), then
+1,161 ms and 177 ms. In a full gate, the three timeouts above are the measurement. The case's
+timeout was made 20 s, with that reason beside it in the spec; a hang still fails. The case is not
+lightened: what it checks, the page's value and keys before and after an edit, is the page's claim.
+Since 2026-12-19 its 20 s is the demo's default ([F37](#f37)), set in `apps/demo/jest.config.ts`,
+and the case carries none of its own.
 
 *Recorded*: the entry; the probe logs of the pack `mdocs`.
+
+<a id="f37"></a>
+## F37 — Demo cases have each timed out once in a full gate, and passed on the next run
+
+**Package** demo · **Kind** test gap · **Status** **Retired — fixed 2026-12-19**; ships in no
+package. Opened 2026-12-12 by its own docs commit,
+from the first gates of f31a (2026-12-09) and of the [Phase 18 plan](forms/phase-18-plan.md)'s
+step 6 (m18-6a, 2026-12-12); the backlog batch chosen at the Phase 13 plan's boundary
+([SR48](standing-rules.md#sr48)), with [F38](backlog.md#f38)
+
+Cases of `apps/demo`'s specs have reached Jest's 5 s timeout in a full gate
+([SR8](standing-rules.md#sr8)) on the maintainer's machine, and each passed on the next run, alone,
+on the same tree, with no edit. None of those commits changed a file under `apps/demo`:
+
+| Case | When | Next gate |
+| :--- | :--- | :--- |
+| `the template problems page, zoneless › problems: lists the three problems, and none after the expression box holds one #else` (`apps/demo/src/app/features/template/problems.example.spec.ts`) | f31a's first gate, 2026-12-09, on the tree of 2b4560e | Green |
+| `the signals error-policy page, zoneless › error-policy: shows each policy's line, and the value three times once the customer has a name` (`apps/demo/src/app/features/forms-signals/error-policy.example.spec.ts:20`) | The Phase 18 plan's step 6, m18-6a's first gate, 2026-12-12, on the tree of 490df4d | Green |
+| `` the survey-rule page, zoneless › survey-rule: shows the run's values, and the new ones after `Q1:1` changes to 2 in the data box `` (`apps/demo/src/app/use-cases/survey-rule.example.spec.ts:20`) | The Phase 13 plan's step 7, m13-7b's first gate, 2026-12-16, on the tree of 98d6fe9 | Green |
+
+The 2026-12-12 run's message was kept, in `m18-6a/gate.log`, outside the repository:
+`● the signals error-policy page, zoneless › error-policy: …`, with
+`thrown: "Exceeded timeout of 5000 ms for a test.`, and the 2026-12-16 run's in `m13-7b/gate.log`.
+The first was recorded in [backlog-in-flight.md](backlog-in-flight.md) as one timeout, not an
+entry; the second opened this one, as [F36](#f36), the same symptom on the
+dependencies page, was opened at its second; the third is a row here, added by the Phase 13 plan's
+step 8.
+
+**Not measured** by the reviewing chat: it runs no Jest. The timings below are the maintainer's
+machine's, from the pack `mf37b`.
+
+**Scheduled** on 2026-12-18, with [F38](backlog.md#f38), as the backlog batch the maintainer chose
+at the
+[Phase 13 plan](eval-rules/phase-13-plan.md)'s boundary ([SR48](standing-rules.md#sr48)). Until then
+it was not scheduled, by SR48: the timeout fails the gate, so nothing false passes, and the re-run
+tells it from a failure. Meanwhile a prompt that runs the gate re-runs it once, alone, when one demo
+case alone times out, and red twice is a stop.
+
+**What reopens it**: a case timing out twice on one tree, or a timeout in CI. A third demo case
+timing out was also named here, and on 2026-12-16 one did, the third row: the entry stays not
+scheduled while the Phase 13 plan is active ([SR48](standing-rules.md#sr48)), and whether to
+schedule it is the maintainer's at that plan's boundary.
+
+**The fix** (2026-12-19): each case timed alone on the maintainer's machine (Windows, Node 26.4.0,
+Jest 30.2.0), three runs one after another with nothing else running, the first with Jest's cache
+off (`--no-cache`): the template problems case 1,150 ms, then 1,029 ms and 181 ms; the signals
+error-policy case 1,363 ms, then 683 ms and 252 ms; the survey-rule case 1,155 ms, then 369 ms and
+194 ms. In a full gate, the three timeouts above are the measurement, and [F36](#f36)'s on a fourth
+page. The demo's default timeout is 20 s, set in `apps/demo/jest.config.ts` with that reason beside
+it, and F36's case, which carried its own 20 s, now takes the default; a hang still fails. No case
+is lightened, and none changes its subject.
+
+*Recorded*: the entry; the run logs of the pack `mf37b`.
 
 ---
 

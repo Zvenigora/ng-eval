@@ -2,6 +2,11 @@ module.exports = {
   displayName: 'demo',
   preset: '../../jest.preset.js',
   setupFilesAfterEnv: ['<rootDir>/src/test-setup.ts'],
+  // F36 and F37: the demo's default timeout is 20 s, not Jest's 5 s. Under a full gate's load
+  // on the maintainer's machine, cases of four pages passed 5 s, and each passed on the next
+  // run; timed alone, three runs each with nothing else running, none took more than 1,859 ms.
+  // A hang still fails. See `docs/backlog-retired.md` F36 and F37.
+  testTimeout: 20_000,
   coverageDirectory: '../../coverage/apps/demo',
   transform: {
     '^.+\\.(ts|mjs|js|html)$': [

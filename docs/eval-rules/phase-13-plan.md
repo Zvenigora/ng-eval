@@ -827,7 +827,8 @@ the effects, and the report shown. Claude Code writes it and stops for the maint
   `eval-rules` 738, `demo` 34 and `eval-template` 1151; doc-links 513 files, 4101 links, 29
   published, 0 dangling; release-tags 62 rows, 72 tags, all annotated, 0 failing. **8b**, this
   commit: the Outcome and the progress sweep, and two register notes the maintainer chose, on
-  2026-12-18, as recommended, via the question card, to carry with it: [F37](../backlog.md#f37)
+  2026-12-18, as recommended, via the question card, to carry with it:
+  [F37](../backlog-retired.md#f37)
   gains the survey-rule page's timeout in step 7's first gate, a third demo case, and
   [F16](../backlog.md#f16) the Dependabot alerts open after its fix of 2026-12-16. `docs/backlog.md`
   widens this step's Files line. No register entry was opened or fixed. Ships in no package.
@@ -908,7 +909,8 @@ reload that bypasses the cache ([F38](../backlog.md#f38)).
   `eval-core` 0.16.3, `eval-signals` 0.9.0, `eval-forms` 0.10.0, `eval-rules` 0.2.0 and
   `eval-template` 0.1.0. [§ 9](#9-contract-after-this-lands) is the contract after 0.2.0, and
   [§ 10](#10-retrospect) the retrospect. At this boundary the maintainer chose the backlog batch,
-  [F37](../backlog.md#f37) and [F38](../backlog.md#f38), each the demo's, and promoted no rule, each
+  [F37](../backlog-retired.md#f37) and [F38](../backlog.md#f38), each the demo's, and promoted no
+  rule, each
   as recommended, via the question card, whose wording was Claude's ([§ 10.5](#105-rules-weighed)).
   `CLAUDE.md`, the skill and `docs/README.md` name no active plan; `ROADMAP.md`, `docs/README.md`
   and `docs/release-history.md` list Phase 13 as complete; `docs/backlog-in-flight.md` records the
@@ -985,7 +987,8 @@ Its `eval-core` peer stops below 0.17.0, as the other downstream packages' do, s
 
 **Left open.** This phase opened two entries, [A76](../backlog-retired.md#a76), by a commit of its
 own, and [A77](../backlog-retired.md#a77), by step 4, and step 6 fixed both; it leaves none open of
-its own. Step 8's second commit added to [F37](../backlog.md#f37) a third case, from step 7's first
+its own. Step 8's second commit added to [F37](../backlog-retired.md#f37) a third case, from step
+7's first
 gate, and to [F16](../backlog.md#f16) the Dependabot alerts open after F16's fix of 2026-12-16; both
 stay open, and F37 is in the batch (§ 10.5). The reviews' Minors recorded and not fixed are in the
 Outcomes. Two reach the package: step 9's Minor 2, that `emit`'s JSDoc puts the first value `onRun`
@@ -1116,7 +1119,7 @@ before the maintainer's machine ran it.
   before its push to date the CHANGELOG 2026-12-19, npm's UTC date, and the publish held it (steps 9
   and 10).
 - **A third demo case timed out once** in a full gate, step 7's first, and passed on the next run,
-  alone, with no edit: [F37](../backlog.md#f37)'s third row, which made scheduling it the
+  alone, with no edit: [F37](../backlog-retired.md#f37)'s third row, which made scheduling it the
   maintainer's choice at this boundary (§ 10.5).
 - **What npm holds is the maintainer's checkout**, as in Phases 12, 17 and 18: the tarball's files
   equal Claude's build of `19926d7` after line ends (step 10).
@@ -1140,7 +1143,8 @@ the steps they governed. The rule texts are in `docs/standing-rules.md`, each wi
 | The working agreements of 2026-11-25 | **Kept as agreements**, as Phase 18's [§ 10.5](../forms/phase-18-plan.md#105-rules-weighed) decided | They held: no commit had a second review or a second fix round, and each re-cut was Claude's pre-flight miss, not a round (§ 10.3). They govern how the reviewing chat and the local agents divide a commit, outside this repository | § 10.3 |
 
 At this phase boundary the maintainer chose the backlog batch ([SR48](../standing-rules.md#sr48)):
-[F37](../backlog.md#f37) and [F38](../backlog.md#f38), each the demo's, which ships in no package.
+[F37](../backlog-retired.md#f37) and [F38](../backlog.md#f38), each the demo's, which ships in no
+package.
 F37, demo cases that time out once in a full gate, named this choice for this boundary when its
 third case timed out in step 7; F38, the footer's cached manifests, was below the fix bar. The next
 phase is the maintainer's choice; Phases 14 to 16 are designed, with no plan.

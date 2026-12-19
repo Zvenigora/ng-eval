@@ -1122,7 +1122,8 @@ Its `eval-core` peer stops below 0.17.0, as the other downstream packages' do, s
 and its `eval-template` peer stops below 0.2.0, so an `eval-template` 0.2.0 leaves that range too.
 
 **Left open.** The entries this phase opened and did not fix, each in the register:
-[E13](../backlog.md#e13), from step 1, not scheduled; and [F37](../backlog.md#f37), two demo cases
+[E13](../backlog.md#e13), from step 1, not scheduled; and [F37](../backlog-retired.md#f37), two demo
+cases
 that timed out once each, from step 6's first gate and f31a's, and [F38](../backlog.md#f38), the
 footer's cached manifests, from step 10, each opened by a docs commit of its own, not scheduled. The
 reviews' Minors recorded and not fixed are in the Outcomes. Two more, from 18-7b's review (pack
@@ -1140,7 +1141,8 @@ later plan can reuse; each step's Outcome in § 4 says what that step did.
 `@zvenigora/ng-eval-forms` 0.10.0, published 2026-12-13 and tagged at `983cb33`, in ten steps and 13
 commits from 2026-12-10 to 2026-12-13, and this record; Revision 1 was a commit of its own,
 `695aace`, on 2026-12-09. Beside the plan ran three commits of their own: `0495f20`, which opened
-[F37](../backlog.md#f37); `a53ec35`, [F16](../backlog.md#f16)'s re-audit, with `css-what` 8.1.0 in
+[F37](../backlog-retired.md#f37); `a53ec35`, [F16](../backlog.md#f16)'s re-audit, with `css-what`
+8.1.0 in
 range; and `2253323`, which opened [F38](../backlog.md#f38).
 
 | Step | Commits | Trailer | `eval-forms` cases |
@@ -1235,7 +1237,7 @@ before the maintainer's machine ran it; from step 6 the mirror ran whole spec fi
   from a URL's `pathname`, which resolves to `D:\D:\…` on Windows; step 1 changed one line, and its
   pack pins the change.
 - **Two demo cases timed out once each** in a full gate, f31a's and step 6's first, and each passed
-  on the next run, alone, with no edit: [F37](../backlog.md#f37).
+  on the next run, alone, with no edit: [F37](../backlog-retired.md#f37).
 - **The footer can mix deploys.** After step 10's deploy it showed the new commit beside two older
   versions until a reload that bypassed the cache: [F38](../backlog.md#f38).
 - **What npm holds is the maintainer's checkout**, as in Phases 12 and 17: the tarball's files equal

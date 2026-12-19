@@ -7,6 +7,13 @@ This was the "Work in flight" section of `backlog.md` until 2026-11-15. It moved
 that the register's preamble and its entries are read without it. Only its links to the live
 entries changed, from `#a56` to `backlog.md#a56`.
 
+**The backlog batch [F37](backlog-retired.md#f37) and [F38](backlog.md#f38)**, each the demo's,
+chosen at the Phase 13 plan's boundary ([SR48](standing-rules.md#sr48)), runs without a plan and
+ships in no package. mf37c, its first commit, opened no entry and fixed F37: timed alone on the
+maintainer's machine, three runs each, none of its three cases took more than 1,363 ms, so the
+demo's default timeout is 20 s, the one [F36](backlog-retired.md#f36)'s case carried, with that
+reason beside it.
+
 **The [Phase 13 plan](eval-rules/phase-13-plan.md) is complete**, at Revision 1, steps 1 to 11:
 `@zvenigora/ng-eval-rules` 0.2.0, the engine, published 2026-12-19. Step 6 fixed
 the entries scheduled for it: [A76](backlog-retired.md#a76), opened 2026-12-14 by its own docs
@@ -15,12 +22,14 @@ an effect's declaration now read "An effect"; and [A77](backlog-retired.md#a77),
 by step 4, from the reviewing chat's sandbox work for it, whose fix has `evaluateRule`'s and
 `evaluateInit`'s `@throws` name what the facts throw as their prototype is read, and step 7 wrote
 the README's sentence. Step 8, the demo page, fixed no entry and opened none; its second commit
-added the survey-rule page's timeout, in step 7's first gate, to [F37](backlog.md#f37)'s cases, and
+added the survey-rule page's timeout, in step 7's first gate, to [F37](backlog-retired.md#f37)'s
+cases, and
 the Dependabot alerts open after [F16](backlog.md#f16)'s fix of 2026-12-16 to that entry. Step 9,
 the release commit, opened and fixed no entry, and released A76's and A77's fixes in `eval-rules`
 0.2.0, published 2026-12-19; step 10, the record, and step 11, the retrospect, opened and fixed
 none. At the plan's boundary, step 11 records the batch the maintainer chose
-([SR48](standing-rules.md#sr48)): [F37](backlog.md#f37) and [F38](backlog.md#f38), each the demo's,
+([SR48](standing-rules.md#sr48)): [F37](backlog-retired.md#f37) and [F38](backlog.md#f38), each the
+demo's,
 which ships in no package.
 
 **The backlog batch for `eval-core` 0.16.3**, chosen at Phase 18's boundary
@@ -46,7 +55,8 @@ Step 1 fixed no entry and opened [E13](backlog.md#e13), not scheduled
 refused until an `eval-template` minor renders over a case-insensitive signal context. Steps 2 to 11
 opened and fixed no entry. Step 6's first gate timed out one demo case, the signals error-policy
 page's, and its re-run, alone, on the same tree, was green: the second demo timeout, after f31a's,
-below, so [F37](backlog.md#f37) was opened by its own docs commit, on 2026-12-12, not scheduled
+below, so [F37](backlog-retired.md#f37) was opened by its own docs commit, on 2026-12-12, not
+scheduled
 ([SR48](standing-rules.md#sr48)). After step 10's `Pages` deploy the footer showed the new commit
 beside two older versions until a reload that bypassed the cache, so [F38](backlog.md#f38) was
 opened by its own docs commit, on 2026-12-13, not scheduled. At the boundary after it, step 11,
@@ -77,7 +87,8 @@ the three problems, and none after the expression box holds one #else", at Jest'
 (`apps/demo/src/app/features/template/problems.example.spec.ts`), and its re-run, alone on the same
 tree, was green: the first recorded timeout of that case, kept here and not as an entry, as
 [F36](backlog-retired.md#f36) was opened at its second; a second demo timeout, in the Phase 18
-plan's step 6, opened [F37](backlog.md#f37), which holds both. The register's history keeps its
+plan's step 6, opened [F37](backlog-retired.md#f37), which holds both. The register's history keeps
+its
 Unreleased row for the next release.
 
 **The backlog batch for `eval-rules` 0.1.1**, chosen at Phase 17's boundary
