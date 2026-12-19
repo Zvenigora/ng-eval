@@ -4696,7 +4696,7 @@ undefined".
 <a id="a76"></a>
 ## A76 — `compileRule`'s messages for an effect's declaration read "A effect"
 
-**Package** rules · **Kind** fix · **Status** **Retired — fixed** by the [Phase 13 plan](eval-rules/phase-13-plan.md)'s step 6 (d82e6b4); released in `eval-rules` 0.2.0, pending publish: each message reads "An effect" for an effect, and a row witnesses each. Opened 2026-12-14 by its own docs commit, from the reviewing chat's sandbox work for the plan's step 3 (pack `m13-3a`); scheduled for step 6 by the maintainer on 2026-12-14, as recommended, via the question card
+**Package** rules · **Kind** fix · **Status** **Retired — fixed 2026-12-16** by the [Phase 13 plan](eval-rules/phase-13-plan.md)'s step 6 (d82e6b4); released in `eval-rules` 0.2.0, published 2026-12-19, tagged at 19926d7: each message reads "An effect" for an effect, and a row witnesses each. Opened 2026-12-14 by its own docs commit, from the reviewing chat's sandbox work for the plan's step 3 (pack `m13-3a`); scheduled for step 6 by the maintainer on 2026-12-14, as recommended, via the question card
 
 `compileRule` checks the declared names, and builds its `invalid-declaration` messages for a
 declaration from one template, `A ${kind}`, whose `kind` is `function` or `effect`
@@ -4723,7 +4723,7 @@ for each message's effect form, and a line in the CHANGELOG's `[Unreleased]`.
 <a id="a77"></a>
 ## A77 — `evaluateRule` and `evaluateInit` pass on what the facts throw as their prototype is read
 
-**Package** rules · **Kind** fix · **Status** **Retired — fixed** by the [Phase 13 plan](eval-rules/phase-13-plan.md)'s step 6 (d82e6b4); released in `eval-rules` 0.2.0, pending publish: each function's `@throws` names it, and a row witnesses each; step 7 wrote the README's sentence. Opened 2026-12-15 by the plan's step 4 (pack `m13-4a`), from the reviewing chat's sandbox work for it; scheduled for step 6 by the maintainer on 2026-12-15, as recommended, via the question card
+**Package** rules · **Kind** fix · **Status** **Retired — fixed 2026-12-16** by the [Phase 13 plan](eval-rules/phase-13-plan.md)'s step 6 (d82e6b4); released in `eval-rules` 0.2.0, published 2026-12-19, tagged at 19926d7: each function's `@throws` names it, and a row witnesses each; step 7 wrote the README's sentence. Opened 2026-12-15 by the plan's step 4 (pack `m13-4a`), from the reviewing chat's sandbox work for it; scheduled for step 6 by the maintainer on 2026-12-15, as recommended, via the question card
 
 Before any field runs, `evaluateRule` and `evaluateInit` check that the facts are a plain object by
 reading their prototype (`checkFacts`, in `rule-context.ts`). Facts whose prototype read throws,

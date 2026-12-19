@@ -1,12 +1,13 @@
 # Phase 13 Plan — `@zvenigora/ng-eval-rules` 0.2.0, the engine
 
-**Status: Revision 1, active: steps 1 to 9 done, `eval-rules` 0.2.0 released, pending publish;
-step 10 next.** Step 1 ran
+**Status: Revision 1, active: steps 1 to 10 done, `eval-rules` 0.2.0 published 2026-12-19; step
+11 next.** Step 1 ran
 [§ 1.3](#13-mechanism-questions-measured)'s measurements again on the maintainer's machine and made
 the plan active; step 2 built R8, `createRuleEngine` and `load`; step 3 built `emit`, the batch, the
 sink and the report; step 4 built the queue and the loop guard; step 5 built conflicts; step 6 built
 the `onError` batch and `init()`; step 7 wrote the README's section on the engine; step 8
-added the demo page; step 9, the release commit, released `eval-rules` 0.2.0, pending publish.
+added the demo page; step 9, the release commit, released `eval-rules` 0.2.0, published
+2026-12-19; step 10 recorded the publish.
 
 The design is [`design-session.md`](design-session.md)'s
 [§ 2.5](design-session.md#25-rule-sets-and-workflows) and [§ 2.6](design-session.md#26-the-engine),
@@ -874,6 +875,27 @@ status row, first, with its tag, the tag paragraph's counts, the register histor
 made the release's, A76's and A77's entries dated, `CLAUDE.md`'s "Published at", and the progress
 sweep. Then the maintainer starts the `Pages` workflow from `master` and reads the footer after a
 reload that bypasses the cache ([F38](../backlog.md#f38)).
+
+- **Outcome** (2026-12-18, Revision 1). One commit (pack `m13-10a`): Claude's exact patch, applied,
+  gated and committed by Antigravity; docs only, no review. The release: 19926d7 pushed;
+  `eval-rules` 0.2.0 published from the `dist/` of `m13-9a2`'s gate, at 2026-12-19 01:19 UTC by npm,
+  so the CHANGELOG's date holds; `latest` is 0.2.0 and access public; the annotated tag
+  `eval-rules@0.2.0` is on 19926d7 and on the remote. The published tarball's files are those of a
+  build of 19926d7 in the reviewing chat's sandbox, file for file, after line ends. The Publication
+  status row is first, with its tag; the tag paragraph counts it; the register history's
+  *Unreleased* row is 0.2.0's, with a new empty one; [A76](../backlog-retired.md#a76)'s and
+  [A77](../backlog-retired.md#a77)'s index rows and entries read fixed 2026-12-16, published
+  2026-12-19, tagged at 19926d7. `CLAUDE.md`'s "Published at" is 0.2.0, and its package line names
+  `createRuleEngine`. Step 9's review found four Minors: 1 and 3 were folded into 19926d7 by the
+  amend; 2, that `emit`'s JSDoc puts the first value `onRun` or `onError` threw under a
+  `@throws TypeError` tag, while the code rethrows that value as it is (read from the code, not
+  measured; in the `.d.ts` since steps 4 and 6; `init()`'s JSDoc uses an untyped `@throws`), is left
+  for a later release, for step 11 to record in § 9; 4, `CLAUDE.md`'s package line, is done here,
+  and `package.json`'s `description`, which does not name the engine, is not false and stays. No
+  register entry opened or fixed. Gate on the commit: `eval-core` 3583, `eval-signals` 478,
+  `eval-forms` 589, `eval-rules` 738, `demo` 34 and `eval-template` 1151; doc-links 513 files, 4123
+  links, 29 published, 0 dangling; release-tags 63 rows, 73 tags, all annotated, 0 failing. The
+  `Pages` deploy from `master` and the footer read follow this commit; step 11 records them.
 
 ### Step 11 — The retrospect
 
