@@ -8,6 +8,26 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+- **A rule's `kind` and `exports`.** `compileRule` accepts `kind: 'rule'`, and gives `invalid-field`
+  at `kind` for any other value. It accepts `exports`, `{ name, value }[]`, typed by the new
+  `RuleExport`: each `name` an identifier, no other export's, and one `eval-core` reads as
+  `run.<name>`, `refused-name` otherwise; each `value` one expression, whatever `statements` is,
+  which reads every calculation. A run does not evaluate an export.
+- **`run.<name>` and `run?.<name>`** compile in a filter's `when`, a calculation, a case's `if`, an
+  output's items and an export's `value`. A run binds `run` as its own, with no member, so the read
+  gives `undefined`, unless `eval-core` refuses the name, as it refuses `toString`, and then the run
+  fails; a fact named `run` is not reached, as a fact named `calc` or `event` is not; called after
+  the run, a function a field gave reads the facts' `run`, as it reads their `calc` and `event`
+  ([E10](../../docs/backlog.md#e10)).
+
+### Changed
+- **The `reserved-name` messages for `run` and `labels`.** 0.2.0 refused both anywhere, saying that
+  nothing read them in that release. `run` used other than as `run.<name>` or `run?.<name>` is
+  refused with a message saying so, and `run.<name>` in an `onInit` or `onError` item with a message
+  naming the section; `labels` is still refused anywhere, its message now saying that only a
+  branch's guard reads it, as `labels.<ruleId>.<decision>`.
+
 ---
 
 ## [0.2.0] - 2026-12-19

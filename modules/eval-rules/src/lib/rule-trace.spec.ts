@@ -288,7 +288,7 @@ describe("the names read, § 3.6 as finding 19 has them, under the rule's debug"
     expect(fields(result.trace.entries).get('calculations[0].value')?.namesRead).toStrictEqual(['missing']);
   });
 
-  it('holds no calc name, no function and no effect, which the run binds (finding 6)', () => {
+  it('holds no calc name, no run name, no function and no effect, which the run binds (finding 6)', () => {
     const rule = compiled(
       {
         id: 'r',
@@ -296,16 +296,21 @@ describe("the names read, § 3.6 as finding 19 has them, under the rule's debug"
         calculations: [
           { name: 'a', value: '2' },
           { name: 'b', value: 'twice(calc.a) + fact' },
+          { name: 'c', value: 'run.total ?? fact' },
         ],
         decisions: [{ name: 'd', cases: [{ value: 'on' }] }],
         outputs: [{ on: { decision: 'd', is: 'on' }, items: ['setValue("b", calc.b)'] }],
       },
       { functions: ['twice'], ...EFFECTS }
     );
-    const result = evaluateRule(rule, { facts: { fact: 1 }, functions: { twice: (n: number) => n * 2 } });
-    expect(result.calc).toEqual({ a: 2, b: 5 });
+    const result = evaluateRule(rule, {
+      facts: { fact: 1, run: { total: 9 } },
+      functions: { twice: (n: number) => n * 2 },
+    });
+    expect(result.calc).toEqual({ a: 2, b: 5, c: 1 });
     const byPath = fields(result.trace.entries);
     expect(byPath.get('calculations[1].value')?.namesRead).toStrictEqual(['fact']);
+    expect(byPath.get('calculations[2].value')?.namesRead).toStrictEqual(['fact']);
     expect(byPath.get('outputs[0].items[0]')?.namesRead).toStrictEqual([]);
   });
 

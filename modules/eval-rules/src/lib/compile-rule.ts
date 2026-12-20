@@ -32,8 +32,9 @@ import {
  * Every check here reads a tree and runs no expression of the rule, so none
  * of them stands in a write's path. The one thing that runs is `eval-core`
  * itself, on a text this function writes: the name probes, which ask
- * `eval-core` whether it will read `calc.<name>` and call `<name>()`, so that
- * its own guard decides, and its own list is not copied here (finding 11).
+ * `eval-core` whether it will read `calc.<name>` and `run.<name>`, and call
+ * `<name>()`, so that its own guard decides, and its own list is not copied
+ * here (finding 11).
  */
 
 /**
@@ -191,6 +192,14 @@ export interface CompiledRuleInternals {
     readonly event: string;
     readonly match?: Readonly<Record<string, unknown>>;
   }[];
+  /** Each export, its name and its value compiled, in order. */
+  readonly exports: readonly { readonly name: string; readonly value: CompiledExpression }[];
+  /**
+   * Each `run.<name>` the rule reads, with the path of the field that reads
+   * it, once per field and name, in the order the walk met them: what a rule
+   * engine's `load` checks against a workflow.
+   */
+  readonly runReads: readonly { readonly name: string; readonly path: string }[];
 }
 
 const internals = new WeakMap<CompiledRule, CompiledRuleInternals>();
@@ -204,8 +213,8 @@ export const compiledRuleInternals = (rule: CompiledRule): CompiledRuleInternals
 // ---------------------------------------------------------------------------
 
 const RULE_FIELDS = [
-  'id', 'name', 'description', 'meta', 'active', 'strict', 'statements', 'debug',
-  'triggers', 'filter', 'onInit', 'calculations', 'decisions', 'outputs', 'onError',
+  'id', 'kind', 'name', 'description', 'meta', 'active', 'strict', 'statements', 'debug',
+  'triggers', 'filter', 'onInit', 'calculations', 'decisions', 'outputs', 'exports', 'onError',
 ] as const;
 const TRIGGER_FIELDS = ['event', 'match'] as const;
 const FILTER_FIELDS = ['match', 'when'] as const;
@@ -214,6 +223,7 @@ const DECISION_FIELDS = ['name', 'strict', 'cases'] as const;
 const CASE_FIELDS = ['if', 'value'] as const;
 const OUTPUT_FIELDS = ['on', 'items'] as const;
 const ON_FIELDS = ['decision', 'is'] as const;
+const EXPORT_FIELDS = ['name', 'value'] as const;
 
 const OPTIONS = ['statements', 'colonIdentifiers', 'functions', 'effects'] as const;
 
@@ -222,8 +232,9 @@ const IDENTIFIER = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
 
 /**
  * Names a rule cannot bind (§ 3.4): `calc` is its calculations, `event` what
- * the run was given, `error` what an `onError` item reads, and `labels` and
- * `run` are kept for Phase 14.
+ * the run was given, `error` what an `onError` item reads, `run` the exports
+ * of a workflow's earlier rules, and `labels` what a branch's guard reads (the
+ * Phase 14 plan's R7 to R9).
  */
 const RESERVED = new Set(['calc', 'event', 'error', 'labels', 'run']);
 
@@ -381,6 +392,8 @@ interface Site {
   readonly statements: boolean;
   /** The calculation names assigned before this field. */
   readonly assigned: ReadonlySet<string>;
+  /** An `onInit` or an `onError` item, which reads no `run.<name>` (the Phase 14 plan's R9). */
+  readonly noRun?: 'onInit' | 'onError';
 }
 
 type Role = 'binding' | 'assignment target' | 'deleted' | 'value';
@@ -398,6 +411,9 @@ class RuleCompiler {
    * naming one does not repeat as `unknown-decision`.
    */
   private readonly rejectedDecisions = new Set<string>();
+  /** Each `run.<name>` read, once per field and name. */
+  private readonly runReads: { readonly name: string; readonly path: string }[] = [];
+  private readonly runReadKeys = new Set<string>();
 
   constructor(private readonly settings: Settings) {
     this.parserOptions = {
@@ -428,6 +444,16 @@ class RuleCompiler {
     }
     this.unknownFields(rule, RULE_FIELDS, '', 'a rule');
 
+    const kind = own(rule, 'kind');
+    if (kind !== undefined && kind !== 'rule') {
+      this.problem(
+        'invalid-field',
+        'kind',
+        `A rule's kind is 'rule', or absent, and ${describe(kind)} is not: a sequence or a branch is ` +
+        `loaded by a rule engine, not compiled by compileRule.`
+      );
+    }
+
     const id = own(rule, 'id');
     if (id === undefined) {
       this.problem('missing-field', 'id', 'A rule has an id.');
@@ -457,6 +483,7 @@ class RuleCompiler {
     const calculations = this.section(rule, 'calculations');
     const decisions = this.section(rule, 'decisions');
     const outputs = this.section(rule, 'outputs');
+    const exportEntries = this.section(rule, 'exports');
     const onError = this.section(rule, 'onError');
 
     const calculationNames = this.calculationNames(calculations);
@@ -466,7 +493,7 @@ class RuleCompiler {
     const compiledTriggers = this.triggers(triggers);
     const filter = this.filter(own(rule, 'filter'), statements);
     const compiledOnInit = onInit.map((item, index) =>
-      this.item(item, `onInit[${index}]`, none, false)
+      this.item(item, `onInit[${index}]`, none, false, 'onInit')
     );
 
     const steps: CompiledStep[] = [];
@@ -513,8 +540,10 @@ class RuleCompiler {
       }
     });
 
+    const compiledExports = this.exports(exportEntries, assigned);
+
     const compiledOnError = onError.map((item, index) =>
-      this.item(item, `onError[${index}]`, none, true)
+      this.item(item, `onError[${index}]`, none, true, 'onError')
     );
 
     this.refusedCalculationNames(calculations, calculationNames);
@@ -534,6 +563,8 @@ class RuleCompiler {
       steps,
       onError: compiledOnError as CompiledExpression[],
       triggers: compiledTriggers,
+      exports: compiledExports,
+      runReads: [...this.runReads],
     };
   }
 
@@ -856,6 +887,62 @@ class RuleCompiler {
     }
   }
 
+  /**
+   * The exports (the Phase 14 plan's D5): each name an identifier, once, and
+   * one `eval-core` reads as `run.<name>`; each value one expression, whatever
+   * `statements` is (P-1), which reads every calculation.
+   */
+  private exports(
+    entries: readonly unknown[],
+    assigned: ReadonlySet<string>
+  ): { readonly name: string; readonly value: CompiledExpression }[] {
+    const compiled: { readonly name: string; readonly value: CompiledExpression }[] = [];
+    const names = new Set<string>();
+    entries.forEach((entry, index) => {
+      const path = `exports[${index}]`;
+      if (!isPlainObject(entry)) {
+        this.problem('invalid-field', path, 'An export is an object.');
+        return;
+      }
+      this.unknownFields(entry, EXPORT_FIELDS, path, 'an export');
+      let name: string | undefined;
+      const rawName = own(entry, 'name');
+      if (rawName === undefined) {
+        this.missing(`${path}.name`, 'An export has a name.');
+      } else if (typeof rawName !== 'string' || !IDENTIFIER.test(rawName)) {
+        this.problem(
+          'invalid-name',
+          `${path}.name`,
+          `An export's name is an identifier, [A-Za-z_$][A-Za-z0-9_$]*, and ${describe(rawName)} is not.`
+        );
+      } else if (names.has(rawName)) {
+        this.problem('duplicate-name', `${path}.name`, `"${rawName}" names an earlier export too.`);
+      } else {
+        names.add(rawName);
+        const refused = refusal(() =>
+          call(
+            compile(parse(`run.${rawName}`, { ...defaultParserOptions })),
+            EvalState.fromContext({ run: Object.create(null) })
+          )
+        );
+        if (refused === undefined) {
+          name = rawName;
+        } else {
+          this.problem('refused-name', `${path}.name`, `eval-core refuses the read run.${rawName}: ${refused}`);
+        }
+      }
+      const value = own(entry, 'value') === undefined
+        ? this.missing(`${path}.value`, 'An export has a value.')
+        : this.expression(own(entry, 'value'), {
+            path: `${path}.value`, item: false, onError: false, statements: false, assigned,
+          });
+      if (name !== undefined && value !== undefined) {
+        compiled.push({ name, value });
+      }
+    });
+    return compiled;
+  }
+
   // -------------------------------------------------------------------------
   // Declarations and name probes (§ 3.4, finding 11, § 8 q6)
   // -------------------------------------------------------------------------
@@ -1018,9 +1105,10 @@ class RuleCompiler {
     text: unknown,
     path: string,
     assigned: ReadonlySet<string>,
-    onError: boolean
+    onError: boolean,
+    noRun?: 'onInit' | 'onError'
   ): CompiledExpression | undefined {
-    const site: Site = { path, item: true, onError, statements: false, assigned };
+    const site: Site = { path, item: true, onError, statements: false, assigned, ...(noRun ? { noRun } : {}) };
     const program = this.parse(text, path);
     if (program === undefined) {
       return undefined;
@@ -1141,8 +1229,8 @@ class RuleCompiler {
 
   /**
    * One walk of the tree for the checks that read names and node types:
-   * `this`, the async forms, the reserved names, the declared names and the
-   * `calc.` reads.
+   * `this`, the async forms, the reserved names, the declared names, and the
+   * `calc.` and `run.` reads.
    *
    * `fullAncestor` reports each node once, with the type it was dispatched
    * under: a binding or an assignment target reaches it as a
@@ -1228,12 +1316,15 @@ class RuleCompiler {
       case 'calc':
         this.calc(node, ancestors, role, site);
         return;
-      case 'labels':
       case 'run':
+        this.run(node, ancestors, role, site);
+        return;
+      case 'labels':
         this.problem(
           'reserved-name',
           site.path,
-          `${name} is a reserved name, and nothing reads it in this release; here it is ${roleText(role)}.`
+          `labels is read only by a branch's guard, as labels.<ruleId>.<decision>, and never by a rule; ` +
+          `here it is ${roleText(role)}.`
         );
         return;
       case 'error':
@@ -1277,31 +1368,16 @@ class RuleCompiler {
    * against the calculations assigned before this field.
    */
   private calc(node: IdentifierNode, ancestors: readonly AnyNode[], role: Role, site: Site): void {
-    const parent = ancestors[ancestors.length - 2];
-    const member =
-      role === 'value' &&
-      parent !== undefined &&
-      parent.type === 'MemberExpression' &&
-      parent.object === node &&
-      !parent.computed &&
-      parent.property.type === 'Identifier'
-        ? parent
-        : undefined;
-    if (member === undefined) {
-      const what =
-        role !== 'value'
-          ? roleText(role)
-          : parent?.type === 'MemberExpression' && parent.object === node && parent.computed
-            ? 'the object of a computed member'
-            : 'read as a value';
+    const use = memberUse(node, ancestors, role);
+    if (typeof use === 'string') {
       this.problem(
         'reserved-name',
         site.path,
-        `calc is read only as calc.<name> or calc?.<name>, and here it is ${what}.`
+        `calc is read only as calc.<name> or calc?.<name>, and here it is ${use}.`
       );
       return;
     }
-    if (isWritten(member, ancestors, ancestors.length - 2)) {
+    if (use.written) {
       this.problem(
         'reserved-name',
         site.path,
@@ -1310,7 +1386,7 @@ class RuleCompiler {
       );
       return;
     }
-    const name = (member.property as IdentifierNode).name;
+    const name = use.name;
     if (site.onError) {
       this.problem(
         'calculation-in-on-error',
@@ -1327,6 +1403,47 @@ class RuleCompiler {
       );
     }
   }
+
+  /**
+   * `run` has one use, as `calc` has: the object of a non-computed member
+   * read, `run.name` or `run?.name`, outside an `onInit` and an `onError`
+   * item (the Phase 14 plan's R9). Each such read is recorded, once per field
+   * and name, for a rule engine's `load`, which checks it against the
+   * workflow (D9).
+   */
+  private run(node: IdentifierNode, ancestors: readonly AnyNode[], role: Role, site: Site): void {
+    const use = memberUse(node, ancestors, role);
+    if (typeof use === 'string') {
+      this.problem(
+        'reserved-name',
+        site.path,
+        `run is read only as run.<name> or run?.<name>, and here it is ${use}.`
+      );
+      return;
+    }
+    if (use.written) {
+      this.problem(
+        'reserved-name',
+        site.path,
+        'run is read only as run.<name> or run?.<name>, and here it is the object of a written member: ' +
+        'a rule exports run.<name>, and no expression writes it.'
+      );
+      return;
+    }
+    if (site.noRun !== undefined) {
+      this.problem(
+        'reserved-name',
+        site.path,
+        `An ${site.noRun} item reads no run.<name> in this release, and this one reads run.${use.name}.`
+      );
+      return;
+    }
+    const key = `${site.path}\u0000${use.name}`;
+    if (!this.runReadKeys.has(key)) {
+      this.runReadKeys.add(key);
+      this.runReads.push({ name: use.name, path: site.path });
+    }
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -1338,6 +1455,38 @@ type AnyNode = Parameters<Parameters<typeof full>[1]>[0];
 type ProgramNode = Extract<NonNullable<ReturnType<typeof parse>>, { type: 'Program' }>;
 type IdentifierNode = Extract<AnyNode, { type: 'Identifier' }>;
 type CallNode = Extract<AnyNode, { type: 'CallExpression' }>;
+
+/**
+ * How a name with one use, `calc` or `run`, is used: the member it is the
+ * object of, read as `name.member` or `name?.member`, and whether that member
+ * is written; or, for any other use, what it is instead, as a message says
+ * it.
+ */
+const memberUse = (
+  node: IdentifierNode,
+  ancestors: readonly AnyNode[],
+  role: Role
+): { readonly name: string; readonly written: boolean } | string => {
+  const parent = ancestors[ancestors.length - 2];
+  if (
+    role === 'value' &&
+    parent !== undefined &&
+    parent.type === 'MemberExpression' &&
+    parent.object === node &&
+    !parent.computed &&
+    parent.property.type === 'Identifier'
+  ) {
+    return {
+      name: (parent.property as IdentifierNode).name,
+      written: isWritten(parent, ancestors, ancestors.length - 2),
+    };
+  }
+  return role !== 'value'
+    ? roleText(role)
+    : parent?.type === 'MemberExpression' && parent.object === node && parent.computed
+      ? 'the object of a computed member'
+      : 'read as a value';
+};
 
 /**
  * Why an item's expression is not one call of a declared effect, or

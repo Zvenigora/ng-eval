@@ -31,7 +31,7 @@ export interface RuleTrace {
  *   `customer.address.city` read from the facts, `customer`,
  *   `customer.address` and `customer.address.city`; for `missing + 1` over
  *   facts that do not hold `missing`, `missing`), holding no name the run
- *   binds: `calc`, `event`, a declared function or an effect; `evalTrace`,
+ *   binds: `calc`, `event`, `run`, a declared function or an effect; `evalTrace`,
  *   `eval-core`'s trace of the field, its items as `eval-core` recorded them;
  *   and `evalTraceTruncated`, whether `eval-core` stopped it at its bound, its
  *   first 10,000 values.

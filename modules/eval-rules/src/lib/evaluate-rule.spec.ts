@@ -275,7 +275,7 @@ describe('evaluateRule, § 3.5 line 2: the input is checked, and a failure throw
 });
 
 describe('evaluateRule, § 3.5 line 3: one context, one pushed scope', () => {
-  it('answers calc, event and a function from the run, not from facts of those names (finding 6)', () => {
+  it('answers calc, event, run and a function from the run, not from facts of those names (finding 6)', () => {
     const rule = compiled(
       {
         id: 'r',
@@ -284,16 +284,21 @@ describe('evaluateRule, § 3.5 line 3: one context, one pushed scope', () => {
           { name: 'y', value: 'calc.x' },
           { name: 'e', value: 'event' },
           { name: 't', value: 'twice(2)' },
+          { name: 'r', value: 'run.total' },
+          { name: 'o', value: 'run?.total' },
         ],
       },
       { functions: ['twice'] }
     );
     const result = evaluateRule(rule, {
-      facts: { calc: { x: 'facts' }, event: 'facts', twice: 'facts' },
+      facts: { calc: { x: 'facts' }, event: 'facts', twice: 'facts', run: { total: 'facts' } },
       event: 'the event',
       functions: { twice: (n: number) => n * 2 },
     });
     expect(result.calc).toEqual({ x: 'rule', y: 'rule', e: 'the event', t: 4 });
+    expect(Object.keys(result.calc)).toEqual(['x', 'y', 'e', 't', 'r', 'o']);
+    expect(result.calc['r']).toBeUndefined();
+    expect(result.calc['o']).toBeUndefined();
   });
 
   it("pops its scope when the run ends: a function a field gave reads the facts' names after it (E10)", () => {
@@ -305,18 +310,64 @@ describe('evaluateRule, § 3.5 line 3: one context, one pushed scope', () => {
           { name: 'k', value: '"run"' },
           { name: 'f', value: '() => calc.k' },
           { name: 'h', value: '() => event' },
+          { name: 'q', value: '() => run.total' },
           { name: 'g', value: '() => (obj.z = 1)' },
         ],
       }),
-      { facts: { calc: { k: 'facts' }, event: 'facts', obj }, event: 'the event' }
+      { facts: { calc: { k: 'facts' }, event: 'facts', run: { total: 'facts' }, obj }, event: 'the event' }
     );
     expect(result.status).toBe('completed');
     expect((result.calc['f'] as () => unknown)()).toBe('facts');
     expect((result.calc['h'] as () => unknown)()).toBe('facts');
+    expect((result.calc['q'] as () => unknown)()).toBe('facts');
     expect(() => (result.calc['g'] as () => unknown)()).toThrow(
       "Cannot assign to member 'z': a rule's expression may write only into objects it created."
     );
     expect(obj).toEqual({});
+  });
+
+  it('reads run.<name> as undefined in a filter, a case and an item, over facts holding run (Phase 14 step 2)', () => {
+    const result = evaluateRule(
+      compiled(
+        {
+          id: 'r',
+          filter: { when: 'run.ok === undefined' },
+          decisions: [{ name: 'd', cases: [{ if: 'run?.tier === undefined', value: 'none' }, { value: 'some' }] }],
+          outputs: [{ on: { decision: 'd', is: 'none' }, items: ['setValue("x", run.total)'] }],
+        },
+        EFFECTS
+      ),
+      { facts: { run: { ok: true, tier: 1, total: 5 } } }
+    );
+    expect(result.status).toBe('completed');
+    expect(result.labels).toEqual({ d: 'none' });
+    expect(result.effects).toEqual([{ name: 'setValue', args: ['x', undefined] }]);
+    expect(result.effects[0].args).toHaveLength(2);
+  });
+
+  it('fails the run for run.toString and run?.valueOf, names eval-core refuses (Phase 14 step 2)', () => {
+    failedWith(
+      { rule: compiled({ id: 'r', calculations: [{ name: 'x', value: 'run.toString' }] }), input: { facts: {} } },
+      'Access to dangerous property "toString" is blocked for security reasons'
+    );
+    failedWith(
+      { rule: compiled({ id: 'r', filter: { when: 'run?.valueOf === undefined' } }), input: { facts: {} } },
+      'Access to dangerous property "valueOf" is blocked for security reasons'
+    );
+  });
+
+  it('does not evaluate an export (Phase 14 step 2)', () => {
+    let calls = 0;
+    const result = evaluateRule(
+      compiled(
+        { id: 'r', calculations: [{ name: 'x', value: '1' }], exports: [{ name: 'n', value: 'count() + calc.x' }] },
+        { functions: ['count'] }
+      ),
+      { facts: {}, functions: { count: () => ++calls } }
+    );
+    expect(result.status).toBe('completed');
+    expect(calls).toBe(0);
+    expect(result.trace.entries.map((entry) => entry.path)).toEqual(['calculations[0].value']);
   });
 
   it('binds a host function as given, and records an effect by its declared name', () => {

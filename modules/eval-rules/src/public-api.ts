@@ -6,6 +6,7 @@ export type {
   RuleDecision,
   RuleDecisionCase,
   RuleOutput,
+  RuleExport,
 } from './lib/rule';
 export type {
   CompileRuleResult,

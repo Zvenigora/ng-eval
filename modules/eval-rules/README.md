@@ -106,6 +106,7 @@ problem, `unknown-field`.
 | Field | Type | In a run |
 | :--- | :--- | :--- |
 | `id` | A non-empty string | Any text: it need not be an identifier |
+| `kind` | `'rule'`, or absent | Not read; any other value is `invalid-field` |
 | `name`, `description` | Strings | Not read |
 | `meta` | Any JSON value | Not read: the host's own data about the rule |
 | `active` | A boolean, default `true` | `false` makes every evaluation of the rule do nothing |
@@ -118,18 +119,24 @@ problem, `unknown-field`.
 | `calculations` | `{ name, when?, value }[]` | In order: `when`, if present, then `value`, which becomes `calc.<name>`; a falsy `when` skips its `value` |
 | `decisions` | `{ name, strict?, cases: { if?, value }[] }[]` | In order: the label is the `value` of the first case whose `if` is truthy or absent; with none, the decision has no label |
 | `outputs` | `{ on: { decision, is }, items }[]` | In order: when the decision's label is one of `is`, the items run |
+| `exports` | `{ name, value }[]` | Not evaluated: `compileRule` checks each export and compiles its `value` |
 | `onError` | Effect items, which may read `error` | Run by the engine after an event's batch: when the rule's run failed, or the batch held an effect of the rule and failed or was refused |
 
 A calculation's and a decision's `name` is an identifier, `[A-Za-z_$][A-Za-z0-9_$]*`, and a
-decision's is neither a calculation's nor another decision's. A case's `value` is a label, a
-constant and not an expression: a string, a finite number or a boolean. A case with no `if`
-always matches, so it is the last: a case after it is `unreachable-case`. A decision's `strict`
-overrides the rule's. An output's `is` is one label or a non-empty list of labels, each the
+decision's is neither a calculation's nor another decision's. An export's `name` is an identifier
+too, and no other export's, and its `value` is one expression, whatever `statements` is. A case's
+`value` is a label, a constant and not an expression: a string, a finite number or a boolean. A case
+with no `if` always matches, so it is the last: a case after it is `unreachable-case`. A decision's
+`strict` overrides the rule's. An output's `is` is one label or a non-empty list of labels, each the
 label of a case of its decision.
 
 An expression reads a fact by its name, a calculation's value as `calc.<name>`, the event as
-`event`, and a declared function by its name; Problem codes lists what `compileRule` refuses. An
-effect item is one call of a declared effect, which the run records.
+`event`, and a declared function by its name; Problem codes lists what `compileRule` refuses. A
+filter's `when`, a calculation, a case's `if`, an output's items and an export's `value` may also
+read `run.<name>` or `run?.<name>`. A run gives `run` no member in this release, so such a read
+gives `undefined`, unless `eval-core` refuses the name, as it refuses `toString`, and then the run
+fails; a fact named `run` is not reached. An effect item is one call of a declared effect, which the
+run records.
 
 A `match` is a pattern with no operators. A scalar matches a value `===` to it. An array is
 any-of: it matches a value that one of its elements matches, and an array that holds such a
@@ -181,11 +188,11 @@ The list of codes is open: a later release may add one, so a host handles a code
 | `invalid-field` | A field holds a value of the wrong kind; a `match` nests more than 64 arrays and objects, itself the first, or holds more than 100,000 values, counting itself and a value once on each path to it; a `match`'s walk stopped at its 101st problem, the last saying so |
 | `missing-field` | A required field is absent |
 | `unknown-field` | A field the format does not list |
-| `invalid-name` | A calculation's or a decision's name is not an identifier |
-| `duplicate-name` | A decision's name is a calculation's or another decision's |
+| `invalid-name` | A calculation's, a decision's or an export's name is not an identifier |
+| `duplicate-name` | A decision's name is a calculation's or another decision's, or an export's name another export's |
 | `duplicate-id` | In a set an engine loads, a rule that compiled has the `id` of an earlier rule that compiled; `compileRule` alone never gives it |
 | `invalid-declaration` | A declared function or effect has a reserved name, is declared twice, or is not one identifier |
-| `refused-name` | `eval-core` refuses to read a calculation's name or to call a declared name |
+| `refused-name` | `eval-core` refuses to read a calculation's name, or an export's as `run.<name>`, or to call a declared name |
 | `parse-error` | An expression does not parse, or is nested too deeply to check |
 | `empty-expression` | An expression is empty |
 | `not-one-expression` | With statements off, a field is not one expression |
@@ -221,8 +228,8 @@ on what the facts throw as their prototype is read, as they are checked, or as t
 reads them; either throws for a rule `compileRule`
 did not return, active or not; an inactive rule runs nothing else and checks nothing else. A
 function a field gives, such as an arrow among the calculations, runs later against the
-facts alone: called after the run, its `calc`, `event` and declared functions name the facts' own
-([E10](https://github.com/zvenigora/ng-eval/blob/master/docs/backlog.md#e10)); [Limits](#limits)
+facts alone: called after the run, its `calc`, `event`, `run` and declared functions name the facts'
+own ([E10](https://github.com/zvenigora/ng-eval/blob/master/docs/backlog.md#e10)); [Limits](#limits)
 says which names the run binds.
 
 `compileRule` is told of a function by name, in its `functions` option, and each run's `functions`
@@ -664,11 +671,12 @@ The list of outcomes is open: a later release may add one, so a host handles one
   or `null`, read `undefined` with no error, unless `eval-core` refuses the name, as it refuses
   `prototype`: `missing + 1` is `NaN`, and `order.total` is `undefined` over facts whose `order` is
   `null`. A mistyped fact is silent.
-- **The run's names hide the facts'.** The reserved names are `calc`, `event`, `error`, `labels`
-  and `run`. In a run, `calc`, `event` and each declared function's name are the run's own, so a
-  fact under one of those names is not reachable from a rule; and `compileRule` refuses a read of
-  `labels` or `run`, and of `error` outside an `onError` item, as `reserved-name`. With
-  `colonIdentifiers`, a name whose first segment is a reserved name, such as `calc:x`, is
+- **The run's names hide the facts'.** The reserved names are `calc`, `event`, `error`, `labels` and
+  `run`. In a run, `calc`, `event`, `run` and each declared function's name are the run's own, so a
+  fact under one of those names is not reachable from a rule; and `compileRule` refuses, as
+  `reserved-name`, a read of `labels`, a read of `run` other than `run.<name>` or `run?.<name>`, any
+  read of `run` in an `onInit` or `onError` item, and a read of `error` outside an `onError` item.
+  With `colonIdentifiers`, a name whose first segment is a reserved name, such as `calc:x`, is
   `reserved-prefix`, so a fact under such a name is not reachable either.
 - **Time and memory are not bounded.** `eval-core`'s iteration budget bounds the `for` loops of
   one walk, and a run can have many: each field is one. Nothing bounds a regular expression's
@@ -723,7 +731,7 @@ The list of outcomes is open: a later release may add one, so a host handles one
 - **An effect's arguments reach the sink as the run recorded them.** Each is handed by reference, in
   a frozen array: an object among them is the object the rule passed, a fact's included, and a
   function among them that the rule made, called by the sink after the run, names the facts' own
-  `calc`, `event` and declared functions
+  `calc`, `event`, `run` and declared functions
   ([E10](https://github.com/zvenigora/ng-eval/blob/master/docs/backlog.md#e10)).
 - **`maxDepth` bounds a chain, and not how many events one `emit` runs.** When each event emits two
   more, one `emit` runs `2 ** maxDepth - 1` events, and the loop guard refuses `2 ** maxDepth`: at

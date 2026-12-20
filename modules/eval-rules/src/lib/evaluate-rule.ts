@@ -19,6 +19,14 @@ import type { RuleTrace, RuleTraceEntry } from './rule-trace';
 const INPUT_KEYS: ReadonlySet<string> = new Set(['facts', 'event', 'functions']);
 
 /**
+ * What a run binds as `run`: no member, so `run.<name>` reads `undefined`,
+ * unless `eval-core` refuses the name, as it refuses `toString`, and then the
+ * run fails; and a fact named `run` is not reached (the Phase 14 plan's R6
+ * and R9).
+ */
+const NO_RUN: Readonly<Record<string, never>> = Object.freeze(Object.create(null) as Record<string, never>);
+
+/**
  * A run's own failure, as opposed to what an expression threw: a promise, a
  * strict decision, or a scope a host function popped. For a promise, its
  * `cause` is the promise, so a host can still handle a rejection: it reads
@@ -164,7 +172,7 @@ class Run {
     error?: OnErrorValue
   ) {
     this.context = createRuleContext(input.facts);
-    // § 3.5 line 3: one pushed scope holding `calc`, `event`, the host's
+    // § 3.5 line 3: one pushed scope holding `calc`, `event`, `run`, the host's
     // functions as given (§ 8 q13) and one recorder per effect. A scope pushed
     // with `push` answers before the facts, which a namespace does not
     // (finding 6). It is a plain object, not a null-prototype one: `eval-core`
@@ -174,6 +182,7 @@ class Run {
     const scope: Record<string, unknown> = {};
     scope['calc'] = this.calc;
     scope['event'] = input.event;
+    scope['run'] = NO_RUN;
     // `error` is bound for an `onError` run alone: `compileRule` refuses a
     // read of it anywhere else.
     if (error !== undefined) {

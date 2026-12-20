@@ -54,6 +54,12 @@ interface Rejection {
 const p = (code: string, path: string, message: string): RuleProblem => ({ code, path, message });
 
 const CALC_ONLY = 'calc is read only as calc.<name> or calc?.<name>, and here it is';
+const RUN_ONLY = 'run is read only as run.<name> or run?.<name>, and here it is';
+const LABELS_ONLY = 'labels is read only by a branch\'s guard, as labels.<ruleId>.<decision>, and never by a rule; ' +
+  'here it is';
+const KIND = (value: string): string =>
+  `A rule's kind is 'rule', or absent, and ${value} is not: a sequence or a branch is loaded by a rule ` +
+  'engine, not compiled by compileRule.';
 const AWAIT = 'It holds an await, and this release runs no rule asynchronously.';
 const THIS = 'It reads this, which reaches the run\'s own bindings: write the name instead.';
 const ITEM = 'An effect item is one call of a declared effect, such as setValue(\'a\', 1), with ' +
@@ -102,6 +108,18 @@ const REJECTIONS: readonly Rejection[] = [
     rule: { id: 'r', active: 'yes' },
     problem: p('invalid-field', 'active', 'active is a boolean.'),
     valid: { id: 'r', active: true },
+  },
+  {
+    title: 'a kind of a workflow node',
+    rule: { id: 'r', kind: 'sequence' },
+    problem: p('invalid-field', 'kind', KIND('"sequence"')),
+    valid: { id: 'r', kind: 'rule' },
+  },
+  {
+    title: 'a kind that is not a string',
+    rule: { id: 'r', kind: 1 },
+    problem: p('invalid-field', 'kind', KIND('a number')),
+    valid: { id: 'r', kind: 'rule' },
   },
   {
     title: 'a section that is not an array',
@@ -351,6 +369,91 @@ const REJECTIONS: readonly Rejection[] = [
     valid: calc('load("x")'),
   },
 
+  // --- exports (the Phase 14 plan's D5) -------------------------------------
+  {
+    title: 'exports that is not an array',
+    rule: { id: 'r', exports: { name: 'a', value: '1' } },
+    problem: p('invalid-field', 'exports', 'exports is an array.'),
+    valid: { id: 'r', exports: [{ name: 'a', value: '1' }] },
+  },
+  {
+    title: 'an export that is not an object',
+    rule: { id: 'r', exports: ['a'] },
+    problem: p('invalid-field', 'exports[0]', 'An export is an object.'),
+    valid: { id: 'r', exports: [] },
+  },
+  {
+    title: 'a field an export does not have',
+    rule: { id: 'r', exports: [{ name: 'a', value: '1', when: 'x' }] },
+    problem: p('unknown-field', 'exports[0].when', '"when" is not a field of an export.'),
+    valid: { id: 'r', exports: [{ name: 'a', value: 'x ? 1 : undefined' }] },
+  },
+  {
+    title: 'an export with no name',
+    rule: { id: 'r', exports: [{ value: '1' }] },
+    problem: p('missing-field', 'exports[0].name', 'An export has a name.'),
+    valid: { id: 'r', exports: [{ name: 'a', value: '1' }] },
+  },
+  {
+    title: 'an export whose name is not an identifier',
+    rule: { id: 'r', exports: [{ name: 'a-b', value: '1' }] },
+    problem: p(
+      'invalid-name',
+      'exports[0].name',
+      'An export\'s name is an identifier, [A-Za-z_$][A-Za-z0-9_$]*, and "a-b" is not.'
+    ),
+    valid: { id: 'r', exports: [{ name: 'a_b', value: '1' }] },
+  },
+  {
+    title: 'an export whose name an earlier export has',
+    rule: { id: 'r', exports: [{ name: 'a', value: '1' }, { name: 'a', value: '2' }] },
+    problem: p('duplicate-name', 'exports[1].name', '"a" names an earlier export too.'),
+    valid: {
+      id: 'r',
+      calculations: [{ name: 'a', value: '1' }],
+      decisions: [{ name: 'b', cases: [{ value: 1 }] }],
+      exports: [{ name: 'a', value: '1' }, { name: 'b', value: '2' }],
+    },
+  },
+  {
+    title: 'an export whose name eval-core will not read as run.<name>',
+    rule: { id: 'r', exports: [{ name: 'prototype', value: '1' }] },
+    problem: p(
+      'refused-name',
+      'exports[0].name',
+      'eval-core refuses the read run.prototype: Access to dangerous property "prototype" is blocked for ' +
+      'security reasons'
+    ),
+    valid: { id: 'r', exports: [{ name: 'proto', value: '1' }] },
+  },
+  {
+    title: 'an export with no value',
+    rule: { id: 'r', exports: [{ name: 'a' }] },
+    problem: p('missing-field', 'exports[0].value', 'An export has a value.'),
+    valid: { id: 'r', exports: [{ name: 'a', value: 'undefined' }] },
+  },
+  {
+    title: 'an export whose value is two statements, the rule\'s statements on',
+    rule: { id: 'r', statements: true, exports: [{ name: 'a', value: 'let t = 1; t' }] },
+    problem: p(
+      'not-one-expression',
+      'exports[0].value',
+      'It is not one expression: 2 statements. Statements are off for this field.'
+    ),
+    valid: {
+      id: 'r',
+      statements: true,
+      calculations: [{ name: 't', value: 'let t = 1; t' }],
+      exports: [{ name: 'a', value: 'calc.t' }],
+    },
+  },
+  {
+    title: 'an export that reads a calc. name no calculation assigns',
+    rule: { id: 'r', calculations: [{ name: 'x', value: '1' }], exports: [{ name: 'a', value: 'calc.y' }] },
+    problem: p('unknown-calculation', 'exports[0].value', 'calc.y is read, and no calculation assigns it.'),
+    valid: { id: 'r', calculations: [{ name: 'x', value: '1' }], exports: [{ name: 'a', value: 'calc.x' }] },
+  },
+
   // --- this (finding 15) ---------------------------------------------------
   {
     title: 'this.calc.x in a calculation',
@@ -414,26 +517,94 @@ const REJECTIONS: readonly Rejection[] = [
     valid: calc('calc.x == 1'),
   },
 
-  // --- labels, run, error, event --------------------------------------------
+  // --- run, read as run.<name> alone (the Phase 14 plan's R9) ----------------
+  {
+    title: 'run as the object of a computed member',
+    rule: calc('run["total"]'),
+    problem: p('reserved-name', Y, `${RUN_ONLY} the object of a computed member.`),
+    valid: calc('run.total'),
+  },
+  {
+    title: 'run as a value',
+    rule: calc('(r => r.total)(run)'),
+    problem: p('reserved-name', Y, `${RUN_ONLY} read as a value.`),
+    valid: calc('(r => r)(run?.total)'),
+  },
+  {
+    title: 'run as an assignment target',
+    rule: calc('run = 5'),
+    problem: p('reserved-name', Y, `${RUN_ONLY} assigned.`),
+    valid: calc('run.total + 5'),
+  },
+  {
+    title: 'run bound by an arrow function',
+    rule: calc('(run => 1)(2)'),
+    problem: p('reserved-name', Y, `${RUN_ONLY} bound.`),
+    valid: calc('(r => run.total)(2)'),
+  },
+  {
+    title: 'run.total as an assignment target',
+    rule: calc('run.total = 1'),
+    problem: p(
+      'reserved-name',
+      Y,
+      `${RUN_ONLY} the object of a written member: a rule exports run.<name>, and no expression writes it.`
+    ),
+    valid: calc('run.total == 1'),
+  },
+  {
+    title: 'run.total deleted',
+    rule: calc('delete run?.total'),
+    problem: p(
+      'reserved-name',
+      Y,
+      `${RUN_ONLY} the object of a written member: a rule exports run.<name>, and no expression writes it.`
+    ),
+    valid: calc('run?.total === undefined'),
+  },
+  {
+    title: 'run.total in an onInit item',
+    rule: { id: 'r', onInit: ['setValue("a", run.total)'] },
+    options: DECLARED,
+    problem: p(
+      'reserved-name',
+      'onInit[0]',
+      'An onInit item reads no run.<name> in this release, and this one reads run.total.'
+    ),
+    valid: {
+      id: 'r',
+      decisions: [{ name: 'd', cases: [{ value: 1 }] }],
+      outputs: [{ on: { decision: 'd', is: 1 }, items: ['setValue("a", run.total)'] }],
+    },
+  },
+  {
+    title: 'run.total in an onError item',
+    rule: { id: 'r', onError: ['setValue("a", run?.total)'] },
+    options: DECLARED,
+    problem: p(
+      'reserved-name',
+      'onError[0]',
+      'An onError item reads no run.<name> in this release, and this one reads run.total.'
+    ),
+    valid: {
+      id: 'r',
+      decisions: [{ name: 'd', cases: [{ value: 1 }] }],
+      outputs: [{ on: { decision: 'd', is: 1 }, items: ['setValue("a", run?.total)'] }],
+    },
+  },
+
+  // --- labels, error, event ---------------------------------------------------
   {
     title: 'labels, read',
     rule: calc('labels.r.offer'),
-    problem: p(
-      'reserved-name',
-      Y,
-      'labels is a reserved name, and nothing reads it in this release; here it is read as a value.'
-    ),
+    problem: p('reserved-name', Y, `${LABELS_ONLY} read as a value.`),
     valid: calc('label.r.offer'),
   },
   {
-    title: 'run, read',
-    rule: calc('run.total'),
-    problem: p(
-      'reserved-name',
-      Y,
-      'run is a reserved name, and nothing reads it in this release; here it is read as a value.'
-    ),
-    valid: calc('runs.total'),
+    title: 'labels, read by a computed member',
+    rule: calc('labels["a-b"].offer'),
+    problem: p('reserved-name', Y, `${LABELS_ONLY} read as a value.`),
+    valid: calc('label["a-b"].offer'),
   },
   {
     title: 'error outside an onError item',
@@ -1403,5 +1574,76 @@ describe('the step 3 follow-up (the review of d42d2cf)', () => {
         outputs: [{ on: { decision: 'ab', is: 'x' }, items: [] }],
       }).map((problem) => problem.code)
     ).toEqual(['invalid-name', 'unknown-decision']);
+  });
+});
+
+describe('kind, exports and run.<name> (the Phase 14 plan\'s step 2)', () => {
+  it('compiles a rule whose kind is rule, as the same rule with no kind', () => {
+    const steps = (rule: unknown) => {
+      const result = compileRule(rule);
+      expect(result.problems).toEqual([]);
+      const compiled = result.ok ? compiledRuleInternals(result.rule) : undefined;
+      return compiled?.steps.map((step) => [step.kind, step.kind === 'emit' ? step.decision : step.name]);
+    };
+    const rule = {
+      id: 'r',
+      calculations: [{ name: 'x', value: '1' }],
+      decisions: [{ name: 'd', cases: [{ value: 1 }] }],
+    };
+    expect(steps({ ...rule, kind: 'rule' })).toEqual([['assign', 'x'], ['decide', 'd']]);
+    expect(steps({ ...rule, kind: 'rule' })).toEqual(steps(rule));
+  });
+
+  it('compiles run.<name> and run?.<name> where a run reads them, and records each read once per field', () => {
+    const result = compileRule(
+      {
+        id: 'r',
+        filter: { when: 'run.ok' },
+        calculations: [{ name: 'x', when: 'run?.ok', value: 'run.total + run.total' }],
+        decisions: [{ name: 'd', cases: [{ if: 'run.tier == 1', value: 'a' }, { value: 'b' }] }],
+        outputs: [{ on: { decision: 'd', is: 'a' }, items: ['setValue("x", run.total)'] }],
+        exports: [{ name: 'sum', value: 'calc.x + run.base' }],
+      },
+      DECLARED
+    );
+    expect(result.problems).toEqual([]);
+    expect(result.ok ? compiledRuleInternals(result.rule)?.runReads : undefined).toEqual([
+      { name: 'ok', path: 'filter.when' },
+      { name: 'ok', path: 'calculations[0].when' },
+      { name: 'total', path: 'calculations[0].value' },
+      { name: 'tier', path: 'decisions[0].cases[0].if' },
+      { name: 'total', path: 'outputs[0].items[0]' },
+      { name: 'base', path: 'exports[0].value' },
+    ]);
+  });
+
+  it('compiles each export, in order, after the outputs, reading every calculation', () => {
+    const result = compileRule({
+      id: 'r',
+      calculations: [{ name: 'x', value: '2' }, { name: 'y', value: 'calc.x * 3' }],
+      exports: [{ name: 'total', value: 'calc.y' }, { name: 'x', value: 'calc.x' }],
+    });
+    expect(result.problems).toEqual([]);
+    const internals = result.ok ? compiledRuleInternals(result.rule) : undefined;
+    expect(internals?.exports.map((entry) => [entry.name, entry.value.path, entry.value.text])).toEqual([
+      ['total', 'exports[0].value', 'calc.y'],
+      ['x', 'exports[1].value', 'calc.x'],
+    ]);
+    expect(internals?.runReads).toEqual([]);
+  });
+
+  it('refuses kind, exports and a run read together, each at its path', () => {
+    expect(
+      problemsOf({ id: 'r', kind: 'branch', calculations: [{ name: 'x', value: 'run' }], exports: [{ name: 1 }] })
+    ).toEqual([
+      p('invalid-field', 'kind', KIND('"branch"')),
+      p('reserved-name', 'calculations[0].value', `${RUN_ONLY} read as a value.`),
+      p(
+        'invalid-name',
+        'exports[0].name',
+        'An export\'s name is an identifier, [A-Za-z_$][A-Za-z0-9_$]*, and a number is not.'
+      ),
+      p('missing-field', 'exports[0].value', 'An export has a value.'),
+    ]);
   });
 });

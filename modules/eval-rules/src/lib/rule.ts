@@ -21,6 +21,11 @@
 export interface Rule {
   /** Any non-empty string; it need not be an identifier. */
   readonly id: string;
+  /**
+   * `'rule'`, or absent. A sequence or a branch, which a rule engine loads,
+   * names its kind, and `compileRule` refuses any other value.
+   */
+  readonly kind?: 'rule';
   readonly name?: string;
   readonly description?: string;
   /** The host's own data about the rule, any JSON value. */
@@ -47,6 +52,8 @@ export interface Rule {
   readonly calculations?: readonly RuleCalculation[];
   readonly decisions?: readonly RuleDecision[];
   readonly outputs?: readonly RuleOutput[];
+  /** The names the rule exports, each read as `run.<name>`; a run does not evaluate them. */
+  readonly exports?: readonly RuleExport[];
   /**
    * Effect items, which may read `error`, `{ phase, message }`, `phase`
    * `'evaluate'` or `'commit'`.
@@ -98,4 +105,12 @@ export interface RuleOutput {
   };
   /** Each item is one call of a declared effect. */
   readonly items: readonly string[];
+}
+
+/** A name the rule exports, and its value. */
+export interface RuleExport {
+  /** An identifier, `[A-Za-z_$][A-Za-z0-9_$]*`, and no other export's. */
+  readonly name: string;
+  /** One expression, whatever the rule's `statements` is. */
+  readonly value: string;
 }
