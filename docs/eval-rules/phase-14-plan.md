@@ -13,10 +13,11 @@ and the shapes Phase 13 published for it, [`phase-13-plan.md`](phase-13-plan.md)
 were decided by the maintainer on 2026-12-19, each as recommended, via the question card, whose
 wording was Claude's; D9 corrects the wording of D5, Claude's slip, which was put to the maintainer
 before this record states it. D10 was put at step 2's start, and decided the same day in the same
-way. [§ 2](#2-decisions--recorded-not-reopened) holds them, and the
-readings that follow from them, which are Claude's and were not put as questions. This plan does not
-restate the design: it cites a decision by its number, and adds what a plan needs: measurements,
-scope, steps, exit criteria, and what goes red.
+way; D11, which was § 8's Q1, and D12 were put at step 3's start, and decided on 2026-12-20 in the
+same way. [§ 2](#2-decisions--recorded-not-reopened) holds them, and the readings that follow from
+them, which are Claude's and were not put as questions. This plan does not restate the design: it
+cites a decision by its number, and adds what a plan needs: measurements, scope, steps, exit
+criteria, and what goes red.
 
 A statement here about how `eval-core` or `eval-rules` 0.2.0 behaves is a row of
 [§ 1.3](#13-mechanism-questions-measured), or it says it is a prediction. Revision 1's rows ran in
@@ -25,8 +26,8 @@ maintainer's machine, on the bundles its gate built, and pinned the scripts and 
 pack `m14-1a` ([SR47](../standing-rules.md#sr47)). One row changed, M9, whose Revision 1 list was
 wrong.
 
-**Two questions are open**, in [§ 8](#8-questions), each put to the maintainer at the gate of the
-step that meets it. Neither blocks step 1 or step 2.
+**One question is open**, Q2 in [§ 8](#8-questions), put to the maintainer at step 5's gate. Q1 was
+decided at step 3's start, as D11.
 
 This phase ships **one release, `eval-rules` 0.3.0**, and no other package's. Its `eval-core` peer
 is expected to stay `>=0.16.2 <0.17.0`, which step 1 checks. It has a demo step before its release
@@ -115,8 +116,8 @@ and the outputs.
 
 ## 2. Decisions — recorded, not reopened
 
-Decided by the maintainer on 2026-12-19, each as recommended, via the question card. Each was put
-with its alternative stated, and the cards' wording was Claude's.
+Decided by the maintainer on 2026-12-19, D11 and D12 on 2026-12-20, each as recommended, via the
+question card. Each was put with its alternative stated, and the cards' wording was Claude's.
 
 | # | Question | Decided | Alternative put |
 | :--- | :--- | :--- | :--- |
@@ -130,6 +131,8 @@ with its alternative stated, and the cards' wording was Claude's.
 | D8 | A child that is several rules committed together | Yes: an array of rules, rules only, runs as 0.2.0's set does, one snapshot and one batch, as one node | No set: each child one node, a set added by a later minor (P-1) |
 | D9 | A read whose source did not run (corrects D5's "a read of a name no earlier node exported is a load problem") | `load` refuses a `run.<name>` read, and a guard's `labels.<ruleId>.<decision>` read, that no node able to run earlier could provide. At run time a read whose source did not run, as a case not taken, a filter that skipped, an inactive rule, or a failed run under `'continue'`, gives `undefined`, as an unmatched decision's label already does. **A departure from P-1**, the maintainer's decision | The P-1 reading: the reading rule's run fails, and a guard that reads it fails its branch |
 | D10 | How deeply a workflow nests (put at step 2's start) | A node nested deeper than 32, the top-level node the first, is a load problem, `invalid-field` at its path (P-1, as a `match` nests at most 64); a later minor can raise the bound | No bound: a tree too deep for the call stack is a problem at its top-level index, nested too deeply to load, as `compileRule` gives one for an expression |
+| D11 | The report's tree (§ 8's Q1, put at step 3's start) | Nested: the report gains `workflows`, on every event's report, empty when no workflow ran, with one entry for each top-level workflow that ran, in the set's order, each its node's report. A rule, or an array of rules: `kind` `'rule'` or `'rules'`, `id`, the rule's and absent for an array, `failed`, and 0.2.0's `runs`, `effects`, `conflicts`, `outcome`, `onError` and `error`. A sequence: `kind`, `id`, `failed`, `nodes`, the report of each child that ran, in order, and `stopped`, whether a failure under `'stop'` ended it. A branch: `kind`, `id`, `failed`, `case` and `node`, absent when no case held, and `error`, a guard's throw. An inactive child, or one after a stop, is not in `nodes`. The field names are proposals until step 3 writes them | A flat list of node reports, each with its path |
+| D12 | Whether a sequence under `'continue'` with a failed child has failed (put at step 3's start) | It has: `'continue'` governs its own order only, so it runs every child and its report says it failed, and a sequence holding it under `'stop'` stops after it (R12 read literally) | It completed: a sequence under `'continue'` takes in its children's failures |
 
 **Readings that follow**, Claude's, not put as questions. A reading is a published behaviour, so
 each is a row of the step that builds it.
@@ -187,7 +190,7 @@ each is a row of the step that builds it.
 - **R15, standalone.** A workflow runs through the engine alone; `evaluateRule` takes an optional
   `run` input, a plain object, so a host can test a rule that reads `run`; `runRuleTest`'s `given`
   does not gain it (P-1).
-- **R16, the report.** The tree's field names are a question of step 3's gate ([§ 8](#8-questions),
+- **R16, the report.** The tree's fields are D11's, decided at step 3's gate ([§ 8](#8-questions),
   [SR12](../standing-rules.md#sr12)).
 
 ## 3. Design of 0.3.0
@@ -257,8 +260,8 @@ nested in another fails the inner sequence, which is a failed node of the outer 
 D7: the report's existing fields hold the top-level rules' batch, as in 0.2.0, and a new optional
 field holds one entry per workflow that ran, in the set's order: a tree of node reports, each a
 batch node's runs, effects, conflicts, outcome and `onError` batch, a sequence's nodes and whether
-it stopped, a branch's chosen case. Frozen, as the report is. Its names and shapes are shown at step
-3's gate before they are bound ([SR12](../standing-rules.md#sr12)).
+it stopped, a branch's chosen case. Frozen, as the report is. Its names and shapes are D11's,
+decided at step 3's gate ([SR12](../standing-rules.md#sr12)).
 
 ### 3.7 `init()`
 
@@ -336,7 +339,7 @@ until step 6.
 | :--- | :--- | :--- | :--- |
 | 1 | The measurements pinned, the plan active | This plan, the skill, `CLAUDE.md`, `ROADMAP.md`, `docs/README.md`, `docs/backlog-in-flight.md`, `docs/release-history.md` | No package |
 | 2 | The format and `load`, three commits, 2a to 2c | `compile-rule.ts` and its spec, `workflow.ts` and its spec (new), `rule-engine.ts` and its spec, `rule.ts`, `evaluate-rule.ts` and its spec, `rule-trace.ts` and its spec, the barrel and its specs, the README's format, problem codes and reserved names, `CHANGELOG.md` | `eval-rules` 0.3.0 |
-| 3 | `sequence`, an array of rules, and the report's tree | `workflow-run.ts` and its spec (new), `rule-engine.ts` and its spec, `engine-report.ts`, the barrel and its specs, `CHANGELOG.md` | `eval-rules` 0.3.0 |
+| 3 | `sequence`, an array of rules, and the report's tree | `workflow.ts` and its spec, `workflow-run.ts` and its spec (new), `rule-engine.ts` and its spec, `engine-report.ts`, the barrel and its specs, `CHANGELOG.md` | `eval-rules` 0.3.0 |
 | 4 | `run` and `labels` at run time | `evaluate-rule.ts`, `rule-result.ts`, `workflow-run.ts`, their specs, `CHANGELOG.md` | `eval-rules` 0.3.0 |
 | 5 | `branch` | `workflow-run.ts`, `rule-engine.ts`, `engine-report.ts`, their specs, `CHANGELOG.md` | `eval-rules` 0.3.0 |
 | 6 | The README | `modules/eval-rules/README.md`, `readme-examples.spec.ts`, `src/export-list.spec.ts` (`UNDOCUMENTED` emptied), `CHANGELOG.md`, `tools/published-links.txt` if a link into the repository is added | `eval-rules` 0.3.0 |
@@ -484,6 +487,17 @@ workflows, the sentences [§ 3.10](#310-the-package) lists for this flow scoped,
 corrected. The step also makes `load`'s D9 check linear in a sequence's length, step 2's left-open
 W1 of 2c's review, with a row that times a long sequence against the same rules as an array.
 
+**Two commits.** The maintainer decided at the step's start, on 2026-12-20, as recommended, via the
+question card, whose wording was Claude's, that the step is two commits, 3a and 3b; the alternative
+put was one commit, as this plan had it. **3a** is 2c's W1 alone: D9's check reads each node of a
+workflow once, each node adding what it provides as the check passes it, and a branch taking back
+what each case added before it reads the next, so that its time grows with a sequence's length, and
+not with its square; two rows time a sequence of rules, and a sequence of one-rule sequences,
+against the same rules as an array. **3b** is the rest of the step: the run, the report's tree as
+D11 has it, D12, `emit`'s JSDoc, the step's Outcome and the state lines. By the same decision, the
+error info's node field of § 3.5 is this step's, as a node's failed facts name no rule; § 5 said
+step 5, Claude's slip.
+
 **Exit criteria**: an event matching top-level rules and two workflows commits the rules' batch
 first, then each workflow's batches, in order (D2); a sequence of three rules calls `facts` before
 each and the sink once per node, and a later node reads what the sink wrote for an earlier one (R5);
@@ -492,7 +506,7 @@ runs node 2's `onError` batch and no node 3, and so does a refused batch; under 
 runs (D6, R11); a nested sequence that fails fails its node of the outer one (R12); one workflow's
 failure leaves the next workflow and the queue running; an `emit` from a node's sink runs after the
 whole event (R13); `onConflict: 'error'` refuses a node's batch (R14); `onRun` is called once per
-event, its existing fields the top-level rules' batch, and its tree as decided at the gate (D7); a
+event, its existing fields the top-level rules' batch, and its tree as D11 has it (D7); a
 thenable from the sink fails the node's batch (M6).
 
 **Probes**: one batch for the whole sequence; `'continue'` read as `'stop'`; the node's `onError`
@@ -516,7 +530,7 @@ it is refused.
 
 ### Step 5 — `branch`
 
-D4, R8, and § 3.5's guard phase and node field.
+D4, R8, and § 3.5's guard phase.
 
 **Exit criteria**: the first case whose `if` is truthy runs its node, and no later case's guard is
 evaluated; a case with no `if` runs when no earlier guard holds; with no match nothing runs and the
@@ -571,7 +585,8 @@ their shapes are bound ([SR12](../standing-rules.md#sr12)).
 | The node types: a sequence, a branch and its case, and the union of a node; `Rule.kind`, `Rule.exports` and an export's type | Types | 2 |
 | The report's tree: a workflow's report and a node's | Types | 3 |
 | `RuleResult`'s exports, `RuleInput.run` | Optional fields | 4 |
-| `RuleEngineErrorInfo`'s node, the guard's phase | Optional field, phase | 5 |
+| `RuleEngineErrorInfo`'s node | Optional field | 3 |
+| The guard's phase | Phase | 5 |
 
 `load`'s parameter stays `readonly unknown[]`. No declaration or member of 0.2.0's is removed or
 narrowed.
@@ -596,14 +611,14 @@ green `test` is not a type-check ([SR9](../standing-rules.md#sr9)).
 
 ## 8. Questions
 
-Two are open, each with its recommendation first; the maintainer decides each at the gate of the
-step named.
+Two were open, each with its recommendation first, for the maintainer to decide at the gate of the
+step named; Q1 is decided.
 
-- **Q1, the report's tree** (step 3). *Recommended*: the report gains `workflows`, one entry per
-  workflow that ran, in the set's order; a node's report is `{ kind, id, … }`, a batch node with
-  0.2.0's `runs`, `effects`, `conflicts`, `outcome` and `onError`, a sequence with `nodes` and
-  `stopped`, a branch with the chosen case's index and its node. *Alternative*: a flat list of node
-  reports, each with its path.
+- **Q1, the report's tree** (step 3; decided as recommended, D11). *Recommended*: the report gains
+  `workflows`, one entry per workflow that ran, in the set's order; a node's report is
+  `{ kind, id, … }`, a batch node with 0.2.0's `runs`, `effects`, `conflicts`, `outcome` and
+  `onError`, a sequence with `nodes` and `stopped`, a branch with the chosen case's index and its
+  node. *Alternative*: a flat list of node reports, each with its path.
 - **Q2, the guard's phase** (step 5). *Recommended*: a new phase, `'guard'`, with the branch's `id`
   in the `info`'s new node field. *Alternative*: `'evaluate'`, with that field naming the branch.
 

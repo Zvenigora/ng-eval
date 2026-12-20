@@ -488,6 +488,35 @@ describe('RuleEngine.load: what a read needs before it (D9)', () => {
     ]);
   });
 
+  it('gives unknown-export for a guard that reads its own case\'s export, and for a read of another case\'s nested export', () => {
+    expect(
+      load([
+        sequence('s', [
+          branch('b', [
+            { if: 'run.own', node: exporting('a', 'own') },
+            {
+              if: 'x',
+              node: sequence('t', [branch('c', [{ node: exporting('d', 'inner') }]), reading('e', 'run.inner')]),
+            },
+            { node: reading('f', 'run.inner') },
+          ]),
+          reading('g', 'run.own + run.inner'),
+        ]),
+      ]).problems
+    ).toEqual([
+      {
+        code: 'unknown-export',
+        path: '[0].nodes[0].cases[0].if',
+        message: 'run.own is read by this guard, and no node able to run before its branch exports it.',
+      },
+      {
+        code: 'unknown-export',
+        path: '[0].nodes[0].cases[2].node.calculations[0].value',
+        message: 'run.inner is read, and no node able to run before this rule exports it.',
+      },
+    ]);
+  });
+
   it('loads a read after its exporter, after a branch one of whose cases exports it, and deeper', () => {
     expect(
       load([
@@ -534,9 +563,68 @@ describe('RuleEngine.load: what a read needs before it (D9)', () => {
     ]);
   });
 
+  it('loads a guard that reads the label of a rule in an earlier branch\'s case', () => {
+    expect(
+      load([
+        sequence('s', [
+          branch('b', [{ if: 'x', node: deciding('d') }]),
+          branch('c', [{ if: "labels.d.tier === 'gold'", node: rule('n') }]),
+        ]),
+      ])
+    ).toEqual({ ok: true, problems: [] });
+  });
+
   it('makes the check only once the set has no other problem', () => {
     expect(codes([reading('a', 'run.total'), { id: 'b', calculations: [{ name: 'x', value: '' }] }])).toEqual([
       ['empty-expression', '[1].calculations[0].value'],
     ]);
+  });
+});
+
+describe('RuleEngine.load: the time D9\'s check takes', () => {
+  // Step 2's third commit's review, W1: the check copied what it had read for
+  // each child of a sequence, so that a sequence's load took time that grew
+  // with the square of its length, and an array of the same rules did not.
+  // Each shape is loaded once untimed, then three times, the two in turn, and
+  // the least time of each kept. At 5000 rules the copying check took only
+  // 3.4 and 5.8 times the array on the maintainer's machine (pack m14-3a,
+  // probe P1), near the bound; at this length it exceeds each row's bound by
+  // at least a quarter there (pack m14-3a2, probes P1 and P2).
+  const many = (count: number): Record<string, unknown>[] =>
+    Array.from({ length: count }, (_, index) => rule(`r${index}`));
+  const timed = (nodes: readonly unknown[]): number => {
+    const engine = createRuleEngine(PORTS);
+    const started = performance.now();
+    const loaded = engine.load(nodes);
+    const took = performance.now() - started;
+    expect(loaded.ok).toBe(true);
+    return took;
+  };
+  const least = (first: () => unknown[], second: () => unknown[]): [number, number] => {
+    timed(first());
+    timed(second());
+    let a = Infinity;
+    let b = Infinity;
+    for (let round = 0; round < 3; round++) {
+      a = Math.min(a, timed(first()));
+      b = Math.min(b, timed(second()));
+    }
+    return [a, b];
+  };
+
+  it('loads a sequence of 10000 rules in less than three times an array of them takes', () => {
+    const [inSequence, asArray] = least(
+      () => [sequence('s', many(10000))],
+      () => [sequence('s', [many(10000)])]
+    );
+    expect(inSequence).toBeLessThan(3 * asArray);
+  });
+
+  it('loads a sequence of 10000 one-rule sequences in less than three times an array of the rules takes', () => {
+    const [inSequences, asArray] = least(
+      () => [sequence('s', many(10000).map((child, index) => sequence(`q${index}`, [child])))],
+      () => [sequence('s', [many(10000)])]
+    );
+    expect(inSequences).toBeLessThan(3 * asArray);
   });
 });

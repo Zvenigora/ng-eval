@@ -124,8 +124,8 @@ export const loadSet = (nodes: readonly unknown[], settings: Settings): LoadedSe
   });
   // D9's check reads a tree that loaded with no other problem.
   if (loader.problems.length === 0) {
-    rules.forEach((rule) => loader.reads(rule, EMPTY));
-    workflows.forEach((workflow) => loader.reads(workflow, EMPTY));
+    rules.forEach((rule) => loader.reads(rule, new Available()));
+    workflows.forEach((workflow) => loader.reads(workflow, new Available()));
   }
   if (loader.problems.length > 0) {
     return { problems: loader.problems, rules: [], workflows: [] };
@@ -133,46 +133,67 @@ export const loadSet = (nodes: readonly unknown[], settings: Settings): LoadedSe
   return { problems: [], rules: rules.map((rule) => rule.rule), workflows };
 };
 
-/** What the nodes able to run before a read provide: the names exported, and each rule's decisions (D9). */
-interface Available {
-  readonly exports: ReadonlySet<string>;
-  readonly rules: ReadonlyMap<string, ReadonlySet<string>>;
-}
+/** A name or a rule `Available` added: an export's name, or a rule's id and decisions. */
+type Added =
+  | { readonly name: string }
+  | { readonly ruleId: string; readonly decisions: ReadonlySet<string> };
 
-const EMPTY: Available = { exports: new Set(), rules: new Map() };
+/**
+ * What the nodes able to run before a read provide (D9): the names exported,
+ * and each rule's decisions. One for each top-level node, added to as D9's
+ * check walks it, so that the check takes time linear in a sequence's length:
+ * a sequence's child adds what it provides once it is read, and a branch takes
+ * back what each case added before it reads the next, then adds every case's.
+ */
+class Available {
+  readonly exports = new Set<string>();
+  readonly rules = new Map<string, ReadonlySet<string>>();
+  /**
+   * Each name and rule added and not taken back, in order. A set the check
+   * reads has no other problem, so `add` never meets a name or an id it
+   * holds already (R3, D5).
+   */
+  private readonly added: Added[] = [];
+
+  /** How many were added: a mark `takeBack` returns to. */
+  get mark(): number {
+    return this.added.length;
+  }
+
+  add(entry: Added): void {
+    if ('name' in entry) {
+      this.exports.add(entry.name);
+    } else {
+      this.rules.set(entry.ruleId, entry.decisions);
+    }
+    this.added.push(entry);
+  }
+
+  /** Takes back each one added since `mark`, and returns them in order. */
+  takeBack(mark: number): Added[] {
+    const taken = this.added.splice(mark);
+    for (const entry of taken) {
+      if ('name' in entry) {
+        this.exports.delete(entry.name);
+      } else {
+        this.rules.delete(entry.ruleId);
+      }
+    }
+    return taken;
+  }
+}
 
 const internalsOf = (rule: CompiledRule): CompiledRuleInternals =>
   compiledRuleInternals(rule) as CompiledRuleInternals;
 
-/** What `node` provides to a node after it, every case of a branch included (§ 3.3). */
-const provide = (node: LoadedNode, exports: Set<string>, rules: Map<string, ReadonlySet<string>>): void => {
-  switch (node.kind) {
-    case 'rule': {
-      const internals = internalsOf(node.rule);
-      internals.exports.forEach((entry) => exports.add(entry.name));
-      rules.set(
-        internals.id,
-        new Set(internals.steps.flatMap((step) => (step.kind === 'decide' ? [step.name] : [])))
-      );
-      return;
-    }
-    case 'rules':
-      node.rules.forEach((rule) => provide(rule, exports, rules));
-      return;
-    case 'sequence':
-      node.nodes.forEach((child) => provide(child, exports, rules));
-      return;
-    case 'branch':
-      node.cases.forEach((entry) => provide(entry.node, exports, rules));
-      return;
-  }
-};
-
-const and = (available: Available, node: LoadedNode): Available => {
-  const exports = new Set(available.exports);
-  const rules = new Map(available.rules);
-  provide(node, exports, rules);
-  return { exports, rules };
+/** What a rule provides to a node after it: its exports' names, and its id with its decisions. */
+const provide = (rule: LoadedRule, available: Available): void => {
+  const internals = internalsOf(rule.rule);
+  internals.exports.forEach((entry) => available.add({ name: entry.name }));
+  available.add({
+    ruleId: internals.id,
+    decisions: new Set(internals.steps.flatMap((step) => (step.kind === 'decide' ? [step.name] : []))),
+  });
 };
 
 class SetLoader {
@@ -219,42 +240,49 @@ class SetLoader {
    * guard's, and each guard's label, against what the nodes able to run
    * before it provide (§ 3.3): in a sequence, the nodes before it, every
    * case of a branch included; in a branch, nothing in another case; in an
-   * array of rules, nothing of the array's own.
+   * array of rules, nothing of the array's own. `available` holds what the
+   * nodes before `node` provide, and then what `node` provides too.
    */
   reads(node: LoadedNode, available: Available): void {
     switch (node.kind) {
       case 'rule':
-        for (const read of internalsOf(node.rule).runReads) {
-          if (!available.exports.has(read.name)) {
-            this.problem(
-              'unknown-export',
-              `${node.path}.${read.path}`,
-              available === EMPTY && !node.path.includes('.')
-                ? `A top-level rule reads no run.<name>: no node runs before it, and this one reads run.${read.name}.`
-                : `run.${read.name} is read, and no node able to run before this rule exports it.`
-            );
-          }
-        }
+        this.ruleReads(node, available);
+        provide(node, available);
         return;
       case 'rules':
-        node.rules.forEach((rule) => this.reads(rule, available));
+        node.rules.forEach((rule) => this.ruleReads(rule, available));
+        node.rules.forEach((rule) => provide(rule, available));
         return;
-      case 'sequence': {
-        let before = available;
-        for (const child of node.nodes) {
-          this.reads(child, before);
-          before = and(before, child);
-        }
+      case 'sequence':
+        node.nodes.forEach((child) => this.reads(child, available));
         return;
-      }
-      case 'branch':
+      case 'branch': {
+        const mark = available.mark;
+        const cases: Added[][] = [];
         for (const entry of node.cases) {
           if (entry.guard !== undefined) {
             this.guardReads(entry.guard, `${entry.path}.if`, available);
           }
           this.reads(entry.node, available);
+          cases.push(available.takeBack(mark));
         }
+        cases.forEach((added) => added.forEach((entry) => available.add(entry)));
         return;
+      }
+    }
+  }
+
+  private ruleReads(node: LoadedRule, available: Available): void {
+    for (const read of internalsOf(node.rule).runReads) {
+      if (!available.exports.has(read.name)) {
+        this.problem(
+          'unknown-export',
+          `${node.path}.${read.path}`,
+          !node.path.includes('.')
+            ? `A top-level rule reads no run.<name>: no node runs before it, and this one reads run.${read.name}.`
+            : `run.${read.name} is read, and no node able to run before this rule exports it.`
+        );
+      }
     }
   }
 
