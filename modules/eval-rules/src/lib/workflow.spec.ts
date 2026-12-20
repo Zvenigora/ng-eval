@@ -40,6 +40,13 @@ const chain = (depth: number): unknown => {
   return node;
 };
 const pathAt = (depth: number) => `[0]${'.nodes[0]'.repeat(depth - 1)}`;
+const shared = (what: string, first: string) =>
+  `This ${what} is also at ${first}: a set holds each workflow node, case, nodes or cases array and array of rules once.`;
+const deciding = (id: string, fields: Record<string, unknown> = {}) =>
+  rule(id, { decisions: [{ name: 'tier', cases: [{ if: 'amount > 1', value: 'gold' }, { value: 'basic' }] }], ...fields });
+const reading = (id: string, expression: string) => ({ id, calculations: [{ name: 'x', value: expression }] });
+const LABELS = (how: string) =>
+  `A guard reads labels only as labels.<ruleId>.<decision>, or labels['<ruleId>'].<decision>, and here it is ${how}.`;
 
 describe('RuleEngine.load: a tree of nodes (the Phase 14 plan\'s § 3.3)', () => {
   it('loads a sequence, a branch and an array of rules at each depth, beside a rule', () => {
@@ -230,13 +237,6 @@ describe('RuleEngine.load: ids at any depth (R3)', () => {
     ]);
   });
 
-  it('reads a workflow node met twice once: its own fields again, and its children at the first path only', () => {
-    const shared = sequence('shared', [{ id: 'r', calculations: [{ name: 'x', value: '' }] }]);
-    expect(codes([sequence('s', [shared, shared])])).toEqual([
-      ['empty-expression', '[0].nodes[0].nodes[0].calculations[0].value'],
-      ['duplicate-id', '[0].nodes[1].id'],
-    ]);
-  });
 });
 
 describe('RuleEngine.load: what a node inside a workflow does not hold (R4, R10)', () => {
@@ -338,10 +338,12 @@ describe('RuleEngine.load: how deeply a workflow nests (D10)', () => {
     ]);
   });
 
-  it('reads a node built in code that holds itself once, and gives duplicate-id at its second path', () => {
+  it('refuses a node built in code that holds itself, at its second path', () => {
     const loop: Record<string, unknown> = { kind: 'sequence', id: 'loop', nodes: [] };
     (loop['nodes'] as unknown[]).push(loop);
-    expect(codes([loop])).toEqual([['duplicate-id', '[0].nodes[0].id']]);
+    expect(load([loop]).problems).toEqual([
+      { code: 'invalid-field', path: '[0].nodes[0]', message: shared('sequence', '[0]') },
+    ]);
   });
 });
 
@@ -365,5 +367,176 @@ describe('RuleEngine.load: a set with a problem', () => {
     expect(engine.load([firing('second'), sequence('s', [rule('a', { triggers: [{ event: 'save' }] })])]).ok).toBe(false);
     engine.emit('save');
     expect(batches).toEqual([[{ name: 'notify', args: ['first'] }]]);
+  });
+});
+
+describe('RuleEngine.load: an object met twice', () => {
+  it('refuses a workflow node, a case and an array met a second time, at the second path, and reads each once', () => {
+    const broken = sequence('shared', [{ id: 'r', calculations: [{ name: 'x', value: '' }] }]);
+    const rules = [rule('a')];
+    const entry = { if: 'x', node: rule('k') };
+    const nodes = [rule('n')];
+    expect(
+      load([
+        sequence('s', [broken, broken, rules, rules]),
+        branch('b', [entry, entry]),
+        sequence('t', nodes),
+        sequence('u', nodes),
+      ]).problems
+    ).toEqual([
+      { code: 'empty-expression', path: '[0].nodes[0].nodes[0].calculations[0].value', message: 'The expression is empty.' },
+      { code: 'invalid-field', path: '[0].nodes[1]', message: shared('sequence', '[0].nodes[0]') },
+      { code: 'invalid-field', path: '[0].nodes[3]', message: shared('array', '[0].nodes[2]') },
+      { code: 'invalid-field', path: '[1].cases[1]', message: shared('case', '[1].cases[0]') },
+      { code: 'invalid-field', path: '[3].nodes', message: shared('array', '[2].nodes') },
+    ]);
+  });
+
+  it('compiles a rule met twice twice, as 0.2.0 did, and gives duplicate-id', () => {
+    const twice = rule('a');
+    expect(codes([twice, sequence('s', [twice])])).toEqual([['duplicate-id', '[1].nodes[0].id']]);
+  });
+});
+
+describe('RuleEngine.load: a branch\'s guard (R8)', () => {
+  it('compiles a guard that reads the facts, the event, run.<name>, a label and a declared function', () => {
+    const engine = createRuleEngine({ ...PORTS, functions: { twice: (n: number) => n * 2 } });
+    expect(
+      engine.load([
+        sequence('s', [
+          deciding('r', { exports: [{ name: 'total', value: '2' }] }),
+          deciding('r-2'),
+          branch('b', [
+            { if: "labels.r.tier === 'gold' && run.total > 1 && event.name === 'save' && twice(amount) > 2", node: rule('a') },
+            { if: "labels['r-2'].tier === 'basic' && run?.total", node: rule('c') },
+            { node: rule('d') },
+          ]),
+        ]),
+      ])
+    ).toEqual({ ok: true, problems: [] });
+  });
+
+  it('compiles a guard with the engine\'s colonIdentifiers', () => {
+    const nodes = [branch('b', [{ if: 'Q1:1 > 0', node: rule('a') }])];
+    expect(load(nodes, { colonIdentifiers: true })).toEqual({ ok: true, problems: [] });
+    expect(codes(nodes)).toEqual([['not-one-expression', '[0].cases[0].if']]);
+  });
+
+  const GUARDS: readonly (readonly [string, string, string, string])[] = [
+    ['calc', 'calc.x > 1', 'reserved-name', 'A guard reads no calc: a calculation is its rule\'s, and here calc is read as a value.'],
+    ['error', 'error', 'reserved-name', 'error is a reserved name, read only in an onError item.'],
+    [
+      'an effect',
+      'notify()',
+      'effect-outside-item',
+      'notify is a declared effect, called only as an effect item, notify(…), and here it is named outside one.',
+    ],
+    ['labels alone', 'labels', 'reserved-name', LABELS('read another way')],
+    ['labels.<ruleId> with no decision', 'labels.r', 'reserved-name', LABELS('read another way')],
+    ['a computed id that is not a string literal', 'labels[id].tier', 'reserved-name', LABELS('read another way')],
+    ['a computed decision', "labels.r['tier']", 'reserved-name', LABELS('read another way')],
+    ['a label written', 'labels.r.tier = 1', 'reserved-name', LABELS('written')],
+    ['labels read with ?.', 'labels?.r.tier', 'reserved-name', LABELS('read with ?.')],
+    ['a label read with ?.', 'labels.r?.tier', 'reserved-name', LABELS('read with ?.')],
+    ['an empty guard', '', 'empty-expression', 'The expression is empty.'],
+  ];
+
+  it.each(GUARDS.map((row) => [...row]))('refuses %s in a guard', (_title, guard, code, message) => {
+    const nodes = [sequence('s', [deciding('r'), branch('b', [{ if: guard, node: rule('a') }])])];
+    expect(load(nodes, { effects: { notify: {} } }).problems).toEqual([{ code, path: '[0].nodes[1].cases[0].if', message }]);
+  });
+
+  it('refuses statements in a guard, as statements off do, whatever the engine\'s statements', () => {
+    const nodes = [branch('b', [{ if: 'let y = 1; y', node: rule('a') }])];
+    expect(load(nodes, { statements: true }).problems.map((problem) => [problem.code, problem.path])).toEqual([
+      ['not-one-expression', '[0].cases[0].if'],
+    ]);
+  });
+});
+
+describe('RuleEngine.load: what a read needs before it (D9)', () => {
+  it('gives unknown-export for a top-level rule that reads run.<name>, and for a top-level branch\'s guard', () => {
+    expect(load([reading('a', 'run.total'), branch('b', [{ if: 'run.total', node: rule('c') }])]).problems).toEqual([
+      {
+        code: 'unknown-export',
+        path: '[0].calculations[0].value',
+        message: 'A top-level rule reads no run.<name>: no node runs before it, and this one reads run.total.',
+      },
+      {
+        code: 'unknown-export',
+        path: '[1].cases[0].if',
+        message: 'run.total is read by this guard, and no node able to run before its branch exports it.',
+      },
+    ]);
+  });
+
+  it('gives unknown-export for a read before its exporter, in its exporter\'s array, and in another case', () => {
+    const message = (name: string) => `run.${name} is read, and no node able to run before this rule exports it.`;
+    expect(
+      load([
+        sequence('s', [
+          reading('r1', 'run.total'),
+          exporting('e', 'total'),
+          [exporting('f', 'fee'), reading('r2', 'run.fee')],
+          branch('b', [{ if: 'x', node: exporting('g', 'tax') }, { node: reading('r3', 'run.tax') }]),
+        ]),
+      ]).problems
+    ).toEqual([
+      { code: 'unknown-export', path: '[0].nodes[0].calculations[0].value', message: message('total') },
+      { code: 'unknown-export', path: '[0].nodes[2][1].calculations[0].value', message: message('fee') },
+      { code: 'unknown-export', path: '[0].nodes[3].cases[1].node.calculations[0].value', message: message('tax') },
+    ]);
+  });
+
+  it('loads a read after its exporter, after a branch one of whose cases exports it, and deeper', () => {
+    expect(
+      load([
+        sequence('s', [
+          exporting('e', 'total'),
+          branch('b', [{ if: 'x', node: exporting('f', 'fee') }, { node: rule('g') }]),
+          sequence('t', [reading('h', 'run.total + run.fee')]),
+          [reading('i', 'run.fee'), reading('j', 'run?.total')],
+          branch('c', [{ if: 'run.fee', node: reading('k', 'run.total') }]),
+        ]),
+      ])
+    ).toEqual({ ok: true, problems: [] });
+  });
+
+  it('checks a guard\'s labels against the rules able to run before its branch, at any depth', () => {
+    expect(
+      load([
+        sequence('s', [
+          sequence('t', [deciding('r')]),
+          branch('b', [
+            { if: "labels.r.tier === 'gold'", node: deciding('e') },
+            { if: 'labels.e.tier', node: rule('n1') },
+            { if: 'labels.r.none', node: rule('n2') },
+            { if: 'labels.nobody.tier', node: rule('n3') },
+          ]),
+        ]),
+      ]).problems
+    ).toEqual([
+      {
+        code: 'unknown-rule',
+        path: '[0].nodes[1].cases[1].if',
+        message: 'This guard reads a label of the rule "e", and no rule able to run before its branch has that id.',
+      },
+      {
+        code: 'unknown-decision',
+        path: '[0].nodes[1].cases[2].if',
+        message: 'This guard reads labels of the decision none, and the rule "r" has no decision of that name.',
+      },
+      {
+        code: 'unknown-rule',
+        path: '[0].nodes[1].cases[3].if',
+        message: 'This guard reads a label of the rule "nobody", and no rule able to run before its branch has that id.',
+      },
+    ]);
+  });
+
+  it('makes the check only once the set has no other problem', () => {
+    expect(codes([reading('a', 'run.total'), { id: 'b', calculations: [{ name: 'x', value: '' }] }])).toEqual([
+      ['empty-expression', '[1].calculations[0].value'],
+    ]);
   });
 });

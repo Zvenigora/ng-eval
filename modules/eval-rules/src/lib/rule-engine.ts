@@ -96,17 +96,21 @@ export interface RuleEngineLoadResult {
 export interface RuleEngine {
   /**
    * Reads each node, a rule or a workflow node, a sequence or a branch, to a
-   * depth of 32, the top-level node the first, and compiles each rule it
-   * reads with the engine's options. When no node has a problem, the nodes
-   * become the engine's set, in their order; otherwise nothing loads. The
-   * result holds every problem `compileRule` gave for a rule read, every
-   * problem of the tree's own checks, and a `duplicate-id` problem at the
-   * `id` of each node read whose `id` an earlier node has, a node before its
-   * children: a rule that did not compile is compared with none, and neither
-   * is a workflow node whose own fields have a problem. A node 33 deep is
-   * `invalid-field`, and neither its fields nor what it holds are read. A
-   * workflow node that is the same object at two paths has its children read
-   * at the first alone. An empty array loads an empty set.
+   * depth of 32, the top-level node the first, and compiles each rule it reads
+   * with the engine's options. When no node has a problem, the nodes become the
+   * engine's set, in their order; otherwise nothing loads. The result holds
+   * every problem `compileRule` gave for a rule read, every problem of the
+   * tree's own checks, and a `duplicate-id` problem at the `id` of each node
+   * read whose `id` an earlier node has, a node before its children: a rule
+   * that did not compile is compared with none, and neither is a workflow node
+   * whose own fields have a problem. A node 33 deep is `invalid-field`, and
+   * neither its fields nor what it holds are read. A workflow node, a case, a
+   * `nodes` or `cases` array or an array of rules that is the same object at
+   * two paths is `invalid-field` at the second, and is not read there. When
+   * nothing else is wrong, each `run.<name>` read and each label a guard reads
+   * is checked against the nodes able to run before it, `unknown-export`,
+   * `unknown-rule` or `unknown-decision` when none provides it. An empty array
+   * loads an empty set.
    *
    * @param nodes the nodes, each a rule as `compileRule` takes one, a
    *   sequence or a branch
@@ -476,7 +480,7 @@ export const createRuleEngine = (options: RuleEngineOptions): RuleEngine => {
 
   const load = (nodes: readonly unknown[]): RuleEngineLoadResult => {
     if (!Array.isArray(nodes)) {
-      throw new TypeError(`RuleEngine.load takes the rules as an array: this is ${describeShape(nodes)}.`);
+      throw new TypeError(`RuleEngine.load takes the nodes as an array: this is ${describeShape(nodes)}.`);
     }
     const loaded = loadSet(nodes, settings.compile);
     if (loaded.problems.length > 0) {

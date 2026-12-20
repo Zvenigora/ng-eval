@@ -143,10 +143,14 @@ sequence, `{ kind: 'sequence', id, nodes }`, and a branch, `{ kind: 'branch', id
 case `{ if?, node }`. A child, in `nodes` or a case's `node`, is a rule, a sequence, a branch, or an
 array of rules; `nodes`, `cases` and an array of rules each hold at least one, an array of rules
 holds rules only, and a case with no `if` is the last, a case after it `unreachable-case`. A case's
-`if`, its guard, is a string. A sequence's `onError` is `'stop'`, the default, or `'continue'`. A
-workflow node may hold `name`, `description`, `meta` and `active`, as a rule may, and a top-level
-one `triggers`, as a rule's. A workflow nests at most 32 nodes deep, the top-level node the first,
-and an array of rules counts as one node.
+`if`, its guard, is one expression, statements off, compiled with the engine's `colonIdentifiers`,
+functions and effects: it reads the facts, `event`, `run.<name>` or `run?.<name>`, a label as
+`labels.<ruleId>.<decision>`, or `labels['<ruleId>'].<decision>` for an id that is not an
+identifier, and the declared functions, and refuses `calc`, `error`, an effect and any other use of
+`labels`, `labels?.<ruleId>` and `labels.<ruleId>?.<decision>` among them. A sequence's `onError` is
+`'stop'`, the default, or `'continue'`. A workflow node may hold `name`, `description`, `meta` and
+`active`, as a rule may, and a top-level one `triggers`, as a rule's. A workflow nests at most 32
+nodes deep, the top-level node the first, and an array of rules counts as one node.
 
 A `match` is a pattern with no operators. A scalar matches a value `===` to it. An array is
 any-of: it matches a value that one of its elements matches, and an array that holds such a
@@ -195,7 +199,7 @@ The list of codes is open: a later release may add one, so a host handles a code
 
 | Code | The problem |
 | :--- | :--- |
-| `invalid-field` | A field holds a value of the wrong kind; a `match` nests more than 64 arrays and objects, itself the first, or holds more than 100,000 values, counting itself and a value once on each path to it; a `match`'s walk stopped at its 101st problem, the last saying so; in a set an engine loads, an array of rules is a node of the set, is empty, or holds an array, a sequence or a branch, a sequence's `nodes` or a branch's `cases` is empty, a case is not an object, or a node is 33 deep, the top-level node the first, and `load` reads nothing in it |
+| `invalid-field` | A field holds a value of the wrong kind; a `match` nests more than 64 arrays and objects, itself the first, or holds more than 100,000 values, counting itself and a value once on each path to it; a `match`'s walk stopped at its 101st problem, the last saying so; in a set an engine loads, an array of rules is a node of the set, is empty, or holds an array, a sequence or a branch, a sequence's `nodes` or a branch's `cases` is empty, a case is not an object, a node is 33 deep, the top-level node the first, and `load` reads nothing in it, or a workflow node, a case, a `nodes` or `cases` array or an array of rules is the same object as one at an earlier path |
 | `missing-field` | A required field is absent |
 | `unknown-field` | A field the format does not list |
 | `invalid-name` | A calculation's, a decision's or an export's name is not an identifier |
@@ -206,6 +210,8 @@ The list of codes is open: a later release may add one, so a host handles a code
 | `on-init-in-workflow` | In a set an engine loads, a rule inside a workflow has an `onInit` item |
 | `export-outside-workflow` | In a set an engine loads, a top-level rule has an export |
 | `duplicate-export` | In a set an engine loads, a rule exports a name an earlier rule of its workflow exports |
+| `unknown-export` | In a set an engine loads with no other problem, a rule or a guard reads a `run.<name>` that no node able to run before it exports; a top-level rule's read of `run` is one |
+| `unknown-rule` | In a set an engine loads with no other problem, a guard reads a label of a rule that no node able to run before its branch is |
 | `invalid-declaration` | A declared function or effect has a reserved name, is declared twice, or is not one identifier |
 | `refused-name` | `eval-core` refuses to read a calculation's name, or an export's as `run.<name>`, or to call a declared name |
 | `parse-error` | An expression does not parse, or is nested too deeply to check |
@@ -223,7 +229,7 @@ The list of codes is open: a later release may add one, so a host handles a code
 | `calculation-in-on-error` | An `onError` item reads a `calc.` name |
 | `invalid-effect-item` | An effect item is not one call of a declared effect |
 | `effect-outside-item` | A declared effect named anywhere but as an item's call |
-| `unknown-decision` | An output names no decision |
+| `unknown-decision` | An output names no decision; in a set an engine loads with no other problem, a guard reads a label of a decision its rule does not have |
 | `unknown-label` | An output's `is` holds a label no case of its decision has |
 | `unreachable-case` | A case after a case with no `if` |
 
@@ -441,9 +447,16 @@ path, `[2]`. An array of rules in the array itself is `invalid-field`. So is a n
 top-level node the first: neither its fields nor what it holds are read, and they give no other
 problem. A node whose `id` an earlier node has, a node before its children, gives `duplicate-id` at
 its `id`'s path; a rule that did not compile is compared with none, and neither is a workflow node
-whose own fields have a problem. A workflow node that is the same object at two paths, as code can
-build, has its children read at the first path alone. Before the first `load` the set is empty, and
-an empty array loads an empty set. `load` throws a `TypeError` for `nodes` that is not an array.
+whose own fields have a problem. A workflow node, a case, a `nodes` or `cases` array or an array of
+rules that is the same object at two paths, as code can build, is `invalid-field` at the second, and
+is not read there. When nothing else is wrong, `load` checks each `run.<name>` read, a rule's or a
+guard's, and each label a guard reads, against the nodes able to run before it: in a sequence, the
+nodes before it, every case of a branch among them; in a branch, nothing in another case, and a
+guard sees what its branch's predecessors provide; in an array of rules, nothing of the array's own.
+A `run.<name>` no such node exports is `unknown-export`, a top-level rule's read of `run` included;
+a label of a rule none of them is, `unknown-rule`; and a label of a decision that rule does not
+have, `unknown-decision`. Before the first `load` the set is empty, and an empty array loads an
+empty set. `load` throws a `TypeError` for `nodes` that is not an array.
 
 ### Events — `emit`
 

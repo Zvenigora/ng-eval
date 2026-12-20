@@ -996,6 +996,8 @@ describe('compileRule: one row per rejection (§ 3.4)', () => {
       'on-init-in-workflow',
       'export-outside-workflow',
       'duplicate-export',
+      'unknown-export',
+      'unknown-rule',
     ];
     const given = new Set([...REJECTIONS.map((row) => row.problem.code), ...load]);
     expect(RULE_PROBLEM_CODES.filter((code) => !given.has(code))).toEqual([]);

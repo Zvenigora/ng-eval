@@ -54,6 +54,8 @@ export const RULE_PROBLEM_CODES = [
   'on-init-in-workflow',
   'export-outside-workflow',
   'duplicate-export',
+  'unknown-export',
+  'unknown-rule',
   'invalid-declaration',
   'refused-name',
   'parse-error',
@@ -299,6 +301,38 @@ export const compileWithSettings = (rule: unknown, settings: Settings): CompileR
   return { ok: true, rule: handle, problems: [] };
 };
 
+/** A label a branch's guard reads, `labels.<ruleId>.<decision>`, with the guard's path. */
+export interface GuardLabelRead {
+  readonly ruleId: string;
+  readonly decision: string;
+  readonly path: string;
+}
+
+/** A branch's guard, compiled, with what D9's check reads of it. Internal. */
+export interface CompiledGuard {
+  readonly expression: CompiledExpression;
+  /** Each `run.<name>` read, once per name, the path `if`. */
+  readonly runReads: readonly { readonly name: string; readonly path: string }[];
+  /** Each `labels.<ruleId>.<decision>` read, once per rule and decision, the path `if`. */
+  readonly labelReads: readonly GuardLabelRead[];
+}
+
+/**
+ * A branch's guard (the Phase 14 plan's R8): one expression, statements off,
+ * compiled with the engine's `colonIdentifiers`, functions and effects, each
+ * problem's path `if`. It reads the facts, `event`, `run.<name>`,
+ * `labels.<ruleId>.<decision>` and the declared functions, and no `calc`,
+ * `error` or effect. Exported to `workflow.ts`, and not from the barrel.
+ */
+export const compileGuard = (
+  text: unknown,
+  settings: Settings
+): { readonly problems: readonly RuleProblem[]; readonly guard?: CompiledGuard } => {
+  const compiler = new RuleCompiler(settings);
+  const guard = compiler.guard(text);
+  return { problems: [...compiler.problems], ...(guard === undefined ? {} : { guard }) };
+};
+
 /**
  * A workflow node's `triggers`, checked and compiled as a rule's are, each
  * problem's path under `triggers`. Exported to `workflow.ts`, and not from
@@ -413,6 +447,8 @@ interface Site {
   readonly assigned: ReadonlySet<string>;
   /** An `onInit` or an `onError` item, which reads no `run.<name>` (the Phase 14 plan's R9). */
   readonly noRun?: 'onInit' | 'onError';
+  /** A branch's guard, which reads `labels` and no `calc` (the Phase 14 plan's R8). */
+  readonly guard?: boolean;
 }
 
 type Role = 'binding' | 'assignment target' | 'deleted' | 'value';
@@ -433,6 +469,9 @@ class RuleCompiler {
   /** Each `run.<name>` read, once per field and name. */
   private readonly runReads: { readonly name: string; readonly path: string }[] = [];
   private readonly runReadKeys = new Set<string>();
+  /** Each label a guard reads, once per rule and decision. */
+  private readonly labelReads: GuardLabelRead[] = [];
+  private readonly labelReadKeys = new Set<string>();
 
   constructor(private readonly settings: Settings) {
     this.parserOptions = {
@@ -642,6 +681,21 @@ class RuleCompiler {
       }
       return name;
     });
+  }
+
+  /** A branch's guard: one expression, statements off, at the path `if`. */
+  guard(text: unknown): CompiledGuard | undefined {
+    const expression = this.expression(text, {
+      path: 'if',
+      item: false,
+      onError: false,
+      statements: false,
+      assigned: new Set(),
+      guard: true,
+    });
+    return expression === undefined
+      ? undefined
+      : { expression, runReads: [...this.runReads], labelReads: [...this.labelReads] };
   }
 
   /** A workflow node's `triggers`, read as a rule's are. */
@@ -1345,12 +1399,24 @@ class RuleCompiler {
 
     switch (name) {
       case 'calc':
+        if (site.guard) {
+          this.problem(
+            'reserved-name',
+            site.path,
+            `A guard reads no calc: a calculation is its rule's, and here calc is ${roleText(role)}.`
+          );
+          return;
+        }
         this.calc(node, ancestors, role, site);
         return;
       case 'run':
         this.run(node, ancestors, role, site);
         return;
       case 'labels':
+        if (site.guard) {
+          this.labels(node, ancestors, role, site);
+          return;
+        }
         this.problem(
           'reserved-name',
           site.path,
@@ -1474,6 +1540,51 @@ class RuleCompiler {
       this.runReadKeys.add(key);
       this.runReads.push({ name: use.name, path: site.path });
     }
+  }
+
+  /**
+   * `labels`, in a guard, has one use: a read of `labels.<ruleId>.<decision>`,
+   * or of `labels['<ruleId>'].<decision>` for an id that is not an
+   * identifier (the Phase 14 plan's R7). Each such read is recorded, once per
+   * rule and decision, for a rule engine's `load`, which checks it against
+   * the workflow (D9).
+   */
+  private labels(node: IdentifierNode, ancestors: readonly AnyNode[], role: Role, site: Site): void {
+    const parent = ancestors[ancestors.length - 2];
+    const outer = ancestors[ancestors.length - 3];
+    let ruleId: string | undefined;
+    if (role === 'value' && parent?.type === 'MemberExpression' && parent.object === node) {
+      if (!parent.computed && parent.property.type === 'Identifier') {
+        ruleId = parent.property.name;
+      } else if (parent.computed && parent.property.type === 'Literal' && typeof parent.property.value === 'string') {
+        ruleId = parent.property.value;
+      }
+    }
+    const chained = (parent?.type === 'MemberExpression' && parent.optional) ||
+      (outer?.type === 'MemberExpression' && outer.object === parent && outer.optional);
+    const shaped =
+      ruleId !== undefined &&
+      !chained &&
+      outer?.type === 'MemberExpression' &&
+      outer.object === parent &&
+      !outer.computed &&
+      outer.property.type === 'Identifier';
+    const written = shaped && isWritten(outer, ancestors, ancestors.length - 3);
+    if (shaped && !written && ruleId !== undefined) {
+      const decision = (outer.property as IdentifierNode).name;
+      const key = `${ruleId}\u0000${decision}`;
+      if (!this.labelReadKeys.has(key)) {
+        this.labelReadKeys.add(key);
+        this.labelReads.push({ ruleId, decision, path: site.path });
+      }
+      return;
+    }
+    this.problem(
+      'reserved-name',
+      site.path,
+      `A guard reads labels only as labels.<ruleId>.<decision>, or labels['<ruleId>'].<decision>, and ` +
+      `here it is ${role !== 'value' ? roleText(role) : written ? 'written' : chained ? 'read with ?.' : 'read another way'}.`
+    );
   }
 }
 

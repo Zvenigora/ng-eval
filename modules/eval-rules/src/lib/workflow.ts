@@ -1,10 +1,12 @@
 import {
+  type CompiledGuard,
   type CompiledRule,
   type CompiledRuleInternals,
   type RuleProblem,
   type RuleProblemCode,
   type Settings,
   compiledRuleInternals,
+  compileGuard,
   compileTriggers,
   compileWithSettings,
   own,
@@ -14,9 +16,8 @@ import { describeShape } from './rule-context';
 
 /**
  * A rule engine's set, as `load` reads it: the Phase 14 plan's § 3.3, with
- * R1 to R4, R10, D3, D5's second exporter and D10, each a row of
- * `workflow.spec.ts`. A guard is read as a string here, and compiled, with
- * D9's check of each `run.<name>` read, by step 2's next commit.
+ * R1 to R4, R8 to R10, D3, D5's second exporter, D9 and D10, each a row of
+ * `workflow.spec.ts`.
  */
 
 /** How deeply a workflow nests, the top-level node the first (D10). */
@@ -33,7 +34,7 @@ export interface LoadedRule {
 export interface LoadedRules {
   readonly kind: 'rules';
   readonly path: string;
-  readonly rules: readonly CompiledRule[];
+  readonly rules: readonly LoadedRule[];
 }
 
 /** A sequence, at the top or below it. Internal. */
@@ -56,7 +57,14 @@ export interface LoadedBranch {
   readonly active: boolean;
   /** Empty below the top (R4). */
   readonly triggers: CompiledRuleInternals['triggers'];
-  readonly cases: readonly { readonly path: string; readonly if?: string; readonly node: LoadedNode }[];
+  readonly cases: readonly LoadedCase[];
+}
+
+/** A branch's case: its guard compiled, if any, and its node. Internal. */
+export interface LoadedCase {
+  readonly path: string;
+  readonly guard?: CompiledGuard;
+  readonly node: LoadedNode;
 }
 
 /** A workflow node. Internal. */
@@ -88,7 +96,7 @@ const CASE_FIELDS = ['if', 'node'] as const;
  */
 export const loadSet = (nodes: readonly unknown[], settings: Settings): LoadedSet => {
   const loader = new SetLoader(settings);
-  const rules: CompiledRule[] = [];
+  const rules: LoadedRule[] = [];
   const workflows: LoadedWorkflow[] = [];
   nodes.forEach((node, index) => {
     const path = `[${index}]`;
@@ -104,7 +112,7 @@ export const loadSet = (nodes: readonly unknown[], settings: Settings): LoadedSe
     if (kind === 'rule') {
       const rule = loader.rule(node, path, false);
       if (rule !== undefined) {
-        rules.push(rule.rule);
+        rules.push(rule);
       }
     } else if (kind !== undefined) {
       loader.startWorkflow();
@@ -114,10 +122,57 @@ export const loadSet = (nodes: readonly unknown[], settings: Settings): LoadedSe
       }
     }
   });
+  // D9's check reads a tree that loaded with no other problem.
+  if (loader.problems.length === 0) {
+    rules.forEach((rule) => loader.reads(rule, EMPTY));
+    workflows.forEach((workflow) => loader.reads(workflow, EMPTY));
+  }
   if (loader.problems.length > 0) {
     return { problems: loader.problems, rules: [], workflows: [] };
   }
-  return { problems: [], rules, workflows };
+  return { problems: [], rules: rules.map((rule) => rule.rule), workflows };
+};
+
+/** What the nodes able to run before a read provide: the names exported, and each rule's decisions (D9). */
+interface Available {
+  readonly exports: ReadonlySet<string>;
+  readonly rules: ReadonlyMap<string, ReadonlySet<string>>;
+}
+
+const EMPTY: Available = { exports: new Set(), rules: new Map() };
+
+const internalsOf = (rule: CompiledRule): CompiledRuleInternals =>
+  compiledRuleInternals(rule) as CompiledRuleInternals;
+
+/** What `node` provides to a node after it, every case of a branch included (§ 3.3). */
+const provide = (node: LoadedNode, exports: Set<string>, rules: Map<string, ReadonlySet<string>>): void => {
+  switch (node.kind) {
+    case 'rule': {
+      const internals = internalsOf(node.rule);
+      internals.exports.forEach((entry) => exports.add(entry.name));
+      rules.set(
+        internals.id,
+        new Set(internals.steps.flatMap((step) => (step.kind === 'decide' ? [step.name] : [])))
+      );
+      return;
+    }
+    case 'rules':
+      node.rules.forEach((rule) => provide(rule, exports, rules));
+      return;
+    case 'sequence':
+      node.nodes.forEach((child) => provide(child, exports, rules));
+      return;
+    case 'branch':
+      node.cases.forEach((entry) => provide(entry.node, exports, rules));
+      return;
+  }
+};
+
+const and = (available: Available, node: LoadedNode): Available => {
+  const exports = new Set(available.exports);
+  const rules = new Map(available.rules);
+  provide(node, exports, rules);
+  return { exports, rules };
 };
 
 class SetLoader {
@@ -127,10 +182,11 @@ class SetLoader {
   /** The top-level workflow's exports, each name with the path of its first exporter (D5). */
   private exporters = new Map<string, string>();
   /**
-   * Each workflow node read, by object: one met again has its own fields
-   * checked and its id compared again, and its children are not read again.
+   * Each workflow node, case and array read, with its path: one met again,
+   * as code can build, is a problem at its second path, and is not read
+   * there.
    */
-  private readonly read = new WeakSet<object>();
+  private readonly seen = new Map<object, string>();
 
   constructor(private readonly settings: Settings) {}
 
@@ -140,6 +196,96 @@ class SetLoader {
 
   startWorkflow(): void {
     this.exporters = new Map();
+  }
+
+  /** Whether `value` is met for the first time; if not, the problem. */
+  private once(value: object, path: string, what: string): boolean {
+    const first = this.seen.get(value);
+    if (first === undefined) {
+      this.seen.set(value, path);
+      return true;
+    }
+    this.problem(
+      'invalid-field',
+      path,
+      `This ${what} is also at ${first}: a set holds each workflow node, case, nodes or cases array and ` +
+      `array of rules once.`
+    );
+    return false;
+  }
+
+  /**
+   * D9's check of what `node` reads: each `run.<name>` read, a rule's and a
+   * guard's, and each guard's label, against what the nodes able to run
+   * before it provide (§ 3.3): in a sequence, the nodes before it, every
+   * case of a branch included; in a branch, nothing in another case; in an
+   * array of rules, nothing of the array's own.
+   */
+  reads(node: LoadedNode, available: Available): void {
+    switch (node.kind) {
+      case 'rule':
+        for (const read of internalsOf(node.rule).runReads) {
+          if (!available.exports.has(read.name)) {
+            this.problem(
+              'unknown-export',
+              `${node.path}.${read.path}`,
+              available === EMPTY && !node.path.includes('.')
+                ? `A top-level rule reads no run.<name>: no node runs before it, and this one reads run.${read.name}.`
+                : `run.${read.name} is read, and no node able to run before this rule exports it.`
+            );
+          }
+        }
+        return;
+      case 'rules':
+        node.rules.forEach((rule) => this.reads(rule, available));
+        return;
+      case 'sequence': {
+        let before = available;
+        for (const child of node.nodes) {
+          this.reads(child, before);
+          before = and(before, child);
+        }
+        return;
+      }
+      case 'branch':
+        for (const entry of node.cases) {
+          if (entry.guard !== undefined) {
+            this.guardReads(entry.guard, `${entry.path}.if`, available);
+          }
+          this.reads(entry.node, available);
+        }
+        return;
+    }
+  }
+
+  private guardReads(guard: CompiledGuard, path: string, available: Available): void {
+    for (const read of guard.runReads) {
+      if (!available.exports.has(read.name)) {
+        this.problem(
+          'unknown-export',
+          path,
+          `run.${read.name} is read by this guard, and no node able to run before its branch exports it.`
+        );
+      }
+    }
+    for (const read of guard.labelReads) {
+      const decisions = available.rules.get(read.ruleId);
+      if (decisions === undefined) {
+        this.problem(
+          'unknown-rule',
+          path,
+          `This guard reads a label of the rule ${JSON.stringify(read.ruleId)}, and no rule able to run ` +
+          `before its branch has that id.`
+        );
+      } else if (!decisions.has(read.decision)) {
+        this.problem(
+          'unknown-decision',
+          path,
+          `This guard reads labels of the decision ${read.decision}, and the rule ` +
+          `${JSON.stringify(read.ruleId)} has no decision of that name.`
+        );
+      }
+    }
   }
 
   /**
@@ -219,6 +365,9 @@ class SetLoader {
     kind: 'sequence' | 'branch',
     depth: number
   ): LoadedWorkflow | undefined {
+    if (!this.once(node, path, kind)) {
+      return undefined;
+    }
     const before = this.problems.length;
     const sequence = kind === 'sequence';
     for (const key of Object.keys(node)) {
@@ -270,10 +419,6 @@ class SetLoader {
     if (this.problems.length === before && typeof id === 'string') {
       this.unique(id, path, kind);
     }
-    if (this.read.has(node)) {
-      return undefined;
-    }
-    this.read.add(node);
     const base = { path, id: id as string, active: active !== false, triggers };
     if (sequence) {
       const nodes = children
@@ -297,6 +442,9 @@ class SetLoader {
       this.problem('invalid-field', `${path}.${key}`, `${key} is an array.`);
       return [];
     }
+    if (!this.once(value, `${path}.${key}`, 'array')) {
+      return [];
+    }
     if (value.length === 0) {
       this.problem(
         'invalid-field',
@@ -312,13 +460,16 @@ class SetLoader {
     entries: readonly unknown[],
     path: string,
     depth: number
-  ): { readonly path: string; readonly if?: string; readonly node: LoadedNode }[] {
-    const cases: { readonly path: string; readonly if?: string; readonly node: LoadedNode }[] = [];
+  ): LoadedCase[] {
+    const cases: LoadedCase[] = [];
     let fallback: string | undefined;
     entries.forEach((entry, index) => {
       const casePath = `${path}[${index}]`;
       if (!isPlainObject(entry)) {
         this.problem('invalid-field', casePath, 'A case is an object.');
+        return;
+      }
+      if (!this.once(entry, casePath, 'case')) {
         return;
       }
       for (const key of Object.keys(entry)) {
@@ -334,10 +485,13 @@ class SetLoader {
         );
       }
       const condition = own(entry, 'if');
+      let guard: CompiledGuard | undefined;
       if (condition === undefined) {
         fallback ??= casePath;
-      } else if (typeof condition !== 'string') {
-        this.problem('invalid-field', `${casePath}.if`, 'An expression field is a string.');
+      } else {
+        const compiled = compileGuard(condition, this.settings);
+        this.problems.push(...compiled.problems.map((problem) => under(casePath, problem)));
+        guard = compiled.guard;
       }
       const value = own(entry, 'node');
       if (value === undefined) {
@@ -346,7 +500,7 @@ class SetLoader {
       }
       const node = this.child(value, `${casePath}.node`, depth);
       if (node !== undefined) {
-        cases.push({ path: casePath, ...(typeof condition === 'string' ? { if: condition } : {}), node });
+        cases.push({ path: casePath, ...(guard === undefined ? {} : { guard }), node });
       }
     });
     return cases;
@@ -374,11 +528,14 @@ class SetLoader {
   }
 
   /** An array of rules: at least one, and rules only (D8, R2). */
-  private rules(entries: readonly unknown[], path: string): LoadedRules {
+  private rules(entries: readonly unknown[], path: string): LoadedRules | undefined {
+    if (!this.once(entries, path, 'array')) {
+      return undefined;
+    }
     if (entries.length === 0) {
       this.problem('invalid-field', path, 'An array of rules holds at least one rule.');
     }
-    const rules: CompiledRule[] = [];
+    const rules: LoadedRule[] = [];
     entries.forEach((entry, index) => {
       const entryPath = `${path}[${index}]`;
       if (Array.isArray(entry)) {
@@ -395,7 +552,7 @@ class SetLoader {
       } else if (kind === 'rule') {
         const rule = this.rule(entry, entryPath, true);
         if (rule !== undefined) {
-          rules.push(rule.rule);
+          rules.push(rule);
         }
       }
     });

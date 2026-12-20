@@ -26,8 +26,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   `RuleNode`, the union of a node; a child is a rule, a workflow node, or an array of rules. It
   checks every node it reads, to a depth of 32, the top-level node the first, each problem's path
   the node's from the array down, and gives new codes: `unknown-kind`, `triggers-in-workflow`,
-  `on-init-in-workflow`, `export-outside-workflow` and `duplicate-export`; a node 33 deep is
-  `invalid-field`, and nothing in it is read.
+  `on-init-in-workflow`, `export-outside-workflow`, `duplicate-export`, `unknown-export` and
+  `unknown-rule`; a node 33 deep is `invalid-field`, and nothing in it is read, and so is a workflow
+  node, a case, a `nodes` or `cases` array or an array of rules met a second time. It compiles each
+  case's `if`, a guard, as one expression that reads the facts, `event`, `run.<name>`,
+  `labels.<ruleId>.<decision>` and the declared functions, and, once nothing else is wrong, checks
+  every `run.<name>` read and every guard's label against the nodes able to run before it.
 
 ### Changed
 - **`load`'s `duplicate-id`** compares the ids of every node `load` reads, a workflow's nodes among
@@ -35,8 +39,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **The `reserved-name` messages for `run` and `labels`.** 0.2.0 refused both anywhere, saying that
   nothing read them in that release. `run` used other than as `run.<name>` or `run?.<name>` is
   refused with a message saying so, and `run.<name>` in an `onInit` or `onError` item with a message
-  naming the section; `labels` is still refused anywhere, its message now saying that only a
-  branch's guard reads it, as `labels.<ruleId>.<decision>`.
+  naming the section; `labels` is still refused anywhere in a rule, its message now saying that
+  only a branch's guard reads it, as `labels.<ruleId>.<decision>`.
+- **`load`'s `TypeError`**, for `nodes` that is not an array, says that it takes the nodes as an
+  array.
 
 ---
 

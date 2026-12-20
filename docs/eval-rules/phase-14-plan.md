@@ -1,6 +1,6 @@
 # Phase 14 Plan — `@zvenigora/ng-eval-rules` 0.3.0, workflows
 
-**Status: Revision 1, active: step 1 done, step 2 next.** Step 1 ran
+**Status: Revision 1, active: steps 1 and 2 done, step 3 next.** Step 1 ran
 [§ 1.3](#13-mechanism-questions-measured)'s measurements again on the maintainer's machine and made
 the plan active.
 
@@ -405,8 +405,9 @@ step's files by `evaluate-rule.ts` and its spec, `rule-trace.ts` and its spec, a
 format table and the two sentences on what a function a field gave reads after the run
 ([E10](../backlog.md#e10)). **2b** is `load`'s tree: the node shapes, and the checks of R2 to R4,
 R10, D3, D5's second exporter and D10, a guard's `if` read as a string. **2c** is the guard,
-compiled as R8 says, D9's check, the step's Outcome and the state lines. The exit criteria below are
-the step's, and each names the commit that meets it where it is not 2b.
+compiled as R8 says, D9's check, the refusal of an object met twice, from 2b's review, the step's
+Outcome and the state lines. The exit criteria below are the step's, and each names the commit that
+meets it where it is not 2b.
 
 **Exit criteria**, each a failing assertion before the code: `compileRule` compiles `exports` and a
 `run.<name>` read, and refuses `run` in an `onInit` or `onError` item and in any other position, and
@@ -426,12 +427,62 @@ so that the facts' `run` is read; `labels` given 0.2.0's message; for 2b, the fu
 top-level index; the tree-wide `id` check reduced to the top level; `triggers` accepted below the
 top; the depth bound off by one; for 2c, D9's check removed.
 
+- **Outcome** (2026-12-20, Revision 1). Three commits: 2a (1ecee67), 2b (a09caa2) and 2c, this one.
+  `compileRule` accepts `kind: 'rule'` and `exports`, and `run.<name>` where R9 says, and a run
+  binds `run` with no member (2a). A rule engine's `load` reads the tree of R1 with the checks of R2
+  to R4, R10, D3, D5's second exporter and D10 (2b), compiles each guard as R8 says, and makes D9's
+  check (2c). Readings, Claude's: the codes' names, `unknown-kind`, `triggers-in-workflow`,
+  `on-init-in-workflow`, `export-outside-workflow`, `duplicate-export`, `unknown-export` and
+  `unknown-rule`, and `unknown-decision` widened to a guard's label of a decision its rule lacks; a
+  top-level rule's export is refused (**P-1**, § 3.8, § 3.10); an array of rules in `load`'s own
+  array is `invalid-field`; an array of rules counts as one node of D10's bound; a workflow node
+  whose own fields have a problem is compared by no `id`, as a rule that did not compile is not; a
+  workflow node, a case, a `nodes` or `cases` array or an array of rules met a second time is
+  `invalid-field` and not read there, and a rule met twice compiles twice, as in 0.2.0; D9's check
+  is made only on a set with no other problem; a guard refuses `calc` with a message of its own, and
+  reads `labels` only as `labels.<ruleId>.<decision>` or `labels['<ruleId>'].<decision>`; `load`'s
+  `TypeError` says that it takes the nodes.
+
+  The reviews: m14-2a stopped on "such a read gives `undefined`", false for a name `eval-core`
+  refuses, and the re-cut m14-2a2 scoped it, with no second review; its Minor 2, that `kind`'s
+  message and JSDoc name `load`'s workflow nodes, is true since 2b, and its Minor 3 was taken.
+  m14-2b stopped on S1, the depth cut that six shipped sentences did not state, and the re-cut
+  m14-2b2 states it; its W1, a comment and the message claiming linear time, was taken as text
+  there, and the problem list that grows as a product for a tree built in code that shares one
+  `nodes` array, with M1, a node met again whose `id` a getter changes, loading and missing from the
+  stored tree, is fixed here by the refusal of an object met twice; M2 and M4 were taken in m14-2b2,
+  and M3 here. m14-2c stopped on S1: a guard accepted `labels?.<ruleId>.<decision>` and
+  `labels.<ruleId>?.<decision>`, which the README and the message said were refused; the maintainer
+  chose, as recommended, via the question card, whose wording was Claude's, to refuse them (**P-1**:
+  R7 names two forms), and the re-cut m14-2c2 does so, with two rows, with no second review. Its W1,
+  D9's check taking time that grows with the square of a sequence's length, as each child copies the
+  sets it reads, is left for step 3, by the same decision; its M1, a sentence of the commit message,
+  its M2, the message of an object met twice, and its M3, the removed row named, were taken.
+
+  The probes: 2a's P0 to P15 (m14-2a, m14-2a2), 2b's P0 to P31 (m14-2b) and 2c's P0 to P27 (m14-2c),
+  with P28 added in m14-2c2, each pack's compare.txt all as predicted. Recorded misses, Claude's
+  hand count against the mirror's: 2a's P14, 12 and 18, and in m14-2a2 its P2, 3 and 4; 2b's P28, 1
+  and 2; 2c's P6, 1 and 2, P14, 1 and 2, and P24, 7 and 8.
+
+  The CHANGELOG's `[Unreleased]` gains, under Added, "A rule's `kind` and `exports`", "`run.<name>`
+  and `run?.<name>`" and "Workflow nodes in a rule engine's `load`", and under Changed, "`load`'s
+  `duplicate-id`", "The `reserved-name` messages for `run` and `labels`" and "`load`'s `TypeError`"
+  ([SR11](../standing-rules.md#sr11)). `RuleExport`, `RuleNode`, `RuleSequence`, `RuleBranch` and
+  `RuleBranchCase` are in `src/export-list.spec.ts`' `UNDOCUMENTED` until step 6. `emit` runs no
+  workflow until step 3. `CLAUDE.md`, `ROADMAP.md`, `docs/README.md`, `docs/backlog-in-flight.md`,
+  `docs/release-history.md` and this plan say steps 1 and 2 done and step 3 next. The gate on the
+  final tree: `eval-core` 3583, `eval-signals` 478, `eval-forms` 589, `eval-rules` 844 (738 at step
+  1, 785 after 2a, 824 after 2b), `demo` 35 and `eval-template` 1151; doc-links 516 files, 4256
+  links, 29 published, 0 dangling; release-tags 63 rows, 73 tags, all annotated, 0 failing. Ships in
+  `eval-rules` 0.3.0.
+
 ### Step 3 — `sequence`, an array of rules, and the report's tree
 
 § 3.4 for a sequence and an array of rules, R5, R11 to R14, D2, D6, D7 and D8; § 3.5 but the guard's
 phase; the report's tree (§ 3.6, R16), put at this step's gate. `emit`'s JSDoc is rewritten for
 workflows, the sentences [§ 3.10](#310-the-package) lists for this flow scoped, and its `@throws`
-corrected.
+corrected. The step also makes `load`'s D9 check linear in a sequence's length, step 2's left-open
+W1 of 2c's review, with a row that times a long sequence against the same rules as an array.
 
 **Exit criteria**: an event matching top-level rules and two workflows commits the rules' batch
 first, then each workflow's batches, in order (D2); a sequence of three rules calls `facts` before

@@ -8,8 +8,8 @@ that the register's preamble and its entries are read without it. Only its links
 entries changed, from `#a56` to `backlog.md#a56`.
 
 **The [Phase 14 plan](eval-rules/phase-14-plan.md) is active**, at Revision 1:
-`@zvenigora/ng-eval-rules` 0.3.0, workflows. Step 1 is done and step 2 is next. Step 1 fixed no
-entry and opened none, and no entry in the register sends work to this phase.
+`@zvenigora/ng-eval-rules` 0.3.0, workflows. Steps 1 and 2 are done and step 3 is next. Neither
+fixed an entry or opened one, and no entry in the register sends work to this phase.
 
 **The backlog batch [F37](backlog-retired.md#f37) and [F38](backlog-retired.md#f38)**, each the
 demo's, chosen at the Phase 13 plan's boundary ([SR48](standing-rules.md#sr48)), ran without a plan,

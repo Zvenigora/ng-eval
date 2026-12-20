@@ -73,7 +73,7 @@ summary of every phase.
 | 11 | `eval-forms`' README by entry point | `@zvenigora/ng-eval-forms`, a docs-only patch | [`documentation/phase-11-plan.md`](docs/documentation/phase-11-plan.md) | [Its § 10](docs/documentation/phase-11-plan.md#10-retrospect) |
 | 12 | `@zvenigora/ng-eval-rules`, a new module: pure rule evaluation | `@zvenigora/ng-eval-rules` 0.1.0, published 2026-11-30 | [`eval-rules/plan.md`](docs/eval-rules/plan.md) | [Its § 10](docs/eval-rules/plan.md#10-retrospect) |
 | 13 | `@zvenigora/ng-eval-rules`' engine: rule sets, events, the sink, batch commit, the queue and the loop guard | `@zvenigora/ng-eval-rules` 0.2.0, published 2026-12-19 | [`eval-rules/phase-13-plan.md`](docs/eval-rules/phase-13-plan.md) | [Its § 10](docs/eval-rules/phase-13-plan.md#10-retrospect) |
-| 14 | `@zvenigora/ng-eval-rules`' workflows: `sequence`, `branch`, `run` exports and labels | Not shipped: planned as `@zvenigora/ng-eval-rules` 0.3.0 | [`eval-rules/phase-14-plan.md`](docs/eval-rules/phase-14-plan.md), step 1 done | — |
+| 14 | `@zvenigora/ng-eval-rules`' workflows: `sequence`, `branch`, `run` exports and labels | Not shipped: planned as `@zvenigora/ng-eval-rules` 0.3.0 | [`eval-rules/phase-14-plan.md`](docs/eval-rules/phase-14-plan.md), steps 1 and 2 done | — |
 | 17 | `@zvenigora/ng-eval-template`, a new module: the pure template compiler | `@zvenigora/ng-eval-template` 0.1.0, published 2026-12-06 | [`eval-template/plan.md`](docs/eval-template/plan.md) | [Its § 10](docs/eval-template/plan.md#10-retrospect) |
 | 18 | The template, `class` and `style` properties at both `eval-forms` adapters | `@zvenigora/ng-eval-forms` 0.10.0, published 2026-12-13 | [`forms/phase-18-plan.md`](docs/forms/phase-18-plan.md) | [Its § 10](docs/forms/phase-18-plan.md#10-retrospect) |
 | 19 | A demo application at `apps/demo` | Ships in no package: an application at `apps/demo` and the site at [`zvenigora.github.io/ng-eval`](https://zvenigora.github.io/ng-eval/) | [`demo/plan.md`](docs/demo/plan.md) | [Its § 10](docs/demo/plan.md#10-retrospect) |
@@ -117,7 +117,7 @@ design, with its 61 questions, is
 | :--- | :--- | :--- | :--- |
 | 12 | 0.1.0 | Pure rule evaluation: the format, `compileRule`, the result with its trace, the tests runner, the registry cache | Published 2026-11-30; the [plan](docs/eval-rules/plan.md) is complete, and [its § 10](docs/eval-rules/plan.md#10-retrospect) is the retrospect |
 | 13 | 0.2.0 | The engine: rule sets, events, the sink, batch commit, the queue and the loop guard | Published 2026-12-19; the [plan](docs/eval-rules/phase-13-plan.md) is complete, and [its § 10](docs/eval-rules/phase-13-plan.md#10-retrospect) is the retrospect |
-| 14 | 0.3.0 | Workflows: `sequence`, `branch`, `run` exports and labels, over a closed set of node kinds | Designed; the [plan](docs/eval-rules/phase-14-plan.md) is active: step 1 done, step 2 next. Its D1 moved async commit and cancellation to Phase 16 |
+| 14 | 0.3.0 | Workflows: `sequence`, `branch`, `run` exports and labels, over a closed set of node kinds | Designed; the [plan](docs/eval-rules/phase-14-plan.md) is active: steps 1 and 2 done, step 3 next. Its D1 moved async commit and cancellation to Phase 16 |
 | 15 | 0.4.0 | The `/signals` entry point: a value-change event source | Designed, no plan |
 | 16 | 0.5.0 | The async engine: `await` in a calculation, async commit and cancellation | Designed, no plan |
 

@@ -399,7 +399,7 @@ describe('RuleEngine.load (§ 3.3, D3)', () => {
     for (const [rules, shape] of rows) {
       const error = thrown(() => engine.load(rules as readonly unknown[]));
       expect(error).toBeInstanceOf(TypeError);
-      expect(error.message).toBe(`RuleEngine.load takes the rules as an array: this is ${shape}.`);
+      expect(error.message).toBe(`RuleEngine.load takes the nodes as an array: this is ${shape}.`);
     }
   });
 });
