@@ -274,7 +274,7 @@ workflow node takes part in it.
 | `parallel` and `fanOut` | [E7](../backlog.md#e7), unscheduled |
 | `run` in an `onInit` or `onError` item, `calc.` in an `onError` item, statements in a guard (R8, R9, P-1) | A later minor |
 | A name exported by two rules of one workflow (D5, P-1) | A later minor |
-| A workflow nested deeper than 32 (D10, P-1); statements in an export's `value` (P-1) | A later minor |
+| A workflow nested deeper than 32 (D10, P-1); statements in an export's `value` (P-1); an export of a top-level rule (P-1, step 2b's reading) | A later minor |
 | `runRuleTest`'s `given.run`; a workflow run without the engine (R15) | A later minor, when asked for |
 | A cap on the events one `emit` runs; a linear conflict check (Phase 13's § 7) | A later minor |
 | A function value among an effect's arguments, or an export's value | [E10](../backlog.md#e10), unscheduled |
@@ -308,8 +308,8 @@ names; the format's table, which gains `kind`, `exports` and the workflow fields
 value `onRun` or `onError` threw under `@throws TypeError`, while the code rethrows that value as it
 is; step 3 corrects it, as it rewrites that JSDoc.
 
-**P-1 in this phase**: D3, D5's second exporter, R2, R4, R8's statements, R9, R10, R15, D10, and an
-export's `value`, one expression. **Not
+**P-1 in this phase**: D3, D5's second exporter, R2, R4, R8's statements, R9, R10, R15, D10, an
+export's `value`, one expression, and a top-level rule's export, refused (step 2b). **Not
 P-1, by decision**: D9.
 
 ## 4. Work breakdown
@@ -335,7 +335,7 @@ until step 6.
 | Step | Subject | Files | Ships in |
 | :--- | :--- | :--- | :--- |
 | 1 | The measurements pinned, the plan active | This plan, the skill, `CLAUDE.md`, `ROADMAP.md`, `docs/README.md`, `docs/backlog-in-flight.md`, `docs/release-history.md` | No package |
-| 2 | The format and `load`, two commits, 2a and 2b | `compile-rule.ts` and its spec, `workflow.ts` and its spec (new), `rule-engine.ts` and its spec, `rule.ts`, `evaluate-rule.ts` and its spec, `rule-trace.ts` and its spec, the barrel and its specs, the README's format, problem codes and reserved names, `CHANGELOG.md` | `eval-rules` 0.3.0 |
+| 2 | The format and `load`, three commits, 2a to 2c | `compile-rule.ts` and its spec, `workflow.ts` and its spec (new), `rule-engine.ts` and its spec, `rule.ts`, `evaluate-rule.ts` and its spec, `rule-trace.ts` and its spec, the barrel and its specs, the README's format, problem codes and reserved names, `CHANGELOG.md` | `eval-rules` 0.3.0 |
 | 3 | `sequence`, an array of rules, and the report's tree | `workflow-run.ts` and its spec (new), `rule-engine.ts` and its spec, `engine-report.ts`, the barrel and its specs, `CHANGELOG.md` | `eval-rules` 0.3.0 |
 | 4 | `run` and `labels` at run time | `evaluate-rule.ts`, `rule-result.ts`, `workflow-run.ts`, their specs, `CHANGELOG.md` | `eval-rules` 0.3.0 |
 | 5 | `branch` | `workflow-run.ts`, `rule-engine.ts`, `engine-report.ts`, their specs, `CHANGELOG.md` | `eval-rules` 0.3.0 |
@@ -394,16 +394,19 @@ and its messages for `run` and `labels` change (finding 3). A workflow loads in 
 in step 3: until then `emit` runs no workflow, which no published sentence promises, as the step
 ships in no release on its own.
 
-**Two commits**, decided by the maintainer at the step's start, on 2026-12-19, as recommended, via
-the question card, whose wording was Claude's; the alternative put was one commit, as this plan had
-it. **2a** is `compileRule`'s part: `kind`, `exports` and the `run.<name>` read, the messages for
-`run` and `labels`, and a run's own `run`, an object with no member, so that a fact named `run`,
-which a rule reaches once `run.<name>` compiles, is not reached, as a fact named `calc` is not; this
-widens the step's files by `evaluate-rule.ts` and its spec, `rule-trace.ts` and its spec, and the
-README's format table and the two sentences on what a function a field gave reads after the run
-([E10](../backlog.md#e10)). **2b** is `load`'s part: the node shapes and every check of a tree, D10
-among them, and the step's Outcome. The exit criteria below are the step's, and each names the
-commit that meets it where it is not 2b.
+**Three commits.** The maintainer decided at the step's start, on 2026-12-19, as recommended, via
+the question card, whose wording was Claude's, that the step is two commits, 2a and 2b; the
+alternative put was one commit, as this plan had it. Before 2b, the same evening and in the same
+way, he decided that 2b is split in two, 2b and 2c; the alternative put was 2b whole. **2a** is
+`compileRule`'s part: `kind`, `exports` and the `run.<name>` read, the messages for `run` and
+`labels`, and a run's own `run`, an object with no member, so that a fact named `run`, which a rule
+reaches once `run.<name>` compiles, is not reached, as a fact named `calc` is not; this widens the
+step's files by `evaluate-rule.ts` and its spec, `rule-trace.ts` and its spec, and the README's
+format table and the two sentences on what a function a field gave reads after the run
+([E10](../backlog.md#e10)). **2b** is `load`'s tree: the node shapes, and the checks of R2 to R4,
+R10, D3, D5's second exporter and D10, a guard's `if` read as a string. **2c** is the guard,
+compiled as R8 says, D9's check, the step's Outcome and the state lines. The exit criteria below are
+the step's, and each names the commit that meets it where it is not 2b.
 
 **Exit criteria**, each a failing assertion before the code: `compileRule` compiles `exports` and a
 `run.<name>` read, and refuses `run` in an `onInit` or `onError` item and in any other position, and
@@ -414,14 +417,14 @@ R10 and D3 at its full path; a repeated `id` at any depth is `duplicate-id`; a n
 workflow export is a problem, and two rules in different workflows may export it; a `run.<name>`
 read is a problem in a top-level rule, in a node before its exporter's, and in a rule of the array
 its exporter is in, and is not one after a branch one of whose cases exports it, as that case can
-run before it (D9); a guard's label of a later rule, or of a decision the rule lacks, is a problem;
-a node nested deeper than 32 is a problem at its path, and one at 32 is not (D10); a set with a
-problem loads nothing, and the set before it still runs.
+run before it (D9, 2c); a guard's label of a later rule, or of a decision the rule lacks, is a
+problem (2c); a node nested deeper than 32 is a problem at its path, and one at 32 is not (D10); a
+set with a problem loads nothing, and the set before it still runs.
 
 **Probes**: for 2a, `run` read in an `onInit` or `onError` item accepted; `run` bound to nothing,
-so that the facts' `run` is read; `labels` given 0.2.0's message; for 2b, D9's check removed; the
-full path cut to the top-level index; the tree-wide `id` check reduced to the top level; `triggers`
-accepted below the top; the depth bound off by one.
+so that the facts' `run` is read; `labels` given 0.2.0's message; for 2b, the full path cut to the
+top-level index; the tree-wide `id` check reduced to the top level; `triggers` accepted below the
+top; the depth bound off by one; for 2c, D9's check removed.
 
 ### Step 3 — `sequence`, an array of rules, and the report's tree
 

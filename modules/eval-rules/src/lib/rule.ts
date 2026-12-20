@@ -114,3 +114,52 @@ export interface RuleExport {
   /** One expression, whatever the rule's `statements` is. */
   readonly value: string;
 }
+
+/**
+ * A node of the set a rule engine loads: a rule, a sequence or a branch. Only
+ * a top-level node has `triggers`. `compileRule` compiles a rule alone.
+ */
+export type RuleNode = Rule | RuleSequence | RuleBranch;
+
+/** A sequence, a workflow node: its children, in `nodes`, each a node or an array of rules. */
+export interface RuleSequence {
+  readonly kind: 'sequence';
+  /** Any non-empty string, distinct from every other node's in the set, at any depth. */
+  readonly id: string;
+  readonly name?: string;
+  readonly description?: string;
+  /** The host's own data about the node, any JSON value. */
+  readonly meta?: unknown;
+  /** Default `true`. */
+  readonly active?: boolean;
+  /** A top-level node's only. */
+  readonly triggers?: readonly RuleTrigger[];
+  /** `'stop'`, the default, or `'continue'`. */
+  readonly onError?: 'stop' | 'continue';
+  /** At least one. */
+  readonly nodes: readonly (RuleNode | readonly Rule[])[];
+}
+
+/** A branch, a workflow node: its cases, in order, a case with no `if` the last. */
+export interface RuleBranch {
+  readonly kind: 'branch';
+  /** Any non-empty string, distinct from every other node's in the set, at any depth. */
+  readonly id: string;
+  readonly name?: string;
+  readonly description?: string;
+  /** The host's own data about the node, any JSON value. */
+  readonly meta?: unknown;
+  /** Default `true`. */
+  readonly active?: boolean;
+  /** A top-level node's only. */
+  readonly triggers?: readonly RuleTrigger[];
+  /** At least one. */
+  readonly cases: readonly RuleBranchCase[];
+}
+
+/** A branch's case: a guard, and the node it chooses. */
+export interface RuleBranchCase {
+  /** One expression. A case with no `if` always matches, and must be the last. */
+  readonly if?: string;
+  readonly node: RuleNode | readonly Rule[];
+}

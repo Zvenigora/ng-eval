@@ -106,20 +106,20 @@ problem, `unknown-field`.
 | Field | Type | In a run |
 | :--- | :--- | :--- |
 | `id` | A non-empty string | Any text: it need not be an identifier |
-| `kind` | `'rule'`, or absent | Not read; any other value is `invalid-field` |
+| `kind` | `'rule'`, or absent | Not read; `compileRule` gives `invalid-field` for any other value, and a rule engine's `load` reads `'sequence'` and `'branch'` as workflow nodes, below |
 | `name`, `description` | Strings | Not read |
 | `meta` | Any JSON value | Not read: the host's own data about the rule |
 | `active` | A boolean, default `true` | `false` makes every evaluation of the rule do nothing |
 | `strict` | A boolean, default `false` | A decision that matches no case fails the run |
 | `statements` | A boolean | Overrides the compile option; an effect item is one call whatever it is |
 | `debug` | A boolean, default `false` | The trace's expression-level detail |
-| `triggers` | `{ event, match? }[]` | Read by the engine: an event runs the rule when a trigger names it, and its `match`, if any, matches the payload |
+| `triggers` | `{ event, match? }[]` | Read by the engine: an event runs the rule when a trigger names it, and its `match`, if any, matches the payload; `load` refuses `triggers` inside a workflow |
 | `filter` | `{ match?, when? }` | `match` against the facts, and `when`; a miss of either skips the rule |
-| `onInit` | Effect items | Run by `evaluateInit`, and by the engine's `init()` |
+| `onInit` | Effect items | Run by `evaluateInit`, and by the engine's `init()`; `load` refuses an `onInit` item inside a workflow |
 | `calculations` | `{ name, when?, value }[]` | In order: `when`, if present, then `value`, which becomes `calc.<name>`; a falsy `when` skips its `value` |
 | `decisions` | `{ name, strict?, cases: { if?, value }[] }[]` | In order: the label is the `value` of the first case whose `if` is truthy or absent; with none, the decision has no label |
 | `outputs` | `{ on: { decision, is }, items }[]` | In order: when the decision's label is one of `is`, the items run |
-| `exports` | `{ name, value }[]` | Not evaluated: `compileRule` checks each export and compiles its `value` |
+| `exports` | `{ name, value }[]` | Not evaluated: `compileRule` checks each export and compiles its `value`; `load` refuses an export of a top-level rule, and a name two rules of one workflow export |
 | `onError` | Effect items, which may read `error` | Run by the engine after an event's batch: when the rule's run failed, or the batch held an effect of the rule and failed or was refused |
 
 A calculation's and a decision's `name` is an identifier, `[A-Za-z_$][A-Za-z0-9_$]*`, and a
@@ -137,6 +137,16 @@ read `run.<name>` or `run?.<name>`. A run gives `run` no member in this release,
 gives `undefined`, unless `eval-core` refuses the name, as it refuses `toString`, and then the run
 fails; a fact named `run` is not reached. An effect item is one call of a declared effect, which the
 run records.
+
+A rule engine's `load` also reads two workflow nodes, which `compileRule` does not compile: a
+sequence, `{ kind: 'sequence', id, nodes }`, and a branch, `{ kind: 'branch', id, cases }`, each
+case `{ if?, node }`. A child, in `nodes` or a case's `node`, is a rule, a sequence, a branch, or an
+array of rules; `nodes`, `cases` and an array of rules each hold at least one, an array of rules
+holds rules only, and a case with no `if` is the last, a case after it `unreachable-case`. A case's
+`if`, its guard, is a string. A sequence's `onError` is `'stop'`, the default, or `'continue'`. A
+workflow node may hold `name`, `description`, `meta` and `active`, as a rule may, and a top-level
+one `triggers`, as a rule's. A workflow nests at most 32 nodes deep, the top-level node the first,
+and an array of rules counts as one node.
 
 A `match` is a pattern with no operators. A scalar matches a value `===` to it. An array is
 any-of: it matches a value that one of its elements matches, and an array that holds such a
@@ -185,12 +195,17 @@ The list of codes is open: a later release may add one, so a host handles a code
 
 | Code | The problem |
 | :--- | :--- |
-| `invalid-field` | A field holds a value of the wrong kind; a `match` nests more than 64 arrays and objects, itself the first, or holds more than 100,000 values, counting itself and a value once on each path to it; a `match`'s walk stopped at its 101st problem, the last saying so |
+| `invalid-field` | A field holds a value of the wrong kind; a `match` nests more than 64 arrays and objects, itself the first, or holds more than 100,000 values, counting itself and a value once on each path to it; a `match`'s walk stopped at its 101st problem, the last saying so; in a set an engine loads, an array of rules is a node of the set, is empty, or holds an array, a sequence or a branch, a sequence's `nodes` or a branch's `cases` is empty, a case is not an object, or a node is 33 deep, the top-level node the first, and `load` reads nothing in it |
 | `missing-field` | A required field is absent |
 | `unknown-field` | A field the format does not list |
 | `invalid-name` | A calculation's, a decision's or an export's name is not an identifier |
 | `duplicate-name` | A decision's name is a calculation's or another decision's, or an export's name another export's |
-| `duplicate-id` | In a set an engine loads, a rule that compiled has the `id` of an earlier rule that compiled; `compileRule` alone never gives it |
+| `duplicate-id` | In a set an engine loads, a node `load` reads has the `id` of an earlier node, a node before its children; a rule that did not compile, and a workflow node whose own fields have a problem, are compared with none; `compileRule` alone never gives it |
+| `unknown-kind` | In a set an engine loads, a node's `kind` is not `'rule'`, `'sequence'` or `'branch'` |
+| `triggers-in-workflow` | In a set an engine loads, a node inside a workflow has `triggers` |
+| `on-init-in-workflow` | In a set an engine loads, a rule inside a workflow has an `onInit` item |
+| `export-outside-workflow` | In a set an engine loads, a top-level rule has an export |
+| `duplicate-export` | In a set an engine loads, a rule exports a name an earlier rule of its workflow exports |
 | `invalid-declaration` | A declared function or effect has a reserved name, is declared twice, or is not one identifier |
 | `refused-name` | `eval-core` refuses to read a calculation's name, or an export's as `run.<name>`, or to call a declared name |
 | `parse-error` | An expression does not parse, or is nested too deeply to check |
@@ -416,15 +431,19 @@ is `undefined` is absent. The engine is frozen.
 
 ### Loading — `load`
 
-`engine.load(rules)` compiles each rule of an array with the engine's options, and returns a
-`RuleEngineLoadResult`, `{ ok, problems }`. When no rule has a problem, and no rule's `id` is that
-of an earlier rule, the rules become the engine's set, in their order, in place of the set it held.
-Otherwise nothing loads, and the engine keeps its set: `problems` holds every problem, each path
-prefixed by its rule's index in the array, `[2].calculations[0].value`, and a rule's own problem at
-`[2]`. A rule that compiled whose `id` an earlier rule that compiled has gives `duplicate-id` at
-`[2].id`; a rule that did not compile is compared with none. Before the first `load` the set is
-empty, and an empty array loads an empty set. `load` throws a `TypeError` for `rules` that is not an
-array.
+`engine.load(nodes)` reads an array of nodes, each a rule or a workflow node, to a depth of 32, the
+top-level node the first, and compiles each rule it reads with the engine's options. It returns a
+`RuleEngineLoadResult`, `{ ok, problems }`. When no node has a problem, the nodes become the
+engine's set, in their order, in place of the set it held. Otherwise nothing loads, and the engine
+keeps its set: `problems` holds every problem found in what `load` reads, each path the node's from
+the array down, `[1].nodes[0].cases[1].node.calculations[0].value`, and a node's own problem at its
+path, `[2]`. An array of rules in the array itself is `invalid-field`. So is a node 33 deep, the
+top-level node the first: neither its fields nor what it holds are read, and they give no other
+problem. A node whose `id` an earlier node has, a node before its children, gives `duplicate-id` at
+its `id`'s path; a rule that did not compile is compared with none, and neither is a workflow node
+whose own fields have a problem. A workflow node that is the same object at two paths, as code can
+build, has its children read at the first path alone. Before the first `load` the set is empty, and
+an empty array loads an empty set. `load` throws a `TypeError` for `nodes` that is not an array.
 
 ### Events — `emit`
 

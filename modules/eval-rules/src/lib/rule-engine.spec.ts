@@ -348,7 +348,7 @@ describe('RuleEngine.load (§ 3.3, D3)', () => {
     const duplicate = (index: number) => ({
       code: 'duplicate-id',
       path: `[${index}].id`,
-      message: 'The id "a" is also the id of the rule at [0]: the rules of a set have distinct ids.',
+      message: 'The id "a" is also the id of the rule at [0]: the nodes of a set, at any depth, have distinct ids.',
     });
     expect(createRuleEngine(PORTS).load([rule('a'), rule('b'), rule('a'), rule('a')])).toEqual({
       ok: false,

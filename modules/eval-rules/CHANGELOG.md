@@ -20,8 +20,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   fails; a fact named `run` is not reached, as a fact named `calc` or `event` is not; called after
   the run, a function a field gave reads the facts' `run`, as it reads their `calc` and `event`
   ([E10](../../docs/backlog.md#e10)).
+- **Workflow nodes in a rule engine's `load`.** `load` reads a sequence,
+  `{ kind: 'sequence', id, nodes }`, and a branch, `{ kind: 'branch', id, cases }`, each case
+  `{ if?, node }`, typed by the new `RuleSequence`, `RuleBranch` and `RuleBranchCase`, and
+  `RuleNode`, the union of a node; a child is a rule, a workflow node, or an array of rules. It
+  checks every node it reads, to a depth of 32, the top-level node the first, each problem's path
+  the node's from the array down, and gives new codes: `unknown-kind`, `triggers-in-workflow`,
+  `on-init-in-workflow`, `export-outside-workflow` and `duplicate-export`; a node 33 deep is
+  `invalid-field`, and nothing in it is read.
 
 ### Changed
+- **`load`'s `duplicate-id`** compares the ids of every node `load` reads, a workflow's nodes among
+  them, and its message names the first node's kind and path.
 - **The `reserved-name` messages for `run` and `labels`.** 0.2.0 refused both anywhere, saying that
   nothing read them in that release. `run` used other than as `run.<name>` or `run?.<name>` is
   refused with a message saying so, and `run.<name>` in an `onInit` or `onError` item with a message

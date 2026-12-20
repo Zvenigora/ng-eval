@@ -5,7 +5,6 @@ import {
   type RuleProblem,
   type Settings,
   compiledRuleInternals,
-  compileWithSettings,
   declarationProblems,
   readOptions,
 } from './compile-rule';
@@ -25,6 +24,7 @@ import { type CheckedInput, evaluateInit, evaluateOnError, evaluateRule } from '
 import { isPlainObject, matchesPattern } from './pattern';
 import { checkFacts, describeShape } from './rule-context';
 import type { RuleEffect, RuleResult } from './rule-result';
+import { type LoadedWorkflow, loadSet } from './workflow';
 
 /**
  * `createRuleEngine`: the Phase 13 plan's § 3, each exit criterion of whose
@@ -83,8 +83,9 @@ export interface RuleEngineOptions {
 
 /**
  * What `load` returns: `ok` and no problem when the set loaded, and otherwise
- * every problem found, each path prefixed by its rule's index in the set,
- * `[2].decisions[0].cases[1].if`, and a rule's own problem at `[2]`.
+ * every problem found, each path the node's from the set down,
+ * `[1].nodes[0].decisions[0].cases[1].if`, and a node's own problem at its
+ * path, `[2]`.
  */
 export interface RuleEngineLoadResult {
   readonly ok: boolean;
@@ -94,18 +95,24 @@ export interface RuleEngineLoadResult {
 /** An engine `createRuleEngine` returned. */
 export interface RuleEngine {
   /**
-   * Compiles each rule with the engine's options. When none has a problem,
-   * and no rule's `id` is that of an earlier rule, the rules become the
-   * engine's set, in their order; otherwise nothing loads. The result holds
-   * every problem `compileRule` gave, and a `duplicate-id` problem at
-   * `[i].id` for each rule that compiled whose `id` an earlier rule that
-   * compiled has: a rule that did not compile is compared with none. An empty
-   * array loads an empty set.
+   * Reads each node, a rule or a workflow node, a sequence or a branch, to a
+   * depth of 32, the top-level node the first, and compiles each rule it
+   * reads with the engine's options. When no node has a problem, the nodes
+   * become the engine's set, in their order; otherwise nothing loads. The
+   * result holds every problem `compileRule` gave for a rule read, every
+   * problem of the tree's own checks, and a `duplicate-id` problem at the
+   * `id` of each node read whose `id` an earlier node has, a node before its
+   * children: a rule that did not compile is compared with none, and neither
+   * is a workflow node whose own fields have a problem. A node 33 deep is
+   * `invalid-field`, and neither its fields nor what it holds are read. A
+   * workflow node that is the same object at two paths has its children read
+   * at the first alone. An empty array loads an empty set.
    *
-   * @param rules the rules, each as `compileRule` takes one
-   * @throws TypeError for `rules` that is not an array
+   * @param nodes the nodes, each a rule as `compileRule` takes one, a
+   *   sequence or a branch
+   * @throws TypeError for `nodes` that is not an array
    */
-  load(rules: readonly unknown[]): RuleEngineLoadResult;
+  load(nodes: readonly unknown[]): RuleEngineLoadResult;
   /**
    * Runs an event against the engine's set. The rules whose trigger names the
    * event, and whose `match`, if any, the payload matches, run once each, in
@@ -330,14 +337,6 @@ const readEngineOptions = (options: unknown): EngineSettings => {
   return { facts, sink, functions: Object.freeze(functions), compile, maxDepth, keys, onConflict, onRun, onError };
 };
 
-/** A set's rule's problem: its path prefixed by the rule's index. */
-const atIndex = (index: number, problem: RuleProblem): RuleProblem =>
-  Object.freeze({
-    code: problem.code,
-    path: problem.path === '' ? `[${index}]` : `[${index}].${problem.path}`,
-    message: problem.message,
-  });
-
 /** Whether a rule runs for an event (R6): active, and a trigger that names it and matches. */
 const runsFor = (rule: CompiledRule, name: string, payload: unknown): boolean => {
   const internals = compiledRuleInternals(rule);
@@ -464,46 +463,27 @@ const nameOf = (queued: { readonly name: string | undefined }): string =>
  */
 export const createRuleEngine = (options: RuleEngineOptions): RuleEngine => {
   const settings = readEngineOptions(options);
-  // The set the engine runs, replaced whole by a load that succeeds.
-  const state: { rules: readonly CompiledRule[] } = { rules: Object.freeze([]) };
+  // The set the engine runs, replaced whole by a load that succeeds: its
+  // top-level rules, and its top-level workflows, which step 3 runs.
+  const state: { rules: readonly CompiledRule[]; workflows: readonly LoadedWorkflow[] } = {
+    rules: Object.freeze([]),
+    workflows: Object.freeze([]),
+  };
   // The events emitted while the engine runs one, first in first out, and the
   // event it runs, `undefined` while it is idle.
   const queue: Queued[] = [];
   let current: Queued | undefined;
 
-  const load = (rules: readonly unknown[]): RuleEngineLoadResult => {
-    if (!Array.isArray(rules)) {
-      throw new TypeError(`RuleEngine.load takes the rules as an array: this is ${describeShape(rules)}.`);
+  const load = (nodes: readonly unknown[]): RuleEngineLoadResult => {
+    if (!Array.isArray(nodes)) {
+      throw new TypeError(`RuleEngine.load takes the rules as an array: this is ${describeShape(nodes)}.`);
     }
-    const problems: RuleProblem[] = [];
-    const compiled: CompiledRule[] = [];
-    // Each id that a rule compiled with, and the index of its first rule.
-    const ids = new Map<string, number>();
-    for (let index = 0; index < rules.length; index++) {
-      const result = compileWithSettings(rules[index], settings.compile);
-      if (!result.ok) {
-        problems.push(...result.problems.map((problem) => atIndex(index, problem)));
-        continue;
-      }
-      const { id } = result.rule;
-      const first = ids.get(id);
-      if (first !== undefined) {
-        problems.push(
-          atIndex(index, {
-            code: 'duplicate-id',
-            path: 'id',
-            message: `The id ${JSON.stringify(id)} is also the id of the rule at [${first}]: the rules of a set have distinct ids.`,
-          })
-        );
-        continue;
-      }
-      ids.set(id, index);
-      compiled.push(result.rule);
+    const loaded = loadSet(nodes, settings.compile);
+    if (loaded.problems.length > 0) {
+      return Object.freeze({ ok: false, problems: Object.freeze([...loaded.problems]) });
     }
-    if (problems.length > 0) {
-      return Object.freeze({ ok: false, problems: Object.freeze(problems) });
-    }
-    state.rules = Object.freeze(compiled);
+    state.rules = Object.freeze([...loaded.rules]);
+    state.workflows = Object.freeze([...loaded.workflows]);
     return Object.freeze({ ok: true, problems: Object.freeze([]) });
   };
 

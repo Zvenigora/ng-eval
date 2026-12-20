@@ -7,6 +7,10 @@ export type {
   RuleDecisionCase,
   RuleOutput,
   RuleExport,
+  RuleNode,
+  RuleSequence,
+  RuleBranch,
+  RuleBranchCase,
 } from './lib/rule';
 export type {
   CompileRuleResult,

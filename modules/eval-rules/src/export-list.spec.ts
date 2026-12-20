@@ -489,6 +489,10 @@ describe('every @zvenigora import resolves against its own specifier (F11, eval-
 // README names is red until it does.
 const UNDOCUMENTED: Readonly<Record<string, UndocumentedReason>> = {
   RuleExport: 'pending-readme',
+  RuleNode: 'pending-readme',
+  RuleSequence: 'pending-readme',
+  RuleBranch: 'pending-readme',
+  RuleBranchCase: 'pending-readme',
 };
 
 describe('every export is documented or allowlisted (F10, eval-rules copy)', () => {

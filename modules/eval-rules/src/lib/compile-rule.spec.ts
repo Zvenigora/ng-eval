@@ -986,9 +986,18 @@ describe('compileRule: one row per rejection (§ 3.4)', () => {
   );
 
   it('gives every code the source can give, in some row', () => {
-    // A code in the list that no row gives is either dead or untested.
-    // `duplicate-id` is an engine's `load`'s, and `rule-engine.spec.ts` gives it.
-    const given = new Set([...REJECTIONS.map((row) => row.problem.code), 'duplicate-id']);
+    // A code in the list that no row gives is either dead or untested. The
+    // codes a rule engine's `load` alone gives are not compileRule's, and
+    // `workflow.spec.ts` gives each.
+    const load = [
+      'duplicate-id',
+      'unknown-kind',
+      'triggers-in-workflow',
+      'on-init-in-workflow',
+      'export-outside-workflow',
+      'duplicate-export',
+    ];
+    const given = new Set([...REJECTIONS.map((row) => row.problem.code), ...load]);
     expect(RULE_PROBLEM_CODES.filter((code) => !given.has(code))).toEqual([]);
   });
 });

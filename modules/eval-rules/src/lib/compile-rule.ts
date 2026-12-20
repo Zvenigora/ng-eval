@@ -49,6 +49,11 @@ export const RULE_PROBLEM_CODES = [
   'invalid-name',
   'duplicate-name',
   'duplicate-id',
+  'unknown-kind',
+  'triggers-in-workflow',
+  'on-init-in-workflow',
+  'export-outside-workflow',
+  'duplicate-export',
   'invalid-declaration',
   'refused-name',
   'parse-error',
@@ -71,7 +76,8 @@ export const RULE_PROBLEM_CODES = [
   'unreachable-case',
 ] as const;
 
-type RuleProblemCode = (typeof RULE_PROBLEM_CODES)[number];
+/** A code of the list. Exported to `workflow.ts`, and not from the barrel. */
+export type RuleProblemCode = (typeof RULE_PROBLEM_CODES)[number];
 
 /**
  * One thing wrong with a rule. A consumer reads it and does not build one.
@@ -291,6 +297,19 @@ export const compileWithSettings = (rule: unknown, settings: Settings): CompileR
   const handle = Object.freeze({ id: compiled.id }) as CompiledRule;
   internals.set(handle, compiled);
   return { ok: true, rule: handle, problems: [] };
+};
+
+/**
+ * A workflow node's `triggers`, checked and compiled as a rule's are, each
+ * problem's path under `triggers`. Exported to `workflow.ts`, and not from
+ * the barrel.
+ */
+export const compileTriggers = (
+  triggers: unknown
+): { readonly problems: readonly RuleProblem[]; readonly triggers: CompiledRuleInternals['triggers'] } => {
+  const compiler = new RuleCompiler({ statements: false, colonIdentifiers: false, functions: [], effects: [] });
+  const compiled = compiler.nodeTriggers(triggers);
+  return { problems: [...compiler.problems], triggers: compiled };
 };
 
 /**
@@ -623,6 +642,18 @@ class RuleCompiler {
       }
       return name;
     });
+  }
+
+  /** A workflow node's `triggers`, read as a rule's are. */
+  nodeTriggers(triggers: unknown): CompiledRuleInternals['triggers'] {
+    if (triggers === undefined) {
+      return [];
+    }
+    if (!Array.isArray(triggers)) {
+      this.problem('invalid-field', 'triggers', 'triggers is an array.');
+      return [];
+    }
+    return this.triggers(triggers);
   }
 
   private triggers(triggers: readonly unknown[]): CompiledRuleInternals['triggers'] {
@@ -1622,7 +1653,8 @@ const refusal = (probe: () => unknown): string | undefined => {
 const messageOf = (error: unknown): string =>
   error instanceof Error ? error.message : String(error);
 
-const own = (entry: Record<string, unknown>, key: string): unknown =>
+/** An own field's value, or `undefined`. Exported to `workflow.ts`, and not from the barrel. */
+export const own = (entry: Record<string, unknown>, key: string): unknown =>
   Object.prototype.hasOwnProperty.call(entry, key) ? entry[key] : undefined;
 
 const join = (path: string, key: string): string => (path === '' ? key : `${path}.${key}`);
