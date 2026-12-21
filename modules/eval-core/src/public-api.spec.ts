@@ -411,7 +411,6 @@ const SECURITY_ALLOWLIST: Readonly<Record<string, SecurityAllowReason>> = {
   n: 'example-binding',
   ns: 'example-binding',
   obj: 'example-binding',
-  run: 'example-binding',
   s: 'example-binding',
   tools: 'example-binding',
   v: 'example-binding',

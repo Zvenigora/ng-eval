@@ -1,6 +1,6 @@
 # Phase 14 Plan — `@zvenigora/ng-eval-rules` 0.3.0, workflows
 
-**Status: Revision 1, active: steps 1 to 3 done, step 4 next.** Step 1 ran
+**Status: Revision 1, active: steps 1 to 4 done, step 5 next.** Step 1 ran
 [§ 1.3](#13-mechanism-questions-measured)'s measurements again on the maintainer's machine and made
 the plan active.
 
@@ -340,8 +340,8 @@ until step 6.
 | 1 | The measurements pinned, the plan active | This plan, the skill, `CLAUDE.md`, `ROADMAP.md`, `docs/README.md`, `docs/backlog-in-flight.md`, `docs/release-history.md` | No package |
 | 2 | The format and `load`, three commits, 2a to 2c | `compile-rule.ts` and its spec, `workflow.ts` and its spec (new), `rule-engine.ts` and its spec, `rule.ts`, `evaluate-rule.ts` and its spec, `rule-trace.ts` and its spec, the barrel and its specs, the README's format, problem codes and reserved names, `CHANGELOG.md` | `eval-rules` 0.3.0 |
 | 3 | `sequence`, an array of rules, and the report's tree | `workflow.ts` and its spec, `workflow-run.ts` and its spec (new), `rule-engine.ts` and its spec, `engine-report.ts`, `rule.ts`, the barrel and its specs, the README's engine sections, `CHANGELOG.md` | `eval-rules` 0.3.0 |
-| 4 | `run` and `labels` at run time | `evaluate-rule.ts`, `rule-result.ts`, `workflow-run.ts`, their specs, `CHANGELOG.md` | `eval-rules` 0.3.0 |
-| 5 | `branch` | `workflow-run.ts`, `rule-engine.ts`, `engine-report.ts`, their specs, `CHANGELOG.md` | `eval-rules` 0.3.0 |
+| 4 | `run` and the exports at run time | `evaluate-rule.ts` and its spec, `rule-result.ts`, `workflow-run.ts` and its spec, `rule-engine.ts`, `rule.ts`, `rule-test.ts`, the README's opening, format, evaluation and Events sections, `CHANGELOG.md`; `eval-core`'s `src/public-api.spec.ts`, its `SECURITY.md` allowlist | `eval-rules` 0.3.0 |
+| 5 | `branch`, and `labels` at run time | `workflow-run.ts`, `rule-engine.ts`, `engine-report.ts`, their specs, `CHANGELOG.md` | `eval-rules` 0.3.0 |
 | 6 | The README | `modules/eval-rules/README.md`, `readme-examples.spec.ts`, `src/export-list.spec.ts` (`UNDOCUMENTED` emptied), `CHANGELOG.md`, `tools/published-links.txt` if a link into the repository is added | `eval-rules` 0.3.0 |
 | 7 | The demo page | Under `apps/demo/src/app/features/rules/`: one page and its spec, `registry.ts`, and the files Phase 13's step 8 changed | No package: the demo ships in none |
 | 8 | The release commit | The previous release commit's list (`eval-rules` 0.2.0's, 19926d7), adapted | The release, `eval-rules` 0.3.0 |
@@ -568,34 +568,96 @@ batch skipped before stopping; facts read once per workflow.
   518 files, 4258 links, 29 published, 0 dangling; release-tags 63 rows, 73 tags, all annotated, 0
   failing. Ships in `eval-rules` 0.3.0.
 
-### Step 4 — `run` and `labels` at run time
+### Step 4 — `run` and the exports at run time
 
-R6, R7, R15 and D9's run-time `undefined`: `RuleResult` gains an optional field holding the exports,
-and `RuleInput` an optional `run` (finding 2, M3, M8).
+R6, R15 and D9's run-time `undefined`: `RuleResult` gains an optional field holding the exports, and
+`RuleInput` an optional `run` (finding 2, M3, M8). `labels` at run time, R7, moved to step 5: only a
+guard reads them, and guards first run there. The maintainer decided so at this step's start, on
+2026-12-20, as recommended, via the question card, whose wording was Claude's; the alternative put
+was to build them here, witnessed through an internal helper, and again through guards in step 5.
 
 **Exit criteria**: an export is read by every later node, and by no rule of its own array; a failed
 or skipped run exports nothing, and its readers read `undefined` (D9); the exports hold whatever
-becomes of the node's batch (R6); `labels.<ruleId>.<decision>` gives the label of a rule that
-completed earlier, and `undefined`, not a throw, for one that did not run, and for an unmatched
-decision (finding 4, R7); `evaluateRule` reads an optional `run` input, a plain object, and refuses
-one of another shape, as it refuses facts; `run` is frozen as a node reads it, so a rule's write to
-it is refused.
+becomes of the node's batch (R6); `evaluateRule` reads an optional `run` input, a plain object, and
+refuses one of another shape, as it refuses facts; `run` is frozen as a node reads it, so a rule's
+write to it is refused.
 
-**Probes**: exports added before the run completes; `labels` built only for rules that ran (finding
-4); `run` shared across workflows of one event.
+**Probes**: exports added before the run completes; `run` shared across workflows of one event.
 
-### Step 5 — `branch`
+- **Outcome** (2026-12-20, m14-4a to m14-4a3): `evaluateRule`'s input takes `run`, a plain object,
+  its own enumerable properties read once, into a frozen copy, as the input is checked, and refuses
+  one of any other shape before any field runs (R15), a value it holds not copied; `evaluateRule`'s
+  run evaluates its exports after its outputs, in order, and its result gives them in `exports`,
+  frozen, and empty unless `evaluateRule`'s run completed (D5, R6). In a workflow, a node's rules
+  read as `run` a copy of the exports of each run that completed in an earlier node of their
+  top-level workflow, a nested sequence's and an array's included, whatever became of that node's
+  batch; a run that failed, was skipped or is inactive, one in a branch, which runs nothing until
+  step 5, and one after a stop export nothing, and a read of what they would have exported gives
+  `undefined` (R6, D9); each top-level workflow's run starts with no export, for each event. A run
+  reads a frozen copy, and `compileRule` refuses a write to `run.<name>` (step 2a's row); a write
+  deeper, as `run.o.x = 2`, compiles, and 0.2.0's write policy refuses it at run time, as it refuses
+  a write into any object the field did not create: measured in the reviewing chat's sandbox, with
+  no row, since no change of this step reaches that policy.
 
-D4, R8, and § 3.5's guard phase.
+  Readings, Claude's: `exports` optional in the type, as finding 2 has it, and on every result
+  `evaluateRule` and `evaluateInit` give, empty for a run that did not complete, as `effects` is,
+  and for `evaluateInit`'s, which evaluates no export; `run` read as its own enumerable properties,
+  copied once, as the functions are; a node's rules read one copy, taken as the node starts, and the
+  exports of its runs join the workflow's once the node has ended. That no rule of an array reads
+  another's is `load`'s (D9, step 2's row): no run reaches such a read, so no run-time row can
+  witness it.
+
+  The review: m14-4a's stopped on shipped sentences it measured false, all Claude's pre-flight
+  misses: its Critical, `RuleTest`'s JSDoc, in a file the patch did not touch, which named `given`
+  the input `evaluateRule` takes without its functions, where that input now takes `run` and
+  `runRuleTest`'s `given` does not (R15); and two Importants, `RuleInput`'s and the README's "a
+  change made later does not reach the run", false for a change inside a value `run` holds, as the
+  copy is one level deep, and "its own enumerable properties are what a rule reads", false for a
+  name `eval-core` refuses, which fails the run though `run` holds it. All three are fixed in the
+  re-cut m14-4a2, a delta on the stopped index with no second review, with its Minor,
+  `evaluateInit`'s `@param` and `Rule`'s `exports`, which named no `run` and claimed every run
+  evaluates the exports; and Claude found two more of the same kind as it cut the re-cut, the
+  README's opening, whose list of what reaches a rule's expressions lacked `run`, and the README's
+  `exports` row and the CHANGELOG, which had any run evaluate the exports, where `evaluateInit`
+  evaluates none. [§ 4](#4-work-breakdown)'s row for step 4 names `rule-test.ts` and the README's
+  opening. m14-4a2's gate then failed one case, `eval-core`'s `public-api.spec.ts`, "allowlists only
+  names the document uses and no code route resolves": its `SECURITY.md` allowlist held `run` as an
+  example binding, and `RuleInput`'s new `run` resolves that name by the member route. Claude's
+  pre-flight miss, as the sandbox mirror ran `eval-rules`' specs alone, and that spec reads every
+  package's exports; the re-cut m14-4a3, a delta on the index m14-4a2 left, takes `run` off the
+  allowlist, with no case added or removed, and [§ 4](#4-work-breakdown)'s row for step 4 names that
+  spec. The probes: P0 to P15 (m14-4a), its compare.txt all as predicted, and not run again by the
+  re-cut, which changes prose alone; Claude's hand counts, written first, matched the mirror's but
+  for two, both Claude's misses: P7, 2 against 1, as the probe keeps the copy, which reads a getter
+  as the input is checked; and P15, 9 against 8, whose missed row, a write into a member of a value
+  `run` holds, refused, was removed after the sweep, as no probe of this step could turn it red.
+
+  The CHANGELOG's `[Unreleased]` gains, under Added, "`run` and the exports", and under Changed,
+  "`evaluateRule`'s and `evaluateInit`'s input messages"; its "A rule's `kind` and `exports`" and
+  "`run.<name>` and `run?.<name>`" no longer say that a run does not evaluate an export, or that
+  `run` has no member ([SR11](../standing-rules.md#sr11)), and the README's format table, its
+  paragraph on `run`, Evaluation and Events say what a run reads. `CLAUDE.md`, `ROADMAP.md`,
+  `docs/README.md`, `docs/backlog-in-flight.md`, `docs/release-history.md` and this plan say steps 1
+  to 4 done and step 5 next. The gate on the final tree: `eval-core` 3583, `eval-signals` 478,
+  `eval-forms` 589, `eval-rules` 884, `demo` 35 and `eval-template` 1151; doc-links 518 files, 4261
+  links, 29 published, 0 dangling; release-tags 63 rows, 73 tags, all annotated, 0 failing. Ships in
+  `eval-rules` 0.3.0.
+
+### Step 5 — `branch`, and `labels` at run time
+
+D4, R7, R8, and § 3.5's guard phase; and `labels` at run time, moved from step 4 by the maintainer's
+decision recorded there.
 
 **Exit criteria**: the first case whose `if` is truthy runs its node, and no later case's guard is
 evaluated; a case with no `if` runs when no earlier guard holds; with no match nothing runs and the
 branch has not failed; a guard reads the facts read before it, `event`, `run.<name>` and `labels`,
-and its declared functions; a guard that throws fails the branch, and `onError` hears of it in the
-new phase, naming the branch; a guard's write is refused.
+and its declared functions; `labels.<ruleId>.<decision>` gives the label of a rule that completed
+earlier, and `undefined`, not a throw, for one that did not run, and for an unmatched decision
+(finding 4, R7); a guard that throws fails the branch, and `onError` hears of it in the new phase,
+naming the branch; a guard's write is refused.
 
 **Probes**: every matching case run; a guard evaluated against the workflow's first facts; a guard's
-throw dropped.
+throw dropped; `labels` built only for rules that ran (finding 4).
 
 ### Step 6 — The README
 
@@ -659,8 +721,8 @@ green `test` is not a type-check ([SR9](../standing-rules.md#sr9)).
 | A later node reads the facts an earlier one read, not what it committed | Step 3's facts-before-each-node row |
 | A sequence commits once at its end | Step 3's sink-once-per-node row |
 | `'continue'` stops, or `'stop'` skips the failed node's `onError` batch | Step 3's stop and continue rows |
-| A rule reads an export of a rule in its own array | Step 2's load-check row and step 4's run-time row |
-| A label of a rule that did not run throws | Step 4's `undefined` row (finding 4) |
+| A rule reads an export of a rule in its own array | Step 2's load-check row: `load` refuses such a read, so no run reaches it |
+| A label of a rule that did not run throws | Step 5's `undefined` row (finding 4) |
 | D9's check refuses a read a branch can provide, or admits one nothing can | Step 2's sequence, branch and array rows |
 | A sentence of 0.2.0 that a workflow makes false is shipped unchanged | Held by each step's pre-flight ([§ 3.10](#310-the-package)) and review, [SR45](../standing-rules.md#sr45) |
 | A shape published in 0.3.0 cannot carry Phase 16's async run | Nothing in the gate. Held by [§ 3.9](#39-what-phases-15-and-16-need-from-030s-shapes), read at step 1's gate and in step 6 |

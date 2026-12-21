@@ -28,10 +28,17 @@ export interface RuleEffect {
 
 /**
  * What `evaluateRule` and `evaluateInit` take. `facts` is a plain object,
- * whose prototype is this realm's `Object.prototype` (§ 8 q7); `event`, any value, is what
- * a rule reads as `event`; `functions` holds the implementations of the
- * functions `compileRule` was told of, by name, each bound as given
- * (§ 8 q6, q13). For an active rule, any other own key throws, a symbol or a
+ * whose prototype is this realm's `Object.prototype` (§ 8 q7); `event`, any
+ * value, is what a rule reads as `event`; `functions` holds the
+ * implementations of the functions `compileRule` was told of, by name, each
+ * bound as given (§ 8 q6, q13); `run`, a plain object too, is what a rule
+ * reads as `run.<name>` (the Phase 14 plan's R15): its own enumerable
+ * properties, each read once, as the input is checked, so that a property the
+ * host sets or replaces later does not reach the run; a value one holds is not
+ * copied, so a change inside it does. A name `eval-core` refuses, as it
+ * refuses `toString`, fails the run whether `run` holds it or not; any other
+ * name it does not hold reads `undefined`, as every such name does with no
+ * `run`. For an active rule, any other own key throws, a symbol or a
  * non-enumerable one included, and so does a field the input inherits; an
  * inactive rule's input is not checked.
  */
@@ -39,6 +46,7 @@ export interface RuleInput {
   readonly facts: Readonly<Record<string, unknown>>;
   readonly event?: unknown;
   readonly functions?: Readonly<Record<string, (...args: never[]) => unknown>>;
+  readonly run?: Readonly<Record<string, unknown>>;
 }
 
 /**
@@ -46,9 +54,12 @@ export interface RuleInput {
  * release can add an optional field to it.
  *
  * `calc` holds each calculation's value by name, and `labels` each decision's
- * label by name, as far as the run went: an unmatched decision has none.
- * Both are frozen, with null prototypes. `effects` holds the recorded effect
- * calls in order, and is empty unless the run completed. `trace` is the
+ * label by name, as far as the run went: an unmatched decision has none. Both
+ * are frozen, with null prototypes. `effects` holds the recorded effect calls
+ * in order, and is empty unless the run completed. `exports`, on every result
+ * `evaluateRule` and `evaluateInit` give, holds, for a run of `evaluateRule`
+ * that completed, each export's value by name, evaluated after the outputs,
+ * and is empty otherwise; it is frozen, with a null prototype. `trace` is the
  * {@link RuleTrace} of the run, on every status: an inactive rule's has no
  * entries, and a failed run's holds the entries up to the failure. `error` is
  * what a failed run threw, and absent otherwise.
@@ -58,6 +69,7 @@ export interface RuleResult {
   readonly calc: Readonly<Record<string, unknown>>;
   readonly labels: Readonly<Record<string, RuleDecisionCase['value']>>;
   readonly effects: readonly RuleEffect[];
+  readonly exports?: Readonly<Record<string, unknown>>;
   readonly trace: RuleTrace;
   readonly error?: unknown;
 }

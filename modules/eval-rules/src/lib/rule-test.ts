@@ -12,10 +12,12 @@ import type { RuleEffect, RuleInput, RuleResult } from './rule-result';
 /**
  * A test of one rule, stored apart from it (the design's § 2.7): `ruleId`, the
  * `id` of the rule it tests; `given`, the input `evaluateRule` takes without
- * its functions, which `runRuleTest` takes as its third argument; and
- * `expect`, what the run gives. Any other own key of the test, of `given` or
- * of `expect` throws, a symbol or a non-enumerable one included, and so does a
- * field any of them inherits: a misspelt expectation would otherwise pass.
+ * its functions, which `runRuleTest` takes as its third argument, and without
+ * `run`, which a test does not give in this release (the Phase 14 plan's R15);
+ * and `expect`, what the run gives. Any other own key of the test, of `given`
+ * or of `expect` throws, a symbol or a non-enumerable one included, and so
+ * does a field any of them inherits: a misspelt expectation would otherwise
+ * pass.
  */
 export interface RuleTest {
   readonly ruleId: string;

@@ -13,12 +13,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   at `kind` for any other value. It accepts `exports`, `{ name, value }[]`, typed by the new
   `RuleExport`: each `name` an identifier, no other export's, and one `eval-core` reads as
   `run.<name>`, `refused-name` otherwise; each `value` one expression, whatever `statements` is,
-  which reads every calculation. A run does not evaluate an export.
+  which reads every calculation.
 - **`run.<name>` and `run?.<name>`** compile in a filter's `when`, a calculation, a case's `if`, an
-  output's items and an export's `value`. A run binds `run` as its own, with no member, so the read
-  gives `undefined`, unless `eval-core` refuses the name, as it refuses `toString`, and then the run
-  fails; a fact named `run` is not reached, as a fact named `calc` or `event` is not; called after
-  the run, a function a field gave reads the facts' `run`, as it reads their `calc` and `event`
+  output's items and an export's `value`. A run binds `run` as its own: the input's `run`, or, with
+  none, an object with no member, so a name it does not hold reads `undefined`, and a name
+  `eval-core` refuses, as it refuses `toString`, fails the run, whether `run` holds it or not; a
+  fact named `run` is not reached, as a fact named `calc` or `event` is not; called after the run, a
+  function a field gave reads the facts' `run`, as it reads their `calc` and `event`
   ([E10](../../docs/backlog.md#e10)).
 - **Workflow nodes in a rule engine's `load`.** `load` reads a sequence,
   `{ kind: 'sequence', id, nodes }`, and a branch, `{ kind: 'branch', id, cases }`, each case
@@ -41,6 +42,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   `onError: 'stop'`, the default, runs no later child, and `'continue'` runs the next. A workflow
   that fails ends alone, and when the facts end the top-level rules' part of an event, its workflows
   still run.
+- **`run` and the exports.** `evaluateRule`'s input takes `run`, typed by `RuleInput`'s new `run`: a
+  plain object, whose own enumerable properties, read once as the input is checked, are what a rule
+  reads as `run.<name>`: a value one holds is not copied, and a name `eval-core` refuses, as it
+  refuses `toString`, fails the run whether `run` holds it or not. A `run` of any other shape throws
+  a `TypeError` before any field runs. `evaluateRule`'s run evaluates its exports after its outputs,
+  in order, and gives them in `RuleResult`'s new `exports`, frozen, and empty unless the run
+  completed. In a workflow, each rule reads as `run.<name>` the exports of each run that completed
+  in a node of its top-level workflow that ran before it, at any depth, whatever became of that
+  node's batch; a name no such run exported, as its rule failed, was skipped or did not run, reads
+  `undefined`; each top-level workflow's run starts with no export, for each event.
 - **The report's `workflows`**, on every report, holds the report of each top-level workflow that
   ran, typed by the new `RuleEngineNodeReport`: a sequence's, `RuleEngineSequenceReport`,
   `{ kind, id, failed, nodes, stopped }`, and a rule's or an array's, `RuleEngineBatchReport`,
@@ -58,6 +69,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   only a branch's guard reads it, as `labels.<ruleId>.<decision>`.
 - **`load`'s `TypeError`**, for `nodes` that is not an array, says that it takes the nodes as an
   array.
+- **`evaluateRule`'s and `evaluateInit`'s input messages** name `run`: an input that is not an
+  object is refused as one that "takes an input object, { facts, event?, functions?, run? }", and an
+  own key `RuleInput` does not name with "it takes facts, event, functions and run".
 
 ### Fixed
 - **`emit`'s `@throws`.** 0.2.0's JSDoc put the first value `onRun` or `onError` threw under

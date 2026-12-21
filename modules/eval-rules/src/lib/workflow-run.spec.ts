@@ -1,11 +1,12 @@
 import type { RuleEngineErrorInfo, RuleEngineReport } from './engine-report';
 import { createRuleEngine, type RuleEngine, type RuleEngineOptions } from './rule-engine';
-import type { RuleEffect } from './rule-result';
+import type { RuleEffect, RuleResult } from './rule-result';
 
 /**
  * A workflow's run through the engine: the Phase 14 plan's § 3.4 for a
  * sequence, a rule and an array of rules, with R5, R11 to R14, D2, D6 to D8,
- * D11 and D12, step 3's exit criteria that its second commit meets.
+ * D11 and D12, step 3's exit criteria that its second commit meets; and `run`
+ * and the exports, R6 and D9, step 4's.
  */
 
 const boom = new Error('boom');
@@ -119,6 +120,18 @@ const node = (report: RuleEngineReport, ...path: number[]): Tree => {
 };
 const phases = (errors: readonly [unknown, RuleEngineErrorInfo][]) =>
   errors.map(([, info]) => [info.phase, info.rule, info.node]);
+/** A rule with no triggers that exports each `[name, value]` of `exports`. */
+const exporter = (id: string, exports: readonly (readonly [string, string])[], fields: Record<string, unknown> = {}) => ({
+  id,
+  exports: exports.map(([name, value]) => ({ name, value })),
+  ...fields,
+});
+/** A rule with no triggers whose one effect logs its `id` and `value`. */
+const reader = (id: string, value: string, fields: Record<string, unknown> = {}) =>
+  act(id, [`log("${id}", ${value})`], fields);
+/** Each `log` effect's arguments, in the order the sink took them. */
+const logged = (batches: readonly (readonly RuleEffect[])[]) =>
+  batches.flatMap((batch) => batch.filter((effect) => effect.name === 'log').map((effect) => effect.args));
 
 describe('RuleEngine.emit: the top-level rules, then the workflows (D2, R4)', () => {
   it("commits the top-level rules' batch first, then each matching workflow's batches, in the set's order, and calls onRun once", () => {
@@ -407,6 +420,134 @@ describe('RuleEngine.emit: a workflow among the events (R12, R13)', () => {
     ]);
     expect(reports.map((report) => report.depth)).toEqual([0, 1, 2]);
     expect(reports[2].workflows).toEqual([]);
+  });
+});
+
+describe('RuleEngine.emit: run and the exports (R6, D9)', () => {
+  it("gives a node the exports of each earlier node of its workflow, a nested sequence's both ways", () => {
+    const { engine, batches } = setup();
+    loaded(engine, [
+      flow('w', [
+        exporter('a', [['n', '1']]),
+        reader('b', 'run.n'),
+        inner('s', [reader('c', 'run.n'), exporter('d', [['m', 'run.n + 1']])]),
+        reader('e', 'run.m'),
+      ]),
+    ]);
+    engine.emit('save');
+    expect(logged(batches)).toEqual([
+      ['b', 1],
+      ['c', 1],
+      ['e', 2],
+    ]);
+  });
+
+  it("gives an array's rules the exports of the nodes before it, and a later node the array's", () => {
+    const { engine, batches } = setup();
+    loaded(engine, [
+      flow('w', [
+        exporter('a', [['n', '1']]),
+        [reader('b', 'run.n'), exporter('c', [['m', 'run.n + 1']]), exporter('d', [['k', '3']])],
+        reader('e', '[run.m, run.k]'),
+      ]),
+    ]);
+    engine.emit('save');
+    expect(logged(batches)).toEqual([
+      ['b', 1],
+      ['e', [2, 3]],
+    ]);
+  });
+
+  it("gives a run that fails no export: under 'continue', a later node reads undefined (D9)", () => {
+    const { engine, batches } = setup();
+    loaded(engine, [
+      flow(
+        'w',
+        [
+          exporter('a', [
+            ['n', '1'],
+            ['k', 'fail()'],
+          ]),
+          broken('b', { exports: [{ name: 'm', value: '2' }] }),
+          reader('c', '[run.n, run.k, run.m]'),
+        ],
+        { onError: 'continue' }
+      ),
+    ]);
+    engine.emit('save');
+    expect(logged(batches)).toEqual([['c', [undefined, undefined, undefined]]]);
+  });
+
+  it('gives no export for a run its filter skips, an inactive rule, a branch, which runs nothing in this step, or a node after a stop', () => {
+    const { engine, batches } = setup();
+    loaded(engine, [
+      flow('w', [
+        exporter('a', [['n', '1']], { filter: { when: 'false' } }),
+        exporter('b', [['m', '2']], { active: false }),
+        { kind: 'branch', id: 'x', cases: [{ node: exporter('c', [['k', '3']]) }] },
+        reader('d', '[run.n, run.m, run.k]'),
+      ]),
+      flow('u', [inner('t', [broken('h'), exporter('i', [['j', '5']])]), reader('k', 'run.j')], { onError: 'continue' }),
+    ]);
+    engine.emit('save');
+    expect(logged(batches)).toEqual([
+      ['d', [undefined, undefined, undefined]],
+      ['k', undefined],
+    ]);
+  });
+
+  it("keeps a node's exports whatever became of its batch: refused, or failed by the sink (R6)", () => {
+    const taken: (readonly RuleEffect[])[] = [];
+    const { engine, reports } = setup({
+      onConflict: 'error',
+      sink: (effects) => {
+        taken.push(effects);
+        if (effects.some((effect) => effect.name === 'put')) {
+          throw boom;
+        }
+      },
+    });
+    loaded(engine, [
+      flow(
+        'w',
+        [
+          act('a', ['set("k", 1)', 'set("k", 2)'], { exports: [{ name: 'n', value: '1' }] }),
+          act('b', ['put("boom", 1)'], { exports: [{ name: 'm', value: '2' }] }),
+          reader('c', '[run.n, run.m]'),
+        ],
+        { onError: 'continue' }
+      ),
+    ]);
+    engine.emit('save');
+    expect(node(reports[0], 0, 0).outcome).toBe('refused');
+    expect(node(reports[0], 0, 1).outcome).toBe('failed');
+    expect(logged(taken)).toEqual([['c', [1, 2]]]);
+  });
+
+  it('starts each top-level workflow, and each event, with no export', () => {
+    const { engine, batches } = setup();
+    loaded(engine, [
+      flow('w', [exporter('a', [['n', '1']]), reader('b', 'run.n')]),
+      flow('v', [exporter('c', [['n', '2']], { filter: { when: 'event.payload === 1' } }), reader('d', 'run.n')]),
+    ]);
+    engine.emit('save', 1);
+    engine.emit('save', 2);
+    expect(logged(batches)).toEqual([
+      ['b', 1],
+      ['d', 2],
+      ['b', 1],
+      ['d', undefined],
+    ]);
+  });
+
+  it("holds each run's exports in the node's report, frozen", () => {
+    const { engine, batches, reports } = setup();
+    loaded(engine, [flow('w', [exporter('a', [['o', '({ x: 1 })']]), reader('c', 'run.o.x')])]);
+    engine.emit('save');
+    const [run] = node(reports[0], 0, 0).runs as unknown as readonly { readonly result: RuleResult }[];
+    expect(run.result.exports).toEqual({ o: { x: 1 } });
+    expect(Object.isFrozen(run.result.exports)).toBe(true);
+    expect(logged(batches)).toEqual([['c', 1]]);
   });
 });
 

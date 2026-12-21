@@ -53,7 +53,11 @@ export interface Rule {
   readonly calculations?: readonly RuleCalculation[];
   readonly decisions?: readonly RuleDecision[];
   readonly outputs?: readonly RuleOutput[];
-  /** The names the rule exports, each read as `run.<name>`; a run does not evaluate them. */
+  /**
+   * The names the rule exports, each evaluated by `evaluateRule` after the
+   * outputs, and read as `run.<name>` by the later nodes of the rule's
+   * workflow.
+   */
   readonly exports?: readonly RuleExport[];
   /**
    * Effect items, which may read `error`, `{ phase, message }`, `phase`

@@ -160,20 +160,25 @@ export interface RuleEngine {
    * `onError` section runs for it. A part that ends before its batch runs no
    * `onError` section.
    *
-   * A sequence runs its children in order, an inactive one never. A child
-   * that is a rule, or an array of rules, runs as the top-level rules do, its
-   * active rules alone, which hold no triggers: its own call of `facts`,
-   * made once the node before it has ended, so that it reads what that node
+   * A sequence runs its children in order, an inactive one never. A child that
+   * is a rule, or an array of rules, runs as the top-level rules do, its
+   * active rules alone, which hold no triggers: its own call of `facts`, made
+   * once the node before it has ended, so that it reads what that node
    * committed, its own batch, handed to `sink` as one, and its own `onError`
-   * batch. It fails when a run in it fails, its batch fails or is refused, or
-   * the facts end it; a sequence fails when a child of it fails. After a child
-   * fails, a sequence whose `onError` is `'stop'`, the default, runs no later
-   * child, and one whose `onError` is `'continue'` runs the next. A workflow
-   * that fails ends alone: the event's later workflows run. `onError` hears
-   * of each failure, its `info` naming, as `node`, the sequence of the child
-   * that failed; it does not hear again of a sequence that fails because a
-   * child did; and `onRun` is called with the report last, once for the
-   * event.
+   * batch. Each of its rules reads, as `run.<name>`, the exports of each run
+   * that completed in a node of its top-level workflow that ran before it, at
+   * any depth, whatever became of that node's batch: a name no such run
+   * exported, as its rule failed, was skipped or did not run, reads
+   * `undefined`, and each top-level workflow's run starts with no export, for
+   * each event. A child fails when a run in it fails, its batch fails or is
+   * refused, or the facts end it; a sequence fails when a child of it fails.
+   * After a child fails, a sequence whose `onError` is `'stop'`, the default,
+   * runs no later child, and one whose `onError` is `'continue'` runs the
+   * next. A workflow that fails ends alone: the event's later workflows run.
+   * `onError` hears of each failure, its `info` naming, as `node`, the
+   * sequence of the child that failed; it does not hear again of a sequence
+   * that fails because a child did; and `onRun` is called with the report
+   * last, once for the event.
    *
    * An `emit` made while the engine runs an event, from a port, the payload, a
    * host function, an effect's `key` or a callback, is caused by that event:
@@ -636,12 +641,14 @@ export const createRuleEngine = (options: RuleEngineOptions): RuleEngine => {
      * The rules of the top-level part, or of a workflow's node, run as one
      * batch (§ 3.4, R5): one call of `facts`, each rule's run, pushed to
      * `into` and to the chain's `ran`, the batch, and its `onError` batch.
-     * `at` names the node's sequence in each failure's info.
+     * `at` names the node's sequence in each failure's info; `run`, for a
+     * workflow's node, is what its rules read as `run` (R6).
      */
     const batch = (
       matching: readonly CompiledRule[],
       into: RuleEngineRun[],
-      at: Pick<RuleEngineErrorInfo, 'node'>
+      at: Pick<RuleEngineErrorInfo, 'node'>,
+      run?: Readonly<Record<string, unknown>>
     ): Part => {
       let facts: Record<string, unknown>;
       try {
@@ -656,7 +663,9 @@ export const createRuleEngine = (options: RuleEngineOptions): RuleEngine => {
         try {
           // An init() call's rules read `event` as undefined (D19).
           result =
-            event === undefined ? evaluateInit(rule, { facts, functions }) : evaluateRule(rule, { facts, event, functions });
+            event === undefined
+              ? evaluateInit(rule, { facts, functions })
+              : evaluateRule(rule, run === undefined ? { facts, event, functions } : { facts, event, functions, run });
         } catch (error) {
           // The engine gives evaluateRule and evaluateInit an input they accept
           // but for the facts, which they check again: what they throw here, the
@@ -728,9 +737,9 @@ export const createRuleEngine = (options: RuleEngineOptions): RuleEngine => {
       };
     };
     /** A rule, or an array of rules, of a workflow, run as one batch (D8), and its report (D11). */
-    const node: RunBatch = (kind, id, members, sequence) => {
+    const node: RunBatch = (kind, id, members, sequence, run) => {
       const own: RuleEngineRun[] = [];
-      const part = batch(members, own, { node: sequence });
+      const part = batch(members, own, { node: sequence }, run);
       return Object.freeze({
         kind,
         ...(id === undefined ? {} : { id }),
@@ -779,7 +788,8 @@ export const createRuleEngine = (options: RuleEngineOptions): RuleEngine => {
     const top = matching.length === 0 ? NONE : batch(matching, runs, {});
     const trees: RuleEngineNodeReport[] = [];
     for (const flow of flows) {
-      trees.push(runSequence(flow, node));
+      // R6: each top-level workflow's run starts with no export.
+      trees.push(runSequence(flow, node, Object.create(null) as Record<string, unknown>));
     }
     return report(top, Object.freeze(trees));
   };

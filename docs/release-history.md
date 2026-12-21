@@ -139,7 +139,7 @@ unrelated subjects.
 
 ## Plans written and not released
 
-Phase 14's is active, steps 1 to 3 done.
+Phase 14's is active, steps 1 to 4 done.
 
 - [`eval-rules/phase-14-plan.md`](eval-rules/phase-14-plan.md) — Phase 14,
   `@zvenigora/ng-eval-rules` 0.3.0: active.

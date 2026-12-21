@@ -41,8 +41,8 @@ in the context runs with the host's privileges.
 model, the protections the code has, and where they stop.
 
 **Rule text is untrusted.** A rule's expressions are `eval-core` expressions, and `SECURITY.md`
-applies to them as to any; what a run is given reaches them as the facts, the event and the
-functions. **The functions are the boundary**: each is the host's own code and runs with the
+applies to them as to any; what a run is given reaches them as the facts, the event, the functions
+and `run`. **The functions are the boundary**: each is the host's own code and runs with the
 host's privileges, whatever arguments a rule passes it, so give a rule only the functions you
 would let its author call.
 
@@ -119,7 +119,7 @@ problem, `unknown-field`.
 | `calculations` | `{ name, when?, value }[]` | In order: `when`, if present, then `value`, which becomes `calc.<name>`; a falsy `when` skips its `value` |
 | `decisions` | `{ name, strict?, cases: { if?, value }[] }[]` | In order: the label is the `value` of the first case whose `if` is truthy or absent; with none, the decision has no label |
 | `outputs` | `{ on: { decision, is }, items }[]` | In order: when the decision's label is one of `is`, the items run |
-| `exports` | `{ name, value }[]` | Not evaluated: `compileRule` checks each export and compiles its `value`; `load` refuses an export of a top-level rule, and a name two rules of one workflow export |
+| `exports` | `{ name, value }[]` | Evaluated by `evaluateRule`, in order, after the outputs: each `value` becomes the export's, which the result's `exports` holds once the run completes, and the later nodes of the rule's workflow read as `run.<name>`; `load` refuses an export of a top-level rule, and a name two rules of one workflow export |
 | `onError` | Effect items, which may read `error` | Run by the engine after the batch the rule's run is in, an event's top-level rules' or a workflow child's: when the rule's run failed, or the batch held an effect of the rule and failed or was refused |
 
 A calculation's and a decision's `name` is an identifier, `[A-Za-z_$][A-Za-z0-9_$]*`, and a
@@ -133,10 +133,11 @@ label of a case of its decision.
 An expression reads a fact by its name, a calculation's value as `calc.<name>`, the event as
 `event`, and a declared function by its name; Problem codes lists what `compileRule` refuses. A
 filter's `when`, a calculation, a case's `if`, an output's items and an export's `value` may also
-read `run.<name>` or `run?.<name>`. A run gives `run` no member in this release, so such a read
-gives `undefined`, unless `eval-core` refuses the name, as it refuses `toString`, and then the run
-fails; a fact named `run` is not reached. An effect item is one call of a declared effect, which the
-run records.
+read `run.<name>` or `run?.<name>`. `run` is the input's `run`, or, in a rule engine, the exports of
+the runs that completed in the earlier nodes of the rule's workflow; with neither it holds no
+member. A name `eval-core` refuses, as it refuses `toString`, fails the run whether `run` holds it
+or not; any other name it does not hold reads `undefined`; a fact named `run` is not reached. An
+effect item is one call of a declared effect, which the run records.
 
 A rule engine's `load` also reads two workflow nodes, which `compileRule` does not compile: a
 sequence, `{ kind: 'sequence', id, nodes }`, and a branch, `{ kind: 'branch', id, cases }`, each
@@ -235,22 +236,24 @@ The list of codes is open: a later release may add one, so a host handles a code
 
 ## Evaluation — `evaluateRule` and `evaluateInit`
 
-`evaluateRule(rule, input)` runs a compiled rule against a `RuleInput` of `facts`, `event` and
-`functions`, and returns a `RuleResult`: a `RuleStatus`, the calculations and labels, a
-`RuleEffect` for each effect the rule called, which it records and does not perform, and the
-run's trace. A run that
-fails keeps no effect. `evaluateInit` runs a rule's `onInit` items the same way. For an active
-rule, either throws, before any field runs, for an input that is `null`, an array or not an
-object, an own key of the input that `RuleInput` does not name, a symbol or a non-enumerable one
-included, a field the input inherits, facts that are not a plain object, `functions`
-that is an array or not an object (absent or `null` is none), a declared function with no
-implementation, and an implementation with no declaration or that is not a function, and passes
-on what the facts throw as their prototype is read, as they are checked, or as the filter's `match`
-reads them; either throws for a rule `compileRule`
-did not return, active or not; an inactive rule runs nothing else and checks nothing else. A
-function a field gives, such as an arrow among the calculations, runs later against the
-facts alone: called after the run, its `calc`, `event`, `run` and declared functions name the facts'
-own ([E10](https://github.com/zvenigora/ng-eval/blob/master/docs/backlog.md#e10)); [Limits](#limits)
+`evaluateRule(rule, input)` runs a compiled rule against a `RuleInput` of `facts`, `event`,
+`functions` and `run`, and returns a `RuleResult`: a `RuleStatus`, the calculations and labels, a
+`RuleEffect` for each effect the rule called, which it records and does not perform, the exports,
+and the run's trace. A run that fails keeps no effect and no export, and `run`'s own enumerable
+properties are read once, as the input is checked: a property the host sets or replaces later does
+not reach the run, and a value one holds is not copied, so a change inside it does. `evaluateInit`
+runs a rule's `onInit` items the same way. For an active rule, either throws, before any field runs,
+for an input that is `null`, an array or not an object, an own key of the input that `RuleInput`
+does not name, a symbol or a non-enumerable one included, a field the input inherits, facts that are
+not a plain object, `functions` that is an array or not an object (absent or `null` is none), a
+declared function with no implementation, an implementation with no declaration or that is not a
+function, and a `run` that is not a plain object (absent is none), and passes on what the facts
+throw as their prototype is read, as they are checked, or as the filter's `match` reads them, and
+what `run` throws as it is read; either throws for a rule `compileRule` did not return, active or
+not; an inactive rule runs nothing else and checks nothing else. A function a field gives, such as
+an arrow among the calculations, runs later against the facts alone: called after the run, its
+`calc`, `event`, `run` and declared functions name the facts' own
+([E10](https://github.com/zvenigora/ng-eval/blob/master/docs/backlog.md#e10)); [Limits](#limits)
 says which names the run binds.
 
 `compileRule` is told of a function by name, in its `functions` option, and each run's `functions`
@@ -480,12 +483,16 @@ Then each active top-level sequence one of whose `triggers` matches the event ru
 does, in the set's order. A sequence runs its children in order, an inactive one never. A child that
 is a rule, or an array of rules, runs as the top-level rules do, its active rules alone: with its
 own call of `facts`, made once the child before it has ended, so that it reads what that child
-committed, and its own batch, handed to `sink` as one. A child fails when a run in it fails, its
-batch fails or is refused, or the facts end it, and a sequence fails when a child of it fails. After
-a child fails, a sequence whose `onError` is `'stop'`, the default, runs no later child, and one
-whose `onError` is `'continue'` runs the next. A workflow that fails ends alone: the event's later
-workflows run. `onRun` is called last, once, with the event's report. `emit` throws a `TypeError`
-for a `name` that is not a string, or is empty.
+committed, and its own batch, handed to `sink` as one. Each of its rules reads as `run.<name>` the
+exports of each run that completed in a node of its top-level workflow that ran before it, at any
+depth, whatever became of that node's batch: a name no such run exported, as its rule failed, was
+skipped or did not run, reads `undefined`, and each top-level workflow's run starts with no export,
+for each event. A child fails when a run in it fails, its batch fails or is refused, or the facts
+end it, and a sequence fails when a child of it fails. After a child fails, a sequence whose
+`onError` is `'stop'`, the default, runs no later child, and one whose `onError` is `'continue'`
+runs the next. A workflow that fails ends alone: the event's later workflows run. `onRun` is called
+last, once, with the event's report. `emit` throws a `TypeError` for a `name` that is not a string,
+or is empty.
 
 ```ts
 import { createRuleEngine } from '@zvenigora/ng-eval-rules';

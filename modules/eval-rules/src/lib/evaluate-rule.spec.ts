@@ -47,6 +47,7 @@ describe('evaluateRule, § 3.5 line 1: an inactive rule', () => {
       calc: {},
       labels: {},
       effects: [],
+      exports: {},
       trace: { rule: 'r', entries: [] },
     });
     expect(evaluateRule(rule, { facts: {}, functions: { count: () => ++calls } }).status).toBe('inactive');
@@ -64,6 +65,7 @@ describe('evaluateRule, § 3.5 line 1: an inactive rule', () => {
       calc: {},
       labels: {},
       effects: [],
+      exports: {},
       trace: { rule: 'r', entries: [] },
     });
     expect(evaluateInit(rule, { facts: {}, functions: { count: () => ++calls } }).status).toBe('inactive');
@@ -180,7 +182,7 @@ describe('evaluateRule, § 3.5 line 2: the input is checked, and a failure throw
   it('throws for an input that is not an object, and for a key it does not define', () => {
     const rule = calcRule('1');
     expect(() => evaluateRule(rule, undefined as never)).toThrow(
-      new TypeError('evaluateRule takes an input object, { facts, event?, functions? }: this is undefined.')
+      new TypeError('evaluateRule takes an input object, { facts, event?, functions?, run? }: this is undefined.')
     );
     for (const [input, shape] of [
       [null, 'null'],
@@ -188,22 +190,22 @@ describe('evaluateRule, § 3.5 line 2: the input is checked, and a failure throw
       [() => ({ facts: {} }), 'a function'],
     ] as const) {
       expect(() => evaluateRule(rule, input as never)).toThrow(
-        new TypeError(`evaluateRule takes an input object, { facts, event?, functions? }: this is ${shape}.`)
+        new TypeError(`evaluateRule takes an input object, { facts, event?, functions?, run? }: this is ${shape}.`)
       );
     }
     expect(() => evaluateRule(rule, { facts: {}, context: {} } as never)).toThrow(
-      new TypeError("evaluateRule's input has no field context: it takes facts, event and functions.")
+      new TypeError("evaluateRule's input has no field context: it takes facts, event, functions and run.")
     );
   });
 
   it('throws for an own key it does not define, a symbol or a non-enumerable one (step 4 ninth review, M-1)', () => {
     const rule = calcRule('1');
     expect(() => evaluateRule(rule, { facts: {}, [Symbol('s')]: 1 } as never)).toThrow(
-      new TypeError("evaluateRule's input has no field Symbol(s): it takes facts, event and functions.")
+      new TypeError("evaluateRule's input has no field Symbol(s): it takes facts, event, functions and run.")
     );
     const hidden = Object.defineProperty({ facts: {} }, 'context', { value: {}, enumerable: false });
     expect(() => evaluateRule(rule, hidden)).toThrow(
-      new TypeError("evaluateRule's input has no field context: it takes facts, event and functions.")
+      new TypeError("evaluateRule's input has no field context: it takes facts, event, functions and run.")
     );
   });
 
@@ -356,20 +358,6 @@ describe('evaluateRule, § 3.5 line 3: one context, one pushed scope', () => {
     );
   });
 
-  it('does not evaluate an export (Phase 14 step 2)', () => {
-    let calls = 0;
-    const result = evaluateRule(
-      compiled(
-        { id: 'r', calculations: [{ name: 'x', value: '1' }], exports: [{ name: 'n', value: 'count() + calc.x' }] },
-        { functions: ['count'] }
-      ),
-      { facts: {}, functions: { count: () => ++calls } }
-    );
-    expect(result.status).toBe('completed');
-    expect(calls).toBe(0);
-    expect(result.trace.entries.map((entry) => entry.path)).toEqual(['calculations[0].value']);
-  });
-
   it('binds a host function as given, and records an effect by its declared name', () => {
     const seen: unknown[] = [];
     const rule = compiled(
@@ -383,6 +371,186 @@ describe('evaluateRule, § 3.5 line 3: one context, one pushed scope', () => {
     const result = evaluateInit(rule, { facts: {}, functions: { tag } });
     expect(seen).toEqual([1]);
     expect(result.effects).toEqual([{ name: 'setValue', args: ['a', 't1'] }]);
+  });
+});
+
+describe("evaluateRule, the run input and the exports (the Phase 14 plan's R6, R15 and D5)", () => {
+  it('reads run.<name> from the input run, and undefined for a name it does not hold', () => {
+    const result = evaluateRule(
+      compiled({
+        id: 'r',
+        calculations: [
+          { name: 'x', value: 'run.a + 1' },
+          { name: 'y', value: 'run.b' },
+          { name: 'z', value: 'run?.c' },
+        ],
+      }),
+      { facts: { a: 10, run: { b: 2 } }, run: { a: 1 } }
+    );
+    expect(result.status).toBe('completed');
+    expect(result.calc).toEqual({ x: 2, y: undefined, z: undefined });
+    expect(Object.keys(result.calc)).toEqual(['x', 'y', 'z']);
+  });
+
+  it.each([
+    ['null', null],
+    ['an array', [{ a: 1 }]],
+    ['a string', 'a'],
+    ['an object with a null prototype', Object.create(null)],
+    ['an instance of Map', new Map([['a', 1]])],
+  ])('throws for a run that is not a plain object, %s, before any field runs', (shape, run) => {
+    let calls = 0;
+    const rule = compiled({ id: 'r', calculations: [{ name: 'x', value: 'count()' }] }, { functions: ['count'] });
+    expect(() => evaluateRule(rule, { facts: {}, functions: { count: () => ++calls }, run: run as never })).toThrow(
+      new TypeError(
+        `evaluateRule takes a run that is a plain object, whose prototype is Object.prototype: this is ${shape}.`
+      )
+    );
+    expect(calls).toBe(0);
+  });
+
+  it('throws for a run the input inherits', () => {
+    const input = Object.assign(Object.create({ run: { a: 1 } }) as object, { facts: {} }) as RuleInput;
+    expect(() => evaluateRule(calcRule('run.a'), input)).toThrow(
+      new TypeError("evaluateRule's input inherits its field run: give each field as an own property.")
+    );
+  });
+
+  it("reads the run's own enumerable properties once, as the input is checked, so a later change does not reach the run", () => {
+    let reads = 0;
+    const given: Record<string, unknown> = {
+      get a(): number {
+        reads += 1;
+        return reads;
+      },
+    };
+    Object.defineProperty(given, 'hidden', { value: 5, enumerable: false });
+    const result = evaluateRule(
+      compiled(
+        {
+          id: 'r',
+          calculations: [
+            { name: 'first', value: 'run.a' },
+            { name: 'changed', value: 'change()' },
+            { name: 'second', value: 'run.a' },
+            { name: 'added', value: 'run.b' },
+            { name: 'hidden', value: 'run.hidden' },
+          ],
+        },
+        { functions: ['change'] }
+      ),
+      {
+        facts: {},
+        run: given,
+        functions: {
+          change: () => {
+            given['b'] = 3;
+            return true;
+          },
+        },
+      }
+    );
+    expect(result.status).toBe('completed');
+    expect(result.calc).toEqual({ first: 1, changed: true, second: 1, added: undefined, hidden: undefined });
+    expect(reads).toBe(1);
+    expect(given['b']).toBe(3);
+  });
+
+  it('passes on what the run throws as its prototype, its keys or a property is read', () => {
+    const boom = new Error('boom');
+    const rule = calcRule('run.a');
+    const getter = Object.defineProperty({}, 'a', {
+      enumerable: true,
+      get: () => {
+        throw boom;
+      },
+    });
+    expect(() => evaluateRule(rule, { facts: {}, run: getter })).toThrow(boom);
+    const throwing = (trap: 'getPrototypeOf' | 'ownKeys') =>
+      new Proxy(
+        {},
+        {
+          [trap]: () => {
+            throw boom;
+          },
+        }
+      );
+    expect(() => evaluateRule(rule, { facts: {}, run: throwing('getPrototypeOf') })).toThrow(boom);
+    expect(() => evaluateRule(rule, { facts: {}, run: throwing('ownKeys') })).toThrow(boom);
+  });
+
+  it('evaluates the exports after the outputs, in order, each reading calc and run, and gives them, frozen, in exports', () => {
+    let calls = 0;
+    const result = evaluateRule(
+      compiled(
+        {
+          id: 'r',
+          calculations: [{ name: 'x', value: '1' }],
+          decisions: [{ name: 'd', cases: [{ value: 'go' }] }],
+          outputs: [{ on: { decision: 'd', is: 'go' }, items: ['setValue("x", calc.x)'] }],
+          exports: [
+            { name: 'n', value: 'calc.x + run.a' },
+            { name: 'm', value: 'count()' },
+          ],
+        },
+        { functions: ['count'], ...EFFECTS }
+      ),
+      { facts: {}, run: { a: 1 }, functions: { count: () => ++calls } }
+    );
+    expect(result.status).toBe('completed');
+    expect(result.exports).toEqual({ n: 2, m: 1 });
+    expect(Object.keys(result.exports ?? {})).toEqual(['n', 'm']);
+    expect(Object.isFrozen(result.exports)).toBe(true);
+    expect(Object.getPrototypeOf(result.exports)).toBeNull();
+    expect(result.trace.entries.map((entry) => entry.path)).toEqual([
+      'calculations[0].value',
+      'decisions[0].cases[0]',
+      'outputs[0].items[0]',
+      'exports[0].value',
+      'exports[1].value',
+    ]);
+  });
+
+  it('gives no export for a run that does not complete: one an export fails, one its filter skips, and evaluateInit', () => {
+    const boom = new Error('boom');
+    const failed = evaluateRule(
+      compiled(
+        {
+          id: 'r',
+          exports: [
+            { name: 'a', value: '1' },
+            { name: 'b', value: 'fail()' },
+          ],
+        },
+        { functions: ['fail'] }
+      ),
+      {
+        facts: {},
+        functions: {
+          fail: () => {
+            throw boom;
+          },
+        },
+      }
+    );
+    expect(failed.status).toBe('failed');
+    expect(failed.error).toBe(boom);
+    expect(failed.exports).toEqual({});
+    expect(Object.isFrozen(failed.exports)).toBe(true);
+    expect(failed.trace.entries.map((entry) => entry.path)).toEqual(['exports[0].value', 'exports[1].value']);
+    const skipped = evaluateRule(
+      compiled({ id: 'r', filter: { when: 'false' }, exports: [{ name: 'a', value: '1' }] }),
+      { facts: {} }
+    );
+    expect(skipped.status).toBe('skipped');
+    expect(skipped.exports).toEqual({});
+    const init = evaluateInit(
+      compiled({ id: 'r', onInit: ['setValue("a", 1)'], exports: [{ name: 'a', value: '1' }] }, EFFECTS),
+      { facts: {} }
+    );
+    expect(init.status).toBe('completed');
+    expect(init.exports).toEqual({});
+    expect(init.trace.entries.map((entry) => entry.path)).toEqual(['onInit[0]']);
   });
 });
 
@@ -925,6 +1093,7 @@ describe('evaluateRule, § 3.5 line 5: the filter', () => {
       calc: {},
       labels: {},
       effects: [],
+      exports: {},
       trace: { rule: 'r', entries: [] },
     });
     expect(evaluateRule(filtered({ match: { tier: 'gold' } }), { facts: { tier: 'gold' } }).calc).toEqual({ x: 1 });
@@ -1122,6 +1291,7 @@ describe('evaluateRule, § 3.5 line 9: a run that completes', () => {
       calc: { total: 12 },
       labels: { tier: 'gold' },
       effects: [{ name: 'setValue', args: ['total', 12] }],
+      exports: {},
       trace: {
         rule: 'r',
         entries: [
@@ -1259,6 +1429,7 @@ describe('evaluateInit', () => {
         { name: 'setVisible', args: ['banner', false] },
         { name: 'setValue', args: ['a', 1] },
       ],
+      exports: {},
       trace: {
         rule: 'r',
         entries: [

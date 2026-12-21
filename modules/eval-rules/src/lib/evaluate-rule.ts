@@ -16,13 +16,13 @@ import type { RuleTrace, RuleTraceEntry } from './rule-trace';
  * line of which a row of `evaluate-rule.spec.ts` holds.
  */
 
-const INPUT_KEYS: ReadonlySet<string> = new Set(['facts', 'event', 'functions']);
+const INPUT_KEYS: ReadonlySet<string> = new Set(['facts', 'event', 'functions', 'run']);
 
 /**
- * What a run binds as `run`: no member, so `run.<name>` reads `undefined`,
- * unless `eval-core` refuses the name, as it refuses `toString`, and then the
- * run fails; and a fact named `run` is not reached (the Phase 14 plan's R6
- * and R9).
+ * What a run binds as `run` when its input gives none: no member, so
+ * `run.<name>` reads `undefined`, unless `eval-core` refuses the name, as it
+ * refuses `toString`, and then the run fails; and a fact named `run` is not
+ * reached (the Phase 14 plan's R6 and R9).
  */
 const NO_RUN: Readonly<Record<string, never>> = Object.freeze(Object.create(null) as Record<string, never>);
 
@@ -51,6 +51,8 @@ export interface CheckedInput {
   readonly facts: Record<string, unknown>;
   readonly event: unknown;
   readonly functions: Readonly<Record<string, unknown>>;
+  /** The input's `run`, copied, frozen and with a null prototype; absent when it gave none. */
+  readonly run?: Readonly<Record<string, unknown>>;
 }
 
 /** What an `onError` item reads as `error` (D10): frozen, the thrown value not in it. */
@@ -75,20 +77,24 @@ export const internalsOf = (rule: unknown, caller: string): CompiledRuleInternal
 /**
  * The input's checks, before any field runs (§ 3.5 line 2): a failure is the
  * caller's error, not the rule's, so it throws. The input is an object of the
- * three keys `RuleInput` names (P-1, as `compileRule` throws for an option it
- * does not define): every own key is checked, a symbol or a non-enumerable one
+ * keys `RuleInput` names (P-1, as `compileRule` throws for an option it does
+ * not define): every own key is checked, a symbol or a non-enumerable one
  * included, and a field it inherits throws, so each is read as an own
  * property (P-1, step 4's ninth and tenth reviews, M-1); the facts are a plain
- * object (§ 8 q7); and the functions are exactly the declared ones, each a
- * function, every own key of them checked (§ 8 q6).
+ * object (§ 8 q7); the functions are exactly the declared ones, each a
+ * function, every own key of them checked (§ 8 q6); and `run`, when given, is
+ * a plain object, whose own enumerable properties are read once, here, into a
+ * frozen copy (the Phase 14 plan's R6 and R15).
  */
 const checkInput = (internals: CompiledRuleInternals, input: unknown, caller: string): CheckedInput => {
   if (typeof input !== 'object' || input === null || Array.isArray(input)) {
-    throw new TypeError(`${caller} takes an input object, { facts, event?, functions? }: this is ${describeShape(input)}.`);
+    throw new TypeError(
+      `${caller} takes an input object, { facts, event?, functions?, run? }: this is ${describeShape(input)}.`
+    );
   }
   for (const key of Reflect.ownKeys(input)) {
     if (typeof key !== 'string' || !INPUT_KEYS.has(key)) {
-      throw new TypeError(`${caller}'s input has no field ${String(key)}: it takes facts, event and functions.`);
+      throw new TypeError(`${caller}'s input has no field ${String(key)}: it takes facts, event, functions and run.`);
     }
   }
   for (const key of INPUT_KEYS) {
@@ -126,7 +132,22 @@ const checkInput = (internals: CompiledRuleInternals, input: unknown, caller: st
       throw new TypeError(`The function ${String(name)} has an implementation, and was not declared to compileRule.`);
     }
   }
-  return { facts, event: own('event'), functions: copied };
+  const given = own('run');
+  if (given === undefined) {
+    return { facts, event: own('event'), functions: copied };
+  }
+  if (typeof given !== 'object' || given === null || Object.getPrototypeOf(given) !== Object.prototype) {
+    throw new TypeError(
+      `${caller} takes a run that is a plain object, whose prototype is Object.prototype: this is ${describeShape(given)}.`
+    );
+  }
+  // Read once, as the functions are: a host getter, or a host function the
+  // run calls, cannot change what a later field reads as run.<name>.
+  const run: Record<string, unknown> = Object.create(null);
+  for (const name of Object.keys(given)) {
+    run[name] = (given as Record<string, unknown>)[name];
+  }
+  return { facts, event: own('event'), functions: copied, run: Object.freeze(run) };
 };
 
 const result = (
@@ -134,6 +155,7 @@ const result = (
   calc: Record<string, unknown>,
   labels: Record<string, RuleLabel>,
   effects: readonly RuleEffect[],
+  exports: Record<string, unknown>,
   trace: RuleTrace,
   error?: { readonly thrown: unknown }
 ): RuleResult =>
@@ -142,6 +164,7 @@ const result = (
     calc: Object.freeze(calc),
     labels: Object.freeze(labels),
     effects: Object.freeze(effects),
+    exports: Object.freeze(exports),
     trace,
     ...(error === undefined ? {} : { error: error.thrown }),
   });
@@ -157,6 +180,8 @@ class Run {
   readonly calc: Record<string, unknown> = Object.create(null);
   readonly labels: Record<string, RuleLabel> = Object.create(null);
   readonly effects: RuleEffect[] = [];
+  /** Each export's value by name, once `exportValues` has run. */
+  readonly exports: Record<string, unknown> = Object.create(null);
   /** The trace's entries, in the order the run reached them (§ 3.6). */
   readonly entries: RuleTraceEntry[] = [];
   /** The run's start, the one clock read each entry's `at` is measured from. */
@@ -182,7 +207,7 @@ class Run {
     const scope: Record<string, unknown> = {};
     scope['calc'] = this.calc;
     scope['event'] = input.event;
-    scope['run'] = NO_RUN;
+    scope['run'] = input.run ?? NO_RUN;
     // `error` is bound for an `onError` run alone: `compileRule` refuses a
     // read of it anywhere else.
     if (error !== undefined) {
@@ -318,6 +343,16 @@ class Run {
     }
   }
 
+  /**
+   * The exports, in order, after the outputs (the Phase 14 plan's D5): each
+   * value one field, kept by the export's name.
+   */
+  exportValues(): void {
+    for (const entry of this.internals.exports) {
+      this.exports[entry.name] = this.field(entry.value);
+    }
+  }
+
   /** The `onInit` items, in order. */
   init(): void {
     for (const item of this.internals.onInit) {
@@ -352,17 +387,17 @@ const run = (internals: CompiledRuleInternals, input: CheckedInput, body: (run: 
   const trace = (): RuleTrace => traceOf(internals.id, state.entries);
   try {
     if (internals.filter.match !== undefined && !matchesPattern(internals.filter.match, input.facts)) {
-      return result('skipped', state.calc, state.labels, [], trace());
+      return result('skipped', state.calc, state.labels, [], nothing(), trace());
     }
     try {
       if (internals.filter.when !== undefined && !state.field(internals.filter.when)) {
-        return result('skipped', state.calc, state.labels, [], trace());
+        return result('skipped', state.calc, state.labels, [], nothing(), trace());
       }
       body(state);
     } catch (thrown) {
-      return result('failed', state.calc, state.labels, [], trace(), { thrown });
+      return result('failed', state.calc, state.labels, [], nothing(), trace(), { thrown });
     }
-    return result('completed', state.calc, state.labels, state.effects, trace());
+    return result('completed', state.calc, state.labels, state.effects, state.exports, trace());
   } finally {
     state.close();
   }
@@ -373,7 +408,8 @@ const run = (internals: CompiledRuleInternals, input: CheckedInput, body: (run: 
  * bound: for the engine alone, which hands it the input the rule ran with,
  * already checked, and runs it only for an active rule with an `onError`
  * item. The filter does not run: the rule passed it for this event. Its
- * result holds no calculation and no label. Internal, not in the barrel.
+ * result holds no calculation, no label and no export. Internal, not in the
+ * barrel.
  */
 export const evaluateOnError = (rule: CompiledRule, input: CheckedInput, error: OnErrorValue): RuleResult => {
   const internals = internalsOf(rule, 'evaluateOnError');
@@ -382,9 +418,9 @@ export const evaluateOnError = (rule: CompiledRule, input: CheckedInput, error: 
     try {
       state.onError();
     } catch (thrown) {
-      return result('failed', state.calc, state.labels, [], traceOf(internals.id, state.entries), { thrown });
+      return result('failed', state.calc, state.labels, [], nothing(), traceOf(internals.id, state.entries), { thrown });
     }
-    return result('completed', state.calc, state.labels, state.effects, traceOf(internals.id, state.entries));
+    return result('completed', state.calc, state.labels, state.effects, nothing(), traceOf(internals.id, state.entries));
   } finally {
     state.close();
   }
@@ -395,43 +431,52 @@ export const evaluateOnError = (rule: CompiledRule, input: CheckedInput, error: 
  * effects without performing them (§ 3.5).
  *
  * @param rule what `compileRule` returned as `rule`
- * @param input the facts, the event, and the declared functions' implementations
+ * @param input the facts, the event, the declared functions' implementations,
+ *   and `run`, what a rule reads as `run.<name>`
  * @returns the run's status, its calculations and labels, its effects in
- *   order, its trace, and the error a failed run threw
+ *   order, its exports, its trace, and the error a failed run threw
  * @throws TypeError for a rule `compileRule` did not return; and, for an
  *   active rule, before any field runs, for an input that is `null`, an array
  *   or not an object, an own key of the input `RuleInput` does not name, a
  *   field the input inherits, facts
  *   that are not a plain object, `functions` that is an array or not an object,
- *   a declared function with no implementation, and an implementation with no
- *   declaration or that is not a function; and whatever the facts throw as
- *   their prototype is read, as they are checked, or as the filter's `match`
- *   reads them. An inactive rule's input is not checked.
+ *   a declared function with no implementation, an implementation with no
+ *   declaration or that is not a function, and a `run` that is not a plain
+ *   object; and whatever the facts throw as their prototype is read, as they
+ *   are checked, or as the filter's `match` reads them, and whatever `run`
+ *   throws as its prototype, its keys or its properties are read. An inactive
+ *   rule's input is not checked.
  */
 export const evaluateRule = (rule: CompiledRule, input: RuleInput): RuleResult => {
   const internals = internalsOf(rule, 'evaluateRule');
   if (!internals.active) {
-    return result('inactive', nothing(), nothing(), [], traceOf(internals.id, []));
+    return result('inactive', nothing(), nothing(), [], nothing(), traceOf(internals.id, []));
   }
-  return run(internals, checkInput(internals, input, 'evaluateRule'), (state) => state.steps());
+  return run(internals, checkInput(internals, input, 'evaluateRule'), (state) => {
+    state.steps();
+    state.exportValues();
+  });
 };
 
 /**
  * Runs a rule's `onInit` items: lines 1 to 5 of § 3.5, then the items in
- * order, under line 10's rule. Its result holds no calculation and no label.
+ * order, under line 10's rule. Its result holds no calculation, no label and
+ * no export.
  *
  * @param rule what `compileRule` returned as `rule`
- * @param input the facts, the event, and the declared functions' implementations
+ * @param input the facts, the event, the declared functions' implementations,
+ *   and `run`, checked as {@link evaluateRule} checks it, which no `onInit`
+ *   item reads
  * @returns the run's status, its effects in order, its trace, and the error a
  *   failed run threw
  * @throws TypeError as {@link evaluateRule} does; and, as it does, whatever
  *   the facts throw as their prototype is read, as they are checked, or as the
- *   filter's `match` reads them
+ *   filter's `match` reads them, and whatever `run` throws as it is read
  */
 export const evaluateInit = (rule: CompiledRule, input: RuleInput): RuleResult => {
   const internals = internalsOf(rule, 'evaluateInit');
   if (!internals.active) {
-    return result('inactive', nothing(), nothing(), [], traceOf(internals.id, []));
+    return result('inactive', nothing(), nothing(), [], nothing(), traceOf(internals.id, []));
   }
   return run(internals, checkInput(internals, input, 'evaluateInit'), (state) => state.init());
 };
