@@ -25,8 +25,8 @@ import { type CheckedInput, evaluateInit, evaluateOnError, evaluateRule } from '
 import { isPlainObject, matchesPattern } from './pattern';
 import { checkFacts, describeShape } from './rule-context';
 import type { RuleEffect, RuleResult } from './rule-result';
-import { type LoadedSequence, type LoadedWorkflow, loadSet } from './workflow';
-import { type RunBatch, runSequence } from './workflow-run';
+import { type LoadedWorkflow, loadSet } from './workflow';
+import { type RunBatch, type RunGuards, evaluateGuard, runWorkflow } from './workflow-run';
 
 /**
  * `createRuleEngine`: the Phase 13 plan's § 3, each exit criterion of whose
@@ -123,10 +123,10 @@ export interface RuleEngine {
    * Runs an event against the engine's set: its top-level rules, then its
    * top-level workflows. The top-level rules whose trigger names the event,
    * and whose `match`, if any, the payload matches, run once each, in the
-   * set's order, an inactive rule never; then each active top-level sequence
-   * one of whose triggers does, in the set's order. With neither, the event
-   * ends there. A payload that throws as a trigger's `match` reads it ends
-   * the event, and nothing runs.
+   * set's order, an inactive rule never; then each active top-level workflow,
+   * a sequence or a branch, one of whose triggers does, in the set's order.
+   * With neither, the event ends there. A payload that throws as a trigger's
+   * `match` reads it ends the event, and nothing runs.
    *
    * When a top-level rule runs, `facts` is called once, and every such rule
    * reads what it gave, and the event as `event`. A `facts` that throws,
@@ -174,11 +174,33 @@ export interface RuleEngine {
    * refused, or the facts end it; a sequence fails when a child of it fails.
    * After a child fails, a sequence whose `onError` is `'stop'`, the default,
    * runs no later child, and one whose `onError` is `'continue'` runs the
-   * next. A workflow that fails ends alone: the event's later workflows run.
+   * next.
+   *
+   * A branch reads its cases in order, and runs the node of the first that
+   * holds, as a sequence runs a child, an inactive one never; no later case's
+   * guard is evaluated. A case with no `if` holds when it is reached, and a
+   * case with a guard when the guard's value is truthy. Before the first
+   * guard, `facts` is called once, and each guard reads those facts,
+   * read-only, as a rule's run does; the event as `event`; as `run.<name>`
+   * the exports a rule in the branch's place reads; the engine's functions;
+   * and as `labels.<ruleId>.<decision>` the label the rule of that `id` gave
+   * once its run completed in a node of its top-level workflow that ran
+   * before the branch: a rule whose run failed, was skipped or did not run,
+   * and a decision that matched no case, read `undefined`, and a top-level
+   * workflow's run starts with no label, for each event. When no case holds,
+   * the branch runs nothing, and has not failed. A guard that throws, as one
+   * that writes into the facts does, or whose value is a `Promise`, and facts
+   * that fail before the first guard, fail the branch, phase `'guard'` or
+   * `'facts'`, and so does the node it ran when that node fails. A label of a
+   * rule whose `id` `eval-core` refuses, as it refuses `toString`, throws,
+   * whether that rule ran or not.
+   *
+   * A workflow that fails ends alone: the event's later workflows run.
    * `onError` hears of each failure, its `info` naming, as `node`, the
-   * sequence of the child that failed; it does not hear again of a sequence
-   * that fails because a child did; and `onRun` is called with the report
-   * last, once for the event.
+   * sequence or branch of the child that failed, or the branch whose facts or
+   * guard failed; it does not hear again of a sequence or branch that fails
+   * because a child did; and `onRun` is called with the report last, once
+   * for the event.
    *
    * An `emit` made while the engine runs an event, from a port, the payload, a
    * host function, an effect's `key` or a callback, is caused by that event:
@@ -641,8 +663,8 @@ export const createRuleEngine = (options: RuleEngineOptions): RuleEngine => {
      * The rules of the top-level part, or of a workflow's node, run as one
      * batch (§ 3.4, R5): one call of `facts`, each rule's run, pushed to
      * `into` and to the chain's `ran`, the batch, and its `onError` batch.
-     * `at` names the node's sequence in each failure's info; `run`, for a
-     * workflow's node, is what its rules read as `run` (R6).
+     * `at` names the node's sequence or branch in each failure's info; `run`,
+     * for a workflow's node, is what its rules read as `run` (R6).
      */
     const batch = (
       matching: readonly CompiledRule[],
@@ -737,9 +759,9 @@ export const createRuleEngine = (options: RuleEngineOptions): RuleEngine => {
       };
     };
     /** A rule, or an array of rules, of a workflow, run as one batch (D8), and its report (D11). */
-    const node: RunBatch = (kind, id, members, sequence, run) => {
+    const node: RunBatch = (kind, id, members, parent, run) => {
       const own: RuleEngineRun[] = [];
-      const part = batch(members, own, { node: sequence }, run);
+      const part = batch(members, own, { node: parent }, run);
       return Object.freeze({
         kind,
         ...(id === undefined ? {} : { id }),
@@ -751,6 +773,39 @@ export const createRuleEngine = (options: RuleEngineOptions): RuleEngine => {
         onError: part.sections,
         ...(part.failed.length === 0 ? {} : { error: part.failed[0] }),
       });
+    };
+    /**
+     * A branch's case, chosen (D4, R5, R8): `facts` is called once, before the
+     * first guard, so a case with no `if` reached first calls it not; each
+     * guard reads those facts, the event, `run` and `labels`, in order, until
+     * one is truthy. The facts failing, or a guard throwing, fails the branch,
+     * and `onError` hears of it, phase `'facts'` or `'guard'`, naming it.
+     */
+    const guards: RunGuards = (branch, run, labels) => {
+      let facts: Record<string, unknown> | undefined;
+      for (let index = 0; index < branch.cases.length; index++) {
+        const { guard, path } = branch.cases[index];
+        if (guard === undefined) {
+          return { failed: false, case: index };
+        }
+        try {
+          facts ??= checkFacts(settings.facts(), 'RuleEngine');
+        } catch (error) {
+          failure('facts', error, { node: branch.id });
+          return { failed: true, error };
+        }
+        let held: unknown;
+        try {
+          held = evaluateGuard(guard, path, { facts, event, functions: settings.functions, run, labels });
+        } catch (error) {
+          failure('guard', error, { node: branch.id });
+          return { failed: true, error };
+        }
+        if (held) {
+          return { failed: false, case: index };
+        }
+      }
+      return { failed: false };
     };
 
     if (depth >= settings.maxDepth) {
@@ -764,7 +819,7 @@ export const createRuleEngine = (options: RuleEngineOptions): RuleEngine => {
       return report({ ...NONE, failed: [error] });
     }
     let matching: CompiledRule[];
-    let flows: LoadedSequence[] = [];
+    let flows: LoadedWorkflow[] = [];
     if (event === undefined) {
       // R13: every active rule with an onInit item, whatever its triggers.
       matching = rules.filter((rule) => {
@@ -774,11 +829,8 @@ export const createRuleEngine = (options: RuleEngineOptions): RuleEngine => {
     } else {
       try {
         matching = rules.filter((rule) => runsFor(rule, event.name, payload));
-        // D2, R4: the top-level workflows, after the rules; a branch runs in step 5.
-        flows = workflows.filter(
-          (workflow): workflow is LoadedSequence =>
-            workflow.kind === 'sequence' && triggered(workflow.active, workflow.triggers, event.name, payload)
-        );
+        // D2, R4: the top-level workflows, a sequence or a branch, after the rules.
+        flows = workflows.filter((workflow) => triggered(workflow.active, workflow.triggers, event.name, payload));
       } catch (error) {
         failure('match', error);
         return report({ ...NONE, failed: [error] });
@@ -788,8 +840,8 @@ export const createRuleEngine = (options: RuleEngineOptions): RuleEngine => {
     const top = matching.length === 0 ? NONE : batch(matching, runs, {});
     const trees: RuleEngineNodeReport[] = [];
     for (const flow of flows) {
-      // R6: each top-level workflow's run starts with no export.
-      trees.push(runSequence(flow, node, Object.create(null) as Record<string, unknown>));
+      // R6, R7: each top-level workflow's run starts with no export and no label.
+      trees.push(runWorkflow(flow, node, guards));
     }
     return report(top, Object.freeze(trees));
   };

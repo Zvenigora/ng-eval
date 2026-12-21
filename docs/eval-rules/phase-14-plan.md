@@ -1,6 +1,6 @@
 # Phase 14 Plan — `@zvenigora/ng-eval-rules` 0.3.0, workflows
 
-**Status: Revision 1, active: steps 1 to 4 done, step 5 next.** Step 1 ran
+**Status: Revision 1, active: steps 1 to 5 done, step 6 next.** Step 1 ran
 [§ 1.3](#13-mechanism-questions-measured)'s measurements again on the maintainer's machine and made
 the plan active.
 
@@ -13,11 +13,12 @@ and the shapes Phase 13 published for it, [`phase-13-plan.md`](phase-13-plan.md)
 were decided by the maintainer on 2026-12-19, each as recommended, via the question card, whose
 wording was Claude's; D9 corrects the wording of D5, Claude's slip, which was put to the maintainer
 before this record states it. D10 was put at step 2's start, and decided the same day in the same
-way; D11, which was § 8's Q1, and D12 were put at step 3's start, and decided on 2026-12-20 in the
-same way. [§ 2](#2-decisions--recorded-not-reopened) holds them, and the readings that follow from
-them, which are Claude's and were not put as questions. This plan does not restate the design: it
-cites a decision by its number, and adds what a plan needs: measurements, scope, steps, exit
-criteria, and what goes red.
+way; D11, which was § 8's Q1, and D12 were put at step 3's start, and D13, which was § 8's Q2, at
+step 5's, and each was decided on 2026-12-20 in the same way.
+[§ 2](#2-decisions--recorded-not-reopened) holds them, and the readings that follow from them, which
+are Claude's and were not put as questions. This plan does not restate the design: it cites a
+decision by its number, and adds what a plan needs: measurements, scope, steps, exit criteria, and
+what goes red.
 
 A statement here about how `eval-core` or `eval-rules` 0.2.0 behaves is a row of
 [§ 1.3](#13-mechanism-questions-measured), or it says it is a prediction. Revision 1's rows ran in
@@ -26,8 +27,8 @@ maintainer's machine, on the bundles its gate built, and pinned the scripts and 
 pack `m14-1a` ([SR47](../standing-rules.md#sr47)). One row changed, M9, whose Revision 1 list was
 wrong.
 
-**One question is open**, Q2 in [§ 8](#8-questions), put to the maintainer at step 5's gate. Q1 was
-decided at step 3's start, as D11.
+**No question is open**: [§ 8](#8-questions)'s Q1 was decided at step 3's start, as D11, and its Q2
+at step 5's, as D13.
 
 This phase ships **one release, `eval-rules` 0.3.0**, and no other package's. Its `eval-core` peer
 is expected to stay `>=0.16.2 <0.17.0`, which step 1 checks. It has a demo step before its release
@@ -75,6 +76,10 @@ rule run.
 4. **A label read on a rule that did not run must not throw.** `labels.<ruleId>.<decision>` reads a
    member of `labels.<ruleId>`: if that is `undefined`, the read throws a `TypeError`. D9's
    `undefined` needs `labels` to hold an entry, empty, for every rule a guard may read (R7).
+   *Corrected at step 5*: the premise is false, as `eval-core` reads a member of `undefined` as
+   `undefined`, which the README's Limits say; measured in the reviewing chat's sandbox, and step
+   5's `undefined` row is its witness. A label of a rule that did not run reads `undefined` with no
+   entry for it, so step 5 builds none (R7).
 5. **0.2.0 calls the sink once per event with one batch** (M5), and its JSDoc and README say that
    `facts` is called once per event and that `runs` holds each rule that ran. A workflow commits per
    node, so those sentences are scoped to the top-level rules in the step that adds workflows
@@ -116,7 +121,7 @@ and the outputs.
 
 ## 2. Decisions — recorded, not reopened
 
-Decided by the maintainer on 2026-12-19, D11 and D12 on 2026-12-20, each as recommended, via the
+Decided by the maintainer on 2026-12-19, D11 to D13 on 2026-12-20, each as recommended, via the
 question card. Each was put with its alternative stated, and the cards' wording was Claude's.
 
 | # | Question | Decided | Alternative put |
@@ -133,6 +138,7 @@ question card. Each was put with its alternative stated, and the cards' wording 
 | D10 | How deeply a workflow nests (put at step 2's start) | A node nested deeper than 32, the top-level node the first, is a load problem, `invalid-field` at its path (P-1, as a `match` nests at most 64); a later minor can raise the bound | No bound: a tree too deep for the call stack is a problem at its top-level index, nested too deeply to load, as `compileRule` gives one for an expression |
 | D11 | The report's tree (§ 8's Q1, put at step 3's start) | Nested: the report gains `workflows`, on every event's report, empty when no workflow ran, with one entry for each top-level workflow that ran, in the set's order, each its node's report. A rule, or an array of rules: `kind` `'rule'` or `'rules'`, `id`, the rule's and absent for an array, `failed`, and 0.2.0's `runs`, `effects`, `conflicts`, `outcome`, `onError` and `error`. A sequence: `kind`, `id`, `failed`, `nodes`, the report of each child that ran, in order, and `stopped`, whether a failure under `'stop'` ended it. A branch: `kind`, `id`, `failed`, `case` and `node`, absent when no case held, and `error`, a guard's throw. An inactive child, or one after a stop, is not in `nodes`. The field names are proposals until step 3 writes them | A flat list of node reports, each with its path |
 | D12 | Whether a sequence under `'continue'` with a failed child has failed (put at step 3's start) | It has: `'continue'` governs its own order only, so it runs every child and its report says it failed, and a sequence holding it under `'stop'` stops after it (R12 read literally) | It completed: a sequence under `'continue'` takes in its children's failures |
+| D13 | The guard's phase (§ 8's Q2, put at step 5's start) | A new phase, `'guard'`: `onError` hears of a guard that throws in it, the branch's `id` in the `info`'s `node` | `'evaluate'`, with `node` naming the branch |
 
 **Readings that follow**, Claude's, not put as questions. A reading is a published behaviour, so
 each is a row of the step that builds it.
@@ -165,7 +171,9 @@ each is a row of the step that builds it.
   labels once it completed and an empty object before or otherwise, so `labels.<ruleId>.<decision>`
   gives `undefined` for a rule that did not run, and never throws (finding 4, D9). An id that is not
   an identifier is read by a computed member, `labels['a-b'].offer` (Phase 12's § 8 q11). A rule
-  reads no `labels` (Q51): only a guard does.
+  reads no `labels` (Q51): only a guard does. *Corrected at step 5*: the empty entries are not
+  built, as no read can tell one from an absent entry (finding 4); `labels` holds the labels of the
+  runs that completed.
 - **R8, a guard.** One expression, statements off (P-1), compiled by `load` with the engine's
   `colonIdentifiers` and functions: it reads the facts, `event`, `run.<name>`,
   `labels.<ruleId>.<decision>` and the declared functions, and no `calc`, `error` or effect; a write
@@ -341,7 +349,7 @@ until step 6.
 | 2 | The format and `load`, three commits, 2a to 2c | `compile-rule.ts` and its spec, `workflow.ts` and its spec (new), `rule-engine.ts` and its spec, `rule.ts`, `evaluate-rule.ts` and its spec, `rule-trace.ts` and its spec, the barrel and its specs, the README's format, problem codes and reserved names, `CHANGELOG.md` | `eval-rules` 0.3.0 |
 | 3 | `sequence`, an array of rules, and the report's tree | `workflow.ts` and its spec, `workflow-run.ts` and its spec (new), `rule-engine.ts` and its spec, `engine-report.ts`, `rule.ts`, the barrel and its specs, the README's engine sections, `CHANGELOG.md` | `eval-rules` 0.3.0 |
 | 4 | `run` and the exports at run time | `evaluate-rule.ts` and its spec, `rule-result.ts`, `workflow-run.ts` and its spec, `rule-engine.ts`, `rule.ts`, `rule-test.ts`, the README's opening, format, evaluation and Events sections, `CHANGELOG.md`; `eval-core`'s `src/public-api.spec.ts`, its `SECURITY.md` allowlist | `eval-rules` 0.3.0 |
-| 5 | `branch`, and `labels` at run time | `workflow-run.ts`, `rule-engine.ts`, `engine-report.ts`, their specs, `CHANGELOG.md` | `eval-rules` 0.3.0 |
+| 5 | `branch`, and `labels` at run time | `workflow-run.ts`, `rule-engine.ts`, `engine-report.ts`, `workflow-run.spec.ts`, the barrel and `src/export-list.spec.ts`, the README's engine options, Events, Failures, report and Limits, `CHANGELOG.md` | `eval-rules` 0.3.0 |
 | 6 | The README | `modules/eval-rules/README.md`, `readme-examples.spec.ts`, `src/export-list.spec.ts` (`UNDOCUMENTED` emptied), `CHANGELOG.md`, `tools/published-links.txt` if a link into the repository is added | `eval-rules` 0.3.0 |
 | 7 | The demo page | Under `apps/demo/src/app/features/rules/`: one page and its spec, `registry.ts`, and the files Phase 13's step 8 changed | No package: the demo ships in none |
 | 8 | The release commit | The previous release commit's list (`eval-rules` 0.2.0's, 19926d7), adapted | The release, `eval-rules` 0.3.0 |
@@ -659,6 +667,65 @@ naming the branch; a guard's write is refused.
 **Probes**: every matching case run; a guard evaluated against the workflow's first facts; a guard's
 throw dropped; `labels` built only for rules that ran (finding 4).
 
+- **Outcome** (2026-12-21, m14-5a): `emit` runs each active top-level workflow, a sequence or a
+  branch, whose trigger matches the event, in the set's order, and a sequence or a branch runs a
+  branch among its children or as a case's node, an inactive one never. A branch reads its cases in
+  order and runs the node of the first that holds, as a sequence runs a child, and evaluates no
+  later guard; a case with no `if` holds when it is reached; when none holds, the branch runs
+  nothing, and has not failed (D4). `facts` is called once for a branch, before its first guard, and
+  not at all when its first case has no `if`; each guard reads those facts, read-only, as a rule's
+  run does, the event, as `run.<name>` the exports a rule in the branch's place reads, the engine's
+  functions, and `labels` (R5, R8). `labels.<ruleId>.<decision>` is the label the rule gave once its
+  run completed in a node of the guard's top-level workflow that ran before the branch, and
+  `undefined` for a rule whose run failed, was skipped or did not run, and for a decision that
+  matched no case; a top-level workflow's run starts with no label, for each event (R7, D9). A guard
+  that throws, as one that writes into the facts does, or whose value is a `Promise`, fails the
+  branch, and `onError` hears of it in the new phase `'guard'`, `node` naming the branch (D13);
+  facts that fail before the first guard fail it, phase `'facts'`, `node` naming it; and a node it
+  ran that fails fails it, that node's failure naming the branch as `node`. A label of a rule whose
+  `id` `eval-core` refuses, as it refuses `toString`, throws, whether that rule ran or not. The
+  report's tree gains a branch's report, `RuleEngineBranchReport`, D11's
+  `{ kind, id, failed, case?, node?, error? }`, in `src/export-list.spec.ts`' `UNDOCUMENTED` until
+  step 6.
+
+  Readings, Claude's: `facts` is called before the first guard evaluated, so a branch that evaluates
+  none calls it not, as 0.2.0 calls none for an event no rule runs for; a case that held, whose node
+  did not run as it is inactive, is the report's `case`, with no `node`; a branch's `error` holds
+  what the facts threw before its first guard as well as a guard's throw, which D11 named alone, as
+  a batch node's `error` holds what its facts threw; a guard whose value is a `Promise` throws, the
+  promise its error's `cause`, as a rule's field fails its run (P-1: an awaited guard can come with
+  Phase 16). [§ 1.2](#12-findings-that-shape-the-plan)'s finding 4 is corrected: `eval-core` reads a
+  member of `undefined` as `undefined`, measured in the reviewing chat's sandbox, so a label of a
+  rule that did not run reads `undefined` with no entry for it, and `labels` holds the labels of the
+  runs that completed alone; no row can tell an empty entry from an absent one, so R7's empty
+  entries are not built, and the probe "`labels` built only for rules that ran" is P7, labels taken
+  from every run, a failed one's included.
+
+  Rows: `workflow-run.spec.ts` gains a describe of the branch's rows, and step 4's row on what
+  exports nothing names a case not taken where it named a branch, which ran nothing until this step.
+  The probes, P0 to P16, each alone on `workflow-run.spec.ts`, every new case red under at least
+  one: every guard evaluated, a case with no `if` skipped, guards reading the event's first facts, a
+  guard's throw read as false, a guard's throw in the phase `'evaluate'`, D13's alternative, the
+  facts at a branch naming no node, labels from every run, labels shared across events, guards
+  reading no labels or an empty `run`, no `Promise` refused, `facts` called before a case with no
+  `if`, a held case whose node did not run giving no case, a branch whose node failed not failing,
+  and a branch not run at the top or nested. Claude's hand counts, written first, matched the
+  sandbox mirror's but for two, each a row Claude marked unsure and did not count: P8, 1 against 2,
+  as labels shared across events are shared across the spec's earlier rows too; and P9, 2 against 3,
+  as with no `labels` bound the read of `toString` on `undefined` is not refused. The files beyond
+  [§ 4](#4-work-breakdown)'s row for this step, which now names them: the barrel and
+  `src/export-list.spec.ts`, for the new type, and the README's engine options, Events, Failures,
+  report and Limits, whose sentences a branch made false or incomplete.
+
+  The CHANGELOG's `[Unreleased]` gains, under Added, "A branch runs"; its "Workflows run" and "The
+  report's `workflows`" name the branch, `RuleEngineBranchReport`, `node`'s branch and the phase
+  `'guard'` ([SR11](../standing-rules.md#sr11)). `CLAUDE.md`, `ROADMAP.md`, `docs/README.md`,
+  `docs/backlog-in-flight.md`, `docs/release-history.md` and this plan say steps 1 to 5 done and
+  step 6 next. The gate on the final tree: `eval-core` 3583, `eval-signals` 478, `eval-forms` 589,
+  `eval-rules` 901, `demo` 35 and `eval-template` 1151; doc-links 518 files, 4264 links, 29
+  published, 0 dangling; release-tags 63 rows, 73 tags, all annotated, 0 failing. Ships in
+  `eval-rules` 0.3.0.
+
 ### Step 6 — The README
 
 A section on workflows: the node shapes, `load`'s checks, an event's order, `run` and `labels`, a
@@ -701,7 +768,7 @@ their shapes are bound ([SR12](../standing-rules.md#sr12)).
 | Symbol | Kind | Step |
 | :--- | :--- | :--- |
 | The node types: a sequence, a branch and its case, and the union of a node; `Rule.kind`, `Rule.exports` and an export's type | Types | 2 |
-| The report's tree: a workflow's report and a node's | Types | 3 |
+| The report's tree: a workflow's report and a node's | Types | 3; a branch's, 5 |
 | `RuleResult`'s exports, `RuleInput.run` | Optional fields | 4 |
 | `RuleEngineErrorInfo`'s node | Optional field | 3 |
 | The guard's phase | Phase | 5 |
@@ -730,15 +797,16 @@ green `test` is not a type-check ([SR9](../standing-rules.md#sr9)).
 ## 8. Questions
 
 Two were open, each with its recommendation first, for the maintainer to decide at the gate of the
-step named; Q1 is decided.
+step named; both are decided.
 
 - **Q1, the report's tree** (step 3; decided as recommended, D11). *Recommended*: the report gains
   `workflows`, one entry per workflow that ran, in the set's order; a node's report is
   `{ kind, id, … }`, a batch node with 0.2.0's `runs`, `effects`, `conflicts`, `outcome` and
   `onError`, a sequence with `nodes` and `stopped`, a branch with the chosen case's index and its
   node. *Alternative*: a flat list of node reports, each with its path.
-- **Q2, the guard's phase** (step 5). *Recommended*: a new phase, `'guard'`, with the branch's `id`
-  in the `info`'s new node field. *Alternative*: `'evaluate'`, with that field naming the branch.
+- **Q2, the guard's phase** (step 5; decided as recommended, D13). *Recommended*: a new phase,
+  `'guard'`, with the branch's `id` in the `info`'s new node field. *Alternative*: `'evaluate'`,
+  with that field naming the branch.
 
 ## 9. Contract after this lands
 

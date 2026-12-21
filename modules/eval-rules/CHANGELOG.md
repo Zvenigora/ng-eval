@@ -34,14 +34,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   `labels.<ruleId>.<decision>` and the declared functions, and, once nothing else is wrong, checks
   every `run.<name>` read and every guard's label against the nodes able to run before it.
 - **Workflows run.** A rule engine's `emit` runs, after the top-level rules, each active top-level
-  sequence one of whose triggers matches the event, in the set's order. A sequence runs its children
-  in order, an inactive one never; a rule, or an array of rules, runs as the top-level rules do, its
-  active rules alone, with its own call of `facts`, made once the child before it has ended, and its
-  own batch and `onError` batch. A child fails when a run in it fails, its batch fails or is
-  refused, or the facts end it, and a sequence fails when a child of it fails; after a child fails,
-  `onError: 'stop'`, the default, runs no later child, and `'continue'` runs the next. A workflow
-  that fails ends alone, and when the facts end the top-level rules' part of an event, its workflows
-  still run.
+  workflow, a sequence or a branch, one of whose triggers matches the event, in the set's order. A
+  sequence runs its children in order, an inactive one never; a rule, or an array of rules, runs as
+  the top-level rules do, its active rules alone, with its own call of `facts`, made once the child
+  before it has ended, and its own batch and `onError` batch. A child fails when a run in it fails,
+  its batch fails or is refused, or the facts end it, and a sequence fails when a child of it fails;
+  after a child fails, `onError: 'stop'`, the default, runs no later child, and `'continue'` runs
+  the next. A workflow that fails ends alone, and when the facts end the top-level rules' part of an
+  event, its workflows still run.
 - **`run` and the exports.** `evaluateRule`'s input takes `run`, typed by `RuleInput`'s new `run`: a
   plain object, whose own enumerable properties, read once as the input is checked, are what a rule
   reads as `run.<name>`: a value one holds is not copied, and a name `eval-core` refuses, as it
@@ -52,12 +52,26 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   in a node of its top-level workflow that ran before it, at any depth, whatever became of that
   node's batch; a name no such run exported, as its rule failed, was skipped or did not run, reads
   `undefined`; each top-level workflow's run starts with no export, for each event.
+- **A branch runs**, and its guards read `labels`. A branch reads its cases in order and runs the
+  node of the first that holds, a case with no `if` holding when it is reached, and evaluates no
+  later guard; when none holds, it runs nothing, and has not failed. `facts` is called once, before
+  its first guard, and each guard reads those facts, read-only, as a rule's run does; the event; as
+  `run.<name>` the exports a rule in the branch's place reads; the engine's functions; and as
+  `labels.<ruleId>.<decision>` the label the rule of that `id` gave once its run completed in a node
+  of the guard's top-level workflow that ran before the branch, and `undefined` for a rule whose run
+  failed, was skipped or did not run, and for a decision that matched no case. A guard that throws,
+  as one that writes into the facts does, or whose value is a `Promise`, and facts that fail before
+  the first guard, fail the branch, and so does the node it ran when that node fails; a label of a
+  rule whose `id` `eval-core` refuses, as it refuses `toString`, throws, whether that rule ran or
+  not.
 - **The report's `workflows`**, on every report, holds the report of each top-level workflow that
   ran, typed by the new `RuleEngineNodeReport`: a sequence's, `RuleEngineSequenceReport`,
-  `{ kind, id, failed, nodes, stopped }`, and a rule's or an array's, `RuleEngineBatchReport`,
+  `{ kind, id, failed, nodes, stopped }`, a branch's, `RuleEngineBranchReport`,
+  `{ kind, id, failed, case?, node?, error? }`, and a rule's or an array's, `RuleEngineBatchReport`,
   `{ kind, id?, failed, runs, effects, conflicts, outcome, onError, error? }`. `RuleEngineErrorInfo`
-  gains `node`, the `id` of the sequence whose child failed, and the loop guard's `chain` names a
-  workflow's rules after the top-level rules'.
+  gains `node`, the `id` of the sequence or branch whose child failed, or of the branch whose facts
+  or guard failed, and `RuleEngineErrorPhase` gains `'guard'`, a branch's guard that threw or gave a
+  `Promise`; the loop guard's `chain` names a workflow's rules after the top-level rules'.
 
 ### Changed
 - **`load`'s `duplicate-id`** compares the ids of every node `load` reads, a workflow's nodes among

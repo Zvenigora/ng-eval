@@ -1,49 +1,89 @@
-import { type CompiledRule, compiledRuleInternals } from './compile-rule';
-import type { RuleEngineBatchReport, RuleEngineNodeReport, RuleEngineSequenceReport } from './engine-report';
-import type { LoadedNode, LoadedSequence } from './workflow';
+import { EvalState, call } from '@zvenigora/ng-eval-core';
+import { type CompiledGuard, type CompiledRule, type RuleLabel, compiledRuleInternals } from './compile-rule';
+import type {
+  RuleEngineBatchReport,
+  RuleEngineBranchReport,
+  RuleEngineEvent,
+  RuleEngineNodeReport,
+  RuleEngineSequenceReport,
+} from './engine-report';
+import { createRuleContext } from './rule-context';
+import type { LoadedBranch, LoadedNode, LoadedSequence, LoadedWorkflow } from './workflow';
 
 /**
- * A workflow's run: the Phase 14 plan's § 3.4 for a sequence, a rule and an
- * array of rules, with R5, R6, R11, R12, D6, D8, D9 and D12, each a row of
- * `workflow-run.spec.ts`.
+ * A workflow's run: the Phase 14 plan's § 3.4 for a sequence, a branch, a
+ * rule and an array of rules, with D4, R5 to R8, R11, R12, D6, D8, D9 and
+ * D12, each a row of `workflow-run.spec.ts`.
  */
+
+/** Each rule's labels, by the rule's `id`, as a guard reads them as `labels`. Internal. */
+export type WorkflowLabels = Readonly<Record<string, Readonly<Record<string, RuleLabel>>>>;
 
 /**
  * Runs the rules of a node, a rule or an array of rules, as one batch, and
  * gives the node's report: one call of `facts`, each rule's run, the batch
  * and its `onError` batch, as the top-level rules of an event run.
- * `sequence` is the `id` of the sequence the node is a child of, which the
- * info of each failure names; `run` is what each of its rules reads as `run`,
- * a plain object. Internal.
+ * `parent` is the `id` of the sequence or branch the node is a child of,
+ * which the info of each failure names; `run` is what each of its rules reads
+ * as `run`, a plain object. Internal.
  */
 export type RunBatch = (
   kind: 'rule' | 'rules',
   id: string | undefined,
   rules: readonly CompiledRule[],
-  sequence: string,
+  parent: string,
   run: Readonly<Record<string, unknown>>
 ) => RuleEngineBatchReport;
 
 /**
- * What a node's rules read as `run`, a plain copy of the workflow's exports,
- * and what they add once the node has ended: the exports of each run that
- * completed, whatever became of the node's batch (R6, D9).
+ * Chooses a branch's case (D4, R5, R8): its guards in order, each read
+ * against one call of `facts`, made before the first guard, with `run` and
+ * `labels`, until one is truthy; a case with no `if` holds when it is
+ * reached. Gives the case's index, none when no case held, or what failed
+ * the branch, the facts or a guard, which the engine's `onError` has heard
+ * of. Internal.
+ */
+export type RunGuards = (
+  branch: LoadedBranch,
+  run: Readonly<Record<string, unknown>>,
+  labels: WorkflowLabels
+) => { readonly failed: false; readonly case?: number } | { readonly failed: true; readonly error: unknown };
+
+/** What every node of one top-level workflow's run reads and adds to. */
+interface Flow {
+  readonly batch: RunBatch;
+  readonly guards: RunGuards;
+  /** The exports of each run that completed, by name (R6). */
+  readonly run: Record<string, unknown>;
+  /** The labels of each run that completed, by its rule's `id` (R7). */
+  readonly labels: Record<string, Readonly<Record<string, RuleLabel>>>;
+}
+
+/** A frozen copy, with a null prototype, of `record`'s own enumerable properties. */
+const frozen = <T>(record: Readonly<Record<string, T>>): Readonly<Record<string, T>> =>
+  Object.freeze(Object.assign(Object.create(null) as Record<string, T>, record));
+
+/**
+ * The rules of a node run as one batch; then each run that completed adds its
+ * exports to the workflow's `run`, and its labels to its `labels`, whatever
+ * became of the node's batch (R6, R7, D9). The rules read a plain copy of
+ * `run`, taken as the node starts.
  */
 const runBatch = (
   kind: 'rule' | 'rules',
   id: string | undefined,
   rules: readonly CompiledRule[],
   parent: string,
-  batch: RunBatch,
-  run: Record<string, unknown>
+  flow: Flow
 ): RuleEngineBatchReport => {
-  const report = batch(kind, id, rules, parent, { ...run });
+  const report = flow.batch(kind, id, rules, parent, { ...flow.run });
   for (const one of report.runs) {
     if (one.result.status === 'completed') {
       const exports = one.result.exports ?? {};
       for (const name of Object.keys(exports)) {
-        run[name] = exports[name];
+        flow.run[name] = exports[name];
       }
+      flow.labels[one.id] = one.result.labels;
     }
   }
   return report;
@@ -52,27 +92,22 @@ const runBatch = (
 const isActive = (rule: CompiledRule): boolean => compiledRuleInternals(rule)?.active === true;
 
 /**
- * A child of a sequence, run: `undefined` for a child that does not run, an
- * inactive rule or sequence, an array none of whose rules is active, or a
- * branch, which a later step runs.
+ * A child of a sequence or a branch, run: `undefined` for a child that does
+ * not run, an inactive rule, sequence or branch, or an array none of whose
+ * rules is active.
  */
-const runNode = (
-  node: LoadedNode,
-  parent: string,
-  batch: RunBatch,
-  run: Record<string, unknown>
-): RuleEngineNodeReport | undefined => {
+const runNode = (node: LoadedNode, parent: string, flow: Flow): RuleEngineNodeReport | undefined => {
   switch (node.kind) {
     case 'rule':
-      return isActive(node.rule) ? runBatch('rule', node.rule.id, [node.rule], parent, batch, run) : undefined;
+      return isActive(node.rule) ? runBatch('rule', node.rule.id, [node.rule], parent, flow) : undefined;
     case 'rules': {
       const rules = node.rules.map((one) => one.rule).filter(isActive);
-      return rules.length === 0 ? undefined : runBatch('rules', undefined, rules, parent, batch, run);
+      return rules.length === 0 ? undefined : runBatch('rules', undefined, rules, parent, flow);
     }
     case 'sequence':
-      return node.active ? runSequence(node, batch, run) : undefined;
-    default:
-      return undefined;
+      return node.active ? runSequence(node, flow) : undefined;
+    case 'branch':
+      return node.active ? runBranch(node, flow) : undefined;
   }
 };
 
@@ -81,19 +116,13 @@ const runNode = (
  * a child that does not run is not in the report's `nodes`; after a child
  * that failed, under `'stop'` no later child runs, and under `'continue'` the
  * next one does. The sequence has failed when a child failed, under either.
- * `run` is the top-level workflow's, which every node of it reads and adds
- * to (R6). Exported to `rule-engine.ts`, and not from the barrel.
  */
-export const runSequence = (
-  sequence: LoadedSequence,
-  batch: RunBatch,
-  run: Record<string, unknown>
-): RuleEngineSequenceReport => {
+const runSequence = (sequence: LoadedSequence, flow: Flow): RuleEngineSequenceReport => {
   const nodes: RuleEngineNodeReport[] = [];
   let failed = false;
   let stopped = false;
   for (const child of sequence.nodes) {
-    const report = runNode(child, sequence.id, batch, run);
+    const report = runNode(child, sequence.id, flow);
     if (report !== undefined) {
       nodes.push(report);
       if (report.failed) {
@@ -106,4 +135,81 @@ export const runSequence = (
     }
   }
   return Object.freeze({ kind: 'sequence', id: sequence.id, failed, nodes: Object.freeze(nodes), stopped });
+};
+
+/**
+ * Runs a branch, an active one (D4, R12): the case `guards` chose runs its
+ * node, and no other case's does. The branch has failed when the facts or a
+ * guard failed it, or when the node it ran failed; with no case held, it ran
+ * nothing, and has not failed. A held case whose node does not run, as it is
+ * inactive, is the report's `case`, with no `node`.
+ */
+const runBranch = (branch: LoadedBranch, flow: Flow): RuleEngineBranchReport => {
+  const chosen = flow.guards(branch, frozen(flow.run), frozen(flow.labels));
+  if (chosen.failed) {
+    return Object.freeze({ kind: 'branch', id: branch.id, failed: true, error: chosen.error });
+  }
+  if (chosen.case === undefined) {
+    return Object.freeze({ kind: 'branch', id: branch.id, failed: false });
+  }
+  const node = runNode(branch.cases[chosen.case].node, branch.id, flow);
+  return Object.freeze({
+    kind: 'branch',
+    id: branch.id,
+    failed: node?.failed === true,
+    case: chosen.case,
+    ...(node === undefined ? {} : { node }),
+  });
+};
+
+/**
+ * Runs a top-level workflow, a sequence or a branch, for one event: its run
+ * starts with no export and no label (R6, R7), which each node of it reads
+ * and adds to. Exported to `rule-engine.ts`, and not from the barrel.
+ */
+export const runWorkflow = (
+  workflow: LoadedWorkflow,
+  batch: RunBatch,
+  guards: RunGuards
+): RuleEngineSequenceReport | RuleEngineBranchReport => {
+  const flow: Flow = { batch, guards, run: Object.create(null), labels: Object.create(null) };
+  return workflow.kind === 'sequence' ? runSequence(workflow, flow) : runBranch(workflow, flow);
+};
+
+/** What a guard reads, beside the facts' own names. Internal. */
+export interface GuardInput {
+  readonly facts: Record<string, unknown>;
+  readonly event: RuleEngineEvent | undefined;
+  readonly functions: Readonly<Record<string, unknown>>;
+  readonly run: Readonly<Record<string, unknown>>;
+  readonly labels: WorkflowLabels;
+}
+
+/**
+ * A case's guard, evaluated (R8), `path` the case's: one walk over the facts, read-only as a
+ * rule's run reads them, with a pushed scope holding `event`, `run`,
+ * `labels` and the host's functions, which answers before the facts. A
+ * value that is an instance of `Promise` throws, the promise its `cause`, as
+ * a rule's field fails its run. Exported to `rule-engine.ts`, and not from
+ * the barrel.
+ */
+export const evaluateGuard = (guard: CompiledGuard, path: string, input: GuardInput): unknown => {
+  const context = createRuleContext(input.facts);
+  // A plain object, as a rule's scope is: `eval-core` reads a context only
+  // when it is an instance of this realm's `Object`.
+  const scope: Record<string, unknown> = {};
+  scope['event'] = input.event;
+  scope['run'] = input.run;
+  scope['labels'] = input.labels;
+  for (const name of Object.keys(input.functions)) {
+    scope[name] = input.functions[name];
+  }
+  context.push(scope);
+  const value = call(guard.expression.run, EvalState.fromContext(context, { maxTraceItems: 0 }));
+  if (value instanceof Promise) {
+    const error = new Error(`The guard ${path}.if gave a Promise: this release does not await a guard's value.`);
+    Object.defineProperty(error, 'cause', { value, configurable: true, writable: true });
+    throw error;
+  }
+  return value;
 };

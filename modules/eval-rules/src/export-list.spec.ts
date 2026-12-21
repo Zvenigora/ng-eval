@@ -494,6 +494,7 @@ const UNDOCUMENTED: Readonly<Record<string, UndocumentedReason>> = {
   RuleBranch: 'pending-readme',
   RuleBranchCase: 'pending-readme',
   RuleEngineBatchReport: 'pending-readme',
+  RuleEngineBranchReport: 'pending-readme',
   RuleEngineNodeReport: 'pending-readme',
   RuleEngineSequenceReport: 'pending-readme',
 };

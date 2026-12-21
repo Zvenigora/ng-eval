@@ -173,8 +173,26 @@ export interface RuleEngineSequenceReport {
   readonly stopped: boolean;
 }
 
+/**
+ * A branch that ran: its `id`; `case`, the index in its `cases` of the case
+ * that held, absent when none held or the facts or a guard failed the
+ * branch; `node`, the report of that case's node, absent when it did not run,
+ * as it is inactive; `failed`, `true` when the facts or a guard failed the
+ * branch, or its node failed; and `error`, what the facts or the guard threw,
+ * present only then. A branch no case of which held ran nothing, and has not
+ * failed. Frozen.
+ */
+export interface RuleEngineBranchReport {
+  readonly kind: 'branch';
+  readonly id: string;
+  readonly failed: boolean;
+  readonly case?: number;
+  readonly node?: RuleEngineNodeReport;
+  readonly error?: unknown;
+}
+
 /** The report of a workflow node that ran, by its `kind`. Open: a later release may add a kind. */
-export type RuleEngineNodeReport = RuleEngineBatchReport | RuleEngineSequenceReport;
+export type RuleEngineNodeReport = RuleEngineBatchReport | RuleEngineSequenceReport | RuleEngineBranchReport;
 
 /**
  * Where the engine's `onError` heard of a failure. Open: a later release may
@@ -186,7 +204,8 @@ export type RuleEngineNodeReport = RuleEngineBatchReport | RuleEngineSequenceRep
  *   threw, as the engine checked them, or again as a rule's run checked them;
  *   or they threw as a filter's `match` read them. The top-level rules' part
  *   of the event, the workflow's node, or the `init()` call, ends, and its
- *   batch is not committed.
+ *   batch is not committed; a branch, whose facts are read before its first
+ *   guard, has failed, and no case's node runs.
  * - `'evaluate'`: a rule's run failed; `rule` names it, the other rules'
  *   effects stay in the batch, and the rule's `onError` section runs, unless
  *   the facts end its part of the event or its node before the batch.
@@ -202,8 +221,11 @@ export type RuleEngineNodeReport = RuleEngineBatchReport | RuleEngineSequenceRep
  * - `'loop'`: the loop guard refused the event, or the `init()` call, as its
  *   chain of causes holds `maxDepth` events; it does not run, and `chain`
  *   names them.
+ * - `'guard'`: a branch's guard threw, or gave a `Promise`; `node` names the
+ *   branch, which has failed: no later case's guard is evaluated, and no
+ *   case's node runs.
  */
-export type RuleEngineErrorPhase = 'match' | 'facts' | 'evaluate' | 'commit' | 'onError' | 'init' | 'loop';
+export type RuleEngineErrorPhase = 'match' | 'facts' | 'evaluate' | 'commit' | 'onError' | 'init' | 'loop' | 'guard';
 
 /** What the engine's `onError` is handed with the error. Frozen. */
 export interface RuleEngineErrorInfo {
@@ -218,9 +240,10 @@ export interface RuleEngineErrorInfo {
    */
   readonly rule?: string;
   /**
-   * For a failure in a workflow: the `id` of the sequence whose child, a rule
-   * or an array of rules, failed. Absent for a failure of the top-level rules,
-   * of an `init()` call, and for the phases `'match'` and `'loop'`.
+   * For a failure in a workflow: the `id` of the sequence or branch whose
+   * child, a rule or an array of rules, failed, or of the branch whose facts
+   * or guard failed. Absent for a failure of the top-level rules, of an
+   * `init()` call, and for the phases `'match'` and `'loop'`.
    */
   readonly node?: string;
   /**

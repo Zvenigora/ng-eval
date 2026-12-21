@@ -420,9 +420,10 @@ events the host emits: the rules record effects, and the engine hands them to th
 performs them. Its options, a `RuleEngineOptions`, are:
 
 - `facts` and `sink`, its two ports, each a required function: `facts` is called for the facts the
-  rules of an event read, and `sink` is handed the effects the rules record, a batch at a time;
+  rules of an event, and a branch's guards, read, and `sink` is handed the effects the rules record,
+  a batch at a time;
 - `functions`, the host's implementations by name: each name is declared to `compileRule` for every
-  rule the engine loads, and each implementation is given to every run;
+  rule the engine loads, and each implementation is given to every run and every guard;
 - `effects`, the effects declared to `compileRule`, each by a `RuleEffectDeclaration`, `{}` or
   `{ key }`, and `statements` and `colonIdentifiers`, handed to `compileRule` for every rule;
 - `maxDepth`, the loop guard's bound, a positive integer, 16 by default;
@@ -479,20 +480,35 @@ empty or the engine refuses it; the engine performs no effect. A sink that throw
 thenable, fails the batch, and what it committed is unknown: the sink is synchronous in this
 release, and the engine neither awaits a promise nor calls a `then`.
 
-Then each active top-level sequence one of whose `triggers` matches the event runs, as a rule's
-does, in the set's order. A sequence runs its children in order, an inactive one never. A child that
-is a rule, or an array of rules, runs as the top-level rules do, its active rules alone: with its
-own call of `facts`, made once the child before it has ended, so that it reads what that child
-committed, and its own batch, handed to `sink` as one. Each of its rules reads as `run.<name>` the
-exports of each run that completed in a node of its top-level workflow that ran before it, at any
-depth, whatever became of that node's batch: a name no such run exported, as its rule failed, was
-skipped or did not run, reads `undefined`, and each top-level workflow's run starts with no export,
-for each event. A child fails when a run in it fails, its batch fails or is refused, or the facts
-end it, and a sequence fails when a child of it fails. After a child fails, a sequence whose
-`onError` is `'stop'`, the default, runs no later child, and one whose `onError` is `'continue'`
-runs the next. A workflow that fails ends alone: the event's later workflows run. `onRun` is called
-last, once, with the event's report. `emit` throws a `TypeError` for a `name` that is not a string,
-or is empty.
+Then each active top-level workflow, a sequence or a branch, one of whose `triggers` matches the
+event runs, as a rule's does, in the set's order. A sequence runs its children in order, an inactive
+one never. A child that is a rule, or an array of rules, runs as the top-level rules do, its active
+rules alone: with its own call of `facts`, made once the child before it has ended, so that it reads
+what that child committed, and its own batch, handed to `sink` as one. Each of its rules reads as
+`run.<name>` the exports of each run that completed in a node of its top-level workflow that ran
+before it, at any depth, whatever became of that node's batch: a name no such run exported, as its
+rule failed, was skipped or did not run, reads `undefined`, and each top-level workflow's run starts
+with no export, for each event. A child fails when a run in it fails, its batch fails or is refused,
+or the facts end it, and a sequence fails when a child of it fails. After a child fails, a sequence
+whose `onError` is `'stop'`, the default, runs no later child, and one whose `onError` is
+`'continue'` runs the next.
+
+A branch reads its cases in order, and runs the node of the first that holds, as a sequence runs a
+child, an inactive one never; no later case's guard is evaluated. A case with no `if` holds when it
+is reached, and a case with a guard when the guard's value is truthy. Before the first guard,
+`facts` is called once, and each guard reads those facts, read-only, as a rule's run does; the event
+as `event`; as `run.<name>` the exports a rule in the branch's place reads; the engine's functions;
+and as `labels.<ruleId>.<decision>` the label the rule of that `id` gave once its run completed in a
+node of its top-level workflow that ran before the branch: a rule whose run failed, was skipped or
+did not run, and a decision that matched no case, read `undefined`, and a top-level workflow's run
+starts with no label, for each event. When no case holds, the branch runs nothing, and has not
+failed. A guard that throws, as one that writes into the facts does, or whose value is a `Promise`,
+and facts that fail before the first guard, fail the branch, and so does the node it ran when that
+node fails. A label of a rule whose `id` `eval-core` refuses, as it refuses `toString`, throws,
+whether that rule ran or not.
+
+A workflow that fails ends alone: the event's later workflows run. `onRun` is called last, once,
+with the event's report. `emit` throws a `TypeError` for a `name` that is not a string, or is empty.
 
 ```ts
 import { createRuleEngine } from '@zvenigora/ng-eval-rules';
@@ -587,14 +603,15 @@ node's, `'onError'` for an `onError` batch and `'init'` for an `init()` call's.
 
 `onError` is handed what was thrown and a `RuleEngineErrorInfo`: `phase`, a `RuleEngineErrorPhase`,
 which says where; `event`, absent for an `init()` call; `rule`, the `id` of the rule a failure
-names; `node`, for a failure in a workflow, the `id` of the sequence whose child failed; and
-`chain`, for the phase `'loop'` alone. The phases:
+names; `node`, for a failure in a workflow, the `id` of the sequence or branch whose child failed,
+or of the branch whose facts or guard failed; and `chain`, for the phase `'loop'` alone. The phases:
 
 - `'match'`: a trigger's `match` threw as it read the payload. The event ends, and no rule runs.
 - `'facts'`: `facts` threw, or gave facts that are not a plain object, or that throw as the engine
   checks them, as a rule's run checks them again, or as a filter's `match` reads them. The top-level
   rules' part of the event, the workflow's child, or the `init()` call, ends, and nothing of it is
-  committed; an event's workflows still run.
+  committed; an event's workflows still run. Before a branch's first guard, they fail the branch,
+  and no case's node runs.
 - `'evaluate'`: a rule's run failed, and `rule` names it. The other rules' effects stay in the
   batch.
 - `'commit'`: a batch, the top-level rules' or a workflow child's, failed, or the engine refused it.
@@ -605,6 +622,8 @@ names; `node`, for a failure in a workflow, the `id` of the sequence whose child
 - `'loop'`: the loop guard refused the event, or the `init()` call, and `chain` names the events
   that caused it, oldest first, each `{ name, rules }`, the `id` of each rule that ran for it, a
   workflow's after the top-level rules, in the order they ran, and no `name` for an `init()` call.
+- `'guard'`: a branch's guard threw, or gave a `Promise`, and `node` names the branch, which has
+  failed: no later case's guard is evaluated, and no case's node runs.
 
 The list is open: a later release may add a phase, so a host handles one it does not know.
 
@@ -722,9 +741,12 @@ fields:
 - `workflows`, the report of each top-level workflow that ran, in the set's order, on every report,
   and empty when none ran and for an `init()` call. A sequence's holds its `kind`, `id`, `failed`,
   `nodes`, the report of each child that ran, in order, and `stopped`, whether a failure under
-  `'stop'` ended it; a rule's or an array's holds its `kind`, `'rule'` or `'rules'`, the rule's
-  `id`, absent for an array, `failed`, and `runs`, `effects`, `conflicts`, `outcome`, `onError` and
-  `error`, as the report's own are for the top-level rules.
+  `'stop'` ended it; a branch's holds its `kind`, `id`, `failed`, `case`, the index of the case that
+  held, absent when none did or the branch failed before one did, `node`, the report of that case's
+  node, absent when the node did not run, and `error`, what the facts or a guard threw, present only
+  when one failed the branch; a rule's or an array's holds its `kind`, `'rule'` or `'rules'`, the
+  rule's `id`, absent for an array, `failed`, and `runs`, `effects`, `conflicts`, `outcome`,
+  `onError` and `error`, as the report's own are for the top-level rules.
 
 The list of outcomes is open: a later release may add one, so a host handles one it does not know.
 
@@ -739,8 +761,9 @@ The list of outcomes is open: a later release may add one, so a host handles one
   fact under one of those names is not reachable from a rule; and `compileRule` refuses, as
   `reserved-name`, a read of `labels`, a read of `run` other than `run.<name>` or `run?.<name>`, any
   read of `run` in an `onInit` or `onError` item, and a read of `error` outside an `onError` item.
-  With `colonIdentifiers`, a name whose first segment is a reserved name, such as `calc:x`, is
-  `reserved-prefix`, so a fact under such a name is not reachable either.
+  In a branch's guard, `event`, `run`, `labels` and each declared function's name are the guard's
+  own in the same way. With `colonIdentifiers`, a name whose first segment is a reserved name, such
+  as `calc:x`, is `reserved-prefix`, so a fact under such a name is not reachable either.
 - **Time and memory are not bounded.** `eval-core`'s iteration budget bounds the `for` loops of
   one walk, and a run can have many: each field is one. Nothing bounds a regular expression's
   backtracking or an allocation: `/^(a+)+$/.test(text)` can take time exponential in the length of
@@ -767,9 +790,9 @@ The list of outcomes is open: a later release may add one, so a host handles one
 - **An effect's argument is the host's own object.** An effect records its arguments by reference:
   an object among them is the object the rule passed, a fact's included.
 - **A promise is not awaited.** A field whose value is an instance of this realm's `Promise`, an
-  async function's result included, fails the run, the promise its error's `cause`; a thenable that
-  is not one, and a promise of another realm, are values. An effect's argument is recorded as
-  given, a promise included.
+  async function's result included, fails the run, the promise its error's `cause`; a branch's guard
+  whose value is one fails the branch, in the same way. A thenable that is not one, and a promise of
+  another realm, are values. An effect's argument is recorded as given, a promise included.
 - **Names are compared as written.** `compileRule` throws for a `caseInsensitive` option, which this
   release does not support, and `createRuleEngine` throws for one, as for any option it does not
   define.

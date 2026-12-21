@@ -23,6 +23,7 @@ export { compileRule } from './lib/compile-rule';
 export type { RuleEngine, RuleEngineLoadResult, RuleEngineOptions } from './lib/rule-engine';
 export type {
   RuleEngineBatchReport,
+  RuleEngineBranchReport,
   RuleEngineConflict,
   RuleEngineErrorBatch,
   RuleEngineErrorInfo,

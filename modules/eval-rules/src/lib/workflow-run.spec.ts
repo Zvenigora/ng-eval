@@ -1,12 +1,14 @@
 import type { RuleEngineErrorInfo, RuleEngineReport } from './engine-report';
+import { RuleWriteError } from './rule-context';
 import { createRuleEngine, type RuleEngine, type RuleEngineOptions } from './rule-engine';
 import type { RuleEffect, RuleResult } from './rule-result';
 
 /**
  * A workflow's run through the engine: the Phase 14 plan's § 3.4 for a
  * sequence, a rule and an array of rules, with R5, R11 to R14, D2, D6 to D8,
- * D11 and D12, step 3's exit criteria that its second commit meets; and `run`
- * and the exports, R6 and D9, step 4's.
+ * D11 and D12, step 3's exit criteria that its second commit meets; `run` and
+ * the exports, R6 and D9, step 4's; and a branch, its guards and `labels`,
+ * D4, R7, R8 and the phase `'guard'`, step 5's.
  */
 
 const boom = new Error('boom');
@@ -14,13 +16,15 @@ const boom = new Error('boom');
 /**
  * An engine whose facts are a copy of `store`, whose sink writes each `put`
  * effect to it, and whose sink, onRun and onError record what they are
- * handed; `fail()` throws `boom`.
+ * handed; `fail()` throws `boom`, `mark(v)` records `v` in `marks` and gives
+ * it, and `later()` gives a resolved promise.
  */
 const setup = (options: Partial<RuleEngineOptions> = {}) => {
   const store: Record<string, unknown> = { n: 0 };
   const batches: (readonly RuleEffect[])[] = [];
   const reports: RuleEngineReport[] = [];
   const errors: [unknown, RuleEngineErrorInfo][] = [];
+  const marks: unknown[] = [];
   const calls = { facts: 0 };
   const engine = createRuleEngine({
     facts: () => {
@@ -40,6 +44,11 @@ const setup = (options: Partial<RuleEngineOptions> = {}) => {
       fail: () => {
         throw boom;
       },
+      mark: (value: unknown) => {
+        marks.push(value);
+        return value;
+      },
+      later: () => Promise.resolve(true),
     },
     onRun: (report) => {
       reports.push(report);
@@ -49,7 +58,7 @@ const setup = (options: Partial<RuleEngineOptions> = {}) => {
     },
     ...options,
   });
-  return { engine, store, batches, reports, errors, calls };
+  return { engine, store, batches, reports, errors, marks, calls };
 };
 
 /** Loads `nodes`, and throws with the problems when they do not load. */
@@ -88,6 +97,16 @@ const inner = (id: string, nodes: readonly unknown[], fields: Record<string, unk
   nodes,
   ...fields,
 });
+/** A branch with no triggers, each case `[if, node]`, `if` `undefined` for a case with none. */
+const choice = (id: string, cases: readonly (readonly [string | undefined, unknown])[], fields: Record<string, unknown> = {}) => ({
+  kind: 'branch',
+  id,
+  cases: cases.map(([condition, node]) => (condition === undefined ? { node } : { if: condition, node })),
+  ...fields,
+});
+/** A top-level branch that runs for the event `save`. */
+const branch = (id: string, cases: readonly (readonly [string | undefined, unknown])[], fields: Record<string, unknown> = {}) =>
+  choice(id, cases, { triggers: [{ event: 'save' }], ...fields });
 /** A top-level rule that runs for the event `save`. */
 const top = (id: string, items: readonly string[] = [`log("${id}")`]) => act(id, items, { triggers: [{ event: 'save' }] });
 
@@ -102,6 +121,8 @@ interface Tree {
   readonly id?: string;
   readonly failed: boolean;
   readonly stopped?: boolean;
+  readonly case?: number;
+  readonly node?: Tree;
   readonly nodes?: readonly Tree[];
   readonly runs?: readonly { readonly id: string }[];
   readonly effects?: unknown;
@@ -478,13 +499,13 @@ describe('RuleEngine.emit: run and the exports (R6, D9)', () => {
     expect(logged(batches)).toEqual([['c', [undefined, undefined, undefined]]]);
   });
 
-  it('gives no export for a run its filter skips, an inactive rule, a branch, which runs nothing in this step, or a node after a stop', () => {
+  it('gives no export for a run its filter skips, an inactive rule, a case not taken, or a node after a stop', () => {
     const { engine, batches } = setup();
     loaded(engine, [
       flow('w', [
         exporter('a', [['n', '1']], { filter: { when: 'false' } }),
         exporter('b', [['m', '2']], { active: false }),
-        { kind: 'branch', id: 'x', cases: [{ node: exporter('c', [['k', '3']]) }] },
+        choice('x', [['false', exporter('c', [['k', '3']])]]),
         reader('d', '[run.n, run.m, run.k]'),
       ]),
       flow('u', [inner('t', [broken('h'), exporter('i', [['j', '5']])]), reader('k', 'run.j')], { onError: 'continue' }),
@@ -597,5 +618,275 @@ describe("RuleEngine.emit: the report's tree (D7, D11)", () => {
     engine.emit('save');
     expect(reports[0].workflows).toEqual([]);
     expect(Object.isFrozen(reports[0].workflows)).toBe(true);
+  });
+});
+
+describe('RuleEngine.emit: a branch (D4, R5, R8, R12)', () => {
+  it('runs the node of the first case whose guard is truthy, and evaluates no later guard', () => {
+    const { engine, batches, marks, reports } = setup();
+    loaded(engine, [
+      branch('x', [
+        ['mark(1) && 0', logging('a')],
+        ['mark(2)', logging('b')],
+        ['mark(3)', logging('c')],
+        [undefined, logging('d')],
+      ]),
+    ]);
+    engine.emit('save');
+    expect(marks).toEqual([1, 2]);
+    expect(firsts(batches)).toEqual([['b']]);
+    expect([node(reports[0], 0).case, node(reports[0], 0).node?.id]).toEqual([1, 'b']);
+  });
+
+  it('runs a case with no if when no earlier guard holds, and nothing, failing nothing, when no case holds', () => {
+    const { engine, batches, errors, reports } = setup();
+    loaded(engine, [
+      branch('x', [
+        ['false', logging('a')],
+        [undefined, logging('b')],
+      ]),
+      flow('w', [choice('y', [['n === 1', logging('c')]]), logging('d')]),
+    ]);
+    engine.emit('save');
+    expect(firsts(batches)).toEqual([['b'], ['d']]);
+    expect(node(reports[0], 0).case).toBe(1);
+    const none = node(reports[0], 1, 0);
+    expect(Object.keys(none)).toEqual(['kind', 'id', 'failed']);
+    expect([none.kind, none.id, none.failed]).toEqual(['branch', 'y', false]);
+    expect(ids(node(reports[0], 1))).toEqual(['y', 'd']);
+    expect(node(reports[0], 1).failed).toBe(false);
+    expect(errors).toEqual([]);
+  });
+
+  it('reads, in each guard, facts read after the node before its branch ended, so a later branch reads what an earlier node committed', () => {
+    const { engine, batches, calls } = setup();
+    loaded(engine, [
+      flow('w', [
+        choice('x', [['n === 0', act('a', ['put("n", 1)'])]]),
+        choice('y', [
+          ['n === 1', logging('b')],
+          [undefined, logging('c')],
+        ]),
+      ]),
+    ]);
+    engine.emit('save');
+    expect(firsts(batches)).toEqual([['n'], ['b']]);
+    expect(calls.facts).toBe(4);
+  });
+
+  it('calls facts once for a branch, before its first guard, and not at all when its first case has no if', () => {
+    const { engine, calls } = setup();
+    loaded(engine, [
+      branch('x', [
+        ['false', logging('a')],
+        ['false', logging('b')],
+      ]),
+      branch('y', [[undefined, choice('z', [[undefined, inner('s', [choice('t', [[undefined, inner('u', [logging('c')])]])])]])]]),
+    ]);
+    engine.emit('save');
+    expect(calls.facts).toBe(2);
+  });
+
+  it("reads in a guard the event, run.<name>, a completed rule's labels, by member and by computed member, and the declared functions", () => {
+    const { engine, batches, marks } = setup();
+    loaded(engine, [
+      flow('w', [
+        exporter('a', [['k', '2']]),
+        inner('s', [act('r', []), act('a-b', [])]),
+        choice('x', [
+          ['mark([event.name, event.payload, run.k, labels.r.d, labels["a-b"].d])', logging('yes')],
+          [undefined, logging('no')],
+        ]),
+      ]),
+    ]);
+    engine.emit('save', 7);
+    expect(marks).toEqual([['save', 7, 2, 'go', 'go']]);
+    expect(firsts(batches)).toEqual([['yes']]);
+  });
+
+  it("gives undefined, with no throw, for a label of a rule that failed, was skipped, is inactive, or whose decision matched no case (R7)", () => {
+    const { engine, errors, marks, reports } = setup();
+    loaded(engine, [
+      flow(
+        'w',
+        [
+          act('f', ['put(fail())']),
+          act('s', [], { filter: { when: 'false' } }),
+          act('u', [], { active: false }),
+          { id: 'm', decisions: [{ name: 'd', cases: [{ if: 'false', value: 'go' }] }] },
+          choice('x', [['mark([labels.f.d, labels.s.d, labels.u.d, labels.m.d])', logging('y')]]),
+        ],
+        { onError: 'continue' }
+      ),
+    ]);
+    engine.emit('save');
+    const [failed] = node(reports[0], 0, 0).runs as unknown as readonly { readonly result: RuleResult }[];
+    expect([failed.result.status, failed.result.labels]).toEqual(['failed', { d: 'go' }]);
+    expect(marks).toEqual([[undefined, undefined, undefined, undefined]]);
+    expect(phases(errors)).toEqual([['evaluate', 'f', 'w']]);
+    expect(node(reports[0], 0, 3).failed).toBe(false);
+  });
+
+  it("throws in a guard for a label of a rule whose id eval-core refuses, as toString, whether that rule ran or not", () => {
+    const { engine, errors, batches } = setup();
+    loaded(engine, [
+      flow('w', [act('toString', []), choice('x', [['labels.toString.d', logging('a')]])]),
+      flow('v', [act('constructor', [], { active: false }), choice('y', [['labels["constructor"].d', logging('b')]])]),
+    ]);
+    engine.emit('save');
+    expect(phases(errors)).toEqual([
+      ['guard', undefined, 'x'],
+      ['guard', undefined, 'y'],
+    ]);
+    expect((errors[0][0] as Error).message).toContain('"toString"');
+    expect((errors[1][0] as Error).message).toContain('"constructor"');
+    expect(batches).toEqual([]);
+  });
+
+  it("starts each top-level workflow's labels empty, for each event", () => {
+    const { engine, marks } = setup();
+    loaded(engine, [
+      flow('w', [act('r', [], { filter: { when: 'event.payload === 1' } }), choice('x', [['mark(labels.r.d)', logging('y')]])]),
+    ]);
+    engine.emit('save', 1);
+    engine.emit('save', 2);
+    expect(marks).toEqual(['go', undefined]);
+  });
+
+  it("gives a later node the exports of the node a branch ran, and none of a case not taken", () => {
+    const { engine, batches } = setup();
+    loaded(engine, [
+      flow('w', [
+        exporter('a', [['n', '1']]),
+        choice('x', [
+          ['run.n === 2', exporter('b', [['m', '2']])],
+          ['run.n === 1', exporter('c', [['k', '3']])],
+        ]),
+        reader('d', '[run.m, run.k]'),
+      ]),
+    ]);
+    engine.emit('save');
+    expect(logged(batches)).toEqual([['d', [undefined, 3]]]);
+  });
+
+  it("fails the branch when a guard throws: onError hears of it, phase 'guard', naming the branch, and no later guard or node runs", () => {
+    const { engine, batches, errors, marks, reports } = setup();
+    loaded(engine, [
+      flow('w', [
+        choice('x', [
+          ['fail()', logging('a')],
+          ['mark(1)', logging('b')],
+          [undefined, logging('c')],
+        ]),
+        logging('d'),
+      ]),
+    ]);
+    engine.emit('save');
+    expect(errors).toEqual([[boom, { phase: 'guard', event: { name: 'save', payload: undefined }, node: 'x' }]]);
+    expect(Object.isFrozen(errors[0][1])).toBe(true);
+    expect(marks).toEqual([]);
+    expect(batches).toEqual([]);
+    const failed = node(reports[0], 0, 0);
+    expect(Object.keys(failed)).toEqual(['kind', 'id', 'failed', 'error']);
+    expect([failed.kind, failed.id, failed.failed, failed.error]).toEqual(['branch', 'x', true, boom]);
+    expect([node(reports[0], 0).failed, node(reports[0], 0).stopped]).toEqual([true, true]);
+  });
+
+  it("refuses a guard's write into the facts, failing the branch, phase 'guard'", () => {
+    const { engine, errors, store, reports } = setup();
+    loaded(engine, [branch('x', [['n = 5', logging('a')]])]);
+    engine.emit('save');
+    const [[error, info]] = errors;
+    expect(error).toBeInstanceOf(RuleWriteError);
+    expect((error as Error).message).toBe("Cannot assign to 'n': a rule's facts are read-only.");
+    expect([info.phase, info.node]).toEqual(['guard', 'x']);
+    expect(store['n']).toBe(0);
+    expect(node(reports[0], 0).failed).toBe(true);
+  });
+
+  it("fails the branch when a guard gives a Promise, phase 'guard', the promise the error's cause", () => {
+    const { engine, errors, batches } = setup();
+    loaded(engine, [branch('x', [['later()', logging('a')]])]);
+    engine.emit('save');
+    const [[error, info]] = errors;
+    expect((error as Error).message).toBe("The guard [0].cases[0].if gave a Promise: this release does not await a guard's value.");
+    expect((error as { cause?: unknown }).cause).toBeInstanceOf(Promise);
+    expect([info.phase, info.node]).toEqual(['guard', 'x']);
+    expect(batches).toEqual([]);
+  });
+
+  it("fails the branch when the facts fail before its first guard, phase 'facts', naming the branch", () => {
+    const { engine, errors, reports } = setup({
+      facts: () => {
+        throw boom;
+      },
+    });
+    loaded(engine, [branch('x', [['true', logging('a')]])]);
+    engine.emit('save');
+    expect(errors).toEqual([[boom, { phase: 'facts', event: { name: 'save', payload: undefined }, node: 'x' }]]);
+    const failed = node(reports[0], 0);
+    expect(Object.keys(failed)).toEqual(['kind', 'id', 'failed', 'error']);
+    expect([failed.failed, failed.error]).toEqual([true, boom]);
+  });
+
+  it("fails the branch when the node it ran failed, naming the branch in the node's failure, and stops the sequence holding it", () => {
+    const { engine, errors, batches, reports } = setup();
+    loaded(engine, [flow('w', [choice('x', [['true', broken('a')]]), logging('d')])]);
+    engine.emit('save');
+    expect(phases(errors)).toEqual([['evaluate', 'a', 'x']]);
+    const failed = node(reports[0], 0, 0);
+    expect(Object.keys(failed)).toEqual(['kind', 'id', 'failed', 'case', 'node']);
+    expect([failed.failed, failed.case, failed.node?.id, failed.node?.failed]).toEqual([true, 0, 'a', true]);
+    expect(node(reports[0], 0).stopped).toBe(true);
+    expect(batches).toEqual([]);
+  });
+
+  it("gives the report of a branch that ran, frozen: the case that held, and its node's report, absent when that node is inactive", () => {
+    const { engine, batches, reports } = setup();
+    loaded(engine, [
+      branch('x', [['true', logging('a')]]),
+      branch('y', [['true', logging('b', { active: false })]]),
+      branch('z', [['true', inner('s', [logging('c')], { active: false })]]),
+    ]);
+    engine.emit('save');
+    const ran = node(reports[0], 0);
+    expect(Object.keys(ran)).toEqual(['kind', 'id', 'failed', 'case', 'node']);
+    expect([ran.kind, ran.id, ran.failed, ran.case, ran.node?.kind, ran.node?.id]).toEqual(['branch', 'x', false, 0, 'rule', 'a']);
+    expect(ran.node?.effects).toBe(batches[0]);
+    expect(Object.isFrozen(ran)).toBe(true);
+    for (const at of [1, 2]) {
+      expect(Object.keys(node(reports[0], at))).toEqual(['kind', 'id', 'failed', 'case']);
+      expect(node(reports[0], at).case).toBe(0);
+    }
+    expect(batches).toHaveLength(1);
+  });
+
+  it("runs each active top-level branch one of whose triggers matches the event, after the top-level rules, in the set's order with the sequences, and an inactive one never", () => {
+    const { engine, batches, reports } = setup();
+    loaded(engine, [
+      branch('x', [['true', logging('a')]]),
+      top('r'),
+      flow('w', [logging('b')]),
+      branch('y', [['true', logging('c')]], { active: false }),
+      branch('z', [['true', logging('d')]], { triggers: [{ event: 'load' }] }),
+      branch('v', [['true', logging('e')]], { triggers: [{ event: 'save', match: { k: 1 } }] }),
+    ]);
+    engine.emit('save', { k: 1 });
+    expect(firsts(batches)).toEqual([['r'], ['a'], ['b'], ['e']]);
+    expect(reports[0].workflows?.map((tree) => tree.id)).toEqual(['x', 'w', 'v']);
+  });
+
+  it('runs a branch nested in a sequence, and a sequence or a branch as a case node, inactive ones never', () => {
+    const { engine, batches, reports } = setup();
+    loaded(engine, [
+      flow('w', [
+        choice('x', [['true', inner('s', [logging('a'), choice('y', [[undefined, logging('b')]])])]]),
+        choice('z', [['true', logging('c')]], { active: false }),
+        logging('d'),
+      ]),
+    ]);
+    engine.emit('save');
+    expect(firsts(batches)).toEqual([['a'], ['b'], ['d']]);
+    expect(ids(node(reports[0], 0))).toEqual(['x', 'd']);
   });
 });
