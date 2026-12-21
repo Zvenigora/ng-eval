@@ -493,6 +493,9 @@ const UNDOCUMENTED: Readonly<Record<string, UndocumentedReason>> = {
   RuleSequence: 'pending-readme',
   RuleBranch: 'pending-readme',
   RuleBranchCase: 'pending-readme',
+  RuleEngineBatchReport: 'pending-readme',
+  RuleEngineNodeReport: 'pending-readme',
+  RuleEngineSequenceReport: 'pending-readme',
 };
 
 describe('every export is documented or allowlisted (F10, eval-rules copy)', () => {

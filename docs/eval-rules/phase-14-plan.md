@@ -1,6 +1,6 @@
 # Phase 14 Plan — `@zvenigora/ng-eval-rules` 0.3.0, workflows
 
-**Status: Revision 1, active: steps 1 and 2 done, step 3 next.** Step 1 ran
+**Status: Revision 1, active: steps 1 to 3 done, step 4 next.** Step 1 ran
 [§ 1.3](#13-mechanism-questions-measured)'s measurements again on the maintainer's machine and made
 the plan active.
 
@@ -339,7 +339,7 @@ until step 6.
 | :--- | :--- | :--- | :--- |
 | 1 | The measurements pinned, the plan active | This plan, the skill, `CLAUDE.md`, `ROADMAP.md`, `docs/README.md`, `docs/backlog-in-flight.md`, `docs/release-history.md` | No package |
 | 2 | The format and `load`, three commits, 2a to 2c | `compile-rule.ts` and its spec, `workflow.ts` and its spec (new), `rule-engine.ts` and its spec, `rule.ts`, `evaluate-rule.ts` and its spec, `rule-trace.ts` and its spec, the barrel and its specs, the README's format, problem codes and reserved names, `CHANGELOG.md` | `eval-rules` 0.3.0 |
-| 3 | `sequence`, an array of rules, and the report's tree | `workflow.ts` and its spec, `workflow-run.ts` and its spec (new), `rule-engine.ts` and its spec, `engine-report.ts`, the barrel and its specs, `CHANGELOG.md` | `eval-rules` 0.3.0 |
+| 3 | `sequence`, an array of rules, and the report's tree | `workflow.ts` and its spec, `workflow-run.ts` and its spec (new), `rule-engine.ts` and its spec, `engine-report.ts`, `rule.ts`, the barrel and its specs, the README's engine sections, `CHANGELOG.md` | `eval-rules` 0.3.0 |
 | 4 | `run` and `labels` at run time | `evaluate-rule.ts`, `rule-result.ts`, `workflow-run.ts`, their specs, `CHANGELOG.md` | `eval-rules` 0.3.0 |
 | 5 | `branch` | `workflow-run.ts`, `rule-engine.ts`, `engine-report.ts`, their specs, `CHANGELOG.md` | `eval-rules` 0.3.0 |
 | 6 | The README | `modules/eval-rules/README.md`, `readme-examples.spec.ts`, `src/export-list.spec.ts` (`UNDOCUMENTED` emptied), `CHANGELOG.md`, `tools/published-links.txt` if a link into the repository is added | `eval-rules` 0.3.0 |
@@ -511,6 +511,62 @@ thenable from the sink fails the node's batch (M6).
 
 **Probes**: one batch for the whole sequence; `'continue'` read as `'stop'`; the node's `onError`
 batch skipped before stopping; facts read once per workflow.
+
+- **Outcome** (2026-12-20, Revision 1). Two commits: 3a (e383329) and 3b, this one. 3a makes D9's
+  check read each node of a workflow once, so that its time grows with a sequence's length (2c's
+  W1). 3b runs the workflows: `emit` runs, after the top-level rules, each active top-level sequence
+  whose trigger matches, in the set's order (D2, R4); a sequence runs its children in order, an
+  inactive one never; a rule, or an array of rules, runs as the top-level rules do, its active rules
+  alone, with its own call of `facts` after the child before it ended, its own batch and its own
+  `onError` batch (R5, D8, R14, M6); a child fails when a run in it fails, its batch fails or is
+  refused, or the facts end it, and a sequence when a child fails, under `'continue'` too (R12,
+  D12); under `'stop'` no later child runs, and under `'continue'` the next does (D6, R11); a
+  workflow that fails ends alone, and an `emit` from a node is queued as the event's (R12, R13). The
+  report gains `workflows` (D7, D11), and the error info `node`. `emit`'s JSDoc is rewritten for
+  workflows, its `@throws` corrected (Phase 13's § 9), and the sentences of
+  [§ 3.10](#310-the-package) for this flow are scoped, in the JSDoc of the report, its phases and
+  `Rule`, and in the README's Events, the queue, Conflicts, Failures, Initialization, the report and
+  Limits.
+
+  Readings, Claude's: the type names, `RuleEngineBatchReport` for a rule's or an array's report,
+  `RuleEngineSequenceReport` and their union `RuleEngineNodeReport`, documented as open; `workflows`
+  optional in the type, as D7 has it, and present on every report the engine gives, an `init()`
+  call's and a refused event's included; `node` names the sequence whose child failed, the
+  innermost; the facts that end the top-level rules' part end that part alone, and the workflows
+  still run, as R12 has a workflow's failure end it alone; every top-level trigger, a workflow's
+  included, is matched before anything runs, so a `match` that throws ends the event, as in 0.2.0;
+  an array none of whose rules is active does not run, and is not in `nodes`, as an inactive child
+  is not; the loop guard's `chain` names a workflow's rules after the top-level rules, in the order
+  they ran. A branch runs nothing until step 5, which adds its report's type, with D11's shape; a
+  rule's `run.<name>` reads `undefined` until step 4.
+
+  The reviews: m14-3a's PROCEED with four Minors, all taken by the amend m14-3a2, with no second
+  review: M1, the timing rows' margin, which Claude measured on the sandbox alone, and which on the
+  maintainer's machine, under the probes that removed the fix, was barely above the rows' bound
+  (Claude's miss), so the rows run at 10,000 and the comment cites the packs' ratios; M2, sandbox
+  figures in the message; M3, this table's Files line, which lacked `workflow.ts` and its spec
+  (Claude's miss); M4, no row reading a label of a rule added again after a branch, now one.
+  m14-3b's stopped on two shipped sentences it measured false, both Claude's pre-flight misses: I1,
+  the JSDoc of the report's `error`, of the outcome `'none'` and of `RuleEngineBatchReport`'s
+  `failed`, and the README's `'none'`, which still had the facts end the event, where they end its
+  top-level rules' part; I2, `RuleEngineConflict`'s `index`, which named the report's or a node's
+  `effects` for a conflict an `onError` batch lists. Both are fixed in the re-cut m14-3b2, a delta
+  on the stopped index with no second review, with the Minors M2, M3 and M4 (a sentence on what
+  `onError` does not hear, two README line breaks, a long JSDoc line); M1, a branch child of a
+  sequence, which loads and runs nothing until step 5, is recorded above. The probes: 3a's P0 to P7
+  (m14-3a, again in m14-3a2) and 3b's P0 to P16 (m14-3b), each pack's compare.txt all as predicted;
+  Claude's hand counts matched the mirror's in both, 3b's P4 revised before it ran, when a row it
+  reaches changed.
+
+  The CHANGELOG's `[Unreleased]` gains, under Added, "Workflows run." and "The report's
+  `workflows`", and under Fixed, "`emit`'s `@throws`" ([SR11](../standing-rules.md#sr11)).
+  `RuleEngineBatchReport`, `RuleEngineNodeReport` and `RuleEngineSequenceReport` are in
+  `src/export-list.spec.ts`' `UNDOCUMENTED` until step 6. `CLAUDE.md`, `ROADMAP.md`,
+  `docs/README.md`, `docs/backlog-in-flight.md`, `docs/release-history.md` and this plan say steps 1
+  to 3 done and step 4 next. The gate on the final tree: `eval-core` 3583, `eval-signals` 478,
+  `eval-forms` 589, `eval-rules` 867 (848 after 3a), `demo` 35 and `eval-template` 1151; doc-links
+  518 files, 4258 links, 29 published, 0 dangling; release-tags 63 rows, 73 tags, all annotated, 0
+  failing. Ships in `eval-rules` 0.3.0.
 
 ### Step 4 — `run` and `labels` at run time
 

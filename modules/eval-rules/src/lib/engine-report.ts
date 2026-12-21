@@ -2,8 +2,9 @@ import type { RuleEffect, RuleResult } from './rule-result';
 
 /**
  * The engine's report and the values its callbacks are handed: the Phase 13
- * plan's § 3.6 and § 3.9. Each is a value a host reads and does not build, so
- * a later release can add an optional field to it.
+ * plan's § 3.6 and § 3.9, and the Phase 14 plan's § 3.6 and D11. Each is a
+ * value a host reads and does not build, so a later release can add an
+ * optional field to it.
  */
 
 /**
@@ -18,8 +19,9 @@ export interface RuleEngineEvent {
 }
 
 /**
- * A rule that ran for an event: its `id`, and the result `evaluateRule` gave;
- * for an `init()` call, the result `evaluateInit` gave.
+ * A rule that ran for an event, at the top level or in a workflow: its `id`,
+ * and the result `evaluateRule` gave; for an `init()` call, the result
+ * `evaluateInit` gave.
  */
 export interface RuleEngineRun {
   readonly id: string;
@@ -27,13 +29,13 @@ export interface RuleEngineRun {
 }
 
 /**
- * What became of a batch: an event's, its `onError` batch, or an `init()`
- * call's. Open: a later release may add one, so a host handles an outcome it
- * does not know.
+ * What became of a batch: an event's top-level rules', a workflow node's, an
+ * `onError` batch, or an `init()` call's. Open: a later release may add one,
+ * so a host handles an outcome it does not know.
  *
  * - `'none'`: the sink was not called with the batch, as it is empty, the
- *   event ended before it, or the loop guard refused the event or the
- *   `init()` call.
+ *   event, its top-level rules' part or the workflow's node ended before it,
+ *   or the loop guard refused the event or the `init()` call.
  * - `'committed'`: the sink returned, and returned no thenable.
  * - `'failed'`: the sink threw, or returned a thenable: what it committed is
  *   unknown.
@@ -46,7 +48,7 @@ export type RuleEngineOutcome = 'none' | 'committed' | 'failed' | 'refused';
 /**
  * A rule whose `onError` section ran: its `id`; the phase its items read as
  * `error.phase`, `'evaluate'` when the rule's run failed and `'commit'` when
- * the event's batch, with an effect of the rule in it, failed or was refused;
+ * the batch, with an effect of the rule in it, failed or was refused;
  * and the result of running its items, a `RuleResult` with no calculation and
  * no label, `'completed'` or `'failed'`. Frozen.
  */
@@ -63,8 +65,9 @@ export interface RuleEngineErrorRun {
  * partner. Frozen, each element too.
  *
  * `key` is that value. `effects` holds every effect of the batch with that
- * name and key, in the batch's order: its `index` in the report's
- * `effects`, and the `id` of the rule whose run gave it.
+ * name and key, in the batch's order: its `index` in the `effects` of the
+ * batch the conflict is listed with, a report's, a node's or an `onError`
+ * batch's, and the `id` of the rule whose run gave it.
  */
 export interface RuleEngineConflict {
   readonly name: string;
@@ -73,12 +76,13 @@ export interface RuleEngineConflict {
 }
 
 /**
- * An event's `onError` batch: the `onError` sections that ran after its
- * batch's outcome was known, and what became of their effects. Frozen.
+ * A batch's `onError` batch, the top-level rules' or a workflow node's: the
+ * `onError` sections that ran after the batch's outcome was known, and what
+ * became of their effects. Frozen.
  *
  * `runs` holds each rule whose section ran, in the set's order. `effects`,
  * `conflicts`, `outcome` and `error` are as the report's own are for the
- * event's batch: `effects` the effects of every completed section in that
+ * top-level rules' batch: `effects` the effects of every completed section in that
  * order, the array the sink was handed, if it was; `error` what failed or
  * refused it, and absent otherwise. When no section ran, `runs` and
  * `effects` are empty, and the outcome is `'none'`.
@@ -101,17 +105,22 @@ export interface RuleEngineErrorBatch {
  * events the event's chain of causes holds: 0 for an
  * event emitted while the engine was idle, and one more than its cause's for
  * an event emitted while the engine ran its cause; an `init()` call counts as
- * an event. `runs` holds each rule
- * that ran, in the set's order. `effects` is the
+ * an event. `runs`, `effects`, `conflicts`, `outcome`, `onError` and `error`
+ * are the top-level rules': `runs` holds each top-level rule that ran, in
+ * the set's order. `effects` is their
  * batch, the effects of every completed run in that order, each rule's in its
  * own order, frozen: the array the sink was handed, if it was; it is empty
- * when the event ended before its batch. `conflicts` holds the batch's
- * conflicts, in the order of each one's first effect, frozen: empty when it
- * has none, when the event ended before its batch, and when an effect's
- * `key` threw. `onError` is the event's `onError` batch, present on every
- * report, and with no run for an event that ended before its batch and for
- * an `init()` call. `error` is what refused or ended the event, or failed or
- * refused its batch, and absent otherwise.
+ * when the event, or its top-level rules' part, ended before the batch.
+ * `conflicts` holds the batch's conflicts, in the order of each one's first
+ * effect, frozen: empty when it has none, when the event or the part ended
+ * before the batch, and when an effect's `key` threw. `onError` is the
+ * batch's `onError` batch, present on every report, and with no run when
+ * the event or the part ended before the batch, and for an `init()` call.
+ * `error` is what refused or ended the event, or ended its top-level rules'
+ * part or failed or refused their batch, and absent otherwise. `workflows`
+ * holds the report of each top-level workflow that ran, in the set's order,
+ * frozen: present on every report an engine gives, and empty when none ran and
+ * for an `init()` call.
  */
 export interface RuleEngineReport {
   readonly event?: RuleEngineEvent;
@@ -122,7 +131,50 @@ export interface RuleEngineReport {
   readonly outcome: RuleEngineOutcome;
   readonly onError: RuleEngineErrorBatch;
   readonly error?: unknown;
+  readonly workflows?: readonly RuleEngineNodeReport[];
 }
+
+/**
+ * A rule, or an array of rules, that ran as a node of a workflow: as the
+ * top-level rules of an event run, one call of `facts`, the run of each of its
+ * active rules, its batch and its `onError` batch, which `runs`, `effects`,
+ * `conflicts`, `outcome`, `onError` and `error` hold as the report's own hold
+ * the top-level rules'. Frozen.
+ *
+ * `kind` is `'rule'` for a rule and `'rules'` for an array of rules. `id` is
+ * the rule's, and absent for an array. `failed` is `true` when a run failed,
+ * the batch failed or was refused, or the facts ended the node before its
+ * batch, as they end the top-level rules' part of an event.
+ */
+export interface RuleEngineBatchReport {
+  readonly kind: 'rule' | 'rules';
+  readonly id?: string;
+  readonly failed: boolean;
+  readonly runs: readonly RuleEngineRun[];
+  readonly effects: readonly RuleEffect[];
+  readonly conflicts: readonly RuleEngineConflict[];
+  readonly outcome: RuleEngineOutcome;
+  readonly onError: RuleEngineErrorBatch;
+  readonly error?: unknown;
+}
+
+/**
+ * A sequence that ran: its `id`; `nodes`, the report of each child that ran,
+ * in order, frozen, an inactive child, and each child after a stop, not in
+ * it; `stopped`, `true` when a child failed and the sequence's `onError` is
+ * `'stop'`, so that no later child ran; and `failed`, `true` when a child
+ * failed, under `'continue'` too. Frozen.
+ */
+export interface RuleEngineSequenceReport {
+  readonly kind: 'sequence';
+  readonly id: string;
+  readonly failed: boolean;
+  readonly nodes: readonly RuleEngineNodeReport[];
+  readonly stopped: boolean;
+}
+
+/** The report of a workflow node that ran, by its `kind`. Open: a later release may add a kind. */
+export type RuleEngineNodeReport = RuleEngineBatchReport | RuleEngineSequenceReport;
 
 /**
  * Where the engine's `onError` heard of a failure. Open: a later release may
@@ -132,17 +184,18 @@ export interface RuleEngineReport {
  *   ends, and no rule runs.
  * - `'facts'`: the facts port threw; the facts are not a plain object, or
  *   threw, as the engine checked them, or again as a rule's run checked them;
- *   or they threw as a filter's `match` read them. The event, or the `init()`
- *   call, ends, and its batch is not committed.
+ *   or they threw as a filter's `match` read them. The top-level rules' part
+ *   of the event, the workflow's node, or the `init()` call, ends, and its
+ *   batch is not committed.
  * - `'evaluate'`: a rule's run failed; `rule` names it, the other rules'
  *   effects stay in the batch, and the rule's `onError` section runs, unless
- *   the event ends before its batch.
- * - `'commit'`: the event's batch failed, or the engine refused it (see
- *   {@link RuleEngineOutcome}); the `onError` section of each rule with an
- *   effect in it runs.
+ *   the facts end its part of the event or its node before the batch.
+ * - `'commit'`: a batch, the top-level rules' or a workflow node's, failed,
+ *   or the engine refused it (see {@link RuleEngineOutcome}); the `onError`
+ *   section of each rule with an effect in it runs.
  * - `'onError'`: a rule's `onError` section failed, and `rule` names it; or
- *   the event's `onError` batch failed, or the engine refused it. No `onError`
- *   section runs for either.
+ *   an `onError` batch failed, or the engine refused it. No `onError` section
+ *   runs for either.
  * - `'init'`: an `init()` call's run of a rule's `onInit` items failed, and
  *   `rule` names it; or its batch failed, or the engine refused it. No
  *   `onError` section runs.
@@ -165,10 +218,17 @@ export interface RuleEngineErrorInfo {
    */
   readonly rule?: string;
   /**
+   * For a failure in a workflow: the `id` of the sequence whose child, a rule
+   * or an array of rules, failed. Absent for a failure of the top-level rules,
+   * of an `init()` call, and for the phases `'match'` and `'loop'`.
+   */
+  readonly node?: string;
+  /**
    * For the phase `'loop'` alone: the events that caused the refused one,
    * oldest first, it not included, each with its name, absent for an
-   * `init()` call, and the `id` of each rule that ran for it, in the set's
-   * order. Frozen, each element too.
+   * `init()` call, and the `id` of each rule that ran for it, in the order
+   * they ran: the top-level rules, in the set's order, then each workflow's.
+   * Frozen, each element too.
    */
   readonly chain?: readonly { readonly name?: string; readonly rules: readonly string[] }[];
 }

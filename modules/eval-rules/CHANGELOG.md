@@ -32,6 +32,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   case's `if`, a guard, as one expression that reads the facts, `event`, `run.<name>`,
   `labels.<ruleId>.<decision>` and the declared functions, and, once nothing else is wrong, checks
   every `run.<name>` read and every guard's label against the nodes able to run before it.
+- **Workflows run.** A rule engine's `emit` runs, after the top-level rules, each active top-level
+  sequence one of whose triggers matches the event, in the set's order. A sequence runs its children
+  in order, an inactive one never; a rule, or an array of rules, runs as the top-level rules do, its
+  active rules alone, with its own call of `facts`, made once the child before it has ended, and its
+  own batch and `onError` batch. A child fails when a run in it fails, its batch fails or is
+  refused, or the facts end it, and a sequence fails when a child of it fails; after a child fails,
+  `onError: 'stop'`, the default, runs no later child, and `'continue'` runs the next. A workflow
+  that fails ends alone, and when the facts end the top-level rules' part of an event, its workflows
+  still run.
+- **The report's `workflows`**, on every report, holds the report of each top-level workflow that
+  ran, typed by the new `RuleEngineNodeReport`: a sequence's, `RuleEngineSequenceReport`,
+  `{ kind, id, failed, nodes, stopped }`, and a rule's or an array's, `RuleEngineBatchReport`,
+  `{ kind, id?, failed, runs, effects, conflicts, outcome, onError, error? }`. `RuleEngineErrorInfo`
+  gains `node`, the `id` of the sequence whose child failed, and the loop guard's `chain` names a
+  workflow's rules after the top-level rules'.
 
 ### Changed
 - **`load`'s `duplicate-id`** compares the ids of every node `load` reads, a workflow's nodes among
@@ -43,6 +58,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   only a branch's guard reads it, as `labels.<ruleId>.<decision>`.
 - **`load`'s `TypeError`**, for `nodes` that is not an array, says that it takes the nodes as an
   array.
+
+### Fixed
+- **`emit`'s `@throws`.** 0.2.0's JSDoc put the first value `onRun` or `onError` threw under
+  `@throws TypeError`; `emit` rethrows that value as it was thrown, whatever its type, and the JSDoc
+  now says so.
 
 ---
 

@@ -120,7 +120,7 @@ problem, `unknown-field`.
 | `decisions` | `{ name, strict?, cases: { if?, value }[] }[]` | In order: the label is the `value` of the first case whose `if` is truthy or absent; with none, the decision has no label |
 | `outputs` | `{ on: { decision, is }, items }[]` | In order: when the decision's label is one of `is`, the items run |
 | `exports` | `{ name, value }[]` | Not evaluated: `compileRule` checks each export and compiles its `value`; `load` refuses an export of a top-level rule, and a name two rules of one workflow export |
-| `onError` | Effect items, which may read `error` | Run by the engine after an event's batch: when the rule's run failed, or the batch held an effect of the rule and failed or was refused |
+| `onError` | Effect items, which may read `error` | Run by the engine after the batch the rule's run is in, an event's top-level rules' or a workflow child's: when the rule's run failed, or the batch held an effect of the rule and failed or was refused |
 
 A calculation's and a decision's `name` is an identifier, `[A-Za-z_$][A-Za-z0-9_$]*`, and a
 decision's is neither a calculation's nor another decision's. An export's `name` is an identifier
@@ -460,21 +460,32 @@ empty set. `load` throws a `TypeError` for `nodes` that is not an array.
 
 ### Events — `emit`
 
-`engine.emit(name, payload?)` runs an event against the engine's set. A rule runs for it when the
-rule is active and one of its `triggers` names the event and has no `match`, or a `match` that the
-payload matches, as a filter's `match` matches the facts. A rule runs once however many of its
-triggers match, and a rule with no `triggers` never runs for an event. When no rule runs, the event
-ends there, and `facts` is not called. Otherwise `facts` is called once, and each rule that runs is
-evaluated, in the set's order, as `evaluateRule` evaluates it, with those facts, the engine's
-functions and the event, which it reads as `event`: a `RuleEngineEvent`, `{ name, payload }`, one
-frozen object for every rule, the payload by reference.
+`engine.emit(name, payload?)` runs an event against the engine's set: its top-level rules, then its
+top-level workflows. A top-level rule runs for it when the rule is active and one of its `triggers`
+names the event and has no `match`, or a `match` that the payload matches, as a filter's `match`
+matches the facts. A rule runs once however many of its triggers match, and a top-level rule with no
+`triggers` never runs for an event. When neither a top-level rule nor a workflow runs, the event
+ends there, and `facts` is not called. When a top-level rule runs, `facts` is called once, and each
+top-level rule that runs is evaluated, in the set's order, as `evaluateRule` evaluates it, with
+those facts, the engine's functions and the event, which it reads as `event`: a `RuleEngineEvent`,
+`{ name, payload }`, one frozen object for every rule, the payload by reference.
 
-The batch is the effects of every completed run, in the set's order, each rule's in its own order.
-The engine checks it for conflicts, and hands it to `sink` once, frozen, unless it is empty or the
-engine refuses it; the engine performs no effect. A sink that throws, or that returns a thenable,
-fails the batch, and what it committed is unknown: the sink is synchronous in this release, and the
-engine neither awaits a promise nor calls a `then`. `onRun` is called last, once, with the event's
-report. `emit` throws a `TypeError` for a `name` that is not a string, or is empty.
+The top-level rules' batch is the effects of every completed run, in the set's order, each rule's in
+its own order. The engine checks it for conflicts, and hands it to `sink` once, frozen, unless it is
+empty or the engine refuses it; the engine performs no effect. A sink that throws, or that returns a
+thenable, fails the batch, and what it committed is unknown: the sink is synchronous in this
+release, and the engine neither awaits a promise nor calls a `then`.
+
+Then each active top-level sequence one of whose `triggers` matches the event runs, as a rule's
+does, in the set's order. A sequence runs its children in order, an inactive one never. A child that
+is a rule, or an array of rules, runs as the top-level rules do, its active rules alone: with its
+own call of `facts`, made once the child before it has ended, so that it reads what that child
+committed, and its own batch, handed to `sink` as one. A child fails when a run in it fails, its
+batch fails or is refused, or the facts end it, and a sequence fails when a child of it fails. After
+a child fails, a sequence whose `onError` is `'stop'`, the default, runs no later child, and one
+whose `onError` is `'continue'` runs the next. A workflow that fails ends alone: the event's later
+workflows run. `onRun` is called last, once, with the event's report. `emit` throws a `TypeError`
+for a `name` that is not a string, or is empty.
 
 ```ts
 import { createRuleEngine } from '@zvenigora/ng-eval-rules';
@@ -539,10 +550,10 @@ An `emit` made while the engine runs an event or an `init()` call, from the fact
 trigger's `match` reads, a host function, an effect's `key`, the sink, `onRun` or `onError`, is
 caused by it: it queues its own event, one level deeper in the event's chain of causes, and returns.
 An `emit` made while the engine is idle runs its event, then the queue, first in first out, each
-event to its end, its `onError` batch included, before the next, and returns when the queue is
-empty. A queued event runs against the set current when it starts, so a `load` made during an event
-applies from the next one. A re-entrant `emit` throws its `TypeError` for a bad name to its own
-caller, and queues nothing.
+event to its end, its workflows and `onError` batches included, before the next, and returns when
+the queue is empty. A queued event runs against the set current when it starts, so a `load` made
+during an event applies from the next one. A re-entrant `emit` throws its `TypeError` for a bad name
+to its own caller, and queues nothing.
 
 An event whose chain of causes holds `maxDepth` events is not run: `onError` hears of it, phase
 `'loop'`, with the chain, and `onRun` is called with its report, whose outcome is `'none'`. The
@@ -562,42 +573,46 @@ checked.
 Under `onConflict: 'report'`, the default, a batch with conflicts is handed to the sink, and the
 report lists them; under `'error'`, the engine refuses it. A `key` that throws refuses the batch
 under either value. A refused batch is not handed to the sink, and nothing is committed: its outcome
-is `'refused'`, and `onError` hears of it, phase `'commit'` for an event's batch, `'onError'` for
-its `onError` batch and `'init'` for an `init()` call's.
+is `'refused'`, and `onError` hears of it, phase `'commit'` for an event's batch or a workflow
+node's, `'onError'` for an `onError` batch and `'init'` for an `init()` call's.
 
 ### Failures
 
 `onError` is handed what was thrown and a `RuleEngineErrorInfo`: `phase`, a `RuleEngineErrorPhase`,
 which says where; `event`, absent for an `init()` call; `rule`, the `id` of the rule a failure
-names; and `chain`, for the phase `'loop'` alone. The phases:
+names; `node`, for a failure in a workflow, the `id` of the sequence whose child failed; and
+`chain`, for the phase `'loop'` alone. The phases:
 
 - `'match'`: a trigger's `match` threw as it read the payload. The event ends, and no rule runs.
 - `'facts'`: `facts` threw, or gave facts that are not a plain object, or that throw as the engine
-  checks them, as a rule's run checks them again, or as a filter's `match` reads them. The event, or
-  the `init()` call, ends, and nothing is committed.
+  checks them, as a rule's run checks them again, or as a filter's `match` reads them. The top-level
+  rules' part of the event, the workflow's child, or the `init()` call, ends, and nothing of it is
+  committed; an event's workflows still run.
 - `'evaluate'`: a rule's run failed, and `rule` names it. The other rules' effects stay in the
   batch.
-- `'commit'`: the event's batch failed, or the engine refused it.
-- `'onError'`: a rule's `onError` section failed, and `rule` names it; or the event's `onError`
-  batch failed, or the engine refused it.
+- `'commit'`: a batch, the top-level rules' or a workflow child's, failed, or the engine refused it.
+- `'onError'`: a rule's `onError` section failed, and `rule` names it; or an `onError` batch failed,
+  or the engine refused it.
 - `'init'`: an `init()` call's run of a rule's `onInit` items failed, and `rule` names it; or its
   batch failed, or the engine refused it.
 - `'loop'`: the loop guard refused the event, or the `init()` call, and `chain` names the events
-  that caused it, oldest first, each `{ name, rules }`, the `id` of each rule that ran for it, and
-  no `name` for an `init()` call.
+  that caused it, oldest first, each `{ name, rules }`, the `id` of each rule that ran for it, a
+  workflow's after the top-level rules, in the order they ran, and no `name` for an `init()` call.
 
 The list is open: a later release may add a phase, so a host handles one it does not know.
 
-After an event's batch, the engine runs its `onError` batch: the `onError` items of each rule whose
-run failed, which read `error.phase` as `'evaluate'`, and, when the batch failed or was refused, of
+After a batch, the top-level rules' or a workflow child's, the engine runs its `onError` batch: the
+`onError` items of each rule whose run failed, which read `error.phase` as `'evaluate'`, and, when
+the batch failed or was refused, of
 each rule with an effect in it, which read it as `'commit'`, the rules in the set's order, each
 rule's items in their order. An item reads `error` as a frozen `{ phase, message }`, which holds no
 thrown value: `message` is the thrown value's `message` when that is an object or a function whose
 `message` is a string, and the value as a string otherwise, or the fixed text "The thrown value
-could not be read as text." when reading either throws. The items run with the event's facts and the
+could not be read as text." when reading either throws. The items run with the batch's facts and the
 event, and the filter does not run again. A section that fails contributes no effect. The effects of
-the others are a batch, checked and handed to `sink` as the event's is; when it fails or is refused,
-no `onError` section runs for it. An event that ends before its batch runs no `onError` section.
+the others are a batch, checked and handed to `sink` as the first is; when it fails or is refused,
+no `onError` section runs for it. A part of an event, or a workflow's child, that ends before its
+batch runs no `onError` section.
 
 ```ts
 import { createRuleEngine } from '@zvenigora/ng-eval-rules';
@@ -665,7 +680,8 @@ one call of `facts`; its rules read `event` as `undefined`. With no such rule, `
 called. The effects of every completed run are one batch, checked and handed to `sink` as an event's
 is. No `onError` section runs for an `init()` call: `onError` hears of a run that fails, naming the
 rule, and of a batch that fails or is refused, each phase `'init'`, and the facts end the call,
-phase `'facts'`, as they end an event. `onRun` is called last, with a report that has no `event`.
+phase `'facts'`, as they end an event's top-level rules. `onRun` is called last, with a report that
+has no `event`.
 Each call runs the items again. A call made while the engine runs an event is queued, and its chain
 counted, as an `emit` is; one made while the engine is idle throws, once the queue is empty, the
 first value `onRun` or `onError` threw, as `emit` does.
@@ -680,20 +696,28 @@ fields:
 - `event`, the event, absent for an `init()` call;
 - `depth`, how many events the event's chain of causes holds: 0 for an `emit` made while the engine
   is idle;
-- `runs`, a `RuleEngineRun`, `{ id, result }`, for each rule that ran, in the set's order, `result`
-  the `RuleResult` of its run;
-- `effects`, the batch: the array the sink was handed, if it was;
+- `runs`, a `RuleEngineRun`, `{ id, result }`, for each top-level rule that ran, in the set's order,
+  `result` the `RuleResult` of its run;
+- `effects`, the top-level rules' batch: the array the sink was handed, if it was;
 - `conflicts`, a `RuleEngineConflict`, `{ name, key, effects }`, for each name and key whose effects
   conflict, `effects` holding each of those effects as `{ index, rule }`, its index in the batch and
   its rule's `id`;
 - `outcome`, a `RuleEngineOutcome`: `'none'` when the sink was not called with the batch, as it is
-  empty, the event ended before it, or the loop guard refused the event; `'committed'` when the sink
-  returned, and returned no thenable; `'failed'` when it threw or returned a thenable; and
-  `'refused'` when the engine refused the batch;
-- `onError`, a `RuleEngineErrorBatch`, the event's `onError` batch, on every report: `runs`, a
-  `RuleEngineErrorRun`, `{ id, phase, result }`, for each rule whose section ran, and the batch's
-  `effects`, `conflicts`, `outcome` and `error`, as the report's own are for the event's batch;
-- `error`, what refused or ended the event, or failed or refused its batch, and absent otherwise.
+  empty, the event or its top-level rules' part ended before it, or the loop guard refused the
+  event; `'committed'` when the sink returned, and returned no thenable; `'failed'` when it threw or
+  returned a thenable; and `'refused'` when the engine refused the batch;
+- `onError`, a `RuleEngineErrorBatch`, the top-level rules' `onError` batch, on every report:
+  `runs`, a `RuleEngineErrorRun`, `{ id, phase, result }`, for each rule whose section ran, and the
+  batch's `effects`, `conflicts`, `outcome` and `error`, as the report's own are for the top-level
+  rules' batch;
+- `error`, what refused or ended the event, or ended its top-level rules or failed or refused their
+  batch, and absent otherwise;
+- `workflows`, the report of each top-level workflow that ran, in the set's order, on every report,
+  and empty when none ran and for an `init()` call. A sequence's holds its `kind`, `id`, `failed`,
+  `nodes`, the report of each child that ran, in order, and `stopped`, whether a failure under
+  `'stop'` ended it; a rule's or an array's holds its `kind`, `'rule'` or `'rules'`, the rule's
+  `id`, absent for an array, `failed`, and `runs`, `effects`, `conflicts`, `outcome`, `onError` and
+  `error`, as the report's own are for the top-level rules.
 
 The list of outcomes is open: a later release may add one, so a host handles one it does not know.
 
@@ -748,9 +772,10 @@ The list of outcomes is open: a later release may add one, so a host handles one
   ([A63](https://github.com/zvenigora/ng-eval/blob/master/docs/backlog.md#a63)).
 - **A `version` is the caller's promise.** `registry.compile` reuses the entry stored with the same
   `version` without comparing the text.
-- **`emit` runs a rule only by its triggers.** A rule with no `triggers` never runs for an event:
-  `evaluateRule` runs it, and `init()` runs its `onInit` items. This release has no engine method
-  that runs it.
+- **`emit` runs a top-level rule only by its triggers.** A top-level rule with no `triggers` never
+  runs for an event: `evaluateRule` runs it, and `init()` runs its `onInit` items. This release has
+  no engine method that runs it. A rule inside a workflow has no `triggers`, and runs when its
+  workflow reaches it.
 - **A trigger's `match` needs a payload that is an object.** A trigger's `match` is an object, even
   an empty one, and matches only an object that is not an array or a function: an event with no
   payload, or with one that is not such an object, runs no rule by a trigger that has a `match`.

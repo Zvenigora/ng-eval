@@ -16,6 +16,7 @@ import type {
   RuleEngineErrorPhase,
   RuleEngineErrorRun,
   RuleEngineEvent,
+  RuleEngineNodeReport,
   RuleEngineOutcome,
   RuleEngineReport,
   RuleEngineRun,
@@ -24,7 +25,8 @@ import { type CheckedInput, evaluateInit, evaluateOnError, evaluateRule } from '
 import { isPlainObject, matchesPattern } from './pattern';
 import { checkFacts, describeShape } from './rule-context';
 import type { RuleEffect, RuleResult } from './rule-result';
-import { type LoadedWorkflow, loadSet } from './workflow';
+import { type LoadedSequence, type LoadedWorkflow, loadSet } from './workflow';
+import { type RunBatch, runSequence } from './workflow-run';
 
 /**
  * `createRuleEngine`: the Phase 13 plan's § 3, each exit criterion of whose
@@ -118,26 +120,31 @@ export interface RuleEngine {
    */
   load(nodes: readonly unknown[]): RuleEngineLoadResult;
   /**
-   * Runs an event against the engine's set. The rules whose trigger names the
-   * event, and whose `match`, if any, the payload matches, run once each, in
-   * the set's order, an inactive rule never; with none, the event ends there.
-   * Then `facts` is called once, and every rule that runs reads what it gave,
-   * and the event as `event`. A payload that throws as a trigger's `match`
-   * reads it, a `facts` that throws, facts that are not a plain object, or that
-   * throw, as the engine checks them or as a rule's run checks them again, and
-   * facts that throw as a filter's `match` reads them each end the event, and
-   * nothing is committed. Otherwise the effects of every completed run, in that
-   * order, are the batch. An empty batch is not handed to `sink`. Otherwise
-   * the `key` of each of its effects whose declaration has
-   * one is called once, with the effect's arguments, in the batch's order,
-   * until one throws: effects of one name whose keys are the same value
-   * (`Object.is`), and whose arguments are not all equal, a different count or
-   * an element not `Object.is` to its partner, are a conflict, which the report
-   * lists. A `key` that throws refuses the batch, and so does a conflict when
-   * `onConflict` is `'error'`: the sink is not called, and nothing is
-   * committed. Otherwise the batch is handed to `sink` once: a sink that throws
-   * or returns a thenable, whose `then` is not called, fails it, and what it
-   * committed is unknown.
+   * Runs an event against the engine's set: its top-level rules, then its
+   * top-level workflows. The top-level rules whose trigger names the event,
+   * and whose `match`, if any, the payload matches, run once each, in the
+   * set's order, an inactive rule never; then each active top-level sequence
+   * one of whose triggers does, in the set's order. With neither, the event
+   * ends there. A payload that throws as a trigger's `match` reads it ends
+   * the event, and nothing runs.
+   *
+   * When a top-level rule runs, `facts` is called once, and every such rule
+   * reads what it gave, and the event as `event`. A `facts` that throws,
+   * facts that are not a plain object, or that throw, as the engine checks
+   * them or as a rule's run checks them again, and facts that throw as a
+   * filter's `match` reads them each end the top-level rules' part of the
+   * event, and nothing of it is committed; the workflows still run. Otherwise
+   * the effects of every completed run, in that order, are the batch. An empty
+   * batch is not handed to `sink`. Otherwise the `key` of each of its effects
+   * whose declaration has one is called once, with the effect's arguments, in
+   * the batch's order, until one throws: effects of one name whose keys are the
+   * same value (`Object.is`), and whose arguments are not all equal, a
+   * different count or an element not `Object.is` to its partner, are a
+   * conflict, which the report lists. A `key` that throws refuses the batch,
+   * and so does a conflict when `onConflict` is `'error'`: the sink is not
+   * called, and nothing is committed. Otherwise the batch is handed to `sink`
+   * once: a sink that throws or returns a thenable, whose `then` is not called,
+   * fails it, and what it committed is unknown.
    *
    * Then the `onError` batch: the `onError` items of each rule whose run
    * failed, which read `error.phase` as `'evaluate'`, and, when the batch
@@ -147,12 +154,26 @@ export interface RuleEngine {
    * `{ phase, message }`: `message` is the thrown value's `message` when that
    * is an object or a function whose `message` is a string, and the value as a
    * string otherwise, or a fixed text when reading either throws. The items
-   * run with the event's facts and the event, and no filter. A section that
+   * run with the batch's facts and the event, and no filter. A section that
    * fails contributes no effect. The effects of the others are a batch, checked
-   * and handed to `sink` as the event's is; when it fails or is refused, no
-   * `onError` section runs for it. An event that ends before its batch runs no
-   * `onError` section. `onError` hears of each failure, and `onRun` is called with the
-   * report last.
+   * and handed to `sink` as the first is; when it fails or is refused, no
+   * `onError` section runs for it. A part that ends before its batch runs no
+   * `onError` section.
+   *
+   * A sequence runs its children in order, an inactive one never. A child
+   * that is a rule, or an array of rules, runs as the top-level rules do, its
+   * active rules alone, which hold no triggers: its own call of `facts`,
+   * made once the node before it has ended, so that it reads what that node
+   * committed, its own batch, handed to `sink` as one, and its own `onError`
+   * batch. It fails when a run in it fails, its batch fails or is refused, or
+   * the facts end it; a sequence fails when a child of it fails. After a child
+   * fails, a sequence whose `onError` is `'stop'`, the default, runs no later
+   * child, and one whose `onError` is `'continue'` runs the next. A workflow
+   * that fails ends alone: the event's later workflows run. `onError` hears
+   * of each failure, its `info` naming, as `node`, the sequence of the child
+   * that failed; it does not hear again of a sequence that fails because a
+   * child did; and `onRun` is called with the report last, once for the
+   * event.
    *
    * An `emit` made while the engine runs an event, from a port, the payload, a
    * host function, an effect's `key` or a callback, is caused by that event:
@@ -168,9 +189,10 @@ export interface RuleEngine {
    * @param name the event's name
    * @param payload what a trigger's `match` tests, and a rule reads as
    *   `event.payload`
-   * @throws TypeError for a `name` that is not a string, or is empty; and,
-   *   for an `emit` made while the engine is idle, once the queue is empty, the
-   *   first value `onRun` or `onError` threw for any of its events
+   * @throws TypeError for a `name` that is not a string, or is empty
+   * @throws for an `emit` made while the engine is idle, once the queue is
+   *   empty, the first value `onRun` or `onError` threw for any of its events,
+   *   as it was thrown, whatever its type
    * @throws RangeError for an `emit` made while the engine calls `onRun` or
    *   `onError` for an event, or an `init()` call, the loop guard refused
    */
@@ -341,16 +363,22 @@ const readEngineOptions = (options: unknown): EngineSettings => {
   return { facts, sink, functions: Object.freeze(functions), compile, maxDepth, keys, onConflict, onRun, onError };
 };
 
-/** Whether a rule runs for an event (R6): active, and a trigger that names it and matches. */
+/** Whether a top-level node runs for an event (R6, R4): active, and a trigger that names it and matches. */
+const triggered = (
+  active: boolean,
+  triggers: CompiledRuleInternals['triggers'],
+  name: string,
+  payload: unknown
+): boolean =>
+  active &&
+  triggers.some(
+    (trigger) => trigger.event === name && (trigger.match === undefined || matchesPattern(trigger.match, payload))
+  );
+
+/** Whether a top-level rule runs for an event (R6). */
 const runsFor = (rule: CompiledRule, name: string, payload: unknown): boolean => {
   const internals = compiledRuleInternals(rule);
-  return (
-    internals !== undefined &&
-    internals.active &&
-    internals.triggers.some(
-      (trigger) => trigger.event === name && (trigger.match === undefined || matchesPattern(trigger.match, payload))
-    )
-  );
+  return internals !== undefined && triggered(internals.active, internals.triggers, name, payload);
 };
 
 /** A value with a `then` that is a function, read once. */
@@ -397,6 +425,26 @@ interface Committed {
   readonly failed: readonly unknown[];
 }
 
+/**
+ * The top-level rules' part of an event, or a workflow node's: its batch,
+ * what became of it, what ended the part or failed or refused its batch, as
+ * the one element of an array, and its `onError` batch.
+ */
+interface Part extends Committed {
+  readonly effects: readonly RuleEffect[];
+  readonly sections: RuleEngineErrorBatch;
+}
+
+/** A part that ran nothing. */
+const NONE: Part = {
+  effects: NO_EFFECT,
+  conflicts: NO_CONFLICT,
+  outcome: 'none',
+  failed: [],
+  sections: NO_ERROR_BATCH,
+};
+const NO_TREE: readonly RuleEngineNodeReport[] = Object.freeze([]);
+
 /** The positions of a conflict's effects in the batch: `[0] and [2]`, `[0], [1] and [3]`. */
 const positions = (conflict: RuleEngineConflict): string => {
   const list = conflict.effects.map((effect) => `[${effect.index}]`);
@@ -412,8 +460,10 @@ interface Queued {
   readonly depth: number;
   /** The event that was running when it was emitted, absent at depth 0. */
   readonly cause: Queued | undefined;
-  /** Each rule that ran for it, as it runs. */
+  /** Each top-level rule that ran for it, as it runs. */
   readonly runs: RuleEngineRun[];
+  /** The `id` of each rule that ran for it, a workflow's included, in the order they ran. */
+  readonly ran: string[];
   /** Whether the loop guard refused it. */
   refused: boolean;
 }
@@ -423,7 +473,8 @@ type ChainLink = NonNullable<RuleEngineErrorInfo['chain']>[number];
 
 /**
  * What caused an event: each event of its chain, oldest first, its name, none
- * for an `init()` call, and the ids of the rules that ran for it.
+ * for an `init()` call, and the ids of the rules that ran for it, in the
+ * order they ran.
  */
 const chainOf = (event: Queued): readonly ChainLink[] => {
   const links: ChainLink[] = [];
@@ -431,7 +482,7 @@ const chainOf = (event: Queued): readonly ChainLink[] => {
     links.unshift(
       Object.freeze({
         ...(cause.name === undefined ? {} : { name: cause.name }),
-        rules: Object.freeze(cause.runs.map((one) => one.id)),
+        rules: Object.freeze([...cause.ran]),
       })
     );
   }
@@ -468,7 +519,7 @@ const nameOf = (queued: { readonly name: string | undefined }): string =>
 export const createRuleEngine = (options: RuleEngineOptions): RuleEngine => {
   const settings = readEngineOptions(options);
   // The set the engine runs, replaced whole by a load that succeeds: its
-  // top-level rules, and its top-level workflows, which step 3 runs.
+  // top-level rules, and its top-level workflows.
   const state: { rules: readonly CompiledRule[]; workflows: readonly LoadedWorkflow[] } = {
     rules: Object.freeze([]),
     workflows: Object.freeze([]),
@@ -498,8 +549,8 @@ export const createRuleEngine = (options: RuleEngineOptions): RuleEngine => {
    * goes on (D9).
    */
   const run = (queued: Queued, caught: (thrown: unknown) => void): void => {
-    const rules = state.rules;
-    const { name, payload, depth, runs } = queued;
+    const { rules, workflows } = state;
+    const { name, payload, depth, runs, ran } = queued;
     const event: RuleEngineEvent | undefined = name === undefined ? undefined : Object.freeze({ name, payload });
     // The event, as the report and the info hold it: absent for an init() call.
     const about: { readonly event?: RuleEngineEvent } = event === undefined ? {} : { event };
@@ -513,7 +564,7 @@ export const createRuleEngine = (options: RuleEngineOptions): RuleEngine => {
     const failure = (
       phase: RuleEngineErrorPhase,
       error: unknown,
-      more: Pick<RuleEngineErrorInfo, 'rule' | 'chain'> = {}
+      more: Pick<RuleEngineErrorInfo, 'rule' | 'node' | 'chain'> = {}
     ): void => {
       const { onError } = settings;
       if (onError !== undefined) {
@@ -521,38 +572,33 @@ export const createRuleEngine = (options: RuleEngineOptions): RuleEngine => {
         host(() => onError(error, Object.freeze(info)));
       }
     };
-    // `failed` holds what ended the event or failed its batch, as the one
-    // element of an array, so a thrown `undefined` is still present.
-    const report = (
-      effects: readonly RuleEffect[],
-      conflicts: readonly RuleEngineConflict[],
-      outcome: RuleEngineOutcome,
-      failed: readonly unknown[],
-      sections: RuleEngineErrorBatch = NO_ERROR_BATCH
-    ): void => {
+    // The report of the top-level rules' part, and each top-level workflow's.
+    const report = (part: Part, trees: readonly RuleEngineNodeReport[] = NO_TREE): void => {
       const { onRun } = settings;
       if (onRun !== undefined) {
         const value: RuleEngineReport = Object.freeze({
           ...about,
           depth,
           runs: Object.freeze(runs),
-          effects,
-          conflicts,
-          outcome,
-          onError: sections,
-          ...(failed.length === 0 ? {} : { error: failed[0] }),
+          effects: part.effects,
+          conflicts: part.conflicts,
+          outcome: part.outcome,
+          onError: part.sections,
+          ...(part.failed.length === 0 ? {} : { error: part.failed[0] }),
+          workflows: trees,
         });
         host(() => onRun(value));
       }
     };
     /**
      * A batch, checked (§ 3.7) and handed to the sink: an empty one is not.
-     * `onError` hears of a refusal (D15) or a failure in `phase`.
+     * `onError` hears of a refusal (D15) or a failure in `phase`, with `at`.
      */
     const commit = (
       effects: readonly RuleEffect[],
       owners: readonly string[],
-      phase: RuleEngineErrorPhase
+      phase: RuleEngineErrorPhase,
+      at: Pick<RuleEngineErrorInfo, 'node'>
     ): Committed => {
       if (effects.length === 0) {
         return { conflicts: NO_CONFLICT, outcome: 'none', failed: [] };
@@ -569,7 +615,7 @@ export const createRuleEngine = (options: RuleEngineOptions): RuleEngine => {
         ];
       }
       if (refusal.length > 0) {
-        failure(phase, refusal[0]);
+        failure(phase, refusal[0], at);
         return { conflicts, outcome: 'refused', failed: refusal };
       }
       let failed: readonly unknown[] = [];
@@ -581,10 +627,121 @@ export const createRuleEngine = (options: RuleEngineOptions): RuleEngine => {
         failed = [thrown];
       }
       if (failed.length > 0) {
-        failure(phase, failed[0]);
+        failure(phase, failed[0], at);
         return { conflicts, outcome: 'failed', failed };
       }
       return { conflicts, outcome: 'committed', failed: [] };
+    };
+    /**
+     * The rules of the top-level part, or of a workflow's node, run as one
+     * batch (§ 3.4, R5): one call of `facts`, each rule's run, pushed to
+     * `into` and to the chain's `ran`, the batch, and its `onError` batch.
+     * `at` names the node's sequence in each failure's info.
+     */
+    const batch = (
+      matching: readonly CompiledRule[],
+      into: RuleEngineRun[],
+      at: Pick<RuleEngineErrorInfo, 'node'>
+    ): Part => {
+      let facts: Record<string, unknown>;
+      try {
+        facts = checkFacts(settings.facts(), 'RuleEngine');
+      } catch (error) {
+        failure('facts', error, at);
+        return { ...NONE, failed: [error] };
+      }
+      const functions = settings.functions as RuleEngineOptions['functions'];
+      for (const rule of matching) {
+        let result: RuleResult;
+        try {
+          // An init() call's rules read `event` as undefined (D19).
+          result =
+            event === undefined ? evaluateInit(rule, { facts, functions }) : evaluateRule(rule, { facts, event, functions });
+        } catch (error) {
+          // The engine gives evaluateRule and evaluateInit an input they accept
+          // but for the facts, which they check again: what they throw here, the
+          // facts threw or were refused as they were checked, or threw as a
+          // filter's match read them.
+          failure('facts', error, at);
+          return { ...NONE, failed: [error] };
+        }
+        into.push(Object.freeze({ id: rule.id, result }));
+        ran.push(rule.id);
+        if (result.status === 'failed') {
+          failure(event === undefined ? 'init' : 'evaluate', result.error, { rule: rule.id, ...at });
+        }
+      }
+      const effects: readonly RuleEffect[] = Object.freeze(into.flatMap((one) => one.result.effects));
+      const owners = into.flatMap((one) => one.result.effects.map(() => one.id));
+      const committed = commit(effects, owners, event === undefined ? 'init' : 'commit', at);
+      const done: Part = { effects, ...committed, sections: NO_ERROR_BATCH };
+      if (event === undefined) {
+        // D7: an init() call runs no onError section.
+        return done;
+      }
+
+      // The onError batch (R11, D5, D10, D17, D18): the sections of the rules
+      // whose run failed, and, when the batch failed or was refused, of those
+      // with an effect in it, in the set's order. The commit's message is read
+      // once, when a section first needs it.
+      const input: CheckedInput = { facts, event, functions: settings.functions };
+      let commitMessage: string | undefined;
+      const sections: RuleEngineErrorRun[] = [];
+      matching.forEach((rule, index) => {
+        const { result } = into[index];
+        const phase =
+          result.status === 'failed'
+            ? 'evaluate'
+            : committed.failed.length > 0 && result.effects.length > 0
+              ? 'commit'
+              : undefined;
+        if (phase === undefined || (compiledRuleInternals(rule) as CompiledRuleInternals).onError.length === 0) {
+          return;
+        }
+        const message =
+          phase === 'evaluate' ? messageOf(result.error) : (commitMessage ??= messageOf(committed.failed[0]));
+        const sectionRun = evaluateOnError(rule, input, Object.freeze({ phase, message }));
+        sections.push(Object.freeze({ id: rule.id, phase, result: sectionRun }));
+        if (sectionRun.status === 'failed') {
+          failure('onError', sectionRun.error, { rule: rule.id, ...at });
+        }
+      });
+      if (sections.length === 0) {
+        return done;
+      }
+      const sectionEffects: readonly RuleEffect[] = Object.freeze(sections.flatMap((one) => one.result.effects));
+      const after = commit(
+        sectionEffects,
+        sections.flatMap((one) => one.result.effects.map(() => one.id)),
+        'onError',
+        at
+      );
+      return {
+        ...done,
+        sections: Object.freeze({
+          runs: Object.freeze(sections),
+          effects: sectionEffects,
+          conflicts: after.conflicts,
+          outcome: after.outcome,
+          ...(after.failed.length === 0 ? {} : { error: after.failed[0] }),
+        }),
+      };
+    };
+    /** A rule, or an array of rules, of a workflow, run as one batch (D8), and its report (D11). */
+    const node: RunBatch = (kind, id, members, sequence) => {
+      const own: RuleEngineRun[] = [];
+      const part = batch(members, own, { node: sequence });
+      return Object.freeze({
+        kind,
+        ...(id === undefined ? {} : { id }),
+        failed: part.failed.length > 0 || own.some((one) => one.result.status === 'failed'),
+        runs: Object.freeze(own),
+        effects: part.effects,
+        conflicts: part.conflicts,
+        outcome: part.outcome,
+        onError: part.sections,
+        ...(part.failed.length === 0 ? {} : { error: part.failed[0] }),
+      });
     };
 
     if (depth >= settings.maxDepth) {
@@ -595,9 +752,10 @@ export const createRuleEngine = (options: RuleEngineOptions): RuleEngine => {
         `events, and maxDepth is ${settings.maxDepth}.`
       );
       failure('loop', error, { chain: chainOf(queued) });
-      return report(NO_EFFECT, NO_CONFLICT, 'none', [error]);
+      return report({ ...NONE, failed: [error] });
     }
     let matching: CompiledRule[];
+    let flows: LoadedSequence[] = [];
     if (event === undefined) {
       // R13: every active rule with an onInit item, whatever its triggers.
       matching = rules.filter((rule) => {
@@ -607,96 +765,23 @@ export const createRuleEngine = (options: RuleEngineOptions): RuleEngine => {
     } else {
       try {
         matching = rules.filter((rule) => runsFor(rule, event.name, payload));
+        // D2, R4: the top-level workflows, after the rules; a branch runs in step 5.
+        flows = workflows.filter(
+          (workflow): workflow is LoadedSequence =>
+            workflow.kind === 'sequence' && triggered(workflow.active, workflow.triggers, event.name, payload)
+        );
       } catch (error) {
         failure('match', error);
-        return report(NO_EFFECT, NO_CONFLICT, 'none', [error]);
+        return report({ ...NONE, failed: [error] });
       }
     }
-    if (matching.length === 0) {
-      return report(NO_EFFECT, NO_CONFLICT, 'none', []);
+    // D2: with no top-level rule, nothing is called for them.
+    const top = matching.length === 0 ? NONE : batch(matching, runs, {});
+    const trees: RuleEngineNodeReport[] = [];
+    for (const flow of flows) {
+      trees.push(runSequence(flow, node));
     }
-    let facts: Record<string, unknown>;
-    try {
-      facts = checkFacts(settings.facts(), 'RuleEngine');
-    } catch (error) {
-      failure('facts', error);
-      return report(NO_EFFECT, NO_CONFLICT, 'none', [error]);
-    }
-    const functions = settings.functions as RuleEngineOptions['functions'];
-    for (const rule of matching) {
-      let result: RuleResult;
-      try {
-        // An init() call's rules read `event` as undefined (D19).
-        result =
-          event === undefined ? evaluateInit(rule, { facts, functions }) : evaluateRule(rule, { facts, event, functions });
-      } catch (error) {
-        // The engine gives evaluateRule and evaluateInit an input they accept
-        // but for the facts, which they check again: what they throw here, the
-        // facts threw or were refused as they were checked, or threw as a
-        // filter's match read them.
-        failure('facts', error);
-        return report(NO_EFFECT, NO_CONFLICT, 'none', [error]);
-      }
-      runs.push(Object.freeze({ id: rule.id, result }));
-      if (result.status === 'failed') {
-        failure(event === undefined ? 'init' : 'evaluate', result.error, { rule: rule.id });
-      }
-    }
-    const effects: readonly RuleEffect[] = Object.freeze(runs.flatMap((one) => one.result.effects));
-    const owners = runs.flatMap((one) => one.result.effects.map(() => one.id));
-    const batch = commit(effects, owners, event === undefined ? 'init' : 'commit');
-    if (event === undefined) {
-      // D7: an init() call runs no onError section.
-      return report(effects, batch.conflicts, batch.outcome, batch.failed);
-    }
-
-    // The onError batch (R11, D5, D10, D17, D18): the sections of the rules
-    // whose run failed, and, when the batch failed or was refused, of those
-    // with an effect in it, in the set's order. The commit's message is read
-    // once, when a section first needs it.
-    const input: CheckedInput = { facts, event, functions: settings.functions };
-    let commitMessage: string | undefined;
-    const sections: RuleEngineErrorRun[] = [];
-    matching.forEach((rule, index) => {
-      const { result } = runs[index];
-      const phase =
-        result.status === 'failed'
-          ? 'evaluate'
-          : batch.failed.length > 0 && result.effects.length > 0
-            ? 'commit'
-            : undefined;
-      if (phase === undefined || (compiledRuleInternals(rule) as CompiledRuleInternals).onError.length === 0) {
-        return;
-      }
-      const message = phase === 'evaluate' ? messageOf(result.error) : (commitMessage ??= messageOf(batch.failed[0]));
-      const ran = evaluateOnError(rule, input, Object.freeze({ phase, message }));
-      sections.push(Object.freeze({ id: rule.id, phase, result: ran }));
-      if (ran.status === 'failed') {
-        failure('onError', ran.error, { rule: rule.id });
-      }
-    });
-    if (sections.length === 0) {
-      return report(effects, batch.conflicts, batch.outcome, batch.failed);
-    }
-    const sectionEffects: readonly RuleEffect[] = Object.freeze(sections.flatMap((one) => one.result.effects));
-    const done = commit(
-      sectionEffects,
-      sections.flatMap((one) => one.result.effects.map(() => one.id)),
-      'onError'
-    );
-    return report(
-      effects,
-      batch.conflicts,
-      batch.outcome,
-      batch.failed,
-      Object.freeze({
-        runs: Object.freeze(sections),
-        effects: sectionEffects,
-        conflicts: done.conflicts,
-        outcome: done.outcome,
-        ...(done.failed.length === 0 ? {} : { error: done.failed[0] }),
-      })
-    );
+    return report(top, Object.freeze(trees));
   };
 
   /**
@@ -704,7 +789,7 @@ export const createRuleEngine = (options: RuleEngineOptions): RuleEngine => {
    * when the engine runs an event (R1, R2), unless the loop guard refused that
    * event (D13).
    */
-  const submit = (queued: Omit<Queued, 'depth' | 'cause' | 'runs' | 'refused'>, caller: string): void => {
+  const submit = (queued: Omit<Queued, 'depth' | 'cause' | 'runs' | 'ran' | 'refused'>, caller: string): void => {
     if (current !== undefined) {
       if (current.refused) {
         throw new RangeError(
@@ -712,11 +797,11 @@ export const createRuleEngine = (options: RuleEngineOptions): RuleEngine => {
           `${nameOf(current)}, whose callback ${caller === 'emit' ? 'emits' : 'calls'} it, was refused by the loop guard.`
         );
       }
-      queue.push({ ...queued, depth: current.depth + 1, cause: current, runs: [], refused: false });
+      queue.push({ ...queued, depth: current.depth + 1, cause: current, runs: [], ran: [], refused: false });
       return;
     }
     const thrown: unknown[] = [];
-    queue.push({ ...queued, depth: 0, cause: undefined, runs: [], refused: false });
+    queue.push({ ...queued, depth: 0, cause: undefined, runs: [], ran: [], refused: false });
     try {
       for (let next = queue.shift(); next !== undefined; next = queue.shift()) {
         current = next;

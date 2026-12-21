@@ -22,15 +22,18 @@ export type {
 export { compileRule } from './lib/compile-rule';
 export type { RuleEngine, RuleEngineLoadResult, RuleEngineOptions } from './lib/rule-engine';
 export type {
+  RuleEngineBatchReport,
   RuleEngineConflict,
   RuleEngineErrorBatch,
   RuleEngineErrorInfo,
   RuleEngineErrorPhase,
   RuleEngineErrorRun,
   RuleEngineEvent,
+  RuleEngineNodeReport,
   RuleEngineOutcome,
   RuleEngineReport,
   RuleEngineRun,
+  RuleEngineSequenceReport,
 } from './lib/engine-report';
 export { createRuleEngine } from './lib/rule-engine';
 export { defineRule } from './lib/define-rule';

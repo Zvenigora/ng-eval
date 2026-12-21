@@ -13,10 +13,11 @@
  *
  * `name`, `description` and `meta` are carried and never read. `triggers` and
  * `onError` are checked and compiled, and `evaluateRule` runs neither: an
- * engine `createRuleEngine` returns reads `triggers` to choose the rules an
- * event runs, and runs a rule's `onError` items after its run for an event
- * fails, unless the event ends before its batch, and after the event's batch
- * fails or is refused with an effect of the rule in it.
+ * engine `createRuleEngine` returns reads `triggers` to choose the top-level
+ * rules an event runs, and runs a rule's `onError` items after its run for an
+ * event fails, unless the facts end its part of the event, or its workflow's
+ * node, before its batch, and after its batch fails or is refused with an
+ * effect of the rule in it.
  */
 export interface Rule {
   /** Any non-empty string; it need not be an identifier. */
@@ -134,7 +135,11 @@ export interface RuleSequence {
   readonly active?: boolean;
   /** A top-level node's only. */
   readonly triggers?: readonly RuleTrigger[];
-  /** `'stop'`, the default, or `'continue'`. */
+  /**
+   * What a child that fails does: under `'stop'`, the default, no later child
+   * runs; under `'continue'`, the next one does. Under either, the sequence
+   * has failed.
+   */
   readonly onError?: 'stop' | 'continue';
   /** At least one. */
   readonly nodes: readonly (RuleNode | readonly Rule[])[];

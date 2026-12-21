@@ -579,7 +579,10 @@ describe('RuleEngine.emit (§ 3.4, R4 to R7, R10, D9)', () => {
     expect(reports).toHaveLength(1);
     const [report] = reports;
     expect(Object.isFrozen(report)).toBe(true);
-    expect(Object.keys(report)).toEqual(['event', 'depth', 'runs', 'effects', 'conflicts', 'outcome', 'onError']);
+    expect(Object.keys(report)).toEqual([
+      'event', 'depth', 'runs', 'effects', 'conflicts', 'outcome', 'onError', 'workflows',
+    ]);
+    expect(report.workflows).toEqual([]);
     expect(report.onError).toEqual({ runs: [], effects: [], conflicts: [], outcome: 'none' });
     expect('error' in report.onError).toBe(false);
     expect(Object.isFrozen(report.onError)).toBe(true);
@@ -1183,6 +1186,28 @@ describe('RuleEngine.emit (§ 3.4, R4 to R7, R10, D9)', () => {
       ]);
     });
 
+    it('throws the value onRun or onError threw as it was thrown, whatever its type, a string among them', () => {
+      const value: unknown = 'nope';
+      const onRun = createRuleEngine({
+        ...PORTS,
+        onRun: () => {
+          throw value;
+        },
+      });
+      expect(thrown(() => onRun.emit('save'))).toBe('nope');
+      const onError = createRuleEngine({
+        facts: () => {
+          throw new Error('facts');
+        },
+        sink,
+        onError: () => {
+          throw value;
+        },
+      });
+      onError.load([{ id: 'a', triggers: [{ event: 'save' }] }]);
+      expect(thrown(() => onError.emit('save'))).toBe('nope');
+    });
+
     it('throws, once the queue is empty, the first value onRun threw for any of its events (D9)', () => {
       const x = new Error('x');
       const { engine, reports } = looping({
@@ -1698,7 +1723,8 @@ describe('RuleEngine.init (§ 3.8, D7, D19, R13)', () => {
     ]);
     expect(reports).toHaveLength(1);
     const [report] = reports;
-    expect(Object.keys(report)).toEqual(['depth', 'runs', 'effects', 'conflicts', 'outcome', 'onError']);
+    expect(Object.keys(report)).toEqual(['depth', 'runs', 'effects', 'conflicts', 'outcome', 'onError', 'workflows']);
+    expect(report.workflows).toEqual([]);
     expect(report.depth).toBe(0);
     expect(report.runs.map(({ id, result }) => [id, result.status])).toEqual([
       ['a', 'completed'],
