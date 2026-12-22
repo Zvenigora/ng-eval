@@ -1,6 +1,6 @@
 # Phase 14 Plan — `@zvenigora/ng-eval-rules` 0.3.0, workflows
 
-**Status: Revision 1, active: steps 1 to 6 done, step 7 next.** Step 1 ran
+**Status: Revision 1, active: steps 1 to 7 done, step 8 next.** Step 1 ran
 [§ 1.3](#13-mechanism-questions-measured)'s measurements again on the maintainer's machine and made
 the plan active.
 
@@ -791,7 +791,7 @@ row of the file named before it.
 | The `ts` block, and the paragraph after it | `readme-examples.spec.ts`, "Workflows: a branch reads the label of the rule before it, and its node what that rule committed and exported" |
 | The report's `workflows`, each kind's fields | `workflow-run.spec.ts`, "holds the top-level rules' batch in the report's own fields, and a frozen tree of each workflow that ran in workflows", "gives workflows, empty, on the report of an event no workflow ran for", "gives the report of a branch that ran, frozen: the case that held, and its node's report, absent when that node is inactive" |
 | The list of a node report's kinds is open | Held by review: `RuleEngineNodeReport`'s JSDoc; no row can fail a promise about a later release |
-| Limits: a trigger's `match` runs no workflow for a payload that is not an object | `workflow-run.spec.ts`, "runs a top-level workflow only when it is active and a trigger names the event and matches the payload, and runs a rule inside it, which has no triggers", for no payload; an array, a function, `null` and a string, for a sequence and a branch, in the reviewing chat's sandbox, not pinned |
+| Limits: a trigger's `match` runs no workflow for a payload that is not an object | `workflow-run.spec.ts`, "runs a top-level workflow only when it is active and a trigger names the event and matches the payload, and runs a rule inside it, which has no triggers", for a payload the `match` does not match; no payload, an array, a function, `null` and a string, for a sequence and a branch, in the reviewing chat's sandbox, not pinned. A top-level rule and a workflow are chosen by one function, `rule-engine.ts`' `triggered()`, which `rule-engine.spec.ts`, "runs a rule by a trigger with a match, an empty one included, only for a payload that is an object, not an array or a function (finding 2)", runs for a rule |
 | Limits: an active rule inside a workflow runs its filter when it is reached | `readme-examples.spec.ts`, "gives NaN for arithmetic on run.fee whose rule was skipped, and completes, in a workflow load accepts"; in an array and as a case's node, in the same sandbox, not pinned |
 | Limits: a read whose source gave nothing is `undefined`; `load` accepts it | `readme-examples.spec.ts`, the row above; `workflow-run.spec.ts`, "gives a run that fails no export: under 'continue', a later node reads undefined (D9)", "gives no export for a run its filter skips, an inactive rule, a case not taken, or a node after a stop", and the label row (R7) above |
 | Limits: a failed workflow's earlier batches stay committed | The `'stop'` and `'continue'` rows above, whose sink was handed the batches before the failed node's and nothing that undoes them |
@@ -841,6 +841,45 @@ row of the file named before it.
 One page under `features/rules/`: a sequence whose second node reads what the first committed, and a
 branch on a label, with the report's tree shown. Claude Code writes it and stops for the
 maintainer's reading ([SR49](../standing-rules.md#sr49)).
+
+- **Outcome** (written 2026-12-21). Two commits. **7a**, 1d00910 (pack `m14-7a`): the page
+  `features/rules/workflow`, "A workflow: a sequence and a branch", its example
+  `workflow.example.ts`, one registry entry, after the engine page's, and its smoke case. It creates
+  an engine with `createRuleEngine` and loads the workflow of the README's `### Workflows` block,
+  `checkout`: a sequence of the rule `discount` and the branch `route`, which chooses its case by
+  the label `discount` gave, and whose rule `vip` reads the discount the sink wrote and the total
+  `discount` exported. It emits `order-placed` once as it opens, and again on each edit of the
+  total, a number input, each time for a new order with no discount and no notification. The page
+  shows the order's discount, the notifications, and the report's `workflows` as a tree, one
+  indented line per node that ran, with a rule's `outcome` and `effects`, and links the README's
+  section.
+
+  The maintainer chose the page's shape before it was written, on 2026-12-21, each as recommended,
+  via the question card, whose wording was Claude's: the README's workflow, fixed in the code, with
+  the total in the data box, `{ "total": 600 }`, where the alternatives were three nodes, the second
+  a rule that reads the committed discount, and the workflow as JSON, with `load`'s problems; an
+  event as the page opens and on each edit, where it was a button; and indented lines with the
+  effects, where it was the lines without them, or the report as JSON. As in the README, what reads
+  the first node's commit is the branch's rule, inside the sequence's second node. The tree's place,
+  under the list and not in it, is Claude's: in the list's second column the effects were cut off.
+
+  The values were read first from the built page, in a headless browser in the reviewing chat's
+  sandbox: as it opens, a discount of 10, `["vip",540]` and case 0; after the total changes to 300,
+  0, `["standard",300]`, case 1, and `none []` for `discount`, which the smoke case had expected as
+  committed until then. No other plumbing: `eval-rules` was already in the demo's lint boundary,
+  footer and assets. The maintainer read the page before the commit, at 600 and at 300 (its pack's
+  `reading.md`). In his window `["standard",300]` wrapped inside its number, beside a long label, as
+  the demo's styles let a value break anywhere: cosmetic, recorded and not taken. The gate on 7a's
+  tree: `eval-core` 3583, `eval-signals` 478, `eval-forms` 589, `eval-rules` 909, `demo` 36 and
+  `eval-template` 1151; doc-links 520 files, 4273 links, 29 published, 0 dangling; release-tags 63
+  rows, 73 tags, all annotated, 0 failing.
+
+  **7b**, this commit: the Outcome, the progress sweep, and Minor 1 of 6b's review, in step 6's
+  table: the row it names for Limits' sentence on a trigger's `match` emits objects alone, and so
+  does not pin an event with no payload, which the table said it did: Claude's error. Its Minor 3:
+  6b's commit does not say that it dropped, from [§ 4](#4-work-breakdown)'s row 6, the clause on
+  `tools/published-links.txt`, which applied only if a link into the repository was added, and none
+  was. No register entry was opened or fixed. Ships in no package.
 
 ### Step 8 — The release commit
 
