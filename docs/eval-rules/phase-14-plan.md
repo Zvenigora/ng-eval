@@ -1,6 +1,6 @@
 # Phase 14 Plan — `@zvenigora/ng-eval-rules` 0.3.0, workflows
 
-**Status: Revision 1, active: steps 1 to 5 done, step 6 next.** Step 1 ran
+**Status: Revision 1, active: steps 1 to 6 done, step 7 next.** Step 1 ran
 [§ 1.3](#13-mechanism-questions-measured)'s measurements again on the maintainer's machine and made
 the plan active.
 
@@ -353,7 +353,7 @@ until step 6.
 | 3 | `sequence`, an array of rules, and the report's tree | `workflow.ts` and its spec, `workflow-run.ts` and its spec (new), `rule-engine.ts` and its spec, `engine-report.ts`, `rule.ts`, the barrel and its specs, the README's engine sections, `CHANGELOG.md` | `eval-rules` 0.3.0 |
 | 4 | `run` and the exports at run time | `evaluate-rule.ts` and its spec, `rule-result.ts`, `workflow-run.ts` and its spec, `rule-engine.ts`, `rule.ts`, `rule-test.ts`, the README's opening, format, evaluation and Events sections, `CHANGELOG.md`; `eval-core`'s `src/public-api.spec.ts`, its `SECURITY.md` allowlist | `eval-rules` 0.3.0 |
 | 5 | `branch`, and `labels` at run time | `workflow-run.ts`, `rule-engine.ts`, `engine-report.ts`, `workflow-run.spec.ts`, the barrel and `src/export-list.spec.ts`, the README's engine options, Events, Failures, report and Limits, `CHANGELOG.md` | `eval-rules` 0.3.0 |
-| 6 | The README, two commits, 6a and 6b | 6a: `compile-rule.ts`, `rule-engine.ts` (`emit`'s JSDoc), `workflow.spec.ts`, `workflow-run.spec.ts`, the README's problem codes and Events, `CHANGELOG.md`; 6b: `modules/eval-rules/README.md`, `readme-examples.spec.ts`, `src/export-list.spec.ts` (`UNDOCUMENTED` emptied), `CHANGELOG.md`, `tools/published-links.txt` if a link into the repository is added | `eval-rules` 0.3.0 |
+| 6 | The README, two commits, 6a and 6b | 6a: `compile-rule.ts`, `rule-engine.ts` (`emit`'s JSDoc), `workflow.spec.ts`, `workflow-run.spec.ts`, the README's problem codes and Events, `CHANGELOG.md`; 6b: `modules/eval-rules/README.md`, `readme-examples.spec.ts`, `rule-test.spec.ts`, `workflow.spec.ts`, `src/export-list.spec.ts` (`UNDOCUMENTED` emptied), `CHANGELOG.md` | `eval-rules` 0.3.0 |
 | 7 | The demo page | Under `apps/demo/src/app/features/rules/`: one page and its spec, `registry.ts`, and the files Phase 13's step 8 changed | No package: the demo ships in none |
 | 8 | The release commit | The previous release commit's list (`eval-rules` 0.2.0's, 19926d7), adapted | The release, `eval-rules` 0.3.0 |
 | 9 | The post-publish record | As Phase 13's step 10 | No package |
@@ -771,6 +771,70 @@ README's section on workflows, the step's Outcome and the state lines.
   "Workflow nodes in a rule engine's `load`", and "A branch runs" loses its clause
   ([SR11](../standing-rules.md#sr11)). `eval-rules`' count is 905; the other projects' do not move.
   Ships in `eval-rules` 0.3.0.
+
+**Claim → witness** ([SR21](../standing-rules.md#sr21)), for 6b. Each row is a sentence, or a
+paragraph, of the README's new, moved or changed text, and the rows that run it; a quoted title is a
+row of the file named before it.
+
+| README sentence | Witness |
+| :--- | :--- |
+| Intro, and the engine's opening: a set of rules and workflows, run for a host's events | `workflow-run.spec.ts`, "commits the top-level rules' batch first, then each matching workflow's batches, in the set's order, and calls onRun once" |
+| Security: a guard is an `eval-core` expression, given the facts, the event, the functions, `run` and `labels` | `workflow-run.spec.ts`, "reads in a guard the event, run.<name>, a completed rule's labels, by member and by computed member, and the declared functions" |
+| The format: a guard refuses a label `eval-core` refuses to read | `workflow.spec.ts`, "gives refused-name for a label eval-core refuses with its rule and decision in the workflow, once however often a guard reads it, and loads both with no guard that reads it (D14)", and the guard rows "refuses %s in a guard", one a name that `Object.prototype` does not hold |
+| The types named: the format's, a node's and a report's | `export-list.spec.ts`, "names every export in a code span of the package README, or allowlists it", with `UNDOCUMENTED` empty |
+| A sequence: its children in order, an inactive one never; each child's own `facts` and batch | `workflow-run.spec.ts`, "calls facts before each node of a sequence, after the sink took the batch before it, and hands the sink one batch per node", "runs an array of rules against one call of facts, and hands the sink their effects as one batch", "leaves out of the report an inactive rule, an array none of whose rules is active, and an inactive sequence, and calls no facts for them" |
+| `run.<name>`: which runs' exports, whatever became of the batch, none across workflows or events | `workflow-run.spec.ts`, "gives a node the exports of each earlier node of its workflow, a nested sequence's both ways", "gives an array's rules the exports of the nodes before it, and a later node the array's", "keeps a node's exports whatever became of its batch: refused, or failed by the sink (R6)", "starts each top-level workflow, and each event, with no export" |
+| What fails a child and a sequence; `'stop'` and `'continue'` | `workflow-run.spec.ts`, "under 'stop', the default, runs the onError batch of a node whose run failed, with the node's facts, and no later node", "under 'stop', runs the onError batch of a node whose batch the engine refused, as onConflict is 'error', and no later node (R14)", "under 'stop', fails a node whose sink returns a thenable, and runs no later node (M6)", "under 'continue', runs the next node after one that failed, and the sequence has failed", "fails a nested sequence's node of the outer one when a child of it failed, under 'continue' too, so that the outer one stops after it", "ends a node when the facts throw before it: the node's report says so, it runs no onError section, no later node runs, and onError hears of it, naming the sequence" |
+| A branch: the first case that holds, no later guard; no case held; a case's node, an inactive one never | `workflow-run.spec.ts`, "runs the node of the first case whose guard is truthy, and evaluates no later guard", "runs a case with no if when no earlier guard holds, and nothing, failing nothing, when no case holds", "runs a branch nested in a sequence, and a sequence or a branch as a case node, inactive ones never" |
+| What a guard reads, and when `facts` is called for it | `workflow-run.spec.ts`, "calls facts once for a branch, before its first guard, and not at all when its first case has no if", "refuses a guard's write into the facts, failing the branch, phase 'guard'", "gives undefined, with no throw, for a label of a rule that failed, was skipped, is inactive, or whose decision matched no case (R7)", "starts each top-level workflow's labels empty, for each event", and Security's row above |
+| What fails a branch | `workflow-run.spec.ts`, "fails the branch when a guard throws: onError hears of it, phase 'guard', naming the branch, and no later guard or node runs", "fails the branch when a guard gives a Promise, phase 'guard', the promise the error's cause", "fails the branch when the facts fail before its first guard, phase 'facts', naming the branch", "fails the branch when the node it ran failed, naming the branch in the node's failure, and stops the sequence holding it" |
+| The `ts` block, and the paragraph after it | `readme-examples.spec.ts`, "Workflows: a branch reads the label of the rule before it, and its node what that rule committed and exported" |
+| The report's `workflows`, each kind's fields | `workflow-run.spec.ts`, "holds the top-level rules' batch in the report's own fields, and a frozen tree of each workflow that ran in workflows", "gives workflows, empty, on the report of an event no workflow ran for", "gives the report of a branch that ran, frozen: the case that held, and its node's report, absent when that node is inactive" |
+| The list of a node report's kinds is open | Held by review: `RuleEngineNodeReport`'s JSDoc; no row can fail a promise about a later release |
+| Limits: a trigger's `match` runs no workflow for a payload that is not an object | `workflow-run.spec.ts`, "runs a top-level workflow only when it is active and a trigger names the event and matches the payload, and runs a rule inside it, which has no triggers", for no payload; an array, a function, `null` and a string, for a sequence and a branch, in the reviewing chat's sandbox, not pinned |
+| Limits: an active rule inside a workflow runs its filter when it is reached | `readme-examples.spec.ts`, "gives NaN for arithmetic on run.fee whose rule was skipped, and completes, in a workflow load accepts"; in an array and as a case's node, in the same sandbox, not pinned |
+| Limits: a read whose source gave nothing is `undefined`; `load` accepts it | `readme-examples.spec.ts`, the row above; `workflow-run.spec.ts`, "gives a run that fails no export: under 'continue', a later node reads undefined (D9)", "gives no export for a run its filter skips, an inactive rule, a case not taken, or a node after a stop", and the label row (R7) above |
+| Limits: a failed workflow's earlier batches stay committed | The `'stop'` and `'continue'` rows above, whose sink was handed the batches before the failed node's and nothing that undoes them |
+| Limits: a workflow runs through an engine alone | `compile-rule.spec.ts`, the row titled "a kind of a workflow node"; `rule-test.spec.ts`, "throws for a run in given, which evaluateRule's input takes, and runs a rule over a run that holds no member (R15)" |
+
+- **Outcome** (6b, m14-6b, written 2026-12-21; 6a's is above). The README gains `### Workflows`,
+  after Events: `RuleNode`, `RuleSequence`, `RuleBranch` and `RuleBranchCase`, named with links to
+  the format and to `load`'s checks; the paragraphs on a sequence and a branch, moved from Events as
+  steps 3 to 5 wrote them, where Events keeps which workflows run, in what order, and what follows;
+  and one `ts` block, a sequence whose second node, a branch, reads the label the first rule gave,
+  and whose case's rule reads what that rule committed and exported, its report's tree printed, with
+  its case in `readme-examples.spec.ts`. The report's `workflows` names its four types and says that
+  the list of kinds is open, and Compilation's list of types gains `RuleExport`, so
+  `src/export-list.spec.ts`' `UNDOCUMENTED` is emptied and its `pending-readme` reason removed.
+
+  Limits gains three entries: D9's `undefined`, R15's engine alone, and, Claude's addition, that a
+  failed workflow's earlier batches stay committed. The rest of the step's list was reached before:
+  D1's sync sink, whose sentence is about every batch, R9's places, in the names' limit, and R10, in
+  the format's table. Sentences workflows made incomplete, found in this step's pre-flight and not
+  in [§ 3.10](#310-the-package)'s list: the opening line and `createRuleEngine`'s "a set of rules";
+  Security's "a rule's expressions", as a guard is one too and reads `labels`; the format's list of
+  what a guard refuses, which left out D14's label; and Limits' on a trigger's `match`, which
+  selects a workflow too, and on a filter, which runs in a workflow with no trigger.
+
+  Rows: the block's case; one on `run.fee + 1`, `NaN`, where `fee`'s rule was skipped; one on `run`
+  in `runRuleTest`'s `given`, refused, which no row ran (R15); and, from Minor 1 of 6a's review, a
+  guard's `labels.r.prototype`, as every name 6a's rows refuse is one `Object.prototype` holds, so
+  that a check by those names passed them. The probes, P0 to P8, each alone on
+  `readme-examples.spec.ts`, `workflow.spec.ts`, `rule-test.spec.ts` and `src/export-list.spec.ts`,
+  every new case red under at least one: that check; the rules of an event reading one call of
+  `facts`; guards reading no label; nodes reading no export; a read of a name `run` does not hold
+  failing the run, D9's alternative; `runRuleTest` taking `run`; the README naming no `RuleExport`;
+  and its block not counted. Claude's hand counts, written first, matched the sandbox mirror's. 6a's
+  Minor 2, that its row on a rule in the workflow reads the code and the path and not the message,
+  which the guard rows read, is recorded and not taken.
+
+  The CHANGELOG's `[Unreleased]` gains, under Changed, "The README documents workflows"
+  ([SR11](../standing-rules.md#sr11)). `CLAUDE.md`, `ROADMAP.md`, `docs/README.md`,
+  `docs/backlog-in-flight.md`, `docs/release-history.md` and this plan say steps 1 to 6 done and
+  step 7 next. The gate on the final tree: `eval-core` 3583, `eval-signals` 478, `eval-forms` 589,
+  `eval-rules` 909, `demo` 35 and `eval-template` 1151; doc-links 518 files, 4273 links, 29
+  published, 0 dangling; release-tags 63 rows, 73 tags, all annotated, 0 failing. Ships in
+  `eval-rules` 0.3.0.
 
 ### Step 7 — The demo page
 

@@ -86,6 +86,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **`evaluateRule`'s and `evaluateInit`'s input messages** name `run`: an input that is not an
   object is refused as one that "takes an input object, { facts, event?, functions?, run? }", and an
   own key `RuleInput` does not name with "it takes facts, event, functions and run".
+- **The README documents workflows**: a section on sequences and branches, with an example whose
+  branch reads a label, and whose later rule reads an export and what the first rule's batch
+  committed; the format's and the report's new types, by name; that a branch's guards are
+  `eval-core` expressions, under Security; and, under Limits, a read whose source gave nothing, the
+  batches a failed workflow leaves committed, and that a workflow runs through an engine alone.
 
 ### Fixed
 - **`emit`'s `@throws`.** 0.2.0's JSDoc put the first value `onRun` or `onError` threw under

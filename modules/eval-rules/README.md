@@ -2,7 +2,7 @@
 
 Rules for [`@zvenigora/ng-eval-core`](https://github.com/zvenigora/ng-eval/tree/master/modules/eval-core#readme)
 expressions: a rule compiled once and evaluated to a result, and an engine that runs a set of rules
-for the events a host emits and hands their effects to the host.
+and workflows for the events a host emits and hands their effects to the host.
 
 The [demo site](https://zvenigora.github.io/ng-eval/) runs examples from this README in the browser,
 each page with a link to the section it comes from.
@@ -40,11 +40,12 @@ in the context runs with the host's privileges.
 [`SECURITY.md`](https://github.com/zvenigora/ng-eval/blob/master/SECURITY.md) covers the threat
 model, the protections the code has, and where they stop.
 
-**Rule text is untrusted.** A rule's expressions are `eval-core` expressions, and `SECURITY.md`
-applies to them as to any; what a run is given reaches them as the facts, the event, the functions
-and `run`. **The functions are the boundary**: each is the host's own code and runs with the
-host's privileges, whatever arguments a rule passes it, so give a rule only the functions you
-would let its author call.
+**Rule text is untrusted.** A rule's expressions, and a branch's guards, are `eval-core`
+expressions, and `SECURITY.md` applies to them as to any; what a run or a guard is given reaches
+them as the facts, the event, the functions and `run`, and a guard reads `labels` too. **The
+functions are the boundary**: each is the host's own code and runs with the host's privileges,
+whatever arguments a rule or a guard passes it, so give either only the functions you would let its
+author call.
 
 ## Quick start
 
@@ -147,11 +148,13 @@ holds rules only, and a case with no `if` is the last, a case after it `unreacha
 `if`, its guard, is one expression, statements off, compiled with the engine's `colonIdentifiers`,
 functions and effects: it reads the facts, `event`, `run.<name>` or `run?.<name>`, a label as
 `labels.<ruleId>.<decision>`, or `labels['<ruleId>'].<decision>` for an id that is not an
-identifier, and the declared functions, and refuses `calc`, `error`, an effect and any other use of
-`labels`, `labels?.<ruleId>` and `labels.<ruleId>?.<decision>` among them. A sequence's `onError` is
-`'stop'`, the default, or `'continue'`. A workflow node may hold `name`, `description`, `meta` and
-`active`, as a rule may, and a top-level one `triggers`, as a rule's. A workflow nests at most 32
-nodes deep, the top-level node the first, and an array of rules counts as one node.
+identifier, and the declared functions, and refuses `calc`, `error`, an effect, a label `eval-core`
+refuses to read, as it refuses `toString`, and any other use of `labels`, `labels?.<ruleId>` and
+`labels.<ruleId>?.<decision>` among them. A sequence's `onError` is `'stop'`, the default, or
+`'continue'`. A workflow node may hold `name`, `description`, `meta` and `active`, as a rule may,
+and a top-level one `triggers`, as a rule's. A workflow nests at most 32 nodes deep, the top-level
+node the first, and an array of rules counts as one node. [Workflows](#workflows) says how an event
+runs them.
 
 A `match` is a pattern with no operators. A scalar matches a value `===` to it. An array is
 any-of: it matches a value that one of its elements matches, and an array that holds such a
@@ -164,8 +167,9 @@ JSON can write, and no `NaN` or infinity.
 
 `compileRule` checks a rule and compiles it, and `defineRule` types a rule written in TypeScript.
 The format's types are `Rule`, `RuleTrigger`, `RuleFilter`, `RuleCalculation`, `RuleDecision`,
-`RuleDecisionCase` and `RuleOutput`; `compileRule` takes a `CompileRuleOptions` and returns a
-`CompileRuleResult`, which holds a `CompiledRule` or a list of `RuleProblem` values.
+`RuleDecisionCase`, `RuleOutput` and `RuleExport`, and a workflow's are in [Workflows](#workflows);
+`compileRule` takes a `CompileRuleOptions` and returns a `CompileRuleResult`, which holds a
+`CompiledRule` or a list of `RuleProblem` values.
 
 ```ts
 import { compileRule, defineRule } from '@zvenigora/ng-eval-rules';
@@ -415,9 +419,9 @@ registry.compile(text, '2') === first; // false: compiled again
 
 ## The engine — `createRuleEngine`
 
-`createRuleEngine(options)` returns a `RuleEngine`, which holds a set of rules and runs them for the
-events the host emits: the rules record effects, and the engine hands them to the host, which
-performs them. Its options, a `RuleEngineOptions`, are:
+`createRuleEngine(options)` returns a `RuleEngine`, which holds a set of rules and workflows and
+runs them for the events the host emits: the rules record effects, and the engine hands them to the
+host, which performs them. Its options, a `RuleEngineOptions`, are:
 
 - `facts` and `sink`, its two ports, each a required function: `facts` is called for the facts the
   rules of an event, and a branch's guards, read, and `sink` is handed the effects the rules record,
@@ -481,33 +485,9 @@ thenable, fails the batch, and what it committed is unknown: the sink is synchro
 release, and the engine neither awaits a promise nor calls a `then`.
 
 Then each active top-level workflow, a sequence or a branch, one of whose `triggers` matches the
-event runs, as a rule's does, in the set's order. A sequence runs its children in order, an inactive
-one never. A child that is a rule, or an array of rules, runs as the top-level rules do, its active
-rules alone: with its own call of `facts`, made once the child before it has ended, so that it reads
-what that child committed, and its own batch, handed to `sink` as one. Each of its rules reads as
-`run.<name>` the exports of each run that completed in a node of its top-level workflow that ran
-before it, at any depth, whatever became of that node's batch: a name no such run exported, as its
-rule failed, was skipped or did not run, reads `undefined`, and each top-level workflow's run starts
-with no export, for each event. A child fails when a run in it fails, its batch fails or is refused,
-or the facts end it, and a sequence fails when a child of it fails. After a child fails, a sequence
-whose `onError` is `'stop'`, the default, runs no later child, and one whose `onError` is
-`'continue'` runs the next.
-
-A branch reads its cases in order, and runs the node of the first that holds, as a sequence runs a
-child, an inactive one never; no later case's guard is evaluated. A case with no `if` holds when it
-is reached, and a case with a guard when the guard's value is truthy. Before the first guard,
-`facts` is called once, and each guard reads those facts, read-only, as a rule's run does; the event
-as `event`; as `run.<name>` the exports a rule in the branch's place reads; the engine's functions;
-and as `labels.<ruleId>.<decision>` the label the rule of that `id` gave once its run completed in a
-node of its top-level workflow that ran before the branch: a rule whose run failed, was skipped or
-did not run, and a decision that matched no case, read `undefined`, and a top-level workflow's run
-starts with no label, for each event. When no case holds, the branch runs nothing, and has not
-failed. A guard that throws, as one that writes into the facts does, or whose value is a `Promise`,
-and facts that fail before the first guard, fail the branch, and so does the node it ran when that
-node fails.
-
-A workflow that fails ends alone: the event's later workflows run. `onRun` is called last, once,
-with the event's report. `emit` throws a `TypeError` for a `name` that is not a string, or is empty.
+event runs, as a rule's does, in the set's order. [Workflows](#workflows) says how each runs. A
+workflow that fails ends alone: the event's later workflows run. `onRun` is called last, once, with
+the event's report. `emit` throws a `TypeError` for a `name` that is not a string, or is empty.
 
 ```ts
 import { createRuleEngine } from '@zvenigora/ng-eval-rules';
@@ -565,6 +545,118 @@ batches;
 
 The first event's payload matches `vip`'s trigger, so both rules run, and their effects are one
 batch; the second event has no payload, so only `tier` runs.
+
+### Workflows
+
+A workflow is a sequence or a branch, with the nodes inside it. `RuleNode` is the type of a node: a
+`Rule`, a `RuleSequence` or a `RuleBranch`, whose cases are typed `RuleBranchCase`.
+[The rule format](#the-rule-format) lists their fields, and [Loading](#loading--load) what `load`
+checks of them.
+
+A sequence runs its children in order, an inactive one never. A child that is a rule, or an array of
+rules, runs as the top-level rules do, its active rules alone: with its own call of `facts`, made
+once the child before it has ended, so that it reads what that child committed, and its own batch,
+handed to `sink` as one. Each of its rules reads as `run.<name>` the exports of each run that
+completed in a node of its top-level workflow that ran before it, at any depth, whatever became of
+that node's batch: a name no such run exported, as its rule failed, was skipped or did not run,
+reads `undefined`, and each top-level workflow's run starts with no export, for each event. A child
+fails when a run in it fails, its batch fails or is refused, or the facts end it, and a sequence
+fails when a child of it fails. After a child fails, a sequence whose `onError` is `'stop'`, the
+default, runs no later child, and one whose `onError` is `'continue'` runs the next.
+
+A branch reads its cases in order, and runs the node of the first that holds, as a sequence runs a
+child, an inactive one never; no later case's guard is evaluated. A case with no `if` holds when it
+is reached, and a case with a guard when the guard's value is truthy. Before the first guard,
+`facts` is called once, and each guard reads those facts, read-only, as a rule's run does; the event
+as `event`; as `run.<name>` the exports a rule in the branch's place reads; the engine's functions;
+and as `labels.<ruleId>.<decision>` the label the rule of that `id` gave once its run completed in a
+node of its top-level workflow that ran before the branch: a rule whose run failed, was skipped or
+did not run, and a decision that matched no case, read `undefined`, and a top-level workflow's run
+starts with no label, for each event. When no case holds, the branch runs nothing, and has not
+failed. A guard that throws, as one that writes into the facts does, or whose value is a `Promise`,
+and facts that fail before the first guard, fail the branch, and so does the node it ran when that
+node fails.
+
+```ts
+import { createRuleEngine } from '@zvenigora/ng-eval-rules';
+import type { RuleEngineNodeReport, RuleNode } from '@zvenigora/ng-eval-rules';
+
+const order = { total: 600, discount: 0 };
+const notices: unknown[] = [];
+const trees: string[][] = [];
+
+const tree = (node: RuleEngineNodeReport): string[] => {
+  switch (node.kind) {
+    case 'sequence':
+      return [node.id, ...node.nodes.flatMap(tree)];
+    case 'branch':
+      return [`${node.id}, case ${node.case}`, ...(node.node ? tree(node.node) : [])];
+    case 'rule':
+      return [`${node.id}, ${node.outcome}`];
+    default:
+      return [node.kind];
+  }
+};
+
+const engine = createRuleEngine({
+  facts: () => ({ order: { ...order } }),
+  sink: (effects) => {
+    for (const { name, args } of effects) {
+      if (name === 'setDiscount') {
+        order.discount = args[0] as number;
+      } else {
+        notices.push(args);
+      }
+    }
+  },
+  effects: { setDiscount: { key: () => 'discount' }, notify: {} },
+  onRun: (report) => {
+    trees.push(...(report.workflows ?? []).map(tree));
+  },
+});
+
+const notice = (id: string, item: string) => ({
+  id,
+  decisions: [{ name: 'send', cases: [{ value: true }] }],
+  outputs: [{ on: { decision: 'send', is: true }, items: [item] }],
+});
+const checkout: RuleNode = {
+  kind: 'sequence',
+  id: 'checkout',
+  triggers: [{ event: 'order-placed' }],
+  nodes: [
+    {
+      id: 'discount',
+      decisions: [
+        { name: 'tier', cases: [{ if: 'order.total >= 500', value: 'gold' }, { value: 'standard' }] },
+      ],
+      outputs: [{ on: { decision: 'tier', is: 'gold' }, items: ['setDiscount(10)'] }],
+      exports: [{ name: 'gross', value: 'order.total' }],
+    },
+    {
+      kind: 'branch',
+      id: 'route',
+      cases: [
+        {
+          if: "labels.discount.tier === 'gold'",
+          node: notice('vip', 'notify("vip", run.gross * (100 - order.discount) / 100)'),
+        },
+        { node: notice('standard', 'notify("standard", run.gross)') },
+      ],
+    },
+  ],
+};
+engine.load([checkout]).ok; // true
+
+engine.emit('order-placed');
+order.discount; // 10
+notices;        // [['vip', 540]]
+trees;          // [['checkout', 'discount, committed', 'route, case 0', 'vip, committed']]
+```
+
+The sink takes the first rule's batch before the branch calls `facts`, so `vip` reads the new
+`order.discount`, and the total the first rule exported as `run.gross`. The guard reads the label
+`discount` gave its decision `tier`, and the second case is not reached.
 
 ### The queue and the loop guard
 
@@ -737,17 +829,19 @@ fields:
   rules' batch;
 - `error`, what refused or ended the event, or ended its top-level rules or failed or refused their
   batch, and absent otherwise;
-- `workflows`, the report of each top-level workflow that ran, in the set's order, on every report,
-  and empty when none ran and for an `init()` call. A sequence's holds its `kind`, `id`, `failed`,
-  `nodes`, the report of each child that ran, in order, and `stopped`, whether a failure under
-  `'stop'` ended it; a branch's holds its `kind`, `id`, `failed`, `case`, the index of the case that
+- `workflows`, a `RuleEngineNodeReport` for each top-level workflow that ran, in the set's order, on
+  every report, and empty when none ran and for an `init()` call. A sequence's, a
+  `RuleEngineSequenceReport`, holds its `kind`, `id`, `failed`, `nodes`, the report of each child
+  that ran, in order, and `stopped`, whether a failure under `'stop'` ended it; a branch's, a
+  `RuleEngineBranchReport`, holds its `kind`, `id`, `failed`, `case`, the index of the case that
   held, absent when none did or the branch failed before one did, `node`, the report of that case's
   node, absent when the node did not run, and `error`, what the facts or a guard threw, present only
-  when one failed the branch; a rule's or an array's holds its `kind`, `'rule'` or `'rules'`, the
-  rule's `id`, absent for an array, `failed`, and `runs`, `effects`, `conflicts`, `outcome`,
-  `onError` and `error`, as the report's own are for the top-level rules.
+  when one failed the branch; a rule's or an array's, a `RuleEngineBatchReport`, holds its `kind`,
+  `'rule'` or `'rules'`, the rule's `id`, absent for an array, `failed`, and `runs`, `effects`,
+  `conflicts`, `outcome`, `onError` and `error`, as the report's own are for the top-level rules.
 
-The list of outcomes is open: a later release may add one, so a host handles one it does not know.
+The list of outcomes and the list of a node report's kinds are open: a later release may add to
+either, so a host handles an outcome or a kind it does not know.
 
 ## Limits
 
@@ -807,10 +901,23 @@ The list of outcomes is open: a later release may add one, so a host handles one
   workflow reaches it.
 - **A trigger's `match` needs a payload that is an object.** A trigger's `match` is an object, even
   an empty one, and matches only an object that is not an array or a function: an event with no
-  payload, or with one that is not such an object, runs no rule by a trigger that has a `match`.
-- **A filter runs on every event that selects its rule.** The triggers choose which active rules run
-  for an event, and each rule they choose runs its filter, its `when` included, on that event, as
-  `evaluateRule` runs it: a filter's cost is paid on every event that selects its rule.
+  payload, or with one that is not such an object, runs no rule and no workflow by a trigger that
+  has a `match`.
+- **A filter runs on every event that selects its rule.** The triggers choose which active top-level
+  rules run for an event, and each rule they choose runs its filter, its `when` included, on that
+  event, as `evaluateRule` runs it: a filter's cost is paid on every event that selects its rule. An
+  active rule inside a workflow runs its filter in the same way, each time its workflow reaches it.
+- **A read whose source gave nothing is `undefined`.** In a workflow, `run.<name>`, and a guard's
+  `labels.<ruleId>.<decision>`, read `undefined`, with no error, when the run of the rule that
+  exports the name, or makes the decision, failed or was skipped, or the rule did not run, and so
+  does a label whose decision matched no case: `run.fee + 1` is then `NaN`. `load` refuses a read
+  that no node able to run before it provides, and not one whose source may not run.
+- **A failed workflow's earlier batches stay committed.** Each child that is a rule, or an array of
+  rules, has its own batch, and the engine undoes none: when a later child fails, what the sink
+  committed for the earlier ones stands.
+- **A workflow runs through an engine alone.** `compileRule` compiles no sequence and no branch.
+  `evaluateRule` runs one rule of a workflow, with the `run` its input gives; `runRuleTest` throws
+  for a `run` in `given`, so a rule it runs reads a `run` that holds no member.
 - **The sink is synchronous.** A sink that returns a thenable, a promise included, fails its batch:
   the engine calls no `then`, and what the sink committed is unknown. The error's message says that
   async commit is planned for a later release.

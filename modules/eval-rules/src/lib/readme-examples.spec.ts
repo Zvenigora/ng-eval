@@ -12,11 +12,13 @@ import {
   RuleRegistry,
   runRuleTest,
   type RuleEngineErrorPhase,
+  type RuleEngineNodeReport,
   type RuleEngineReport,
+  type RuleNode,
 } from '../public-api';
 
 /** The ` ```ts ` fences in `modules/eval-rules/README.md`. */
-const README_TS_BLOCKS = 8;
+const README_TS_BLOCKS = 9;
 
 /** The ` ```sh ` fences in the same file. */
 const README_SH_BLOCKS = 1;
@@ -46,7 +48,8 @@ const README_SH_BLOCKS = 1;
  * 6. `## Caching — RuleRegistry`, its one block: one case.
  * 7. `### Events — emit`, under `## The engine — createRuleEngine`, its one
  *    block: one case.
- * 8. `### Failures`, under the same section, its one block: one case.
+ * 8. `### Workflows`, under the same section, its one block: one case.
+ * 9. `### Failures`, under the same section, its one block: one case.
  *
  * Not executed: the `sh` block, `npm install`.
  *
@@ -56,14 +59,16 @@ const README_SH_BLOCKS = 1;
  * never matches a function; and the result's `calc` and `labels` are frozen,
  * its `trace` there and its `error` on a failed run alone, on every status.
  *
- * The engine's other subsections have no block: `rule-engine.spec.ts` and
- * `engine-batch.spec.ts` witness their sentences, and the engine's limits.
+ * The engine's other subsections have no block: `rule-engine.spec.ts`,
+ * `engine-batch.spec.ts` and `workflow.spec.ts` witness their sentences, and,
+ * with `workflow-run.spec.ts`, a workflow's and the engine's limits.
  *
  * `## Limits` has no block either. Its cases witness the limits no other row
  * runs: a name the facts do not hold, and a member of `undefined` or `null`,
  * read `undefined`; a rule calls a function the facts or the event hold,
  * undeclared; and a host function whose source text names `globalThis` fails
- * the run, declared or held by the facts.
+ * the run, declared or held by the facts; and arithmetic on a `run.<name>`
+ * whose rule was skipped gives `NaN`, and completes.
  *
  * ## Substitutions, everything this file supplies that the README does not print
  *
@@ -74,8 +79,9 @@ const README_SH_BLOCKS = 1;
  *    case asserts each. `calc` and `labels` are frozen and have null
  *    prototypes, which the comments do not print; `toEqual` compares their
  *    keys and values. The engine's blocks print `runs`, `batches`, `phases`
- *    and the first report's `outcome` and `conflicts`, each asserted; the
- *    batches are frozen, which the comments do not print.
+ *    and the first report's `outcome` and `conflicts`, and the workflow's
+ *    `order.discount`, `notices` and `trees`, each asserted; the batches are
+ *    frozen, which the comments do not print.
  */
 describe('documented examples', () => {
   describe('Quick start', () => {
@@ -329,6 +335,80 @@ describe('documented examples', () => {
       ]);
     });
 
+    it("Workflows: a branch reads the label of the rule before it, and its node what that rule committed and exported", () => {
+      const order = { total: 600, discount: 0 };
+      const notices: unknown[] = [];
+      const trees: string[][] = [];
+
+      const tree = (node: RuleEngineNodeReport): string[] => {
+        switch (node.kind) {
+          case 'sequence':
+            return [node.id, ...node.nodes.flatMap(tree)];
+          case 'branch':
+            return [`${node.id}, case ${node.case}`, ...(node.node ? tree(node.node) : [])];
+          case 'rule':
+            return [`${node.id}, ${node.outcome}`];
+          default:
+            return [node.kind];
+        }
+      };
+
+      const engine = createRuleEngine({
+        facts: () => ({ order: { ...order } }),
+        sink: (effects) => {
+          for (const { name, args } of effects) {
+            if (name === 'setDiscount') {
+              order.discount = args[0] as number;
+            } else {
+              notices.push(args);
+            }
+          }
+        },
+        effects: { setDiscount: { key: () => 'discount' }, notify: {} },
+        onRun: (report) => {
+          trees.push(...(report.workflows ?? []).map(tree));
+        },
+      });
+
+      const notice = (id: string, item: string) => ({
+        id,
+        decisions: [{ name: 'send', cases: [{ value: true }] }],
+        outputs: [{ on: { decision: 'send', is: true }, items: [item] }],
+      });
+      const checkout: RuleNode = {
+        kind: 'sequence',
+        id: 'checkout',
+        triggers: [{ event: 'order-placed' }],
+        nodes: [
+          {
+            id: 'discount',
+            decisions: [
+              { name: 'tier', cases: [{ if: 'order.total >= 500', value: 'gold' }, { value: 'standard' }] },
+            ],
+            outputs: [{ on: { decision: 'tier', is: 'gold' }, items: ['setDiscount(10)'] }],
+            exports: [{ name: 'gross', value: 'order.total' }],
+          },
+          {
+            kind: 'branch',
+            id: 'route',
+            cases: [
+              {
+                if: "labels.discount.tier === 'gold'",
+                node: notice('vip', 'notify("vip", run.gross * (100 - order.discount) / 100)'),
+              },
+              { node: notice('standard', 'notify("standard", run.gross)') },
+            ],
+          },
+        ],
+      };
+      expect(engine.load([checkout]).ok).toBe(true);
+
+      engine.emit('order-placed');
+      expect(order.discount).toBe(10);
+      expect(notices).toEqual([['vip', 540]]);
+      expect(trees).toEqual([['checkout', 'discount, committed', 'route, case 0', 'vip, committed']]);
+    });
+
     it("Failures: refuses the conflicting batch under onConflict 'error', and commits the onError sections' batch", () => {
       const batches: unknown[] = [];
       const phases: RuleEngineErrorPhase[] = [];
@@ -414,6 +494,36 @@ describe('documented examples', () => {
         ['failed', 'Function call blocked for security reasons: host'],
         ['failed', 'Function call blocked for security reasons: host'],
       ]);
+    });
+
+    it('gives NaN for arithmetic on run.fee whose rule was skipped, and completes, in a workflow load accepts', () => {
+      const reports: RuleEngineReport[] = [];
+      const engine = createRuleEngine({
+        facts: () => ({ express: false }),
+        sink: () => undefined,
+        onRun: (report) => {
+          reports.push(report);
+        },
+      });
+      const nodes: RuleNode = {
+        kind: 'sequence',
+        id: 'fees',
+        triggers: [{ event: 'save' }],
+        nodes: [
+          { id: 'fee', filter: { when: 'express' }, exports: [{ name: 'fee', value: '5' }] },
+          { id: 'total', calculations: [{ name: 'total', value: 'run.fee + 1' }] },
+        ],
+      };
+      expect(engine.load([nodes]).ok).toBe(true);
+
+      engine.emit('save');
+      const [fees] = reports[0].workflows ?? [];
+      const runs = fees.kind === 'sequence' ? fees.nodes.flatMap((node) => ('runs' in node ? node.runs : [])) : [];
+      expect(runs.map((run) => [run.id, run.result.status])).toEqual([
+        ['fee', 'skipped'],
+        ['total', 'completed'],
+      ]);
+      expect(Number.isNaN(runs[1].result.calc['total'])).toBe(true);
     });
   });
 });

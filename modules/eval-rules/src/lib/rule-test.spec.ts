@@ -1,4 +1,5 @@
 import { compileRule, type CompileRuleOptions, type CompiledRule } from './compile-rule';
+import { evaluateRule } from './evaluate-rule';
 import { runRuleTest, type RuleTest } from './rule-test';
 
 // The Phase 12 plan's step 6, its first two exit criteria and 12.6b's
@@ -576,6 +577,21 @@ describe('runRuleTest: check 2, the shape of the test, its given and its expect'
       () => runRuleTest(orderRule(), { ruleId: 'order', given, expect: {} }),
       "runRuleTest's given has no field functions: pass the functions as runRuleTest's third argument."
     );
+  });
+
+  it("throws for a run in given, which evaluateRule's input takes, and runs a rule over a run that holds no member (R15)", () => {
+    const compiled = compileRule({ id: 'reads', calculations: [{ name: 'x', value: 'run.fee' }] });
+    if (!compiled.ok) {
+      throw new Error('expected the rule to compile');
+    }
+    const given = { facts: {}, run: { fee: 5 } };
+    typeError(
+      () => runRuleTest(compiled.rule, { ruleId: 'reads', given, expect: {} }),
+      "runRuleTest's given has no field run: it takes facts and event."
+    );
+    expect(evaluateRule(compiled.rule, given).calc['x']).toBe(5);
+    const { result } = runRuleTest(compiled.rule, { ruleId: 'reads', given: { facts: {} }, expect: {} });
+    expect([result.status, result.calc['x']]).toEqual(['completed', undefined]);
   });
 
   it('throws for a field the test, its given or its expect inherits', () => {

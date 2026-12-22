@@ -464,6 +464,12 @@ describe('RuleEngine.load: a branch\'s guard (R8)', () => {
       'refused-name',
       REFUSED('labels["r-2"].valueOf', 'valueOf'),
     ],
+    [
+      'a label of such a decision whose name Object.prototype does not hold',
+      'labels.r.prototype',
+      'refused-name',
+      REFUSED('labels.r.prototype', 'prototype'),
+    ],
     ['an empty guard', '', 'empty-expression', 'The expression is empty.'],
   ];
 
