@@ -47,6 +47,8 @@ const deciding = (id: string, fields: Record<string, unknown> = {}) =>
 const reading = (id: string, expression: string) => ({ id, calculations: [{ name: 'x', value: expression }] });
 const LABELS = (how: string) =>
   `A guard reads labels only as labels.<ruleId>.<decision>, or labels['<ruleId>'].<decision>, and here it is ${how}.`;
+const REFUSED = (read: string, name: string) =>
+  `eval-core refuses the read ${read}: Access to dangerous property "${name}" is blocked for security reasons`;
 
 describe('RuleEngine.load: a tree of nodes (the Phase 14 plan\'s § 3.3)', () => {
   it('loads a sequence, a branch and an array of rules at each depth, beside a rule', () => {
@@ -438,12 +440,54 @@ describe('RuleEngine.load: a branch\'s guard (R8)', () => {
     ['a label written', 'labels.r.tier = 1', 'reserved-name', LABELS('written')],
     ['labels read with ?.', 'labels?.r.tier', 'reserved-name', LABELS('read with ?.')],
     ['a label read with ?.', 'labels.r?.tier', 'reserved-name', LABELS('read with ?.')],
+    [
+      'a label of a rule whose id eval-core refuses',
+      'labels.toString.tier',
+      'refused-name',
+      REFUSED('labels.toString.tier', 'toString'),
+    ],
+    [
+      'such an id read by a computed member',
+      "labels['constructor'].tier",
+      'refused-name',
+      REFUSED('labels.constructor.tier', 'constructor'),
+    ],
+    [
+      'a label of a decision whose name eval-core refuses',
+      'labels.r.toString',
+      'refused-name',
+      REFUSED('labels.r.toString', 'toString'),
+    ],
+    [
+      'a label of such a decision, its rule\'s id not an identifier',
+      "labels['r-2'].valueOf",
+      'refused-name',
+      REFUSED('labels["r-2"].valueOf', 'valueOf'),
+    ],
     ['an empty guard', '', 'empty-expression', 'The expression is empty.'],
   ];
 
   it.each(GUARDS.map((row) => [...row]))('refuses %s in a guard', (_title, guard, code, message) => {
     const nodes = [sequence('s', [deciding('r'), branch('b', [{ if: guard, node: rule('a') }])])];
     expect(load(nodes, { effects: { notify: {} } }).problems).toEqual([{ code, path: '[0].nodes[1].cases[0].if', message }]);
+  });
+
+  it('gives refused-name for a label eval-core refuses with its rule and decision in the workflow, once however often a guard reads it, and loads both with no guard that reads it (D14)', () => {
+    const named = (id: string, decision: string) =>
+      rule(id, { decisions: [{ name: decision, cases: [{ value: 'yes' }] }] });
+    const nodes = (guard: string) => [
+      sequence('s', [
+        named('toString', 'tier'),
+        named('r', 'toString'),
+        named('q', 'arguments'),
+        branch('b', [{ if: guard, node: rule('a') }]),
+      ]),
+    ];
+    expect(codes(nodes("labels.toString.tier === 'yes' || labels.toString.tier === 'no'"))).toEqual([
+      ['refused-name', '[0].nodes[3].cases[0].if'],
+    ]);
+    expect(codes(nodes('labels.r.toString'))).toEqual([['refused-name', '[0].nodes[3].cases[0].if']]);
+    expect(load(nodes("labels.q.arguments === 'yes'"))).toEqual({ ok: true, problems: [] });
   });
 
   it('refuses statements in a guard, as statements off do, whatever the engine\'s statements', () => {

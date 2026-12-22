@@ -191,9 +191,7 @@ export interface RuleEngine {
    * the branch runs nothing, and has not failed. A guard that throws, as one
    * that writes into the facts does, or whose value is a `Promise`, and facts
    * that fail before the first guard, fail the branch, phase `'guard'` or
-   * `'facts'`, and so does the node it ran when that node fails. A label of a
-   * rule whose `id` `eval-core` refuses, as it refuses `toString`, throws,
-   * whether that rule ran or not.
+   * `'facts'`, and so does the node it ran when that node fails.
    *
    * A workflow that fails ends alone: the event's later workflows run.
    * `onError` hears of each failure, its `info` naming, as `node`, the

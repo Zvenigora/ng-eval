@@ -727,22 +727,6 @@ describe('RuleEngine.emit: a branch (D4, R5, R8, R12)', () => {
     expect(node(reports[0], 0, 3).failed).toBe(false);
   });
 
-  it("throws in a guard for a label of a rule whose id eval-core refuses, as toString, whether that rule ran or not", () => {
-    const { engine, errors, batches } = setup();
-    loaded(engine, [
-      flow('w', [act('toString', []), choice('x', [['labels.toString.d', logging('a')]])]),
-      flow('v', [act('constructor', [], { active: false }), choice('y', [['labels["constructor"].d', logging('b')]])]),
-    ]);
-    engine.emit('save');
-    expect(phases(errors)).toEqual([
-      ['guard', undefined, 'x'],
-      ['guard', undefined, 'y'],
-    ]);
-    expect((errors[0][0] as Error).message).toContain('"toString"');
-    expect((errors[1][0] as Error).message).toContain('"constructor"');
-    expect(batches).toEqual([]);
-  });
-
   it("starts each top-level workflow's labels empty, for each event", () => {
     const { engine, marks } = setup();
     loaded(engine, [

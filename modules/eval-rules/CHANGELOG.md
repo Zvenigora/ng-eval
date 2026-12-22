@@ -31,8 +31,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   `unknown-rule`; a node 33 deep is `invalid-field`, and nothing in it is read, and so is a workflow
   node, a case, a `nodes` or `cases` array or an array of rules met a second time. It compiles each
   case's `if`, a guard, as one expression that reads the facts, `event`, `run.<name>`,
-  `labels.<ruleId>.<decision>` and the declared functions, and, once nothing else is wrong, checks
-  every `run.<name>` read and every guard's label against the nodes able to run before it.
+  `labels.<ruleId>.<decision>` and the declared functions, a label `eval-core` refuses to read, for
+  its rule's `id` or its decision's name, as it refuses `toString`, being `refused-name`, and, once
+  nothing else is wrong, checks every `run.<name>` read and every guard's label against the nodes
+  able to run before it.
 - **Workflows run.** A rule engine's `emit` runs, after the top-level rules, each active top-level
   workflow, a sequence or a branch, one of whose triggers matches the event, in the set's order. A
   sequence runs its children in order, an inactive one never; a rule, or an array of rules, runs as
@@ -61,9 +63,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   of the guard's top-level workflow that ran before the branch, and `undefined` for a rule whose run
   failed, was skipped or did not run, and for a decision that matched no case. A guard that throws,
   as one that writes into the facts does, or whose value is a `Promise`, and facts that fail before
-  the first guard, fail the branch, and so does the node it ran when that node fails; a label of a
-  rule whose `id` `eval-core` refuses, as it refuses `toString`, throws, whether that rule ran or
-  not.
+  the first guard, fail the branch, and so does the node it ran when that node fails.
 - **The report's `workflows`**, on every report, holds the report of each top-level workflow that
   ran, typed by the new `RuleEngineNodeReport`: a sequence's, `RuleEngineSequenceReport`,
   `{ kind, id, failed, nodes, stopped }`, a branch's, `RuleEngineBranchReport`,

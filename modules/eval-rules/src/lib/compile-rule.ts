@@ -1545,9 +1545,10 @@ class RuleCompiler {
   /**
    * `labels`, in a guard, has one use: a read of `labels.<ruleId>.<decision>`,
    * or of `labels['<ruleId>'].<decision>` for an id that is not an
-   * identifier (the Phase 14 plan's R7). Each such read is recorded, once per
-   * rule and decision, for a rule engine's `load`, which checks it against
-   * the workflow (D9).
+   * identifier (the Phase 14 plan's R7). One `eval-core` refuses to read, as
+   * it refuses a member named `toString`, is `refused-name` (D14). Each other
+   * is recorded, once per rule and decision, for a rule engine's `load`, which
+   * checks it against the workflow (D9).
    */
   private labels(node: IdentifierNode, ancestors: readonly AnyNode[], role: Role, site: Site): void {
     const parent = ancestors[ancestors.length - 2];
@@ -1575,7 +1576,20 @@ class RuleCompiler {
       const key = `${ruleId}\u0000${decision}`;
       if (!this.labelReadKeys.has(key)) {
         this.labelReadKeys.add(key);
-        this.labelReads.push({ ruleId, decision, path: site.path });
+        // Read as in a run whose rule completed: of `undefined`, `eval-core`
+        // reads any member as `undefined`, a name it refuses included.
+        const refused = refusal(() =>
+          call(
+            compile(parse(`labels[${JSON.stringify(ruleId)}].${decision}`, this.declarationOptions())),
+            EvalState.fromContext({ labels: { [ruleId]: Object.create(null) } })
+          )
+        );
+        if (refused === undefined) {
+          this.labelReads.push({ ruleId, decision, path: site.path });
+        } else {
+          const read = IDENTIFIER.test(ruleId) ? `labels.${ruleId}` : `labels[${JSON.stringify(ruleId)}]`;
+          this.problem('refused-name', site.path, `eval-core refuses the read ${read}.${decision}: ${refused}`);
+        }
       }
       return;
     }

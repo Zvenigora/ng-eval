@@ -214,7 +214,7 @@ The list of codes is open: a later release may add one, so a host handles a code
 | `unknown-export` | In a set an engine loads with no other problem, a rule or a guard reads a `run.<name>` that no node able to run before it exports; a top-level rule's read of `run` is one |
 | `unknown-rule` | In a set an engine loads with no other problem, a guard reads a label of a rule that no node able to run before its branch is |
 | `invalid-declaration` | A declared function or effect has a reserved name, is declared twice, or is not one identifier |
-| `refused-name` | `eval-core` refuses to read a calculation's name, or an export's as `run.<name>`, or to call a declared name |
+| `refused-name` | `eval-core` refuses to read a calculation's name, or an export's as `run.<name>`, or to call a declared name; in a set an engine loads, it refuses to read a label a guard reads, for its rule's `id` or its decision's name, as it refuses `toString` |
 | `parse-error` | An expression does not parse, or is nested too deeply to check |
 | `empty-expression` | An expression is empty |
 | `not-one-expression` | With statements off, a field is not one expression |
@@ -504,8 +504,7 @@ did not run, and a decision that matched no case, read `undefined`, and a top-le
 starts with no label, for each event. When no case holds, the branch runs nothing, and has not
 failed. A guard that throws, as one that writes into the facts does, or whose value is a `Promise`,
 and facts that fail before the first guard, fail the branch, and so does the node it ran when that
-node fails. A label of a rule whose `id` `eval-core` refuses, as it refuses `toString`, throws,
-whether that rule ran or not.
+node fails.
 
 A workflow that fails ends alone: the event's later workflows run. `onRun` is called last, once,
 with the event's report. `emit` throws a `TypeError` for a `name` that is not a string, or is empty.
