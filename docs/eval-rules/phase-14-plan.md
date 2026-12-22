@@ -1,7 +1,7 @@
 # Phase 14 Plan — `@zvenigora/ng-eval-rules` 0.3.0, workflows
 
-**Status: Revision 1, active: steps 1 to 8 done, `eval-rules` 0.3.0 released, pending publish;
-step 9 next.** Step 1 ran
+**Status: Revision 1, active: steps 1 to 9 done, `eval-rules` 0.3.0 published 2026-12-22; step 10
+next.** Step 1 ran
 [§ 1.3](#13-mechanism-questions-measured)'s measurements again on the maintainer's machine and made
 the plan active.
 
@@ -944,6 +944,21 @@ status row, first, with its tag, the tag paragraph's counts, the register histor
 made the release's, `CLAUDE.md`'s "Published at", and the progress sweep. Then the maintainer starts
 the `Pages` workflow from `master` and reads the footer after a plain reload
 ([F38](../backlog-retired.md#f38)).
+
+- **Outcome** (2026-12-22, Revision 1). One commit (pack `m14-9a`): Claude's exact patch, applied,
+  gated and committed by Claude Code, and amended before its push (`m14-9a2`), as this line named
+  Antigravity, for which the pack was written; docs only, no review. The release: eda8156 pushed;
+  `eval-rules` 0.3.0 published from the `dist/` of `m14-8a2`'s gate, at 2026-12-22 13:22 UTC by npm,
+  so the CHANGELOG's date holds; `latest` is 0.3.0 and access public; the annotated tag
+  `eval-rules@0.3.0` is on eda8156 and on the remote. The published tarball's files are those of a
+  build of eda8156 in the reviewing chat's sandbox, file for file, after line ends. The Publication
+  status row is first, with its tag; the tag paragraph counts it; the register history's
+  *Unreleased* row is 0.3.0's, with a new empty one. `CLAUDE.md`'s "Published at" is 0.3.0, and its
+  package line names workflows. Step 8's review found one Minor, which `m14-8a2` took. No register
+  entry opened or fixed. Gate on the commit: `eval-core` 3583, `eval-signals` 478, `eval-forms` 589,
+  `eval-rules` 909, `demo` 36 and `eval-template` 1151; doc-links 520 files, 4280 links, 29
+  published, 0 dangling; release-tags 64 rows, 74 tags, all annotated, 0 failing. The `Pages` deploy
+  from `master` and the footer read follow this commit; step 10 records them.
 
 ### Step 10 — The retrospect
 
