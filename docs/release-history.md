@@ -42,6 +42,7 @@ design records rather than active work. So are the tracks below.
 | Phase 17 | `@zvenigora/ng-eval-template`, a new module: text with expression macros | `eval-template` 0.1.0, published 2026-12-06 | [`eval-template/plan.md`](eval-template/plan.md) |
 | Phase 18 | The template, `class` and `style` properties at `eval-forms`' `/reactive` and `/signals` | `eval-forms` 0.10.0, published 2026-12-13 | [`forms/phase-18-plan.md`](forms/phase-18-plan.md) |
 | Phase 13 | `@zvenigora/ng-eval-rules`' engine: rule sets, events, the sink, batch commit, the queue and the loop guard | `eval-rules` 0.2.0, published 2026-12-19 | [`eval-rules/phase-13-plan.md`](eval-rules/phase-13-plan.md) |
+| Phase 14 | `@zvenigora/ng-eval-rules`' workflows: `sequence`, `branch`, `run` exports and labels | `eval-rules` 0.3.0, pending publish | [`eval-rules/phase-14-plan.md`](eval-rules/phase-14-plan.md) |
 
 Phases 1 and 4 have no row: `CLAUDE.md` did not record their versions. Phases 1, 3, 4 and 6
 shipped before the Publication status table began, and each one's release is the entry that opens
@@ -139,7 +140,7 @@ unrelated subjects.
 
 ## Plans written and not released
 
-Phase 14's is active, steps 1 to 7 done.
+Phase 14's is active, steps 1 to 8 done, `eval-rules` 0.3.0 released, pending publish.
 
 - [`eval-rules/phase-14-plan.md`](eval-rules/phase-14-plan.md) — Phase 14,
   `@zvenigora/ng-eval-rules` 0.3.0: active.

@@ -1,6 +1,7 @@
 # Phase 14 Plan — `@zvenigora/ng-eval-rules` 0.3.0, workflows
 
-**Status: Revision 1, active: steps 1 to 7 done, step 8 next.** Step 1 ran
+**Status: Revision 1, active: steps 1 to 8 done, `eval-rules` 0.3.0 released, pending publish;
+step 9 next.** Step 1 ran
 [§ 1.3](#13-mechanism-questions-measured)'s measurements again on the maintainer's machine and made
 the plan active.
 
@@ -886,6 +887,55 @@ maintainer's reading ([SR49](../standing-rules.md#sr49)).
 As [CONTRIBUTING's Releasing](../../CONTRIBUTING.md#releasing) and Phase 13's step 9. `eval-rules`
 0.3.0 is a minor of a 0.x package: its CHANGELOG names each published behaviour that changed, the
 reserved-name messages and the sentences of [§ 3.10](#310-the-package).
+
+- **Outcome** (written 2026-12-21). One commit, from two packs. `m14-8a`: Claude's exact patch,
+  applied and gated by Claude Code, whose `code-reviewer`, run once, alone, after the green gate, as
+  the commit changes files under `modules/` ([SR33](../standing-rules.md#sr33)), stopped it: two
+  sentences under the CHANGELOG's new heading were false, each measured on the gate's build.
+  `load`'s `duplicate-id` does not compare every node read, and a `run` of another shape does not
+  throw for an inactive rule. Dating a heading ships every line under it
+  ([SR45](../standing-rules.md#sr45)); Claude's pre-flight had compared the two releases' behaviour
+  and not read each older line against its paths, Claude's miss. `m14-8a2`, the re-cut, prose only,
+  run by Antigravity, with no second review: Claude read each line of the section against its paths,
+  measuring where one could fail, and rewrote those two and what else was false or wider than its
+  paths: which code each fault of an export's name gives; that a branch does not run an inactive
+  node, and calls `facts` only when it reaches a guard; that 0.2.0 refused both reserved names as
+  variables, not anywhere; that the input messages are an active rule's; and that `load`'s check of
+  `run` and labels goes by place, an inactive node included, the review's Minor 1. Its `lines.mjs`
+  checks each on the gate's build, and `lines.txt` holds the result. The README and the JSDoc
+  already said the first two as they are, and are unchanged. No code changes.
+
+  `package.json`'s version is 0.3.0, and the CHANGELOG's `[Unreleased]` moves under
+  `[0.3.0] - 2026-12-22`, npm's UTC date for a publish before 19:00 Toronto time on 2026-12-22,
+  which the maintainer chose before the patch was written, as recommended, via the question card,
+  whose wording was Claude's; step 9 corrects it if npm's differs.
+
+  The heading's summary states what the built `.d.ts` shows against 0.2.0's, with comments removed
+  (the pack's `dts.txt`, from the gate's build and npm's 0.2.0 tarball): no declaration or member of
+  0.2.0's is removed, the one whose type changes is `RuleEngineErrorPhase`, `load`'s parameter is
+  renamed, and what is added is [§ 5](#5-public-api-surface-added)'s. The published 0.2.0 bundle and
+  the one built from this commit's source were compared in the reviewing chat's sandbox, not pinned,
+  over the same rules, inputs, events and options, and each difference found was held against the
+  CHANGELOG. Four lines under Changed follow, each beyond what the earlier steps wrote:
+  `RuleEngineErrorPhase` gains `'guard'`, which stood under Added alone (Minor 1 of step 5's
+  review), with the TypeScript that stops compiling, which the pack's `types.txt` shows; the
+  report's `workflows` and the result's `exports` are on every one, so a whole-value comparison
+  finds them (the rows on a report's keys in `rule-engine.spec.ts`, and the inactive rule's in
+  `evaluate-rule.spec.ts`); the message for an array of rules in the set (`workflow.spec.ts`); and,
+  in the line on `duplicate-id`, what its message says. The reserved-name messages and
+  [§ 3.10](#310-the-package)'s sentences have their lines from steps 2 to 6.
+
+  The README is unchanged: grepped for "npm", "published" and a version, it holds no publication
+  sentence, only the `## Install` command, and it already links the demo site. So are `SECURITY.md`,
+  `CONTRIBUTING.md` and the root `README.md` and `CHANGELOG.md`: none holds a sentence 0.3.0 makes
+  false. `package.json`'s description, which names neither the engine nor workflows, is kept, as in
+  0.2.0. `CLAUDE.md` says 0.3.0 is released, pending publish, and its "Published at" is step 9's;
+  the progress lines and the register history's *Unreleased* row say the same, and
+  `docs/release-history.md` lists the phase under what shipped. Minor 2 of step 5's review, a
+  comment in `evaluateGuard`, waits for a commit that changes `workflow-run.ts`. No register entry
+  opened or fixed. Gate on the commit: `eval-core` 3583, `eval-signals` 478, `eval-forms` 589,
+  `eval-rules` 909, `demo` 36 and `eval-template` 1151; doc-links 520 files, 4279 links, 29
+  published, 0 dangling; release-tags 63 rows, 73 tags, all annotated, 0 failing.
 
 ### Step 9 — The post-publish record
 

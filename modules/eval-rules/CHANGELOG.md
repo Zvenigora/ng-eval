@@ -8,10 +8,25 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+---
+
+## [0.3.0] - 2026-12-22
+
+**Workflows: a rule engine loads sequences and branches beside its rules, and `emit` runs them, each
+child that is a rule, or an array of rules, with its own batch.** A minor
+([the Phase 14 plan](../../docs/eval-rules/phase-14-plan.md)): with documentation comments removed,
+no declaration or member in 0.2.0's `.d.ts` is removed, and the one whose type changes is
+`RuleEngineErrorPhase`, which gains `'guard'`: see Changed. `load`'s parameter is renamed `nodes`,
+its type unchanged. What is added is the types of the workflow nodes, of an export and of a
+workflow's report, and optional members of `Rule`, `RuleInput`, `RuleResult`, `RuleEngineReport` and
+`RuleEngineErrorInfo`. The peers are unchanged: `@zvenigora/ng-eval-core` `>=0.16.2 <0.17.0` and
+`acorn-walk` `^8.3.0`.
+
 ### Added
-- **A rule's `kind` and `exports`.** `compileRule` accepts `kind: 'rule'`, and gives `invalid-field`
-  at `kind` for any other value. It accepts `exports`, `{ name, value }[]`, typed by the new
-  `RuleExport`: each `name` an identifier, no other export's, and one `eval-core` reads as
+- **A rule's `kind` and `exports`.** `compileRule` accepts a rule with `kind: 'rule'`, or with none,
+  and gives `invalid-field` at `kind` for any other value. It accepts `exports`,
+  `{ name, value }[]`, typed by the new `RuleExport`: each `name` an identifier, `invalid-name`
+  otherwise, no earlier export's, `duplicate-name` otherwise, and one `eval-core` reads as
   `run.<name>`, `refused-name` otherwise; each `value` one expression, whatever `statements` is,
   which reads every calculation.
 - **`run.<name>` and `run?.<name>`** compile in a filter's `when`, a calculation, a case's `if`, an
@@ -34,7 +49,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   `labels.<ruleId>.<decision>` and the declared functions, a label `eval-core` refuses to read, for
   its rule's `id` or its decision's name, as it refuses `toString`, being `refused-name`, and, once
   nothing else is wrong, checks every `run.<name>` read and every guard's label against the nodes
-  able to run before it.
+  able, by their place in the workflow, to run before it, an inactive one included.
 - **Workflows run.** A rule engine's `emit` runs, after the top-level rules, each active top-level
   workflow, a sequence or a branch, one of whose triggers matches the event, in the set's order. A
   sequence runs its children in order, an inactive one never; a rule, or an array of rules, runs as
@@ -47,17 +62,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **`run` and the exports.** `evaluateRule`'s input takes `run`, typed by `RuleInput`'s new `run`: a
   plain object, whose own enumerable properties, read once as the input is checked, are what a rule
   reads as `run.<name>`: a value one holds is not copied, and a name `eval-core` refuses, as it
-  refuses `toString`, fails the run whether `run` holds it or not. A `run` of any other shape throws
-  a `TypeError` before any field runs. `evaluateRule`'s run evaluates its exports after its outputs,
-  in order, and gives them in `RuleResult`'s new `exports`, frozen, and empty unless the run
-  completed. In a workflow, each rule reads as `run.<name>` the exports of each run that completed
-  in a node of its top-level workflow that ran before it, at any depth, whatever became of that
-  node's batch; a name no such run exported, as its rule failed, was skipped or did not run, reads
-  `undefined`; each top-level workflow's run starts with no export, for each event.
+  refuses `toString`, fails the run whether `run` holds it or not. For an active rule, a `run` that
+  is neither `undefined` nor a plain object throws a `TypeError` before any field runs; an inactive
+  rule's input is not checked. `evaluateRule`'s run evaluates its exports after its outputs, in
+  order, and gives them in `RuleResult`'s new `exports`, frozen, and empty unless the run completed.
+  In a workflow, each rule reads as `run.<name>` the exports of each run that completed in a node of
+  its top-level workflow that ran before it, at any depth, whatever became of that node's batch; a
+  name no such run exported, as its rule failed, was skipped or did not run, reads `undefined`; each
+  top-level workflow's run starts with no export, for each event.
 - **A branch runs**, and its guards read `labels`. A branch reads its cases in order and runs the
-  node of the first that holds, a case with no `if` holding when it is reached, and evaluates no
-  later guard; when none holds, it runs nothing, and has not failed. `facts` is called once, before
-  its first guard, and each guard reads those facts, read-only, as a rule's run does; the event; as
+  node of the first that holds, as a sequence runs a child, an inactive one never; a case with no
+  `if` holds when it is reached, and no later guard is evaluated; when none holds, it runs nothing,
+  and has not failed. When it reaches a case with a guard, `facts` is called once, before the first
+  guard, and each guard reads those facts, read-only, as a rule's run does; the event; as
   `run.<name>` the exports a rule in the branch's place reads; the engine's functions; and as
   `labels.<ruleId>.<decision>` the label the rule of that `id` gave once its run completed in a node
   of the guard's top-level workflow that ran before the branch, and `undefined` for a rule whose run
@@ -74,18 +91,33 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   `Promise`; the loop guard's `chain` names a workflow's rules after the top-level rules'.
 
 ### Changed
-- **`load`'s `duplicate-id`** compares the ids of every node `load` reads, a workflow's nodes among
-  them, and its message names the first node's kind and path.
-- **The `reserved-name` messages for `run` and `labels`.** 0.2.0 refused both anywhere, saying that
-  nothing read them in that release. `run` used other than as `run.<name>` or `run?.<name>` is
-  refused with a message saying so, and `run.<name>` in an `onInit` or `onError` item with a message
-  naming the section; `labels` is still refused anywhere in a rule, its message now saying that
-  only a branch's guard reads it, as `labels.<ruleId>.<decision>`.
+- **`RuleEngineErrorPhase` gains `'guard'`**, the phase `onError` hears for a branch's guard that
+  threw or gave a `Promise`, so an engine that runs no branch never gives it. The README has called
+  the list of phases open since 0.2.0. TypeScript that counts on 0.2.0's seven phases being all of
+  them can stop compiling, as each of these does: a `switch` over the seven whose `default` assigns
+  the phase to `never`, an object of type `Record<RuleEngineErrorPhase, …>` that lists the seven,
+  and `info.phase` assigned to a union of the seven.
+- **Every report holds `workflows`, and every result `evaluateRule` and `evaluateInit` give holds
+  `exports`**: `workflows` is empty when no workflow ran, and `exports` when the rule has none. A
+  comparison of a whole report or result with one written for 0.2.0 finds a new key.
+- **`load`'s `duplicate-id`** compares, at any depth, the ids of the rules it reads that compiled,
+  and of the sequences and branches it reads whose own fields have no problem, and its message says
+  that the nodes of a set, at any depth, have distinct ids, and names the first node's kind and
+  path.
+- **`load`'s message for an array of rules in the set**, `invalid-field` at its index as in 0.2.0,
+  says that it is a child of a sequence or a branch, and not a node of the set.
+- **The `reserved-name` messages for `run` and `labels`.** 0.2.0 refused either as a variable in any
+  of a rule's expressions, saying that nothing read it in that release. The variable `run` used
+  other than in a read of `run.<name>` or `run?.<name>` is refused with a message saying so, and
+  `run.<name>` in an `onInit` or `onError` item with a message naming the section; the variable
+  `labels` is still refused in each of a rule's expressions, its message now saying that only a
+  branch's guard reads it, as `labels.<ruleId>.<decision>`.
 - **`load`'s `TypeError`**, for `nodes` that is not an array, says that it takes the nodes as an
   array.
-- **`evaluateRule`'s and `evaluateInit`'s input messages** name `run`: an input that is not an
-  object is refused as one that "takes an input object, { facts, event?, functions?, run? }", and an
-  own key `RuleInput` does not name with "it takes facts, event, functions and run".
+- **`evaluateRule`'s and `evaluateInit`'s input messages**, given for an active rule, name `run`: an
+  input that is `null`, an array or not an object is refused as one that "takes an input object,
+  { facts, event?, functions?, run? }", and an own key `RuleInput` does not name with "it takes
+  facts, event, functions and run".
 - **The README documents workflows**: a section on sequences and branches, with an example whose
   branch reads a label, and whose later rule reads an export and what the first rule's batch
   committed; the format's and the report's new types, by name; that a branch's guards are
