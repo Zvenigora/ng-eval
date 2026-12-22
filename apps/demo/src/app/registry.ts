@@ -265,6 +265,22 @@ export const REGISTRY: readonly RegistryEntry[] = [
     readme: { file: 'modules/eval-rules/README.md', anchor: 'events--emit' },
   },
   {
+    path: 'features/rules/workflow',
+    title: 'A workflow: a sequence and a branch',
+    summary: 'Creates an engine with `createRuleEngine` and loads the README\'s workflow, `checkout`, '
+      + 'with `load`: a sequence of the rule `discount` and the branch `route`. It emits '
+      + '`order-placed` once as it opens, and again on each edit of the total, each time for a new '
+      + 'order with no discount. `route` chooses its case by the label `discount` gave, and the rule '
+      + '`vip` reads the discount the sink has written and the total `discount` exported. It shows '
+      + 'the order\'s discount, the notifications, and the report\'s tree: each node that ran, with a '
+      + 'rule\'s outcome and effects.',
+    file: 'features/rules/workflow.example.ts',
+    load: () => import('./features/rules/workflow.example').then((m) => m.RulesWorkflowExample),
+    expression: null,
+    data: '{ "total": 600 }',
+    readme: { file: 'modules/eval-rules/README.md', anchor: 'workflows' },
+  },
+  {
     path: 'features/template/quick-start',
     title: 'Compile and render a template',
     summary: 'Compiles the README\'s Quick start template with `compileTemplate`, and renders it '
