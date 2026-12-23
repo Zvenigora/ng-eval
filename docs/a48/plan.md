@@ -1546,7 +1546,7 @@ leaves open.
 | `eval-signals`: over a caller's `EvalContext` A50 and A51 reach the signal | measured through `createEvalSignal` (`callerctx-*.txt`, supplement 23, both modes with a mode check); no row | none |
 | `eval-forms`: at `/reactive` a `text` rule over a getter that throws, under each policy | `field-schema.spec.ts`' three rows | code-at-9e88d18; P6-9 |
 
-**Left open by this contract**: [A54](../backlog.md#a54), [A56](../backlog.md#a56) to
+**Left open by this contract**: [A54](../backlog-retired.md#a54), [A56](../backlog.md#a56) to
 [A61](../backlog.md#a61), unscheduled, and [F31](../backlog-retired.md#f31), A55 at `eval-forms`'
 `/signals`, which no row runs. The caller's-context path of `eval-signals` is measured, not pinned
 by a row.

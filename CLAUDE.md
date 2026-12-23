@@ -314,12 +314,16 @@ Prototype-pollution blocking lives in `visitors/prototype-pollution-guard.ts` an
 applied by the `member`, `assignment`, `update`, and `object` expression visitors; call
 sandboxing is in `call-expression.ts`. `visitors/property-lookup-cache.ts` remembers, under
 `caseInsensitive`, which own key a name resolved to, in a `WeakMap` keyed by the object
-([A31](docs/backlog-retired.md#a31)). A found key is reused while it is still an own key of the
-object, and a miss while the object's own names are the ones it was made from, in order: any
-difference, a key added as another is deleted included, and the object's answers are made afresh
-([A33](docs/backlog-retired.md#a33)). A repeated hit is O(1); a repeated miss still lists the
-object's own names, and compares them with the names its miss was made from, with `===`, not
-with `equalIgnoreCase`. A visitor result cache, disabled since it was
+([A31](docs/backlog-retired.md#a31)). A remembered key is answered while it is still an own key of
+the object. One found for a name that matches a blocked one is not remembered, so each such lookup
+scans, and a blocked own name that comes first is refused ([A54](docs/backlog-retired.md#a54)). Any
+lookup that is not such a hit lists the own names: a miss is reused while they are the ones it was
+made from, in order, and at any difference, a key added as another is deleted included, every
+remembered answer is dropped, found keys too ([A33](docs/backlog-retired.md#a33)). A repeated hit is
+O(1), and stays so by decision: comparing the names on every hit was measured for A54 and costs it
+the length of the object. A repeated miss still lists the object's own names, and compares them with
+the names its miss was made from, with `===`, not with `equalIgnoreCase`.
+A visitor result cache, disabled since it was
 written, was **deleted** ([A32](docs/backlog-retired.md#a32)): its key held none of the node's
 operands, so `a + b` and `c + d` over one context shared an entry, and of the `EvalContext` the
 visitors passed it held only the size and the time. A future result cache starts from A32's

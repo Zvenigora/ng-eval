@@ -324,7 +324,8 @@ step 3*: 3299), and `eval-signals` at 450 after step 4.
     immediate prototype's own names only, so an instance of a class that declares none of the
     blocked names was affected for every blocked name but `constructor`, as the review measured.
     The stats JSDoc and § 1.4's unmeasured mechanism, made precise.
-    - **I3 → [A54](../backlog.md#a54)**: a cached *hit* is reused while its key is still own, so a
+    - **I3 → [A54](../backlog-retired.md#a54)**: a cached *hit* is reused while its key is still
+      own, so a
       blocked own name added before it in own-name order is never seen, and a fresh lookup's
       refusal is skipped. Unchanged code, so opened, not fixed ([SR5](../standing-rules.md#sr5)),
       measured by `i3m3.mjs` (`C68CA5B7…BD5F4EF1`): the same on A and B1, `1` read and `2` written
@@ -688,7 +689,8 @@ its one row, D1, which ships in no package. `eval-forms` is not measured, and no
 2. **A cached hit stands while its key is still an own property of the object**, checked without a
    scan. A key deleted or renamed since is scanned for again. A hit is not compared with the names, so
    a blocked own name added before it in own-name order is not seen, and a fresh lookup's refusal of it
-   is skipped. That is [A54](../backlog.md#a54), open and not scheduled, and this contract does not
+   is skipped. That is [A54](../backlog-retired.md#a54), open and not scheduled, and this contract
+   does not
    cover it.
 3. **The cache's retained memory.** An entry keeps its names array for as long as its object lives,
    where a lookup that was not a cached hit used to drop it after the call. Measured on the production
@@ -727,7 +729,8 @@ in no package. The tag is `eval-core@0.15.1`, annotated (object 6fd39ad), and np
 release: `>=0.15.0 <0.16.0` takes the patch.
 
 - **Closed**: [A33](../backlog-retired.md#a33) and [A34](../backlog-retired.md#a34). **Opened**:
-  [A54](../backlog.md#a54), by step 2's review, open and not scheduled. The register's history row reads
+  [A54](../backlog-retired.md#a54), by step 2's review, open and not scheduled. The register's
+  history row reads
   19 live at 9e88d18, one opened, four closed (F30, A53, A33, A34), 16 after.
 - **The rows**: 3288 / 449 / 386 to 3303 / 450 / 386. `eval-core` gained 9 in step 2 and 6 in step 3;
   `eval-signals` gained 1 in step 4.

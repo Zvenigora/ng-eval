@@ -259,6 +259,62 @@ describe('EvalService - case-variant property guard (GHSA-pj3p-xpg7-h7gw)', () =
     });
   });
 
+  // `docs/backlog-retired.md` A54. The first read finds the only own name that
+  // matches, a case variant of a blocked one, which is data. A blocked own name
+  // is then added, and the variant deleted and added back, so the blocked name
+  // comes first in the object's own order and the variant is still an own name.
+  // Up to 0.16.3 the found key was remembered, and the later lookup answered
+  // it with no scan, where a fresh object of that order is refused.
+  describe('after a blocked own name comes to stand before the name found, caseInsensitive: true', () => {
+    const blocked = (name: string): string => `Access to dangerous property "${name}" is blocked for security reasons`;
+    const ci = { caseInsensitive: true };
+
+    const reorder = (y: Record<string, unknown>, variant: string, name: string): void => {
+      Object.defineProperty(y, name, { value: 7, enumerable: true, writable: true, configurable: true });
+      delete y[variant];
+      y[variant] = 1;
+    };
+
+    const plain = (): Record<string, unknown> => ({});
+    const bare = (): Record<string, unknown> => Object.create(null);
+
+    it.each([
+      ['y.PROTOTYPE', 'Prototype', 'prototype', 'a plain object', plain],
+      ['y.PROTOTYPE = 2', 'Prototype', 'prototype', 'a plain object', plain],
+      ['y.PROTOTYPE += 2', 'Prototype', 'prototype', 'a plain object', plain],
+      ['y.PROTOTYPE++', 'Prototype', 'prototype', 'a plain object', plain],
+      ['y["PROTOTYPE"] = 2', 'Prototype', 'prototype', 'a plain object', plain],
+      ['y.CONSTRUCTOR', 'Constructor', 'constructor', 'a plain object', plain],
+      ['y.CONSTRUCTOR', 'Constructor', 'constructor', 'a null-prototype object', bare],
+      ['y.CONSTRUCTOR = 2', 'Constructor', 'constructor', 'a null-prototype object', bare],
+      ['y.CONSTRUCTOR += 2', 'Constructor', 'constructor', 'a null-prototype object', bare],
+    ] as const)('should refuse `%s` once `%s` stands behind an own `%s`, over %s', (expression, variant, name, _shape, build) => {
+      const y = build();
+      y[variant] = 1;
+
+      expect(service.simpleEval(`y.${name.toUpperCase()}`, { y }, ci)).toBe(1);
+      reorder(y, variant, name);
+      expect(() => service.simpleEval(expression, { y }, ci)).toThrow(blocked(name));
+      expect(Object.keys(y)).toEqual([name, variant]);
+      expect(y[name]).toBe(7);
+      expect(y[variant]).toBe(1);
+    });
+
+    // The own-name scan compares with `localeCompare` at base sensitivity,
+    // which ignores these characters.
+    it.each([
+      ['an accent', 'pr\u00f6totype'],
+      ['a control character', 'proto\u0000type'],
+    ])('should refuse a computed key that matches the blocked name but for %s', (_what, key) => {
+      const y: Record<string, unknown> = { [key]: 1 };
+
+      expect(service.simpleEval('y[k]', { y, k: key }, ci)).toBe(1);
+      reorder(y, key, 'prototype');
+      expect(() => service.simpleEval('y[k]', { y, k: key }, ci)).toThrow(blocked('prototype'));
+      expect(y['prototype']).toBe(7);
+    });
+  });
+
   // `docs/backlog-retired.md` A31. Each row first reads the variant as data,
   // from an object holding that exact spelling - the case above - and then from
   // a second object with the same key count and the same first five names. Up

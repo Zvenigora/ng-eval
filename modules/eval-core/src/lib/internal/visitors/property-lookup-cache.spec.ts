@@ -110,6 +110,47 @@ describe('case-insensitive property cache', () => {
     expect(service.simpleEval('o.name', { o }, ci)).toBe('after');
   });
 
+  // The README's limit, kept when `docs/backlog-retired.md` A54 was fixed, with no
+  // other lookup on the object between the change and the second read. The second
+  // object of each row has the same order and no earlier lookup.
+  it.each([
+    ['Foo', 'foo', 'FOO'],
+    ['Foo', 'foo', 'foo'],
+    ['\u00c4b', '\u00e4b', '\u00c4B'],
+  ])('should still answer %s, after %s has come to stand before it, to `o.%s`', (first, second, spelled) => {
+    const build = (): Record<string, unknown> => ({ [first]: 1, [second]: 2 });
+    const swap = (o: Record<string, unknown>): void => {
+      delete o[first];
+      o[first] = 1;
+    };
+    const o = build();
+
+    expect(service.simpleEval(`o.${spelled}`, { o }, ci)).toBe(1);
+    swap(o);
+    expect(Object.keys(o)).toEqual([second, first]);
+    expect(service.simpleEval(`o.${spelled}`, { o }, ci)).toBe(1);
+
+    const fresh = build();
+    swap(fresh);
+    expect(service.simpleEval(`o.${spelled}`, { o: fresh }, ci)).toBe(2);
+  });
+
+  // The limit's other side: a lookup that lists the object's own names, and finds
+  // them changed, drops the key remembered for `foo` with the rest.
+  it.each([
+    ['a missing name', 'o.missing'],
+    ['the first read of another name', 'o.other'],
+    ['a write of a new name', 'o.added = 1'],
+  ])('should answer the name that has come to stand first once %s has listed the names', (_what, between) => {
+    const o: Record<string, unknown> = { Foo: 1, foo: 2, other: 3 };
+
+    expect(service.simpleEval('o.foo', { o }, ci)).toBe(1);
+    delete o['Foo'];
+    o['Foo'] = 1;
+    service.simpleEval(between, { o }, ci);
+    expect(service.simpleEval('o.foo', { o }, ci)).toBe(2);
+  });
+
   // The control: one object read twice resolves the same key both times.
   it('should resolve the same key for the same object read twice', () => {
     const o = { Name: 'x', other: 1 };

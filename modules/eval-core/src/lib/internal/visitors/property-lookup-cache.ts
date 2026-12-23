@@ -10,6 +10,7 @@
  * each other: a read could return the wrong property, or `undefined`, and a
  * case variant of a blocked name read `undefined` instead of being refused.
  */
+import { matchesDangerousProperty } from './prototype-pollution-guard';
 
 /**
  * One object's answers, by lower-cased search key, and its own-key names, in
@@ -30,12 +31,19 @@ let entriesCreated = 0;
 /**
  * Performs optimized case-insensitive property lookup with caching.
  *
- * A key found before is still the answer while it is still an own key of the
- * object, which is checked without a scan. One deleted or renamed since is
- * scanned for again. A miss stays a miss while the object's own names are the
- * ones it was made from, in order; any difference, a key added in the same
- * interval as another is deleted included, and the object's answers are made
- * afresh (`docs/backlog-retired.md` A33).
+ * A remembered key is answered while it is still an own key of the object, which
+ * is checked without a scan, so an own name that also matches and has come to
+ * stand before it since is not seen. One deleted or renamed since is scanned for
+ * again. A key found for a name that matches a blocked one is not remembered, so
+ * an own blocked name that comes first is always found, and refused by the
+ * caller (`docs/backlog-retired.md` A54). Checking the names on every hit instead
+ * costs each hit the length of the object.
+ *
+ * Any other lookup lists the object's own names. While they are the ones its
+ * answers were made from, in order, a miss stays a miss; at any difference, a key
+ * added in the same interval as another is deleted included, every answer
+ * remembered for the object is dropped, the found keys too
+ * (`docs/backlog-retired.md` A33).
  */
 export function getCachedCaseInsensitiveProperty(
   obj: Record<PropertyKey, unknown>,
@@ -65,7 +73,9 @@ export function getCachedCaseInsensitiveProperty(
   }
 
   const foundKey = ownKeys.find(k => equalIgnoreCase(k, searchKey)) || null;
-  entry.found.set(lowered, foundKey);
+  if (foundKey === null || !matchesDangerousProperty(lowered)) {
+    entry.found.set(lowered, foundKey);
+  }
 
   return foundKey;
 }

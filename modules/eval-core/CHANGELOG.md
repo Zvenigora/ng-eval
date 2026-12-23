@@ -12,6 +12,21 @@ Versions 0.1.104–0.1.107 are on npm without entries here.
 
 ## [Unreleased]
 
+### Fixed
+- **Under `caseInsensitive`, a member access could skip the refusal of a blocked own name.** The
+  lookup cache could reuse a key it had found without looking at the object's other names. So over
+  `y = { Prototype: 1 }`, once `y.PROTOTYPE` had been read, a host that added an own `prototype`,
+  then deleted `Prototype` and added it back, left `prototype` first in the object's own order, and
+  `y.PROTOTYPE` could still read `Prototype` and `y.PROTOTYPE = 2` still write it, where on an
+  object of that order with no earlier lookup both are refused. The same held for other spellings
+  the lookup matches to a blocked name, such as `y.prötotype`, which differs by an accent. The
+  blocked property's value was neither returned nor written. A key found for a name that matches a
+  blocked one is no longer remembered, and each of these is refused,
+  `Access to dangerous property "prototype" is blocked for security reasons`. For two names that
+  differ only in case and match no blocked one, the key found can still be remembered, a limit the
+  README now states: checking the names on every access would cost each one the length of the
+  object. [A54](../../docs/backlog-retired.md#a54).
+
 ---
 
 ## [0.16.3] - 2026-12-14

@@ -3989,6 +3989,100 @@ case-sensitive process at 12.5 s, and why the episode's 34 µs is slower than th
 cores' 10.5–14.7 µs (scheduling on them at a reduced clock would fit; not measured). Neither
 changes the decision. [SR28](standing-rules.md#sr28) now pins timed processes on such a machine.
 
+<a id="a54"></a>
+## A54 — Under `caseInsensitive`, a cached hit outlives an earlier own name that also matches
+
+**Package** core · **Kind** fix · **Status** **Retired — fixed 2026-12-23** by ma54c, a re-cut of
+ma54a and ma54b, the first fix commit of `eval-core`'s backlog batch, its own commit after the
+[Phase 14 plan](eval-rules/phase-14-plan.md); for `eval-core` 0.16.4. Opened 2026-11-01 by the code
+review of the [A33 plan](a33/plan.md)'s step 2. Present in `eval-core` 0.15.0 and unchanged by
+[A33](#a33)'s fix; the backlog batch chosen at the Phase 14 plan's boundary
+([SR48](standing-rules.md#sr48)), with [A68](backlog.md#a68) and [F32](backlog.md#f32)
+
+As opened: a found key is reused while it is still an own key of the object
+(`property-lookup-cache.ts`, the hit path), with no scan. A fresh lookup answers the first own name,
+in own-name order, that matches. So after `y = { Prototype: 1 }` and a read of `y.PROTOTYPE`, then
+`y.prototype = 7; delete y.Prototype; y.Prototype = 1`, which leaves the order
+`prototype, Prototype`, `y.PROTOTYPE` reads `1` and `y.PROTOTYPE = 2` writes `Prototype`, where on a
+fresh object of that order the read and the write are both refused "prototype" (measured,
+`arms-A.json` and `arms-B1.json`), and `Prototype` keeps its value.
+
+**Impact: a skipped refusal**, as A33's was. The blocked property's value is neither returned nor
+written: `prototype` stays `7`.
+
+**Fix, as opened**: re-validate a hit as A33's fix re-validates a miss, which costs the hit its
+O(1); measure it ([SR28](standing-rules.md#sr28)).
+
+**Measured before the choice** (2026-12-22, the reviewing chat's sandbox, Linux, Node 22.24.0, on
+candidates made from 24cb015's bundle; pack `ma54a`'s `timing/`). The decision rule was written
+before any timed run: 12 paired rotations with an A/A control, a path void when its control's median
+is over ±3% and then rerun once, and a regression a median over +3% with at least 10 of 12 positive.
+F1 is the fix as opened, every hit compared with the object's own names in order; F2 does not
+remember a key found for a name that matches a blocked one. Each path is `caseInsensitive`:
+
+| Path | 24cb015 | F1 | F2 |
+| :--- | ---: | ---: | ---: |
+| `x.K2`, 5 own keys | 4.8 µs | +1.1%, 8/12 | −0.6%, 5/12 |
+| `x.K25`, 50 own keys, the rerun | 4.9 µs | +6.8%, 9/12 | +1.3%, 7/12 |
+| `a.length`, an array of 100 | 4.9 µs | **+68.0%, 12/12** | −4.1%, 0/12 |
+| `a.length`, an array of 10,000 | 4.8 µs | **715 µs, 12/12** | +2.8%, 7/12 |
+| `o.K2`, a first lookup on a new object of 5 keys | 21.3 µs | +1.7%, 7/12 | +0.1%, 6/12 |
+
+A miss on 50 own keys was void in both runs, its control at +3.8% and +10.0%, so no figure stands
+for it; F2 changes nothing a repeated miss runs. An array's own names include its indices, so F1
+lists all of them on each read of `length`. A third candidate, F1 with arrays exempt, answered an
+ordinary pair of names as a fresh lookup does and still grew with the object, by about 60% on
+`x.K25` over 1,000 own keys, by four runs of each, outside the rule. The fix's own build, timed the
+same way beside 24cb015's, does not regress on `x.K2` (+1.3%, 7/12), `x.K25` (+1.9%, 7/12),
+`a.length` over 100 items (−4.1%, 6/12) or, in the rerun after a void control, the first lookup
+(+0.7%, 7/12). No candidate keeps more memory than 24cb015: 7.53 MB each for 10,000 objects of 50
+keys, one hit each.
+
+**Decided 2026-12-22 by the maintainer**, as recommended, via the question card, whose wording was
+Claude's: F2, where the alternatives put were F1 with arrays exempt, F1, and no code change. So the
+skipped refusal is fixed, and one part of the entry is a documented limit: for two own names that
+differ only in case, neither matching a blocked one, the name found can still be answered after a
+deletion and an addition have put the other before it. It is answered until a lookup on the object
+that is not a cached hit, of a missing name or a first one, lists the names, finds them changed and
+drops every remembered key. `eval-core`'s README, where it describes `caseInsensitive`, tells a host
+not to rely on which of them an access reaches.
+
+**Fixed** (ma54c): `getCachedCaseInsensitiveProperty` does not remember a found key when the
+lower-cased name matches a blocked one, so each such lookup scans the object's own names, finds a
+blocked one that comes first, and `member-expression.ts`' resolved-key re-check refuses it.
+`matchesDangerousProperty`, new in `prototype-pollution-guard.ts` and internal, compares as the
+lookup does. The entry named case variants only; the fix's measurement found the same skipped
+refusal on more spellings, since `localeCompare` at base sensitivity ignores accents and most
+control characters: `prötotype`, dotted or computed, and `prototype` with a NUL inside it, which
+takes a computed key. The filter identifiers use, `mayMatchDangerousProperty`, does not catch the
+second, so it is not used here. No exported shape and no `.d.ts` changes.
+
+Witnessed by `eval.service.case-variant-guard.spec.ts`' "after a blocked own name comes to stand
+before the name found, caseInsensitive: true", eleven rows: a read, a write and a compound
+assignment of `prototype` over a plain object and of `constructor` over a null-prototype one, an
+update and a computed write of the first, a read of `constructor` over a plain object, and the two
+spellings above, each by a computed key. The limit is witnessed by `property-lookup-cache.spec.ts`'
+"should still answer %s, after %s has come to stand before it, to `o.%s`", three rows, each beside a
+fresh object of the same order, and its other side by "should answer the name that has come to stand
+first once %s has listed the names", three rows. Every row is red under a probe in pack `ma54c`.
+
+ma54a and ma54b, the first two cuts, were applied and not committed. ma54a's README, its CHANGELOG
+and this entry said the name found *is* still answered, with nothing said of the lookups between;
+its agent, Claude Code, stopped before the review with the counterexamples measured, `obj.missing`
+between the change and the second read among them. ma54b's README said that, of two own names that
+differ only in case, an access reaches the first however it is spelled; its code review, with no
+Critical, measured `obj.constructor` refused over `{ Constructor: 1, CONSTRUCTOR: 2 }`, and
+`obj.foo` answered by an earlier `fóo`. ma54c says in the README only what a host may not rely on,
+corrects two sentences the review found false or too narrow, on control characters and on computed
+keys, and adds the three rows it found missing. The code is ma54a's, so its timing stands. Recorded
+and not changed: `SECURITY.md`'s bullet on this entry goes with the fix, before 0.16.4 is published,
+and some re-pointed links leave a short line.
+
+*Recorded*: this entry. *Verified*: as opened, measured 2026-11-01 on the production bundles of
+0.15.0's code and of A33's fix, with `i3m3.mjs` and `arms.mjs`, pinned in the A33 plan's prototype
+folder, and by the reviewer; the fix, by the rows above and by `arms.mjs` in pack `ma54a`'s
+`timing/`, on 24cb015's bundle and on each candidate.
+
 <a id="a48"></a>
 ## A48 — Under `caseInsensitive`, a member read calls a prototype accessor twice
 

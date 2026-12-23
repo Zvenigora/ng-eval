@@ -14,6 +14,7 @@
 // initialisation order.
 import { EvalContext } from '../classes/eval/eval-context';
 import { EvalScope } from '../classes/eval/eval-scope';
+import { equalIgnoreCase } from './utils';
 
 /**
  * Set of property names that are dangerous for prototype pollution attacks
@@ -67,6 +68,12 @@ const LOWERED_DANGEROUS_PROPERTY_NAMES = new Set(
  * Any UTF-16 code unit outside ASCII, for {@link mayMatchDangerousProperty}.
  */
 const NON_ASCII = /[\u0080-￿]/;
+
+/**
+ * Any UTF-16 code unit that is not printable ASCII, for
+ * {@link matchesDangerousProperty}.
+ */
+const NOT_PRINTABLE_ASCII = /[^ -~]/;
 
 /**
  * Set of constructor names that should be blocked from modification
@@ -153,6 +160,24 @@ export const isDangerousPrimitiveProperty = (key: unknown): boolean => {
  */
 export const mayMatchDangerousProperty = (name: string): boolean =>
   NON_ASCII.test(name) || LOWERED_DANGEROUS_PROPERTY_NAMES.has(name.toLowerCase());
+
+/**
+ * Whether a lower-cased name matches a key in DANGEROUS_PROPERTY_NAMES as
+ * `equalIgnoreCase` compares them, which is how the member lookup matches an
+ * object's own names. That comparison ignores accents and most control
+ * characters, so `prötotype`, and `prototype` with a NUL inside it, match
+ * `prototype`.
+ * {@link mayMatchDangerousProperty} does not catch the second, which no
+ * identifier can spell and a computed key can. Only a name that is not all
+ * printable ASCII is compared with each key; any other matches by its own
+ * characters or not at all.
+ * @param lowered The name, lower-cased
+ * @returns true if the name matches a dangerous key, false otherwise
+ */
+export const matchesDangerousProperty = (lowered: string): boolean =>
+  LOWERED_DANGEROUS_PROPERTY_NAMES.has(lowered)
+  || (NOT_PRINTABLE_ASCII.test(lowered)
+    && Array.from(LOWERED_DANGEROUS_PROPERTY_NAMES).some((name) => equalIgnoreCase(name, lowered)));
 
 /**
  * Checks if an object is a dangerous constructor that shouldn't be modified

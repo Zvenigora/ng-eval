@@ -402,6 +402,8 @@ To change the evaluator's default behaviour, pass `options`: the last argument o
 
 While JavaScript is a case-sensitive language, some may find it hard to use. To provide case-insensitive evaluation, set `caseInsensitive` to `true`. It applies to identifiers and to member names alike. Since 0.14.0 a member write reaches the key the read would match: `OBJ.X = 2` on `{ obj: { x: 1 } }` writes `x`, where up to 0.13.3 it created a key `X` beside it. A key that matches nothing is written as spelled.
 
+When more than one of an object's own names matches the name accessed, as `Foo` and `foo` both match `obj.foo`, do not rely on which one the access reaches: it can depend on the order the names were added in and on earlier accesses to the object.
+
 ```javascript
 import { EvalService } from '@zvenigora/ng-eval-core';
 

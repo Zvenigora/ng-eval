@@ -427,10 +427,6 @@ evaluation's trace can take. Implemented in
   background-image holding a url(…) may make the browser request that URL. Angular passes its style
   binding no sanitizer, so the allow-list is the only restriction such a map passes through. Its
   README's [Style maps](modules/eval-forms/README.md#style-maps) gives the rule.
-- **Open register entry that bears on this**: [A54](docs/backlog.md#a54), under
-  `caseInsensitive` a cached hit can answer a case variant with an own name that a fresh lookup
-  would not choose, and a fresh lookup's refusal is then skipped; the blocked property's value is
-  neither returned nor written.
 
 ## Advisories
 
