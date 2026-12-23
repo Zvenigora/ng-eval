@@ -1,0 +1,436 @@
+# Phase 15 Plan — `@zvenigora/ng-eval-rules` 0.4.0, the `/signals` entry point
+
+**Status: Revision 1, no step run.** Step 1 runs [§ 1.3](#13-mechanism-questions-measured)'s
+measurements again on the maintainer's machine and makes the plan active.
+
+The design is one line of [`design-session.md`](design-session.md)'s
+[§ 2.8](design-session.md#28-the-package-and-its-releases), "a value-change event source, which
+calls `emit` when a signal changes", with [§ 2.3](design-session.md#23-the-three-ports)'s ports,
+[§ 2.6](design-session.md#26-the-engine)'s loop guard, and questions Q3, Q39, Q53 and Q57. It starts
+from the engine as Phase 14 left it, [`phase-14-plan.md`](phase-14-plan.md)'s
+[§ 9](phase-14-plan.md#9-contract-after-this-lands), whose
+[§ 3.9](phase-14-plan.md#39-what-phases-15-and-16-need-from-030s-shapes) says this phase needs
+nothing new from 0.3.0's shapes. This plan's own questions, D1 to D7, were decided by the maintainer
+on 2026-12-23, each as recommended, via the question card, whose wording was Claude's.
+[§ 2](#2-decisions--recorded-not-reopened) holds them, and the readings that follow from them, which
+are Claude's and were not put as questions.
+
+A statement here about how Angular or `eval-rules` 0.3.0 behaves is a row of
+[§ 1.3](#13-mechanism-questions-measured), or it says it is a prediction. Revision 1's rows ran in
+the reviewing chat's sandbox and are not pinned ([SR47](../standing-rules.md#sr47)); step 1 runs
+them again on the maintainer's machine, on the bundles its gate builds.
+
+**Two questions are open**, in [§ 8](#8-questions), each put to the maintainer at the gate of the
+step that meets it. Neither blocks step 1.
+
+This phase ships **one release, `eval-rules` 0.4.0**, and no other package's. The package gains a
+second entry point, `@zvenigora/ng-eval-rules/signals`, and a peer, `@angular/core` (D4). The main
+entry's code does not change: its built bundle and its types are expected to stay 0.3.0's (a
+prediction from M14, which step 6 checks).
+
+## 0. Rules the plan adds
+
+- **P-1** is [SR51](../standing-rules.md#sr51), not restated here. Each use is marked **P-1** where
+  it is made.
+
+## 1. Current state
+
+### 1.1 What exists today
+
+- Published: `eval-core` 0.16.4, `eval-signals` 0.9.0, `eval-forms` 0.10.0, `eval-rules` 0.3.0 and
+  `eval-template` 0.1.0. `eval-rules`' peers are `@zvenigora/ng-eval-core` `>=0.16.2 <0.17.0` and
+  `acorn-walk` `^8.3.0`, and it has one entry point.
+- `createRuleEngine({ facts, sink, … })` returns an engine with `load`, `emit` and `init`. `facts`
+  returns a plain object. An `emit` made while the engine runs an event, from a port or a callback,
+  is caused by that event: it is queued one level deeper in the chain, and the loop guard refuses an
+  event whose chain holds `maxDepth` events, 16 by default.
+- `eval-forms` ships more than one entry point from one package, `/signals` among them, so the
+  build, the path alias, the specs' configuration and the export lists of a second entry have a
+  model in the workspace.
+
+### 1.2 Findings that shape the plan
+
+1. **An Angular `effect` that calls `emit` is not enough, and can hang the page** (M3). A rule that
+   writes a signal it watches is seen only when the effect runs again, after its event has ended, so
+   the next event starts a new chain at depth 0. The loop guard never refuses it, and Angular does
+   not stop the effect: the prototype ran past 3,000 events in one flush, and only its own cap ended
+   it. Looking at the signals again inside the sink makes the write an event caused by the running
+   one, and the loop guard refuses the seventeenth. So the entry point has to own the sink's call:
+   D1.
+2. **A look that throws would report a committed batch as failed** (M11). After the sink, a watched
+   `computed` that throws as it is read throws out of the engine's call of the sink, and the engine
+   takes that for the sink's failure. R9 keeps a look's error away from the batch.
+3. **What a callback writes for a refused event must not start a chain** (M4). `onRun` and `onError`
+   are called for the event the loop guard refused, and an `emit` made there throws a `RangeError`.
+   Left unrecorded, the write is found by the effect, which starts a new chain at depth 0, and so
+   again without end. R6 records it and emits nothing.
+4. **The engine refuses `eval-signals`' signal context as its facts** (M12), and reads a signal
+   inside a plain object as the function it is. So the entry has no use of `eval-signals`, and its
+   default facts hold values, not signals: D4 and D5.
+5. **`emit` has to run untracked** (M5). Tracked, an effect that calls it subscribes to every signal
+   the facts read.
+6. **A trigger's `match` reads the payload's names as an array pattern** (M2):
+   `{ "keys": ["total"] }` matches a payload whose `keys` holds `total`, among others, and
+   `{ "keys": "total" }` matches none. The README says so beside the event.
+7. **Two loops stay outside the guard**: a write made after the callbacks returned, by a promise,
+   which is a new chain in a later flush (M9); and a host's own `effect` that writes a watched
+   signal in answer to a rule's write, which is a new chain in the same flush and can run without
+   end (M10). The engine calls neither, so it cannot count them. The README's limits name both.
+
+### 1.3 Mechanism questions, measured
+
+Run on the sandbox's bundles, built from e924001 (the `eval-rules` bundle's SHA-256 `10266a5c…`,
+`eval-core`'s `9d2faf4c…`), under Node v22.24.0, with `TestBed` over jsdom, a zoneless application
+and a prototype of the factory, once on Angular 22.2.3 and once on 19.0.0, the lowest the peer range
+admits: the outputs are the same but for the line that names the version, the scripts differing in
+how each version's test platform is set up. M14 is a build of the workspace, on its Angular alone.
+Not pinned ([SR47](../standing-rules.md#sr47)); step 1 pins its own run. "Flush" is a run of the
+application's effects.
+
+| Row | Question | Result |
+| :--- | :--- | :--- |
+| M1 | Two signals set three times before a flush; set and set back; a change between creation and the first flush; no change | One event naming both; none; one; none |
+| M2 | A trigger's `match` on the payload's `keys`: `['a']`, `'a'`, `['a', 'b']`, when `a` changed | Matches; does not; matches |
+| M3 | A rule that writes the signal it watches, with an effect alone, and with a look inside the sink | Every event at depth 0 and no end but the script's cap, at 3,000 events in one flush, with no error from Angular or the engine; 17 events, the last refused, phase `'loop'`, `a` written 16 times |
+| M4 | `onRun` that writes a watched signal for every event it is called for | When the refused event's write is recorded and not emitted, 17 events, the last refused, and the next flush adds none; when it is left for the effect to find, a new chain after each refusal, and no end but the script's cap, at 500 events |
+| M5 | `emit` inside an effect, tracked and untracked, then a change of a signal that only the facts read | The effect runs again; it does not |
+| M6 | An object mutated in place and set again, under `equal: () => false` | The effect runs, and a comparison by `Object.is` finds no change |
+| M7 | `onRun` throws, in an event the effect emitted | The flush throws it, and the next change is an event |
+| M8 | A sink that writes a watched signal and then throws, with a look after it | The batch is `'failed'`, and the write is an event at depth 1 |
+| M9 | A sink that starts a promise, which writes a watched signal | One event in the flush; the later ones are at depth 0 |
+| M10 | A host's effect that sets the watched signal whenever the rule's effect wrote another | Every event at depth 0 and no end but the script's cap, at 2,000 |
+| M11 | A sink that makes a watched `computed` throw, with a naive look after it | The batch the sink took is reported `'failed'`, phase `'commit'`, and the `computed`'s error is the one reported |
+| M12 | `createSignalContext`'s context as the facts; a signal in a plain object of facts | Phase `'facts'`, "these are an EvalContext"; the rule reads a function |
+| M13 | The factory outside an injection context and with no `injector`; inside a `computed`; its injector destroyed | Angular's NG0203; Angular's NG0602; no later change is an event |
+| M14 | A `signals/` entry in the workspace, importing the main entry by its name, built and linted | Both entries build; the main entry's `.mjs` and `.d.ts` are byte-equal to the build without it; lint is red until `peerDependencies` holds `@angular/core`, and then green, with no change to the module boundaries |
+| M15 | A signal set, and then the host's `emit('save')`, before a flush, with a look before the `emit` and without | `valueChanged` and then `save`, each at depth 0; `save`, and then `valueChanged` as caused by it, at depth 1 |
+| M16 | A signal set, and then the host's `init()`, with no look before it | The `init()` call, and then `valueChanged` as caused by it, at depth 1 |
+
+## 2. Decisions — recorded, not reopened
+
+Decided by the maintainer on 2026-12-23, each as recommended, via the question card. Each was put
+with its alternative stated, and the cards' wording was Claude's.
+
+| # | Question | Decided | Alternative put |
+| :--- | :--- | :--- | :--- |
+| D1 | What the entry point exports | An engine factory, `createSignalRuleEngine({ signals, sink, … })`: it wraps the host's sink, so the loop guard counts a rule's write to a watched signal with nothing asked of the host | A watcher on the host's engine, `watchSignals(engine, signals)`, returning `{ check, destroy }`, whose `check()` the host's sink calls |
+| D2 | Several watched signals change before Angular runs its effects | One event, `'valueChanged'`, whose payload, `{ keys: [...] }`, holds every changed name | One event for each signal |
+| D3 | What the host can ask to be watched | A record of signals only; a field of a model signal is given as `computed(() => model().total)`; a later minor can add more | Also one model signal, whose top-level keys are watched |
+| D4 | The peers the entry point adds | `@angular/core` only. **It departs from the design**, whose § 2.8 has an optional `eval-signals` peer, which nothing here would use (finding 4) | Also an optional `eval-signals`, kept for a later use |
+| D5 | The rules' facts | The watched signals' values, by name, unless the host gives `facts` | `facts` always required, as in `createRuleEngine` |
+| D6 | The signals' first values, when the engine is created | No event: the host calls `init()`, or emits, when it is ready | An option that emits one event naming every signal |
+| D7 | What counts as a change | A value that is not `Object.is` to the one the engine last saw: set and set back between two looks is no event, and neither is an object mutated in place | Any notification by Angular |
+
+**Readings that follow**, Claude's, not put as questions. A reading is a published behaviour, so
+each is a row of the step that builds it.
+
+- **R1, the options.** Every field of `RuleEngineOptions`, with `facts` optional (D5), and two more:
+  `signals`, required, and `injector`, optional. `signals` is a plain object with at least one own
+  key (**P-1**), each key an enumerable string and each value a signal; it is read once, at
+  creation. A mistake throws a `TypeError` that names `createSignalRuleEngine`, and an own key that
+  no field defines throws, as in `createRuleEngine`, whose own checks pass through.
+- **R2, the engine.** `load`, `emit` and `init`, as a `RuleEngine`'s, and `destroy()`. Frozen. A
+  `SignalRuleEngine` is a `RuleEngine`.
+- **R3, its life.** It is created in an injection context, or with `injector`; without either,
+  Angular's NG0203 passes through (M13). It stops watching when that injector is destroyed or
+  `destroy()` is called, whichever is first. The engine still runs what the host emits after that,
+  and looks at no signal but through its facts.
+- **R4, the event.** The name is `'valueChanged'`, fixed (**P-1**: an option is additive). The
+  payload is a frozen `{ keys }`, `keys` a frozen array of the changed names in `signals`' order. It
+  holds no value, new or old: a rule reads the facts (**P-1**).
+- **R5, a look.** The engine reads every watched signal, untracked, compares each value with the
+  last it saw (D7), records the new ones, and emits one event when any differs. It looks when
+  Angular runs its effect, and after each call it makes of `sink`, `onRun` and `onError`, whether
+  the callback returned or threw (M8).
+- **R6, the loop guard.** What a look finds after a callback is an event caused by the one that
+  callback was called for, one level deeper in its chain, so the bound and the chain `onError` is
+  given are 0.2.0's. After a callback called for a refused event, a look records and emits nothing
+  (finding 3): that write is no event, then or later.
+- **R7, untracked.** `emit`, `init` and the effect's own event run untracked, so an effect of the
+  host's that calls `emit` does not subscribe to what the facts read (finding 5).
+- **R8, the default facts.** A new plain object for each call, an own property for each name,
+  holding the signal's value at that moment, so a workflow's later node reads what an earlier one
+  wrote. A host's `facts` replaces it whole. The format's reserved names and the prefixes of
+  `colonIdentifiers` apply to a signal's name as to any fact's.
+- **R9, a watched signal that throws** (finding 2). A look takes it as unchanged and keeps the value
+  it last saw, so it neither fails a batch nor hides another signal's change. The effect's own look,
+  once its event has run, throws the first such error to Angular, which reports it as any effect's.
+  Under the default facts, a rule's event meets it as `facts` that throw, phase `'facts'`.
+- **R10, order.** Whether a look comes before the host's own `emit` or `init()` is
+  [Q1](#8-questions).
+- **R11, the peer.** `@angular/core` `>=19.0.0`, required and not optional: `eval-core`'s own peer
+  is the same range, so an install that satisfies `eval-core` satisfies it.
+
+## 3. Design of 0.4.0
+
+### 3.1 Where each part lives
+
+`modules/eval-rules/signals/`: `ng-package.json`, `src/public-api.ts`, and
+`src/lib/signal-rule-engine.ts` with its spec. It imports the main entry by its package name, as
+`eval-forms`' second entries do, and only what that entry exports, so no internal of `eval-rules` is
+copied into it. Beside it: the path alias in `tsconfig.base.json`, `signals/**` in the package's
+`tsconfig.lib.json` and `tsconfig.spec.json`, the peer in `package.json`, and the export-list and
+public-API specs, which gain the entry. The module boundaries do not change (M14). The file names
+are proposals until the steps write them.
+
+### 3.2 The factory
+
+```ts
+const total = signal(100);
+const discount = signal(0);
+
+const engine = createSignalRuleEngine({
+  signals: { total, discount },
+  sink: (effects) => {
+    for (const { args } of effects) {
+      discount.set(args[0] as number);
+    }
+  },
+  effects: { setDiscount: {} },
+});
+engine.load(rules);
+```
+
+A rule with the trigger `{ "event": "valueChanged", "match": { "keys": ["total"] } }` runs once
+after `total` changed, reads `total` and `discount` as facts, and its write to `discount` is the
+next event, caused by the first, which this rule does not run for.
+
+### 3.3 One change, to its end
+
+1. The host sets one or more watched signals. Nothing runs yet.
+2. Angular runs the effect. A look finds the changed names and emits `valueChanged` (R4, R5), at
+   depth 0.
+3. The engine runs the event as 0.3.0 does. After each batch the sink took, a look; what it finds is
+   queued as caused by this event (R6). So a workflow's node that writes a watched signal queues an
+   event, which runs after the whole event, workflows included, as any `emit` made in the sink does.
+4. `onRun`, and a look. Then the queue, each event as step 3.
+5. The effect ends. Angular runs it again for the writes made meanwhile, which the looks have
+   already seen, and it finds nothing.
+
+An event the host emits runs the same way from step 3, with no effect needed.
+
+### 3.4 Failures
+
+The engine's `onError` and its phases are 0.3.0's. No phase is added: a look has no phase, since it
+fails nothing (R9). What `onRun` or `onError` throws is rethrown by the outermost `emit`, as in
+0.3.0, and in an event the effect emitted that reaches Angular as the effect's error (M7).
+
+### 3.5 Out of scope, and where it goes
+
+| Not in 0.4.0 | Goes to |
+| :--- | :--- |
+| A model signal watched whole (D3) | A later minor |
+| An option for the event's name; the values, new or old, in the payload (R4, P-1) | A later minor |
+| An event for the first values (D6) | A later minor |
+| A change that `Object.is` does not see (D7) | A later minor, as an option |
+| A rule as a `computed`; timer and route event sources | [E7](../backlog.md#e7), unscheduled |
+| Watching the signals of an engine `createRuleEngine` made (D1) | A later minor, when asked for |
+| An asynchronous sink | Phase 16 |
+
+### 3.6 What Phase 16 needs from 0.4.0's shapes
+
+| Later need | What 0.4.0 must already be |
+| :--- | :--- |
+| An async sink, awaited, and a look after it settles | R5 says "after each call it makes of `sink`", and a thenable is refused, as in 0.3.0. The look moves to the settled promise with the await |
+| `emit` returning a promise from an async engine | `SignalRuleEngine` extends `RuleEngine`, so it follows |
+
+### 3.7 The package
+
+The README gains a section on the entry point in step 4, and its Install lists the new peer.
+`CLAUDE.md` and `ROADMAP.md` say what the package exports from which entry in the step that makes it
+so. The CHANGELOG names the new peer, though an install does not change (R11).
+[SR42](../standing-rules.md#sr42) is not engaged: no `eval-core` range moves.
+
+**Sentences of 0.3.0 that 0.4.0 makes false** are looked for in each step's pre-flight. Known now:
+the README's Install and `CONTRIBUTING.md` or `CLAUDE.md` where they say which packages have more
+than one entry point.
+
+**P-1 in this phase**: R1's empty record, R4's fixed name and R4's payload.
+
+## 4. Work breakdown
+
+One step per session and per commit ([SR2](../standing-rules.md#sr2),
+[SR34](../standing-rules.md#sr34)); the gate after each ([SR8](../standing-rules.md#sr8)); the
+`code-reviewer` before each commit that changes a file under `modules/` or `tools/`
+([SR33](../standing-rules.md#sr33)), but for the files under `apps/demo` in step 5
+([SR49](../standing-rules.md#sr49)). Behaviour is written test-first
+([SR13](../standing-rules.md#sr13)), and every new check gets a probe, applied alone and read case
+by case ([SR15](../standing-rules.md#sr15), [SR16](../standing-rules.md#sr16)). `eval-rules`' count
+moves in steps 2 to 4, and `demo`'s in step 5; the other projects' counts do not move
+([SR10](../standing-rules.md#sr10)). No step publishes a timing.
+
+The `step` skill reads a plan's state from this table and from the last step with a recorded
+**Outcome**: each step's section ends with that bullet, written in the step's own commit. Every
+step's list holds this plan, the skill, and the lines that say which step is next, in `CLAUDE.md`,
+`ROADMAP.md`, `docs/README.md`, `docs/backlog-in-flight.md` and `docs/release-history.md`. A step
+that adds a line under the CHANGELOG's `[Unreleased]` names it in its Outcome
+([SR11](../standing-rules.md#sr11)). A new export enters `src/export-list.spec.ts`' `UNDOCUMENTED`
+until step 4.
+
+| Step | Subject | Files | Ships in |
+| :--- | :--- | :--- | :--- |
+| 1 | The measurements pinned, the plan active | This plan, the skill, `CLAUDE.md`, `ROADMAP.md`, `docs/README.md`, `docs/backlog-in-flight.md`, `docs/release-history.md` | No package |
+| 2 | The entry point, the options and the facts | `modules/eval-rules/signals/` (new), `package.json`, `tsconfig.lib.json`, `tsconfig.spec.json`, `tsconfig.base.json`, the export-list and public-API specs, `CHANGELOG.md` | `eval-rules` 0.4.0 |
+| 3 | The looks | `signal-rule-engine.ts` and its spec, `CHANGELOG.md` | `eval-rules` 0.4.0 |
+| 4 | The README | `modules/eval-rules/README.md`, its examples' spec, `src/export-list.spec.ts` (`UNDOCUMENTED` emptied), `CHANGELOG.md`, `tools/published-links.txt` if a link into the repository is added | `eval-rules` 0.4.0 |
+| 5 | The demo page | Under `apps/demo/src/app/features/rules/`: one page and its spec, `registry.ts`, and the files Phase 14's step 7 changed | No package: the demo ships in none |
+| 6 | The release commit | The previous release commit's list (`eval-rules` 0.3.0's, eda8156), adapted | The release, `eval-rules` 0.4.0 |
+| 7 | The post-publish record | As Phase 14's step 9 | No package |
+| 8 | The retrospect | § 9 and § 10 of this plan, `docs/standing-rules.md` if a rule is promoted, the state lines | No package |
+
+How each commit runs follows the 2026-11-25 agreements: steps 2 to 4 are exact patches Claude writes
+and measures in its sandbox, run by Claude Code with its probes and the `code-reviewer`; step 5 is a
+page by Claude Code, which stops for the maintainer's reading, then its Outcome by exact patch; step
+6 is Claude Code's, with the `code-reviewer`; step 1's run and commit, 7 and 8 go to Antigravity.
+
+### Step 1 — The measurements pinned, the plan active
+
+- Run [§ 1.3](#13-mechanism-questions-measured)'s scripts on the bundles the gate builds, on the
+  maintainer's machine, alone, on the workspace's Angular; output into `m15-1a`. The 19.0.0 arm runs
+  in a scratch install outside the repository. Pin the scripts and their output by SHA-256 in the
+  step's commit body ([SR47](../standing-rules.md#sr47)). Write into § 1.3 any row that differs from
+  Revision 1's, and read § 2 against the rows: a decision a row now contradicts goes back to the
+  maintainer, and is not adjusted in place.
+- Grep the register for entries that send work to Phase 15.
+- Point `CLAUDE.md` and the skill at this plan as the active one; `ROADMAP.md`, `docs/README.md`,
+  `docs/release-history.md` and `docs/backlog-in-flight.md` name step 1 done and step 2 next. Record
+  the gate's baseline counts.
+
+**Exit criteria**: every row of § 1.3 but M14 ran on the gate's bundles, on both versions of
+Angular, and each output's first line names its Angular and its Node; no decision of § 2 is
+contradicted, or the step stopped; doc-links and release-tags are green; the gate is green with
+every project's count unchanged.
+
+**The wrong implementation** ([SR20](../standing-rules.md#sr20)): a row copied from Revision 1
+without its script run on the gate's bundles.
+
+### Step 2 — The entry point, the options and the facts
+
+D3 to D5, R1, R2 but `destroy()`, R8 and R11. The names and the shapes of the two types are put at
+this step's gate, [Q2](#8-questions). The factory checks its options, builds the default facts and
+returns an engine that runs what the host emits. It watches nothing until step 3, which no published
+sentence promises, as the step ships in no release on its own.
+
+**Exit criteria**, each a failing assertion before the code: the entry builds and the main entry's
+`.mjs` and `.d.ts` are byte-equal to the parent's; importing the main entry alone gives no name of
+the new one; a `signals` that is absent, not a plain object, empty, keyed by a symbol or a
+non-enumerable name, or holding a value that is not a signal, throws a `TypeError` naming the
+factory and the key, and so does an unknown option; each option of `createRuleEngine` reaches it, a
+wrong one with its own message; a rule reads each watched signal's value by name, one named with a
+colon under `colonIdentifiers` included; a second call of the facts reads the new values, so a
+workflow's second node reads what the sink wrote for the first; a host's `facts` replaces the
+default whole; a signal added to the record after creation is not read.
+
+**Probes**: the facts holding the signals and not their values; the facts built once, at creation;
+the host's `facts` merged with the default; the empty record accepted; the record read again at each
+call.
+
+### Step 3 — The looks
+
+D1, D2, D6 and D7; R2's `destroy()`, R3 to R7, R9 and R10. [Q1](#8-questions) is put at this step's
+gate.
+
+**Exit criteria**: M1's four rows, on the engine; the payload is frozen, in `signals`' order, and a
+trigger's `match` on it runs a rule for a name it lists and not for another; a rule that writes the
+signal it watches is refused at `maxDepth` events, with the chain, and the flush ends (M3); so is an
+`onRun` that writes for every event, and an `onError`, and the write made for the refused event is
+no event in a later flush (M4), while a later change of the host's is one; a sink that writes and
+then throws gives a failed batch and the write's event (M8); a write by an `onInit` effect is an
+event caused by the `init()` call; a rule's write that another rule watches runs it one level
+deeper, once, and the later flush adds no event; a watched `computed` that throws after the sink
+leaves the batch `'committed'`, another signal's change is still an event, and Angular hears of the
+error once (R9); an effect of the host's that calls `emit` does not run again for a signal only the
+facts read (R7); after `destroy()`, and after the injector is destroyed, no change is an event, and
+`emit` still runs one (R3).
+
+**Probes**: the look after the sink removed (the row's own cap ends the flush, and is what goes
+red); the look after `onRun` removed; the refused event's write left unrecorded; the look skipped
+when the sink throws; a look's error let through; the comparison by `===`; the effect's event
+tracked; `destroy()` that stops the effect and not the looks.
+
+### Step 4 — The README
+
+A section on the entry point: Install's peer, the options, the default facts, the event and its
+`match` (finding 6), when a change is seen, what counts as one (D7), the chain (R6), `destroy()`,
+and the limits: finding 7's two loops, a mutated object, and the first values (D6). Every sentence
+has its claim → witness row ([SR21](../standing-rules.md#sr21), [SR45](../standing-rules.md#sr45)),
+and every `ts` block a case. `ROADMAP.md`'s package table and `CLAUDE.md` name the entry.
+
+### Step 5 — The demo page
+
+One page under `features/rules/`: fields bound to signals, a rule that writes another of them, and
+the events with their depth. Claude Code writes it and stops for the maintainer's reading
+([SR49](../standing-rules.md#sr49)). The demo's build gains the alias, and compiles the entry's
+source with `isolatedModules` on
+([the demo plan's § 9](../demo/plan.md#9-contract-after-this-lands)).
+
+### Step 6 — The release commit
+
+As [CONTRIBUTING's Releasing](../../CONTRIBUTING.md#releasing) and Phase 14's step 8. `eval-rules`
+0.4.0 is a minor of a 0.x package. The release's comparison with npm's 0.3.0 covers the main entry's
+`.mjs` and `.d.ts`, expected byte-equal after line ends.
+
+### Step 7 — The post-publish record
+
+As Phase 14's step 9: after the publish and the annotated `eval-rules@0.4.0` tag, the Publication
+status row, first, with its tag, the tag paragraph's counts, the register history's *Unreleased* row
+made the release's, `CLAUDE.md`'s "Published at", and the progress sweep. Then the maintainer starts
+the `Pages` workflow from `master` and reads the footer.
+
+### Step 8 — The retrospect
+
+[§ 9](#9-contract-after-this-lands) and [§ 10](#10-retrospect), one retrospect for the phase
+([SR7](../standing-rules.md#sr7)), and the state lines, as Phase 14's step 10.
+
+## 5. Public API surface added
+
+All from `@zvenigora/ng-eval-rules/signals`. Names are proposals until step 2's gate; from 0.4.0
+their shapes are bound ([SR12](../standing-rules.md#sr12)).
+
+| Symbol | Kind | Step |
+| :--- | :--- | :--- |
+| `createSignalRuleEngine` | Function | 2 |
+| `SignalRuleEngineOptions` | Interface: `RuleEngineOptions`' fields, `facts` optional, `signals` and `injector` | 2 |
+| `SignalRuleEngine` | Interface: a `RuleEngine` with `destroy()` | 2, and `destroy()` in 3 |
+
+The event's name, `'valueChanged'`, and its payload's `keys` are published behaviour too (R4). The
+main entry gains nothing, and nothing of it is removed or narrowed.
+
+## 6. Verification gates
+
+The gate of [SR8](../standing-rules.md#sr8), unfiltered, after every step, over every project. A
+green `test` is not a type-check ([SR9](../standing-rules.md#sr9)).
+
+## 7. Risks
+
+| Risk | What goes red |
+| :--- | :--- |
+| A rule's write escapes the loop guard, and the page hangs | Step 3's self-writing rows, for the sink, `onRun` and `onError`, each with a cap of its own so that a red run ends |
+| A committed batch is reported as failed | Step 3's throwing-`computed` row |
+| A change is missed, or seen twice | Step 3's rows on M1 and on the later flush |
+| The main entry changes for a host that does not use signals | Step 2's byte comparison, and step 6's with npm's 0.3.0 |
+| A lower Angular behaves differently | Step 1's 19.0.0 arm. The gate runs the workspace's Angular alone |
+| A host's own effect loops with a rule (finding 7) | Nothing in the gate: a limit the README states in step 4 |
+
+## 8. Questions
+
+Two are open, each with its recommendation first; the maintainer decides each at the gate of the
+step named.
+
+- **Q1, a change not yet seen when the host calls `emit` or `init()`** (step 3; M15, M16).
+  *Recommended*: `emit` looks first, so `valueChanged` runs before the host's event and as its own
+  chain, in the order things happened; `init()` does not, so a rule's `onInit` runs first, and the
+  change follows it. *Alternative*: neither looks first, so the change follows the host's event,
+  counted as caused by it.
+- **Q2, the names** (step 2). *Recommended*: `createSignalRuleEngine`, `SignalRuleEngineOptions`,
+  `SignalRuleEngine`, the options `signals` and `injector`, and `destroy()`. *Alternative*:
+  `createRuleEngine` again, from the `/signals` path, with the same types' names as the main
+  entry's.
+
+## 9. Contract after this lands
+
+Written by step 8.
+
+## 10. Retrospect
+
+Written by step 8.
