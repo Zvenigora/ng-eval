@@ -3997,7 +3997,7 @@ ma54a and ma54b, the first fix commit of `eval-core`'s backlog batch, its own co
 [Phase 14 plan](eval-rules/phase-14-plan.md); for `eval-core` 0.16.4. Opened 2026-11-01 by the code
 review of the [A33 plan](a33/plan.md)'s step 2. Present in `eval-core` 0.15.0 and unchanged by
 [A33](#a33)'s fix; the backlog batch chosen at the Phase 14 plan's boundary
-([SR48](standing-rules.md#sr48)), with [A68](#a68) and [F32](backlog.md#f32)
+([SR48](standing-rules.md#sr48)), with [A68](#a68) and [F32](#f32)
 
 As opened: a found key is reused while it is still an own key of the object
 (`property-lookup-cache.ts`, the hit path), with no scan. A fresh lookup answers the first own name,
@@ -4540,7 +4540,7 @@ array held in a name, and "hands a read hook and a write policy the converted ke
 ma68a and ma68b, the second fix commit of `eval-core`'s backlog batch; for `eval-core` 0.16.4.
 Opened 2026-11-26 by the [Phase 12 plan](eval-rules/plan.md)'s step 5, from its second commit's
 review (M-2); the backlog batch chosen at the Phase 14 plan's boundary
-([SR48](standing-rules.md#sr48)), with [A54](#a54) and [F32](backlog.md#f32)
+([SR48](standing-rules.md#sr48)), with [A54](#a54) and [F32](#f32)
 
 As opened, measured at `a6f0b27` (`ng-eval-12.5c.zip`'s `getter.log`): a counting getter on a plain
 object, read through bare `call` on an `EvalState` built from it with `maxTraceItems` 0, once
@@ -9238,6 +9238,67 @@ went red at both entry points and the default rows stayed green; with `applyErro
 set to `'throw'`, the default row at `/signals` alone went red. `eval-forms` 394 → 397. Nothing
 ships, so `eval-forms`' CHANGELOG gains no clause: the entry asked for one only with a release.
 
+<a id="f32"></a>
+## F32 — `eval-core`'s barrels do not compile under `isolatedModules`
+
+**Package** core · **Kind** fix · **Status** **Retired — fixed 2026-12-23** by mf32b, mf32a amended,
+the third fix commit of `eval-core`'s backlog batch; in no package, since `eval-core`'s built
+package is the same bytes with it and without. Opened 2026-11-15 by the
+[Phase 19 plan](demo/plan.md)'s step 1, from its M2; the backlog batch chosen at the Phase 14 plan's
+boundary ([SR48](standing-rules.md#sr48)), with [A54](#a54) and [A68](#a68)
+
+As opened: `eval-core`'s barrels re-export 26 types with `export { … }`, not `export type { … }`.
+Under `isolatedModules: true` TypeScript refuses each of them: `TS1205`, "Re-exporting a type when
+'isolatedModules' is enabled requires using 'export type'". `eval-core` does not set the option, so
+its own build, lint and tests never meet the error. `eval-signals` and `eval-forms` set it and do
+not meet it either, because their builds read `eval-core`'s built declarations, not its source. What
+meets it is a project that compiles `eval-core`'s source under the option. The demo application of
+Phase 19 is designed to compile the source, as its prototype does, and a new Angular application
+sets the option by default.
+
+Verified by step 1's M2 run, on Windows and Node 26.4.0, over the prototype the plan's
+[§ 1.3](demo/plan.md#13-mechanism-questions-measured) pins by its hash: with the option on and
+`.angular` deleted, the application build fails with 26 errors, all `TS1205`, all in four of
+`eval-core`'s barrels under `src/lib/internal/`:
+
+| Barrel | Errors |
+| :--- | ---: |
+| `classes/eval/public-api.ts` | 18 |
+| `interfaces/public-api.ts` | 4 |
+| `classes/common/public-api.ts` | 2 |
+| `functions/public-api.ts` | 2 |
+
+**Fixed** (mf32b): each of the 26 is re-exported with `export type`, or with `type` before its name
+where the line exports a value too. The demo's `tsconfig.json` sets `isolatedModules: true`, by the
+maintainer's decision of 2026-12-22, as recommended, via the question card, whose wording was
+Claude's; the alternative put was the barrels alone. Its `tsconfig.spec.json` sets it off, so that
+ts-jest still type-checks the demo's specs.
+
+**Measured** (the reviewing chat's sandbox): the built package of `eval-core`, every file, is
+byte-equal to the one built from the parent commit. The demo's production build, `.angular` deleted
+before each: green with the option on; one type exported without the keyword, red with one `TS1205`;
+the same with the option off, green; the four barrels as they were, red with 26. The option changes
+the demo's own output: 717,502 bytes of JavaScript in all its files against 718,092, and in the
+chunks compared by eye a component class loses the function it was wrapped in. Each of its 28 pages,
+opened once in Chrome from each build, shows the same text, its timing figures aside, and logs no
+page error; nothing on them was clicked.
+
+What holds it is the gate's `demo:build`, which refuses the next type an `eval-core` barrel
+re-exports without the keyword; as opened, the entry had no check. The probes, in pack `mf32a`, are
+that build with one type exported so, with the option on and off, and a type error in a demo spec,
+with the spec configuration's line and without.
+
+mf32a's code review found nothing Critical, and that § 9 of the Phase 19 plan, which the `step`
+skill, `ROADMAP.md` and `docs/README.md` cite for how a library joins the demo, still gave the
+option as off: the amended commit adds a note there, and one where the section says this entry stays
+open. Its search for the sentence that the demo sets `isolatedModules: false` found no other live
+one: the rest are in the Phase 12, 17 and 19 plans' and the demo design session's records, left as
+written ([SR6](standing-rules.md#sr6)). Recorded and not changed: `modules/eval-core/jest.config.ts`
+says the packages that set `isolatedModules` never print TS151001 because they set it, where ts-jest
+29.4.9's source looks at `module` and `esModuleInterop`.
+
+*Recorded*: this entry. *Verified*: by the measurements above.
+
 <a id="f34"></a>
 ## F34 — doc-links exited with `ENOENT` on a tracked file deleted and not staged
 
@@ -9300,7 +9361,7 @@ measured.
 **Verified** on step 4's fifth pin by the reviewing chat: `tsc` on the four spec configs
 (`tsc-spec.log` in step 4's fifth pack). The runs print other errors too, which this entry does not
 examine. On 2026-11-28, `tsc -p modules/eval-rules/tsconfig.spec.json --noEmit` printed this entry's
-line 4, [F32](backlog.md#f32)'s 26 `TS1205`, and one more, `evaluate-rule.spec.ts` line 166
+line 4, [F32](#f32)'s 26 `TS1205`, and one more, `evaluate-rule.spec.ts` line 166
 (`TS2322`: a getter typed `unknown` among the functions), which 12.7t typed as the function its
 first read gives.
 
@@ -9316,7 +9377,7 @@ pack `mf35a` (`tsc-0-*.log` on bfb317e's tree, `tsc-1-*.log` on f35a's), with th
 reviewing chat's runs on Linux gave: `tsc -p <project>/tsconfig.spec.json --noEmit` no longer
 reports `TS2353` at line 4 of either `test-setup.ts`; for `eval-signals` it no longer reports the
 eight `TS2307`s, "Cannot find module '@angular/core/testing'", that it reported under `node10`; and
-it reports no new error. Left, and not this entry's: [F32](backlog.md#f32)'s 26 `TS1205`s in each,
+it reports no new error. Left, and not this entry's: [F32](#f32)'s 26 `TS1205`s in each,
 and `eval-signals`' 12 `TS2304`s, "Cannot find name 'WeakRef'", under the `lib` that
 `tsconfig.base.json` gives, `es2020` and `dom`. The gate's counts did not move. Whether the two
 options take effect under Jest is still not measured.

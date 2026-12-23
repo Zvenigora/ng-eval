@@ -1087,7 +1087,7 @@ named in a code span.
   file, and the demo's `build` from a deleted `.angular` ([SR50](../standing-rules.md#sr50)) is
   green. The import is not committed, and the result is written into step 8's text
   ([SR4](../standing-rules.md#sr4)). A red build is this phase's finding, recorded as
-  [F32](../backlog.md#f32) was for `eval-core`'s source.
+  [F32](../backlog-retired.md#f32) was for `eval-core`'s source.
 
 **The wrong implementation**: a project the gate does not run. `nx run-many` skips a project with
 no matching target silently, so the criterion counts projects in the gate's output, not its colour.

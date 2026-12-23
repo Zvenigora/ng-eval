@@ -19,7 +19,9 @@ its agent and the second by the code review. ma68c, its second, opened no entry 
 [A68](backlog-retired.md#a68): with a read hook registered, a name was resolved once for its value
 and again for the key reported, so a getter on the context, or a lookup, could run twice for one
 read. Both answers come from one resolution now, on a context that overrides neither `get` nor
-`getKey`. [F32](backlog.md#f32) follows, its own commit.
+`getKey`. mf32b, its third and last, opened no entry and fixed [F32](backlog-retired.md#f32): the 26
+types `eval-core`'s barrels re-exported without the `type` keyword have it, with no change to the
+built package, and the demo's build sets `isolatedModules`, so it refuses the next one.
 
 A note, not an entry: `eval-rules`' `workflow.spec.ts` row "loads a sequence of 10000 rules in less
 than three times an array of them takes" failed once, in the first gate of m14-10a, 1787 ms against
@@ -30,7 +32,8 @@ for [F36](backlog-retired.md#f36) and [F37](backlog-retired.md#f37).
 `@zvenigora/ng-eval-rules` 0.3.0, workflows, published 2026-12-22. No step fixed an entry or opened
 one, and no entry in the register sent work to this phase. At the plan's boundary, step 10 records
 the batch the maintainer chose ([SR48](standing-rules.md#sr48)): [A68](backlog-retired.md#a68),
-[F32](backlog.md#f32) and [A54](backlog-retired.md#a54), each `eval-core`'s, for one patch of it.
+[F32](backlog-retired.md#f32) and [A54](backlog-retired.md#a54), each `eval-core`'s, for one patch
+of it.
 
 **The backlog batch [F37](backlog-retired.md#f37) and [F38](backlog-retired.md#f38)**, each the
 demo's, chosen at the Phase 13 plan's boundary ([SR48](standing-rules.md#sr48)), ran without a plan,
@@ -191,7 +194,7 @@ chosen.
 **The [Phase 19 plan](demo/plan.md) is complete**, at Revision 2, steps 1 to 8: the demo
 application at `apps/demo`, which ships in no package, and its site at
 `https://zvenigora.github.io/ng-eval/`, first deployed 2026-11-18. It fixed no entry. Step 1 opened
-[F32](backlog.md#f32), `eval-core`'s barrels under `isolatedModules`, and step 8 opened
+[F32](backlog-retired.md#f32), `eval-core`'s barrels under `isolatedModules`, and step 8 opened
 [F33](backlog.md#f33), two collector cases that each failed once, and [F34](backlog-retired.md#f34),
 doc-links' `ENOENT` on an unstaged deletion; all three are not scheduled
 ([SR48](standing-rules.md#sr48)). Its retrospect, § 10, promotes § 0's D-1 and D-2 as

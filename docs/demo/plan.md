@@ -270,7 +270,7 @@ dangling link.
     says four were compared, where one had been; M8's row names the arm that was built again and
     the two logs, each by its SHA-256 ([SR47](../standing-rules.md#sr47)); row 1's file list gains
     `docs/backlog-history.md`, since the Register history left `docs/backlog.md` on 2026-11-15.
-  - **The register**: [F32](../backlog.md#f32) opened for the 26 re-exports, not scheduled
+  - **The register**: [F32](../backlog-retired.md#f32) opened for the 26 re-exports, not scheduled
     ([SR48](../standing-rules.md#sr48)); live entries 18 → 19.
   - **The records**: the `step` skill names this plan, and `CLAUDE.md`, `docs/README.md` and
     `ROADMAP.md` name it active, with rows for Phases 17 and 19 in `ROADMAP.md`'s table.
@@ -1005,6 +1005,9 @@ and one use case (Q21). Beside the pages:
 4. **The source.** The demo compiles the library's source through its `tsconfig.base.json` alias,
    with `isolatedModules: false` (P4) and the demo's strict options. A library whose source does
    not compile there is that phase's finding, measured at its step 1.
+   *A note added after the plan closed ([F32](../backlog-retired.md#f32)):* since 2026-12-23 the
+   demo's `tsconfig.json` sets `isolatedModules: true`, and its `tsconfig.spec.json` turns it off.
+   A type a library's barrel re-exports without the `type` keyword then fails the demo's build.
 5. **The README link.** The library's README links the site from its first release, 0.1.0, as
    `CONTRIBUTING.md`'s Releasing step 1 says for every package.
 
@@ -1017,8 +1020,10 @@ step 7), and the footer is the check.
 **Left open.** The design's [§ 3.5](#35-out-of-scope-and-where-it-goes) list, which is not a set of
 defects. Two more, read on the live site and noticed in step 7: at phone width the sixteen links of
 the navigation fill the first screen before the page, and the site has no favicon, so the browser's
-request for one is a 404. [F32](../backlog.md#f32) stays open and not scheduled; the demo does not
-need it fixed.
+request for one is a 404. [F32](../backlog-retired.md#f32) stays open and not scheduled; the demo
+does not
+need it fixed. *A note added after the plan closed:* F32 was fixed 2026-12-23, and item 4 above has
+what changed.
 
 ## 10. Retrospect
 
@@ -1045,7 +1050,8 @@ under `modules/` or `tools/`.
 
 The trailer names the model the step's prompt said ran it; step 3's was taken from its prompt as
 written. The libraries' counts stayed at 3533, 462 and 391 throughout
-([SR10](../standing-rules.md#sr10)). The register opened [F32](../backlog.md#f32) in step 1 and
+([SR10](../standing-rules.md#sr10)). The register opened [F32](../backlog-retired.md#f32) in step 1
+and
 [F33](../backlog.md#f33) and [F34](../backlog-retired.md#f34) in step 8, all three not scheduled,
 and fixed
 none.

@@ -14,9 +14,10 @@ module.exports = {
       {
         tsconfig: '<rootDir>/tsconfig.spec.json',
         stringifyContentPathRegex: '\\.(html|svg)$',
-        // As in eval-core's configuration, and for its reason: the demo sets
-        // `isolatedModules: false`, so ts-jest type-checks its specs and would
-        // print TS151001, its advice to enable `esModuleInterop`.
+        // `tsconfig.spec.json` sets `isolatedModules: false`, where the application's
+        // build has it on, so that ts-jest type-checks the specs (F32). TS151001 is
+        // ts-jest's advice to enable `esModuleInterop`, ignored as in eval-core's
+        // configuration.
         diagnostics: { ignoreCodes: [151001] },
       },
     ],

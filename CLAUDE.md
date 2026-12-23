@@ -47,10 +47,12 @@ them, `eval-rules` included since its 0.1.0 and `eval-template` since its own.
 
 Beside them is one application, **`demo`** (`apps/demo`, tag `scope:demo`), which ships in no
 package. It compiles the libraries' source through the path aliases of `tsconfig.base.json`, not
-their built packages, so it sets `isolatedModules: false`: `eval-core`'s barrels do not compile
-under the option (`docs/backlog.md` F32). It runs without zone.js, and its Jest settings are
-`eval-core`'s. Its process is [SR49](docs/standing-rules.md#sr49), not the libraries', and its
-site is `https://zvenigora.github.io/ng-eval/`, deployed by hand
+their built packages. Its `tsconfig.json` sets `isolatedModules: true`, so its build refuses a type
+an `eval-core` barrel re-exports without the `type` keyword, which `eval-core`'s own build accepts
+(`docs/backlog-retired.md` F32). Its `tsconfig.spec.json` turns the option off, so that ts-jest
+type-checks the demo's specs. It runs without zone.js, and its Jest settings are `eval-core`'s. Its
+process is [SR49](docs/standing-rules.md#sr49), not the libraries', and its site is
+`https://zvenigora.github.io/ng-eval/`, deployed by hand
 ([CONTRIBUTING's Releasing](CONTRIBUTING.md#releasing), step 7).
 
 Phases 1 to 6, 9 to 14 and 17 to 19 are complete, and so is every track `docs/README.md` lists with

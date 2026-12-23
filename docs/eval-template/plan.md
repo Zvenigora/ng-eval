@@ -979,7 +979,8 @@ bracket, and the probe that removes the guided parse must turn them red.
     `{{ '--' + a\n-- + b --` in both modes: after a newline `--` cannot be postfix, the parse fails
     on it without delivering it, and only the first text after the last token finds it.
 
-  `tsc --noEmit` over the package's lib and spec configurations prints [F32](../backlog.md#f32)'s
+  `tsc --noEmit` over the package's lib and spec configurations prints
+  [F32](../backlog-retired.md#f32)'s
   26 `TS1205`, in `eval-core`'s barrels, and nothing in this package, and over the spec
   configuration on the final tree the same. It is met now that the source imports values from
   `eval-core`, the gate does not see it ([SR9](../standing-rules.md#sr9)), and F32 records the
@@ -1130,7 +1131,7 @@ for `//` in the text instead of asking the parser, which passes both comment row
   ([SR9](../standing-rules.md#sr9)). The fix reads `into` once and narrows on it. It changes no
   behaviour, since only a `#switch` before its first case has no `into`, and the suite ran green
   on it before the probes went on. `tsc --noEmit` over the package's spec and lib configurations
-  prints [F32](../backlog.md#f32)'s 26 `TS1205` each, 18 in `eval-core`'s `classes/eval`
+  prints [F32](../backlog-retired.md#f32)'s 26 `TS1205` each, 18 in `eval-core`'s `classes/eval`
   barrel, 4 in `interfaces`, 2 in `classes/common` and 2 in `functions`, and nothing in this
   package. The built `types/zvenigora-ng-eval-template.d.ts` exports `compileTemplate` and the four
   types, and neither `TEMPLATE_PLACEHOLDER` nor `TemplateProblemCode`. The step opened and fixed
@@ -1311,7 +1312,8 @@ renders twice: T4e's template reads the stranded name in the same render.
   and P77 to P79 were written for them.
 
   `tsc --noEmit` over the package's lib and spec configurations prints
-  [F32](../backlog.md#f32)'s 26 `TS1205` each, all in `eval-core`'s barrels, and nothing in this
+  [F32](../backlog-retired.md#f32)'s 26 `TS1205` each, all in `eval-core`'s barrels, and nothing in
+  this
   package. The built `types/zvenigora-ng-eval-template.d.ts` exports `compileTemplate`,
   `renderTemplate` and six types, the four of step 4 and the two above, and nothing internal.
 
