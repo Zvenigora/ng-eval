@@ -3994,10 +3994,10 @@ changes the decision. [SR28](standing-rules.md#sr28) now pins timed processes on
 
 **Package** core · **Kind** fix · **Status** **Retired — fixed 2026-12-23** by ma54c (dba7303), a
 re-cut of ma54a and ma54b, the first fix commit of `eval-core`'s backlog batch, its own commit after
-the [Phase 14 plan](eval-rules/phase-14-plan.md); released in `eval-core` 0.16.4, pending publish.
-Opened 2026-11-01 by the code review of the [A33 plan](a33/plan.md)'s step 2. Present in `eval-core`
-0.15.0 and unchanged by [A33](#a33)'s fix; the backlog batch chosen at the Phase 14 plan's boundary
-([SR48](standing-rules.md#sr48)), with [A68](#a68) and [F32](#f32)
+the [Phase 14 plan](eval-rules/phase-14-plan.md); released in `eval-core` 0.16.4, published
+2026-12-23, tagged at 7ebcd4c. Opened 2026-11-01 by the code review of the [A33 plan](a33/plan.md)'s
+step 2. Present in `eval-core` 0.15.0 and unchanged by [A33](#a33)'s fix; the backlog batch chosen
+at the Phase 14 plan's boundary ([SR48](standing-rules.md#sr48)), with [A68](#a68) and [F32](#f32)
 
 As opened: a found key is reused while it is still an own key of the object
 (`property-lookup-cache.ts`, the hit path), with no scan. A fresh lookup answers the first own name,
@@ -4538,9 +4538,10 @@ array held in a name, and "hands a read hook and a write policy the converted ke
 
 **Package** core · **Kind** fix · **Status** **Retired — fixed 2026-12-23** by ma68c (44b3ba1), a
 re-cut of ma68a and ma68b, the second fix commit of `eval-core`'s backlog batch; released in
-`eval-core` 0.16.4, pending publish. Opened 2026-11-26 by the [Phase 12 plan](eval-rules/plan.md)'s
-step 5, from its second commit's review (M-2); the backlog batch chosen at the Phase 14 plan's
-boundary ([SR48](standing-rules.md#sr48)), with [A54](#a54) and [F32](#f32)
+`eval-core` 0.16.4, published 2026-12-23, tagged at 7ebcd4c. Opened 2026-11-26 by the
+[Phase 12 plan](eval-rules/plan.md)'s step 5, from its second commit's review (M-2); the backlog
+batch chosen at the Phase 14 plan's boundary ([SR48](standing-rules.md#sr48)), with [A54](#a54) and
+[F32](#f32)
 
 As opened, measured at `a6f0b27` (`ng-eval-12.5c.zip`'s `getter.log`): a counting getter on a plain
 object, read through bare `call` on an `EvalState` built from it with `maxTraceItems` 0, once
@@ -4576,8 +4577,9 @@ which overrides `getKey`, over a source with a getter; and `this.fact`, two with
 `EvalContext` that overrides neither method, under a hook: case-sensitively, over a plain object
 whose getter counts its calls from 1, `fact + fact` was 4 and is 3, as without a hook;
 case-sensitively, over `{ reads: 0, get fact() { this.reads++; return 2; } }`, `fact + reads` was 4
-and is 3, as without a hook; and under `caseInsensitive`, with a lookup that stores its answer as
-`Fact`, `FACT` was reported as `Fact` and is reported as `FACT`.
+and is 3, as without a hook; and under `caseInsensitive`, over a case-insensitive `Registry`, with a
+lookup that stores its answer there as `Fact`, `FACT` was reported as `Fact` and is reported as
+`FACT`.
 
 **Timed** ([SR28](standing-rules.md#sr28)), `a + b + c` on one reused context, under a rule written
 before the runs, 12 paired rotations with an A/A control: case-sensitive with a hook, −16.5% (4/12
