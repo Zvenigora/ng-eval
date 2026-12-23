@@ -15,8 +15,11 @@ refused, as on a fresh object. Checking every hit, the fix as opened, was measur
 hit the length of the object, so for an ordinary pair of names that differ only in case the old
 answer can still be given, a documented limit, by the maintainer's decision. Its first two cuts,
 ma54a and ma54b, were not committed: each had a README sentence measured to be false, the first by
-its agent and the second by the code review. [A68](backlog.md#a68) and [F32](backlog.md#f32) follow,
-each its own commit.
+its agent and the second by the code review. ma68c, its second, opened no entry and fixed
+[A68](backlog-retired.md#a68): with a read hook registered, a name was resolved once for its value
+and again for the key reported, so a getter on the context, or a lookup, could run twice for one
+read. Both answers come from one resolution now, on a context that overrides neither `get` nor
+`getKey`. [F32](backlog.md#f32) follows, its own commit.
 
 A note, not an entry: `eval-rules`' `workflow.spec.ts` row "loads a sequence of 10000 rules in less
 than three times an array of them takes" failed once, in the first gate of m14-10a, 1787 ms against
@@ -26,7 +29,7 @@ for [F36](backlog-retired.md#f36) and [F37](backlog-retired.md#f37).
 **The [Phase 14 plan](eval-rules/phase-14-plan.md) is complete**, at Revision 1, steps 1 to 10:
 `@zvenigora/ng-eval-rules` 0.3.0, workflows, published 2026-12-22. No step fixed an entry or opened
 one, and no entry in the register sent work to this phase. At the plan's boundary, step 10 records
-the batch the maintainer chose ([SR48](standing-rules.md#sr48)): [A68](backlog.md#a68),
+the batch the maintainer chose ([SR48](standing-rules.md#sr48)): [A68](backlog-retired.md#a68),
 [F32](backlog.md#f32) and [A54](backlog-retired.md#a54), each `eval-core`'s, for one patch of it.
 
 **The backlog batch [F37](backlog-retired.md#f37) and [F38](backlog-retired.md#f38)**, each the
@@ -167,7 +170,7 @@ scheduled. A64's first commit, 2026-11-25, corrected the published packages' sen
 `eval-core` 0.16.1 about where a write policy is asked and which error a refused write throws,
 fixed no entry, and opened one: [A67](backlog.md#a67), a write of a name on `eval-core`'s blocklist
 routed through `onError` like a runtime failure, so `'undefined'` renders a blank, not scheduled.
-Step 5's third commit opened [A68](backlog.md#a68), from its second commit's review: a
+Step 5's third commit opened [A68](backlog-retired.md#a68), from its second commit's review: a
 fact's getter read by bare name runs twice under a read hook, not scheduled.
 Step 6's second commit, 12.6b, opened [A69](backlog-retired.md#a69), from its review:
 `runRuleTest`'s comparison recursed once per level of nesting, so a deep or cyclic pair threw a

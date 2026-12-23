@@ -26,6 +26,15 @@ Versions 0.1.104–0.1.107 are on npm without entries here.
   differ only in case and match no blocked one, the key found can still be remembered, a limit the
   README now states: checking the names on every access would cost each one the length of the
   object. [A54](../../docs/backlog-retired.md#a54).
+- **A registered read hook could make the read of a name run a getter twice.** With one, as
+  `createDependencyTracker`'s, an identifier read asked the context for the value and then, by a
+  second resolution, for the key to report. So a getter on the context, or a lookup, could run twice
+  for one read, and the second run could change the result: case-sensitively, over a plain object
+  whose getter `fact` counts its calls from 1, `fact + fact` was 4 with a hook and 3 without. On a
+  context that overrides neither `EvalContext.get` nor `getKey`, both answers now come from one
+  resolution, and that sum is 3 with a hook too. A context that overrides either, as `eval-signals`'
+  signal context does, is still asked both. How many times an expression runs a getter or a lookup
+  is still not part of the contract. [A68](../../docs/backlog-retired.md#a68).
 
 ---
 

@@ -272,6 +272,139 @@ describe('read hooks', () => {
     });
   });
 
+  /**
+   * `docs/backlog-retired.md` A68. Up to 0.16.3 the reported key was asked of
+   * the context after the value was read, by a second resolution, and a
+   * resolution reads the value to decide: so a getter on the context, or a
+   * lookup, could run twice for one read under a read hook. How many
+   * times one runs is not part of the contract; what these rows hold is that a
+   * read hook does not change it on an `EvalContext`.
+   */
+  describe('one resolution for the value and the key', () => {
+
+    const CI = { caseInsensitive: true };
+
+    /** Evaluates `source` with and without a read hook, over a context of its own each time. */
+    const compare = (
+      source: string,
+      build: (read: () => void) => Context | EvalContext,
+      options: Record<string, unknown> = {}
+    ) => {
+      let calls = 0;
+      const context = () => build(() => { calls++; });
+
+      const plain = EvalState.fromContext(context(), options);
+      const value = evaluate(nodeOf(source), plain);
+      const without = calls;
+
+      calls = 0;
+      const recorder = new ReadRecorder();
+      const hooked = evaluate(nodeOf(source),
+        EvalState.fromContext(context(), { hooks: recorder.hooks, ...options }));
+
+      return { value, hooked, without, withHook: calls, recorder };
+    };
+
+    /** An object with one accessor, `fact`, that reports each call. */
+    const withGetter = (read: () => void, value: unknown): Record<string, unknown> =>
+      Object.defineProperty({}, 'fact', {
+        enumerable: true,
+        configurable: true,
+        get: () => { read(); return value; },
+        set: () => undefined,
+      });
+
+    it.each([
+      ['fact + 1', 3, 1, ['fact']],
+      ['fact + fact', 4, 2, ['fact', 'fact']],
+      ['fact += 1', 3, 1, ['fact']],
+      ['fact++', 2, 1, ['fact']],
+      ['(x => x + fact)(1)', 3, 1, ['x', 'fact']],
+    ] as const)('should run a getter on the context as often for `%s` with a read hook as without', (source, value, calls, keys) => {
+      const run = compare(source, (read) => withGetter(read, 2));
+
+      expect(run.value).toBe(value);
+      expect(run.hooked).toBe(value);
+      expect(run.without).toBe(calls);
+      expect(run.withHook).toBe(calls);
+      expect(run.recorder.keys).toEqual(keys);
+    });
+
+    it('should run a getter that gives undefined once, and report the name as written', () => {
+      const run = compare('fact', (read) => withGetter(read, undefined));
+
+      expect(run.without).toBe(1);
+      expect(run.withHook).toBe(1);
+      expect(run.recorder.keys).toEqual(['fact']);
+      expect(run.recorder.values).toEqual([undefined]);
+    });
+
+    it('should run a getter in a global prior scope once', () => {
+      const run = compare('fact', (read) => {
+        const context = new EvalContext({}, {});
+        context.priorScopes.push(EvalScope.fromObject(withGetter(read, 2), { global: true }));
+        return context;
+      });
+
+      expect(run.hooked).toBe(2);
+      expect(run.without).toBe(1);
+      expect(run.withHook).toBe(1);
+      expect(run.recorder.keys).toEqual(['fact']);
+    });
+
+    it.each([
+      ['case-sensitive', {}],
+      ['caseInsensitive', CI],
+    ])('should call a lookup once, %s', (_mode, options) => {
+      const run = compare('Fact', (read) => {
+        const context = new EvalContext({}, options);
+        context.lookups.push((key) => {
+          if (key !== 'Fact') {
+            return undefined;
+          }
+          read();
+          return 2;
+        });
+        return context;
+      }, options);
+
+      expect(run.hooked).toBe(2);
+      expect(run.without).toBe(1);
+      expect(run.withHook).toBe(1);
+      expect(run.recorder.keys).toEqual(['Fact']);
+    });
+
+    // A subclass that overrides either method is asked both, so its own
+    // answers are the ones read and reported.
+    it('should report the key an overridden getKey answers', () => {
+      class Renaming extends EvalContext {
+        public override getKey(): string {
+          return 'renamed';
+        }
+      }
+      const recorder = new ReadRecorder();
+
+      expect(evaluate(nodeOf('fact'),
+        EvalState.fromContext(new Renaming({ fact: 2 }, {}), { hooks: recorder.hooks }))).toBe(2);
+      expect(recorder.keys).toEqual(['renamed']);
+      expect(recorder.values).toEqual([2]);
+    });
+
+    it('should read the value an overridden get answers', () => {
+      class Answering extends EvalContext {
+        public override get(key: unknown): unknown {
+          return key === 'fact' ? 5 : super.get(key);
+        }
+      }
+      const recorder = new ReadRecorder();
+
+      expect(evaluate(nodeOf('fact'),
+        EvalState.fromContext(new Answering({ fact: 2 }, {}), { hooks: recorder.hooks }))).toBe(5);
+      expect(recorder.keys).toEqual(['fact']);
+      expect(recorder.values).toEqual([5]);
+    });
+  });
+
   describe('EvalScope reads', () => {
 
     /**

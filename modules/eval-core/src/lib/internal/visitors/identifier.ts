@@ -2,6 +2,7 @@ import { Identifier } from 'acorn';
 import { beforeVisitor } from './before-visitor';
 import { pushVisitorResult } from './visitor-result';
 import { EvalState } from '../classes/eval';
+import { readWithKey } from '../classes/eval/eval-context';
 import { afterVisitor } from './after-visitor';
 import { equalIgnoreCase } from './utils';
 import { isDangerousProperty, mayMatchDangerousProperty } from './prototype-pollution-guard';
@@ -12,9 +13,9 @@ import { literals } from './literal-names';
  * Reports a resolved identifier read to the hook layer.
  *
  * The key is the one the context actually matched, so a case-insensitive
- * lookup reports the corrected spelling; `getKey` returns undefined for a name
- * the context does not hold - a literal-registry resolution, or a miss - and
- * the source name stands in. The path is always the source spelling, since it
+ * lookup reports the corrected spelling; for a name the context does not hold -
+ * a literal-registry resolution, or a miss - it is the source name, which
+ * {@link readName} passes. The path is always the source spelling, since it
  * is reconstructed statically.
  *
  * `scoped` marks a read of a name bound by any scope on the context's scope
@@ -39,8 +40,12 @@ import { literals } from './literal-names';
  * of every walk through `EvalService`. `Stack.asArray` allocates, so that empty
  * case is short-circuited on length.
  */
-const emitRead = (node: Identifier, st: EvalState, value: unknown) => {
-  const key = st.context?.getKey(node.name) ?? node.name;
+const emitRead = (
+  node: Identifier,
+  st: EvalState,
+  value: unknown,
+  key: string | number | symbol
+) => {
   const scoped = !!st.context
     && st.context.scopes.length > 0
     && st.context.hasInScopes(node.name);
@@ -85,7 +90,7 @@ const refuseDangerousName = (node: Identifier) => {
  * and only for a name `mayMatchDangerousProperty` lets through. Any other name
  * cannot match a blocklisted key, and an identifier must not pay a second
  * resolution for nothing: the performance spec's read-emission guard asserts
- * that, with no read hook, `getKey` is not called per identifier.
+ * that, with no read hook, the context's keys are not searched for its spelling.
  */
 const refuseDangerousMatch = (node: Identifier, st: EvalState) => {
   if (!st.context || !mayMatchDangerousProperty(node.name)) {
@@ -98,14 +103,32 @@ const refuseDangerousMatch = (node: Identifier, st: EvalState) => {
 }
 
 /**
- * The `caseInsensitive` read of a name: the context, then the literals
- * registry for a name `get` finds nothing for. Only `undefined` falls through,
- * so a key holding `null` reads as `null`. Up to 0.13.3 the fallback was
- * `??`, which turned that `null` into `undefined` (`docs/backlog.md` A52).
+ * Under `caseInsensitive`, the literals registry for a name `get` finds
+ * nothing for. Only `undefined` falls through, so a key holding `null` reads as
+ * `null`. Up to 0.13.3 the fallback was `??`, which turned that `null` into
+ * `undefined` (`docs/backlog-retired.md` A52).
  */
-const readCaseInsensitive = (node: Identifier, st: EvalState): unknown => {
-  const found = st.context?.get(node.name);
-  return found === undefined ? literals.get(node.name) : found;
+const orLiteral = (node: Identifier, st: EvalState, found: unknown): unknown =>
+  found === undefined && st.options?.caseInsensitive ? literals.get(node.name) : found;
+
+/**
+ * Reads a name from the context, and reports the read when a read hook is
+ * registered. The value and the key reported come from one resolution, so a
+ * hook adds no second one ({@link readWithKey} names the exception). Up to
+ * 0.16.3 it did, and a getter on the context could run twice for one read
+ * (`docs/backlog-retired.md` A68).
+ */
+const readName = (node: Identifier, st: EvalState): unknown => {
+  const context = st.context;
+
+  if (!(st.hasHooks && st.hooks.hasReadHooks)) {
+    return orLiteral(node, st, context?.get(node.name));
+  }
+
+  const read = context ? readWithKey(context, node.name) : undefined;
+  const value = orLiteral(node, st, read?.value);
+  emitRead(node, st, value, read?.key ?? node.name);
+  return value;
 }
 
 /**
@@ -149,15 +172,7 @@ export const refuseIdentifierTarget = (node: Identifier, st: EvalState): void =>
 export const readIdentifierTarget = (node: Identifier, st: EvalState): unknown => {
   refuseIdentifierTarget(node, st);
 
-  const value = st.options?.caseInsensitive
-    ? readCaseInsensitive(node, st)
-    : st.context?.get(node.name);
-
-  if (st.hasHooks && st.hooks.hasReadHooks) {
-    emitRead(node, st, value);
-  }
-
-  return value;
+  return readName(node, st);
 }
 
 export const identifierVisitor = (node: Identifier, st: EvalState) => {
@@ -170,8 +185,6 @@ export const identifierVisitor = (node: Identifier, st: EvalState) => {
 
   refuseDangerousName(node);
 
-  const context = st.context;
-
   const isThis = node.name === 'this';
 
   // `this` written as a name, which only a host-built AST holds here, is
@@ -181,16 +194,12 @@ export const identifierVisitor = (node: Identifier, st: EvalState) => {
     refuseThisValue(node);
   }
 
-  const value = isThis
-    ? st.context
-    : context?.get(node.name);
-
   // `this` resolves to the context object itself rather than to a key within
   // it, so it is not a read: reporting it would have a dependency tracker
   // record the whole context and re-fire on every change to it.
-  if (st.hasHooks && st.hooks.hasReadHooks && !isThis) {
-    emitRead(node, st, value);
-  }
+  const value = isThis
+    ? st.context
+    : readName(node, st);
 
   pushVisitorResult(node, st, value);
 
@@ -215,11 +224,7 @@ const identifierVisitorCaseInsensitive = (node: Identifier, st: EvalState) => {
 
   const value = isThis
     ? st.context
-    : readCaseInsensitive(node, st);
-
-  if (st.hasHooks && st.hooks.hasReadHooks && !isThis) {
-    emitRead(node, st, value);
-  }
+    : readName(node, st);
 
   pushVisitorResult(node, st, value);
 

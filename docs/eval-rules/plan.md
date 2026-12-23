@@ -1650,7 +1650,8 @@ witness finding 8 turn red. What it measured, and the readings it took:
   published before SR22 holds. § 3.6 decides the names read alone: the trace is bound from
   0.1.0, so its cost against bare `call` is reported, not decided.
 
-Reported: with the read hook on, a fact's getter read by bare name runs twice per read ([A68](../backlog.md#a68)).
+Reported: with the read hook on, a fact's getter read by bare name runs twice per read
+([A68](../backlog-retired.md#a68)).
 
 **The run**, step 5's timing commit (12.5e), 2026-11-26, 22:32:29–22:47:35 local (UTC−5); the
 pack is `ng-eval-12.5e.zip` (`m5e`), its harness in `bench/`, the run in `run.log` and
@@ -2837,7 +2838,8 @@ batch chosen at this phase's boundary ([SR48](../standing-rules.md#sr48)).
 
 **Left open.** The entries this phase opened and did not fix, each in the register and each but
 A70 not scheduled: [A62](../backlog.md#a62), [A63](../backlog.md#a63), [A64](../backlog.md#a64),
-[A67](../backlog.md#a67), [A68](../backlog.md#a68), [E7](../backlog.md#e7), [E8](../backlog.md#e8),
+[A67](../backlog.md#a67), [A68](../backlog-retired.md#a68), [E7](../backlog.md#e7),
+[E8](../backlog.md#e8),
 [E9](../backlog.md#e9), [E10](../backlog.md#e10) and [F35](../backlog-retired.md#f35).
 
 ## 10. Retrospect

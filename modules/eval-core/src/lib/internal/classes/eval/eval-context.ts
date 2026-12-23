@@ -118,6 +118,59 @@ const spellingIn = (holder: Context, key: string | number | symbol): string | nu
 };
 
 /**
+ * The key a resolution of `key` answered under, which is
+ * {@link EvalContext.getKey}'s answer: undefined when nothing was found.
+ */
+const resolvedKey = (
+  resolution: Resolution | undefined,
+  key: string | number | symbol
+): string | number | symbol | undefined => {
+
+  if (!resolution) {
+    return undefined;
+  }
+
+  const { holder } = resolution;
+
+  if (holder === undefined) {
+    return key;
+  }
+
+  if (holder instanceof EvalScope) {
+    return matchesNamespace(holder.options, key)
+      ? holder.options.namespace
+      : spellingIn(holder.context, key);
+  }
+
+  return spellingIn(holder, key);
+};
+
+/**
+ * What `context.get(key)` and `context.getKey(key)` answer, from one
+ * resolution: a resolution reads the value to decide, so asking both can run a
+ * getter on the context twice for one read (`docs/backlog-retired.md` A68).
+ *
+ * A context that overrides either method is asked both, one after the other,
+ * since only its own methods know its answers; there a getter can still run
+ * twice.
+ *
+ * Internal, and not exported by the barrel.
+ */
+export const readWithKey = (
+  context: EvalContext,
+  key: string
+): { readonly value: unknown; readonly key: string | number | symbol | undefined } => {
+
+  if (context.get !== EvalContext.prototype.get
+    || context.getKey !== EvalContext.prototype.getKey) {
+    return { value: context.get(key), key: context.getKey(key) };
+  }
+
+  const resolution = resolve(context, key);
+  return { value: resolution?.value, key: resolvedKey(resolution, key) };
+};
+
+/**
  * Represents the evaluation context for the code execution.
  */
 export class EvalContext {
@@ -396,25 +449,7 @@ export class EvalContext {
    */
   public getKey(key: string | number | symbol): string | number | symbol | undefined {
 
-    const resolution = resolve(this, key);
-
-    if (!resolution) {
-      return undefined;
-    }
-
-    const { holder } = resolution;
-
-    if (holder === undefined) {
-      return key;
-    }
-
-    if (holder instanceof EvalScope) {
-      return matchesNamespace(holder.options, key)
-        ? holder.options.namespace
-        : spellingIn(holder.context, key);
-    }
-
-    return spellingIn(holder, key);
+    return resolvedKey(resolve(this, key), key);
   }
 
   /**

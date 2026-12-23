@@ -176,11 +176,11 @@ describe('assignment targets (A45 part 2, A44): today, pinned', () => {
   };
 
   /**
-   * `observe` with a read hook registered, one that does nothing, as
-   * `eval-signals`' dependency tracker is: an identifier read dispatched to a
-   * hook resolves its key again, so a getter or a lookup on the way is called
-   * once more (`docs/backlog-retired.md` A49). JavaScript has no hooks; the
-   * native arm runs as without one.
+   * `observe` with a read hook registered, one that does nothing. Up to 0.16.3
+   * an identifier read dispatched to a hook resolved its key again, so a getter
+   * or a lookup on the way was called once more (`docs/backlog-retired.md` A49);
+   * since A68 the counts here are those without a hook. JavaScript has no hooks;
+   * the native arm runs as without one.
    */
   const withReadHook = (observe: Observe): Observe => (engine, source, options) => {
     const hooks = new EvalHooks();
@@ -1228,9 +1228,9 @@ describe('assignment targets (A45 part 2, A44): today, pinned', () => {
     },
     {
       source: 'x += 1', observe: withReadHook(looked), label: 'a read hook',
-      today: { cs: { value: 1, calls: 2 }, ci: { value: 1, calls: 3 } },
+      today: { cs: { value: 1, calls: 1 }, ci: { value: 1, calls: 2 } },
       js: both(native({ value: 1, calls: 1 })),
-      design: both(limit),
+      design: { ci: limit },
     },
   ];
 
@@ -1259,9 +1259,9 @@ describe('assignment targets (A45 part 2, A44): today, pinned', () => {
     },
     {
       source: 'g', observe: withReadHook(onAccessorG), label: 'a read hook',
-      today: { cs: { value: 1, get: 2, set: 0 }, ci: { value: 1, get: 0, set: 0 } },
+      today: { cs: { value: 1, get: 1, set: 0 }, ci: { value: 1, get: 0, set: 0 } },
       js: both(native({ value: 1, get: 1, set: 0 })),
-      design: { cs: limit, ci: copiedRead },
+      design: { ci: copiedRead },
     },
     {
       source: 'this.g = 1', observe: withReadHook(onAccessorG), label: 'a read hook',

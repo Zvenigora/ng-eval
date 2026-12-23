@@ -978,7 +978,7 @@ the `Pages` workflow from `master` and reads the footer after a plain reload
   of 10, `["vip",540]` and case 0, and at 300, 0, `["standard",300]`, `none []` and case 1.
   [§ 9](#9-contract-after-this-lands) is the contract after 0.3.0, and [§ 10](#10-retrospect) the
   retrospect. At this boundary the maintainer chose, via the question card, whose wording was
-  Claude's, the backlog batch, [A68](../backlog.md#a68), [F32](../backlog.md#f32) and
+  Claude's, the backlog batch, [A68](../backlog-retired.md#a68), [F32](../backlog.md#f32) and
   [A54](../backlog-retired.md#a54), each `eval-core`'s, where Claude had recommended the first two;
   no rule
   promoted, as recommended; and Phase 15 as the phase after the batch, as recommended
@@ -1219,7 +1219,8 @@ of 2026-11-25 were weighed against the steps they governed. The rule texts are i
 | The working agreements of 2026-11-25 | **Kept as agreements**, as Phase 13's [§ 10.5](phase-13-plan.md#105-rules-weighed) decided | They held: no commit had a second review or a second fix round (§ 10.3) | § 10.3 |
 
 At this phase boundary the maintainer chose the backlog batch ([SR48](../standing-rules.md#sr48)):
-[A68](../backlog.md#a68), a getter read twice under a read hook, [F32](../backlog.md#f32), the
+[A68](../backlog-retired.md#a68), a getter read twice under a read hook, [F32](../backlog.md#f32),
+the
 barrels' type re-exports, and [A54](../backlog-retired.md#a54), a cached case-insensitive hit that
 outlives
 an earlier match, in one `eval-core` patch, which releases no downstream package

@@ -304,9 +304,10 @@ export class EvalHooks {
    * The second half of the read-emission guard: `st.hasHooks` says a registry
    * exists and has been used, this says a *read* hook is there to observe the
    * event. Without it a consumer that registered only 'before'/'after' hooks
-   * would pay `getKey` per identifier and `readPath` plus an object literal per
-   * member for events it can never see - which the timing hook turns from
-   * theoretical into routine, since it latches `hasHooks` for a whole walk.
+   * would pay for the key of each identifier read, and for `readPath` plus an
+   * object literal per member, for events it can never see - which the timing
+   * hook turns from theoretical into routine, since it latches `hasHooks` for a
+   * whole walk.
    *
    * **Non-latching, unlike {@link isActive}.** That getter latches because it
    * wraps the open-node stack, so a value changing mid-walk would leave `enter`

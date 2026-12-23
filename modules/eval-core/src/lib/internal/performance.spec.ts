@@ -5,7 +5,8 @@
 import { TestBed } from '@angular/core/testing';
 import { EvalService } from '../actual/services/eval.service';
 import { clearPropertyLookupCache, getPropertyLookupCacheStats } from './visitors/property-lookup-cache';
-import { EvalContext, EvalHooks, EvalState } from './classes/eval';
+import { Registry } from './classes/common';
+import { EvalHooks, EvalState } from './classes/eval';
 import { evaluate, parse } from './functions';
 import { ColonIdentifiersParser } from './functions/colon-identifiers';
 import * as receiver from './visitors/context-receiver';
@@ -201,9 +202,9 @@ describe('Performance Optimizations', () => {
    * The gate on the read-emission guard.
    *
    * `hasHooks` is true whenever *any* hook is registered, so guarding the read
-   * emission on it alone makes a consumer with only node hooks pay `getKey` per
-   * identifier and `readPath` plus an object literal per member - work whose
-   * result no registered hook can observe. The guard is
+   * emission on it alone makes a consumer with only node hooks pay for the key
+   * of each identifier read, and for `readPath` plus an object literal per
+   * member - work whose result no registered hook can observe. The guard is
    * `st.hasHooks && st.hooks.hasReadHooks`; these tests are what keeps it that
    * way.
    *
@@ -216,17 +217,22 @@ describe('Performance Optimizations', () => {
     const nodeOf = (source: string): AnyNode =>
       parse(source, { ecmaVersion: 2020, extractExpressions: true }) as AnyNode;
 
-    /** Case-insensitive, so `getKey` reaches the linear scan this guards. */
+    /**
+     * Case-insensitive, so the key a read reports is found by a linear search
+     * of the context's keys, which is the cost this guards. The search is spied
+     * on, not `getKey`: since `docs/backlog-retired.md` A68 the key comes from
+     * the read's own resolution, and `getKey` is not called for it.
+     */
     const options = { caseInsensitive: true };
 
-    let getKey: jest.SpyInstance;
+    let keySearch: jest.SpyInstance;
 
     beforeEach(() => {
-      getKey = jest.spyOn(EvalContext.prototype, 'getKey');
+      keySearch = jest.spyOn(Registry.prototype, 'keys', 'get');
     });
 
     afterEach(() => {
-      getKey.mockRestore();
+      keySearch.mockRestore();
     });
 
     it('should not build a read event when only node hooks are registered', () => {
@@ -247,9 +253,8 @@ describe('Performance Optimizations', () => {
       // Never called, so neither `readPath` nor the event literal ran either:
       // both are evaluated to build this call's argument.
       expect(dispatchRead).not.toHaveBeenCalled();
-      // `getKey` still runs for the context member hop, which is ordinary
-      // evaluation - but not the extra call `emitRead` would add per identifier.
-      expect(getKey).not.toHaveBeenCalledWith('A');
+      // Nor was the key an event would report searched for.
+      expect(keySearch).not.toHaveBeenCalled();
     });
 
     it('should build read events once a read hook is registered', () => {
@@ -264,7 +269,8 @@ describe('Performance Optimizations', () => {
 
       expect(hooks.hasReadHooks).toBe(true);
       expect(dispatchRead).toHaveBeenCalled();
-      expect(getKey).toHaveBeenCalledWith('A');
+      // One search for each identifier, `A` and `b`.
+      expect(keySearch).toHaveBeenCalledTimes(2);
     });
 
     it('should stop building read events when the last read hook unsubscribes', () => {

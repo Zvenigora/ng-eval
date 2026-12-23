@@ -3997,7 +3997,7 @@ ma54a and ma54b, the first fix commit of `eval-core`'s backlog batch, its own co
 [Phase 14 plan](eval-rules/phase-14-plan.md); for `eval-core` 0.16.4. Opened 2026-11-01 by the code
 review of the [A33 plan](a33/plan.md)'s step 2. Present in `eval-core` 0.15.0 and unchanged by
 [A33](#a33)'s fix; the backlog batch chosen at the Phase 14 plan's boundary
-([SR48](standing-rules.md#sr48)), with [A68](backlog.md#a68) and [F32](backlog.md#f32)
+([SR48](standing-rules.md#sr48)), with [A68](#a68) and [F32](backlog.md#f32)
 
 As opened: a found key is reused while it is still an own key of the object
 (`property-lookup-cache.ts`, the hit path), with no scan. A fresh lookup answers the first own name,
@@ -4532,6 +4532,84 @@ Witnessed by `eval.service.prototype-pollution.spec.ts`' "creates the property a
 computed key of %s converts to, which 0.16.0 dropped (A66)", over `null`, a BigInt, a boolean and an
 array held in a name, and "hands a read hook and a write policy the converted key, not the array
 (A66)".
+
+<a id="a68"></a>
+## A68 — With a read hook installed, a fact's getter read by bare name runs twice per read
+
+**Package** core · **Kind** fix · **Status** **Retired — fixed 2026-12-23** by ma68c, a re-cut of
+ma68a and ma68b, the second fix commit of `eval-core`'s backlog batch; for `eval-core` 0.16.4.
+Opened 2026-11-26 by the [Phase 12 plan](eval-rules/plan.md)'s step 5, from its second commit's
+review (M-2); the backlog batch chosen at the Phase 14 plan's boundary
+([SR48](standing-rules.md#sr48)), with [A54](#a54) and [F32](backlog.md#f32)
+
+As opened, measured at `a6f0b27` (`ng-eval-12.5c.zip`'s `getter.log`): a counting getter on a plain
+object, read through bare `call` on an `EvalState` built from it with `maxTraceItems` 0, once
+without a read hook and once with `createDependencyTracker().install(state.hooks)`; and the same
+field through `eval-rules`' `evaluateRule`, which at `a6f0b27` installed a tracker on every field's
+state; from step 5's fifth commit it installs one only under the rule's `debug`, so a rule without
+it calls the getter once per read.
+
+| Field | Getter calls, hook off | Hook on | `evaluateRule` |
+| :--- | ---: | ---: | ---: |
+| `fact + 1` | 1 | 2 | 2 |
+| `fact + fact` | 2 | 4 | 4 |
+| `obj.fact + 1`, the getter on `obj` | 1 | 1 | 1 |
+
+**Cause**: the identifier visitor read the value with `EvalContext.get`, and `emitRead` then asked
+`getKey` for the key to report. Each is a resolution of its own, and a resolution reads the value to
+decide.
+
+**Fixed** (ma68c): `readWithKey`, in `eval-context.ts`, internal and not in the barrel, gives both
+answers from one resolution, and `identifier.ts` reads a name through it when a read hook is
+registered; the read of a compound assignment's or an update's identifier target goes the same way.
+With no read hook the visitor calls `get` as before. A context that overrides `get` or `getKey` is
+still asked both, since only its own methods know its answers.
+
+**Measured** (the reviewing chat's sandbox, on dba7303's bundle and on the fix's), getter or lookup
+calls with a read hook: one, where it was two, for `fact + 1`, `fact += 1`, `fact++`, `fact()`, an
+arrow's body, a getter that gives `undefined`, a getter in a global prior scope, a lookup in either
+mode, and a host's own `EvalContext` over a plain object under `caseInsensitive`; two, where it was
+four, for `fact + fact`, through `eval-rules`' `evaluateRule` under the rule's `debug` too. Each is
+the count without a hook. Unchanged: two for a context of `eval-signals`' `createSignalContext`,
+which overrides `getKey`, over a source with a getter; and `this.fact`, two with a hook or without
+([A49](#a49)). The second run could change a result or a reported key. Three cases on an
+`EvalContext` that overrides neither method, under a hook: case-sensitively, over a plain object
+whose getter counts its calls from 1, `fact + fact` was 4 and is 3, as without a hook;
+case-sensitively, over `{ reads: 0, get fact() { this.reads++; return 2; } }`, `fact + reads` was 4
+and is 3, as without a hook; and under `caseInsensitive`, with a lookup that stores its answer as
+`Fact`, `FACT` was reported as `Fact` and is reported as `FACT`.
+
+**Timed** ([SR28](standing-rules.md#sr28)), `a + b + c` on one reused context, under a rule written
+before the runs, 12 paired rotations with an A/A control: case-sensitive with a hook, −16.5% (4/12
+slower); `caseInsensitive` without a hook, −0.7% (6/12); `caseInsensitive` with one, −1.8% (5/12),
+the rerun of a void path. Case-sensitive with no hook was void twice, so a second rule, written
+before its one run, took the fastest round over 30 rotations: +1.1%, 19/30, its control +0.1%. No
+path regresses. The scripts and results are in pack `ma68a`'s `timing/`.
+
+Witnessed by `read-hooks.spec.ts`' "one resolution for the value and the key", eleven rows. The rows
+elsewhere that told a hook from none by the second resolution have another witness: the two of
+`performance.spec.ts`' read-emission guard that spied on `getKey` spy on the search of the context's
+keys; and the two of `eval-rules`' `rule-trace.spec.ts` this entry named, on a field's read hook
+removed after the run and on a fact's getter with the rule's `debug` off, count the read events
+dispatched, the second with `debug` on beside it. Two rows of `assignment-target.spec.ts` pinned the
+second call itself and pin one fewer, `x += 1` over a lookup in both modes and `g` over a getter
+case-sensitively, each under a read hook; case-sensitively both are JavaScript's counts now, so they
+lose [A49](#a49)'s mark there. Every new or changed row is red under a probe in pack `ma68c`.
+
+ma68a, the first cut, was applied and not committed. Its code review, with no Critical, found 1,336
+cases without side effects equal on both sides, and measured one CHANGELOG sentence false: that for
+a getter or a lookup that answers the same each time, the values and the keys are as they were,
+where one with a side effect changes them. ma68b said none of that, and gave the mode of the
+CHANGELOG's example; its probes were as predicted and its gate was red in
+`assignment-target.spec.ts`' rows above, which Claude's pre-flight had not run, so it was not
+committed either. ma68c corrects them. No file outside the specs and the docs differs between the
+three, so ma68a's timing stands. Recorded from the review and not changed: a getter or a lookup that
+registers the first read hook as it runs no longer has its own read reported, since the hook is
+looked for before the read; and on a context that overrides neither method, a replacement of
+`EvalContext.prototype.get` or `getKey` itself, as a spec's spy makes, is not called for the read of
+a name under a hook.
+
+*Recorded*: this entry. *Verified*: by the rows and the measurements above.
 
 <a id="a69"></a>
 ## A69 — `runRuleTest`'s comparison recurses once per level of nesting

@@ -1,3 +1,4 @@
+import { EvalHooks } from '@zvenigora/ng-eval-core';
 import { compileRule, type CompileRuleOptions, type CompiledRule } from './compile-rule';
 import { evaluateRule } from './evaluate-rule';
 import type { RuleTraceEntry } from './rule-trace';
@@ -233,14 +234,19 @@ describe('the trace, § 3.6: one entry per field evaluated, in order', () => {
 });
 
 describe("a field's read hook, removed as its walk ends (step 5's second commit's review, I-2)", () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
   it('reads a fact once per read when a function a field gave is called after the run', () => {
-    // `ng-eval-12.5c.zip`'s `hook.log`: with the hook left on the field's state, each later call
-    // of the arrow reaches its tracker, and `eval-core` reads a fact by bare name
-    // twice under a read hook (A68), so the getter counts 2 per call. If A68 is
-    // fixed, the count is 1 either way and this row stops telling them apart
-    // (SR26): the barrel mock of hook.log is the witness that does not need it.
-    // The hook exists only under the rule's `debug` (step 5's timing, 12.5e), so
-    // the rule has it: without it there is no hook to leave on.
+    // `ng-eval-12.5c.zip`'s `hook.log`: with the hook left on the field's state,
+    // each later call of the arrow reaches its tracker. The getter's count does
+    // not show it: since `eval-core` 0.16.4 a read hook adds no call of a fact's
+    // getter (A68). So the read events themselves are counted, and the field
+    // `seen` shows that the run dispatches one while the hook is on. The hook
+    // exists only under the rule's `debug` (step 5's timing, 12.5e), so the rule
+    // has it: without it there is no hook to leave on.
+    const dispatchRead = jest.spyOn(EvalHooks.prototype, 'dispatchRead');
     let reads = 0;
     const facts = {};
     Object.defineProperty(facts, 'fact', {
@@ -250,15 +256,24 @@ describe("a field's read hook, removed as its walk ends (step 5's second commit'
         return 2;
       },
     });
-    const rule = compiled({ id: 'r', debug: true, calculations: [{ name: 'f', value: 'x => x + fact' }] });
+    const rule = compiled({
+      id: 'r',
+      debug: true,
+      calculations: [
+        { name: 'f', value: 'x => x + fact' },
+        { name: 'seen', value: 'fact' },
+      ],
+    });
     const result = evaluateRule(rule, { facts });
     expect(result.status).toBe('completed');
-    expect(reads).toBe(0);
+    expect(reads).toBe(1);
+    expect(dispatchRead).toHaveBeenCalledTimes(1);
     const f = result.calc['f'] as (x: number) => number;
     expect(f(1)).toBe(3);
-    expect(reads).toBe(1);
-    expect(f(2)).toBe(4);
     expect(reads).toBe(2);
+    expect(f(2)).toBe(4);
+    expect(reads).toBe(3);
+    expect(dispatchRead).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -365,6 +380,10 @@ describe("the names read, § 3.6 as finding 19 has them, under the rule's debug"
 });
 
 describe("with the rule's debug off: no names read and no read hook (step 5's timing, 12.5e)", () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
   it("gives no 'field' entry a namesRead", () => {
     // Every kind of field, each reading a fact, so a tracker on every run
     // would give each a name to report.
@@ -392,10 +411,13 @@ describe("with the rule's debug off: no names read and no read hook (step 5's ti
     }
   });
 
-  it("calls a fact's getter read by bare name once per read", () => {
-    // No read hook on the field's state, so `eval-core` does not resolve the
-    // name a second time (A68): two reads, two calls. Under a read hook the
-    // count is 4.
+  it.each([
+    [false, 0],
+    [true, 2],
+  ])("calls a fact's getter read by bare name once per read, and builds a read event only under debug: %s", (debug, events) => {
+    // Up to `eval-core` 0.16.3 the getter's count told a read hook from none, 4
+    // against 2 (A68). It is 2 either way since, so the read events are counted.
+    const dispatchRead = jest.spyOn(EvalHooks.prototype, 'dispatchRead');
     let reads = 0;
     const facts = {};
     Object.defineProperty(facts, 'fact', {
@@ -405,10 +427,11 @@ describe("with the rule's debug off: no names read and no read hook (step 5's ti
         return 2;
       },
     });
-    const rule = compiled({ id: 'r', calculations: [{ name: 'x', value: 'fact + fact' }] });
+    const rule = compiled({ id: 'r', debug, calculations: [{ name: 'x', value: 'fact + fact' }] });
     const result = evaluateRule(rule, { facts });
     expect(result.calc['x']).toBe(4);
     expect(reads).toBe(2);
+    expect(dispatchRead).toHaveBeenCalledTimes(events);
   });
 });
 
