@@ -7,10 +7,11 @@ This was the "Work in flight" section of `backlog.md` until 2026-11-15. It moved
 that the register's preamble and its entries are read without it. Only its links to the live
 entries changed, from `#a56` to `backlog.md#a56`.
 
-**The [Phase 14 plan](eval-rules/phase-14-plan.md) is active**, at Revision 1:
-`@zvenigora/ng-eval-rules` 0.3.0, workflows. Steps 1 to 9 are done, `eval-rules` 0.3.0 is
-published 2026-12-22, and step 10 is next. None fixed an entry or opened one, and no entry in the
-register sends work to this phase.
+**The [Phase 14 plan](eval-rules/phase-14-plan.md) is complete**, at Revision 1, steps 1 to 10:
+`@zvenigora/ng-eval-rules` 0.3.0, workflows, published 2026-12-22. No step fixed an entry or opened
+one, and no entry in the register sent work to this phase. At the plan's boundary, step 10 records
+the batch the maintainer chose ([SR48](standing-rules.md#sr48)): [A68](backlog.md#a68),
+[F32](backlog.md#f32) and [A54](backlog.md#a54), each `eval-core`'s, for one patch of it.
 
 **The backlog batch [F37](backlog-retired.md#f37) and [F38](backlog-retired.md#f38)**, each the
 demo's, chosen at the Phase 13 plan's boundary ([SR48](standing-rules.md#sr48)), ran without a plan,

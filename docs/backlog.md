@@ -226,7 +226,7 @@ and `v0.2.3`: lightweight tags from before the `<project>@<version>` names, whic
 | [A51](backlog-retired.md#a51) | A member write to an `EvalScope` held as a value lands on the instance, never through `EvalScope.set`, and can replace its `_context` and `_options` | core | fix | **Retired — fixed 2026-11-06**, as step 4 of the [A48 plan](a48/plan.md); released 2026-11-08 in `eval-core` 0.16.0, tagged 7d9d488. A write to the instance is refused, after the right side and a write policy. Opened 2026-10-23 by the [A45 plan](a45/plan.md), Revision 2 (§ 8 q4); predated it |
 | [A52](backlog-retired.md#a52) | Under `caseInsensitive`, an identifier holding `null` reads as `undefined`: `x === null` is `false`, and `x += 1` writes `NaN` | core | fix | **Retired — fixed 2026-10-24**, as step 2 of the [A45 plan](a45/plan.md) (its D10); released 2026-10-26 in `eval-core` 0.14.0, tagged 0d305a3. The literals fallback is taken only for `undefined`, in one read the visitor and the target read share. Opened 2026-10-23 by the plan's Revision 2; predated it |
 | [A53](backlog-retired.md#a53) | Under `caseInsensitive`, on one machine (Windows, Node 26.4.0), almost every process of the A45 plan's timing harness, 175 of 180, slows 5–9× about 2.7 s into its timed loop, in both bundles and on every path; a cloud run on Linux did not | core | decision, then fix | **Retired — decided 2026-10-31: a limit of the harness on one machine, not the library**; ships in no package. The slowdown is an episode that reaches a case-sensitive process too and none pinned to the performance cores; none on Linux with Node 26.4.0. [SR28](standing-rules.md#sr28) amended |
-| [A54](#a54) | Under `caseInsensitive`, a cached hit outlives an earlier own name that also matches — a case variant keeps answering a later own name, and a fresh lookup's refusal of the earlier one is skipped | core | fix | Open — opened 2026-11-01 by the code review of the [A33 plan](a33/plan.md)'s step 2; present in `eval-core` 0.15.0 and unchanged by A33's fix. The blocked value is neither returned nor written. Not scheduled |
+| [A54](#a54) | Under `caseInsensitive`, a cached hit outlives an earlier own name that also matches — a case variant keeps answering a later own name, and a fresh lookup's refusal of the earlier one is skipped | core | fix | Open — opened 2026-11-01 by the code review of the [A33 plan](a33/plan.md)'s step 2; present in `eval-core` 0.15.0 and unchanged by A33's fix. The blocked value is neither returned nor written; the backlog batch chosen at the Phase 14 plan's boundary ([SR48](standing-rules.md#sr48)), with [A68](#a68) and [F32](#f32) |
 | [A55](backlog-retired.md#a55) | `safeGetProperty` swallows a getter's or a proxy trap's throw and reads `undefined`; under `caseInsensitive` an inherited getter is read twice first | core | fix | **Retired — fixed 2026-11-05**, as step 2 of the [A48 plan](a48/plan.md); released 2026-11-08 in `eval-core` 0.16.0, tagged 7d9d488. A getter's or a proxy `get` trap's throw reaches the caller in both modes, a destructuring read's too; a null or undefined object still reads `undefined`. Opened 2026-11-03 by the plan's step 1; predated it |
 | [A56](#a56) | `this.k = v` writes to the receiver `getThis` answers, while `this.k` reads what `k` reads: a global prior scope's `thisArg` takes the write, and the scope keeps its `k` | core | decision, then fix | Covered — opened 2026-11-03 by the [A48 plan](a48/plan.md)'s step 1, which pins it (`eval.service.scope-this.spec.ts`, W1–W10) and corrects the README; predates it. Not scheduled |
 | [A57](#a57) | Under `caseInsensitive`, `fromContext`'s copy of a plain object holds its own enumerable string-keyed properties only: a class instance's methods and accessors, and non-enumerable and symbol-keyed properties, are not read | core | decision, then fix | Covered — opened 2026-11-03 by the [A48 plan](a48/plan.md)'s step 1, which pins it (`eval.service.case-insesitive.spec.ts`, Q1–Q8); predates it. Not scheduled |
@@ -240,7 +240,7 @@ and `v0.2.3`: lightweight tags from before the `<project>@<version>` names, whic
 | [A65](backlog-retired.md#a65) | A computed member key that is not a string, number or symbol passed the dangerous-name blocklist unconverted and was converted at the access: `o[["constructor"]]` read `Object`. Up to 0.12.0 a route to code execution, and from 0.12.1 to writes into `Object.prototype` | core | fix, security | **Retired — fixed 2026-11-21**; released 2026-11-22 in `eval-core` 0.16.1, tagged 188c0d9. Opened and retired by its post-publish commit |
 | [A66](backlog-retired.md#a66) | `eval-core` 0.16.1's CHANGELOG left out two consequences of its key conversion: an object literal's computed key that is not a string, number or symbol creates the property, where 0.16.0 dropped it; and a read hook and a write policy receive the converted key, where they received the array | core | docs | **Retired — fixed 2026-12-13** by ma75b (a6db56a), the fix commit of `eval-core`'s backlog batch; released in `eval-core` 0.16.3, published 2026-12-14, tagged at 0962d26: its CHANGELOG's Unreleased section names both, and a row witnesses each. Opened 2026-11-22 by 0.16.1's post-publish commit, from 188c0d9's code review |
 | [A67](#a67) | A write of a name on `eval-core`'s blocklist of dangerous names is refused with `eval-core`'s own `Error` before the context is asked, for a bare name and for a member key on an object or array, so `eval-signals`' and `eval-forms`' write bypass, which matches `SignalContextWriteError` by class, routes it through `onError` like a runtime failure: under `'undefined'`, `eval-forms`' default, `o.constructor = 1` renders a blank. Nothing is written | core, signals, forms | fix | Open — not scheduled ([SR48](standing-rules.md#sr48)): a refused write, nothing written, and the READMEs say so. Opened 2026-11-25 by [A64](#a64)'s first commit, from its sweep |
-| [A68](#a68) | With a read hook installed, a fact's getter read by bare name runs twice per read: `fact + 1` calls it twice and `fact + fact` four times, against once and twice without the hook; a member read, `obj.fact + 1`, calls it once either way | core | fix | Open, not scheduled ([SR48](standing-rules.md#sr48)). Opened 2026-11-26 by the [Phase 12 plan](eval-rules/plan.md)'s step 5, from its second commit's review (M-2) |
+| [A68](#a68) | With a read hook installed, a fact's getter read by bare name runs twice per read: `fact + 1` calls it twice and `fact + fact` four times, against once and twice without the hook; a member read, `obj.fact + 1`, calls it once either way | core | fix | Open. Opened 2026-11-26 by the [Phase 12 plan](eval-rules/plan.md)'s step 5, from its second commit's review (M-2); the backlog batch chosen at the Phase 14 plan's boundary ([SR48](standing-rules.md#sr48)), with [A54](#a54) and [F32](#f32) |
 | [A70](backlog-retired.md#a70) | `eval-rules`' README did not say what the `{}` in `effects: { notify: {} }` is: an effect's declaration, which takes no key in 0.1.0 | rules | docs | **Retired — fixed 2026-12-06** by r011a (6c54a6e), the fix commit of `eval-rules`' backlog batch; released in `eval-rules` 0.1.1, published 2026-12-07, tagged at a65a5ef: the Quick start says that the `{}` is the effect's declaration and takes no key. Opened 2026-11-30 by the [Phase 12 plan](eval-rules/plan.md)'s step 11, from a reader's question on the Quick start |
 | [A71](backlog-retired.md#a71) | `compileRule` read `null` as an absent `functions` or `effects` option, and so did `RuleRegistry` for its `compile` options, where `eval-rules`' 0.1.0 CHANGELOG says it throws for an option of the wrong type | rules | fix | **Retired — fixed 2026-12-06** by r011a (6c54a6e), the fix commit of `eval-rules`' backlog batch; released in `eval-rules` 0.1.1, published 2026-12-07, tagged at a65a5ef: `null` throws each option's `TypeError`. Opened 2026-12-03 by its own docs commit, from the [Phase 17 plan](eval-template/plan.md)'s step 4 review (I1, reported out of scope) |
 | [A72](backlog-retired.md#a72) | The comment on `eval-rules`' internal `checkFacts` and the [Phase 12 plan](eval-rules/plan.md)'s finding 26 said that `eval-core` reads nothing from an array, a `Map`, a `Date` or a function, so refusing them as the facts loses nothing; it reads an array's and a function's own keys and `length`, a `Map`'s `size`, and inherited members such as an array's `map` and a `Date`'s `getTime` | rules | docs | **Retired — fixed 2026-12-06** by r011a (6c54a6e), the fix commit of `eval-rules`' backlog batch; released in `eval-rules` 0.1.1, published 2026-12-07, tagged at a65a5ef: the comment gives the measured reason, and finding 26 gains a note. Opened 2026-12-04 by its own docs commit, from the [Phase 17 plan](eval-template/plan.md)'s step 5 |
@@ -320,7 +320,7 @@ and `v0.2.3`: lightweight tags from before the `<project>@<version>` names, whic
 | [F29](backlog-retired.md#f29) | The README's "a rule that does not parse throws at registration, whatever the policy" is witnessed at both adapters under the default policy only; a function policy, the other one that swallows an error, is unwitnessed | forms | test gap | **Retired — fixed 2026-11-07**, as step 6 of the [A48 plan](a48/plan.md); tests only, ships in no package. Opened 2026-10-28 by Phase 11 step 2's code review |
 | [F30](backlog-retired.md#f30) | `eval-signals` 0.8.0's `await` claims — the sync signal's throw on a refused `await` and its operand by identity, the async signal resolving an accepted one, a rejection as raised — are measured through the package once, and witnessed by no row of it | signals | test gap | **Retired — fixed 2026-10-31**, in no package: five rows, `eval-signals` 444 → 449, committed after the release commit 67486ab and before the publish. Opened the same day by the A24 plan's step 7a code review |
 | [F31](backlog-retired.md#f31) | `eval-core` 0.16.0's A55 at `eval-forms`' `/signals` — a rule over a getter that throws now sees its throw under `'throw'` or a function policy — was witnessed by no row; `/reactive`'s three rows witness it there | forms | test gap | **Retired — fixed 2026-12-09** by f31a, the third and last commit of the backlog batch F34, F35 and F31, an exception to [SR48](standing-rules.md#sr48); ships in no package: `rules.spec.ts` at `/signals` holds `/reactive`'s three rows. Opened 2026-11-08 by the [A48 plan](a48/plan.md)'s step 9, from step 8's code review |
-| [F32](#f32) | `eval-core`'s barrels re-export 26 types without `export type`, so its source does not compile under `isolatedModules` (`TS1205`); an application that compiles the source, as the demo does, turns the option off | core | fix | Open, not scheduled ([SR48](standing-rules.md#sr48)) — opened 2026-11-15 by the [Phase 19 plan](demo/plan.md)'s step 1, from its M2 |
+| [F32](#f32) | `eval-core`'s barrels re-export 26 types without `export type`, so its source does not compile under `isolatedModules` (`TS1205`); an application that compiles the source, as the demo does, turns the option off | core | fix | Open — opened 2026-11-15 by the [Phase 19 plan](demo/plan.md)'s step 1, from its M2; the backlog batch chosen at the Phase 14 plan's boundary ([SR48](standing-rules.md#sr48)), with [A54](#a54) and [A68](#a68) |
 | [F33](#f33) | Two of `eval.service.memory-leaks.spec.ts`' collector cases have failed in a full gate, (1.5) once and the positive control (2.3) twice, and each passed on the next, with no edit | core | test gap | Open, not scheduled ([SR48](standing-rules.md#sr48)) — opened 2026-11-18 by the [Phase 19 plan](demo/plan.md)'s step 8, from the reviewing chat's gates |
 | [F34](backlog-retired.md#f34) | `tools/doc-links.mjs` exited with an unhandled `ENOENT` on a tracked file deleted from the working tree and not staged, where it reports a dangling link once the deletion is staged | repo | fix | **Retired — fixed 2026-12-08** by f34a, the first commit of the backlog batch F34, F35 and F31, an exception to [SR48](standing-rules.md#sr48); ships in no package: the file is not read, and each link to it dangles, as once the deletion is staged. Opened 2026-11-18 by the [Phase 19 plan](demo/plan.md)'s step 8, noticed at its step 3 |
 | [F35](backlog-retired.md#f35) | `eval-rules`' and `eval-signals`' `test-setup.ts` did not type-check under their spec configs: `tsc` reported `TS2353` for `errorOnUnknownElements`, which ts-jest never sees | rules, signals | fix | **Retired — fixed 2026-12-08** by f35a, the second commit of the backlog batch F34, F35 and F31, an exception to [SR48](standing-rules.md#sr48); ships in no package: both spec configs resolve modules as `bundler`, as `eval-forms`' does. Opened 2026-11-20 by the [Phase 12 plan](eval-rules/plan.md)'s step 4; noticed at its step 3 |
@@ -675,7 +675,8 @@ short-lived reference without masking a kept one.
 
 **Package** core · **Kind** fix · **Status** Open. Opened 2026-11-01 by the code review of the
 [A33 plan](a33/plan.md)'s step 2. Present in `eval-core` 0.15.0 and unchanged by
-[A33](backlog-retired.md#a33)'s fix. Not scheduled
+[A33](backlog-retired.md#a33)'s fix; the backlog batch chosen at the Phase 14 plan's boundary
+([SR48](standing-rules.md#sr48)), with [A68](#a68) and [F32](#f32)
 
 A found key is reused while it is still an own key of the object (`property-lookup-cache.ts`, the
 hit path), with no scan. A fresh lookup answers the first own name, in own-name order, that matches.
@@ -688,7 +689,11 @@ keeps its value.
 **Impact: a skipped refusal**, as A33's was. The blocked property's value is neither returned nor
 written: `prototype` stays `7`.
 
-**Fix**, if ever: re-validate a hit as A33's fix re-validates a miss, which costs the hit its O(1);
+**Scheduled** on 2026-12-22, with [A68](#a68) and [F32](#f32), as the backlog batch the maintainer
+chose at the [Phase 14 plan](eval-rules/phase-14-plan.md)'s boundary
+([SR48](standing-rules.md#sr48)), for one `eval-core` patch. Until then it was not scheduled.
+
+**Fix**: re-validate a hit as A33's fix re-validates a miss, which costs the hit its O(1);
 measure it ([SR28](standing-rules.md#sr28)).
 
 *Recorded*: this entry.
@@ -1339,7 +1344,10 @@ minor for `eval-signals` and `eval-forms`, and their rows above flip.
 <a id="a68"></a>
 ## A68 — With a read hook installed, a fact's getter read by bare name runs twice per read
 
-**Package** core · **Kind** fix · **Status** Open, not scheduled ([SR48](standing-rules.md#sr48)). Opened 2026-11-26 by the [Phase 12 plan](eval-rules/plan.md)'s step 5, from its second commit's review (M-2)
+**Package** core · **Kind** fix · **Status** Open. Opened 2026-11-26 by the
+[Phase 12 plan](eval-rules/plan.md)'s step 5, from its second commit's review (M-2); the backlog
+batch chosen at the Phase 14 plan's boundary ([SR48](standing-rules.md#sr48)), with [A54](#a54) and
+[F32](#f32)
 
 Measured at `a6f0b27` (`ng-eval-12.5c.zip`'s `getter.log`): a counting getter on a plain object,
 read through bare `call` on an `EvalState` built from it with `maxTraceItems` 0, once without a
@@ -1353,6 +1361,11 @@ it calls the getter once per read.
 | `fact + 1` | 1 | 2 | 2 |
 | `fact + fact` | 2 | 4 | 4 |
 | `obj.fact + 1`, the getter on `obj` | 1 | 1 | 1 |
+
+**Scheduled** on 2026-12-22, with [A54](#a54) and [F32](#f32), as the backlog batch the maintainer
+chose at the [Phase 14 plan](eval-rules/phase-14-plan.md)'s boundary
+([SR48](standing-rules.md#sr48)), for one `eval-core` patch. Until then it was not scheduled, by
+SR48.
 
 A fix leaves two rows of `eval-rules`' `rule-trace.spec.ts` without their witness, since each
 counts the second call: the row on a field's read hook removed after the run (step 5's second
@@ -2350,7 +2363,9 @@ rejections unhandled turned both red through the hook, with the control green.
 <a id="f32"></a>
 ## F32 — `eval-core`'s barrels do not compile under `isolatedModules`
 
-**Package** core · **Kind** fix · **Status** Open, not scheduled ([SR48](standing-rules.md#sr48)). Opened 2026-11-15 by the [Phase 19 plan](demo/plan.md)'s step 1, from its M2
+**Package** core · **Kind** fix · **Status** Open. Opened 2026-11-15 by the
+[Phase 19 plan](demo/plan.md)'s step 1, from its M2; the backlog batch chosen at the Phase 14 plan's
+boundary ([SR48](standing-rules.md#sr48)), with [A54](#a54) and [A68](#a68)
 
 `eval-core`'s barrels re-export 26 types with `export { … }`, not `export type { … }`. Under
 `isolatedModules: true` TypeScript refuses each of them: `TS1205`, "Re-exporting a type when
@@ -2376,12 +2391,15 @@ are `TS1205`, and all are in four of `eval-core`'s barrels under `src/lib/intern
 None is in `eval-signals` or `eval-forms`. With `isolatedModules: false` the same build is green
 and `tsc --noEmit` prints nothing (the plan's M3).
 
-**Not scheduled**, by SR48. It is none of the four things that rule fixes: no security route, no
-published sentence that is false, no blocker of the active plan, since the demo sets
-`isolatedModules: false` (the plan's [§ 8](demo/plan.md#8-questions) P4), and no consumer's report.
-A consumer of the published package never compiles the barrels: the package holds the built
-bundle and declarations. For the same reason no README states it. No row pins it, since a row
-would need a second compile of the source under the option; the M2 run is its record.
+**Scheduled** on 2026-12-22, with [A54](#a54) and [A68](#a68), as the backlog batch the maintainer
+chose at the [Phase 14 plan](eval-rules/phase-14-plan.md)'s boundary
+([SR48](standing-rules.md#sr48)), for one `eval-core` patch. Until then it was not scheduled, by
+SR48: it is none of the four things that rule fixes, no security route, no published sentence that
+is false, no blocker of the active plan, since the demo sets `isolatedModules: false` (the plan's
+[§ 8](demo/plan.md#8-questions) P4), and no consumer's report. A consumer of the published package
+never compiles the barrels: the package holds the built bundle and declarations. For the same reason
+no README states it. No row pins it, since a row would need a second compile of the source under the
+option; the M2 run is its record.
 
 **What reopens it**: a consumer reports it; the demo can no longer set `isolatedModules: false`,
 which makes it a blocker of the active plan; or `eval-core`'s own build gains the option, or
