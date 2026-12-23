@@ -8,20 +8,22 @@ that the register's preamble and its entries are read without it. Only its links
 entries changed, from `#a56` to `backlog.md#a56`.
 
 **The backlog batch for `eval-core` 0.16.4**, chosen at the Phase 14 plan's boundary
-([SR48](standing-rules.md#sr48)), runs without a plan. ma54c, its first fix commit, opened no entry
-and fixed [A54](backlog-retired.md#a54): under `caseInsensitive`, a key found for a name that
-matches a blocked one is not remembered, so a blocked own name that has come to stand before it is
-refused, as on a fresh object. Checking every hit, the fix as opened, was measured first and costs a
-hit the length of the object, so for an ordinary pair of names that differ only in case the old
-answer can still be given, a documented limit, by the maintainer's decision. Its first two cuts,
+([SR48](standing-rules.md#sr48)), runs without a plan. ma54c (dba7303), its first fix commit, opened
+no entry and fixed [A54](backlog-retired.md#a54): under `caseInsensitive`, a key found for a name
+that matches a blocked one is not remembered, so a blocked own name that has come to stand before it
+is refused, as on a fresh object. Checking every hit, the fix as opened, was measured first and
+costs a hit the length of the object, so for an ordinary pair of names that differ only in case the
+old answer can still be given, a documented limit, by the maintainer's decision. Its first two cuts,
 ma54a and ma54b, were not committed: each had a README sentence measured to be false, the first by
-its agent and the second by the code review. ma68c, its second, opened no entry and fixed
+its agent and the second by the code review. ma68c (44b3ba1), its second, opened no entry and fixed
 [A68](backlog-retired.md#a68): with a read hook registered, a name was resolved once for its value
 and again for the key reported, so a getter on the context, or a lookup, could run twice for one
 read. Both answers come from one resolution now, on a context that overrides neither `get` nor
-`getKey`. mf32b, its third and last, opened no entry and fixed [F32](backlog-retired.md#f32): the 26
-types `eval-core`'s barrels re-exported without the `type` keyword have it, with no change to the
-built package, and the demo's build sets `isolatedModules`, so it refuses the next one.
+`getKey`. mf32b (1b15a00), its third and last, opened no entry and fixed
+[F32](backlog-retired.md#f32): the 26 types `eval-core`'s barrels re-exported without the `type`
+keyword have it, with no change to the built package, and the demo's build sets `isolatedModules`,
+so it refuses the next one. mc164a, the release commit, released A54's fix and A68's as `eval-core`
+0.16.4, a patch, pending publish; the record waits on the publish.
 
 A note, not an entry: `eval-rules`' `workflow.spec.ts` row "loads a sequence of 10000 rules in less
 than three times an array of them takes" failed once, in the first gate of m14-10a, 1787 ms against

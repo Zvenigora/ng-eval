@@ -3992,11 +3992,11 @@ changes the decision. [SR28](standing-rules.md#sr28) now pins timed processes on
 <a id="a54"></a>
 ## A54 — Under `caseInsensitive`, a cached hit outlives an earlier own name that also matches
 
-**Package** core · **Kind** fix · **Status** **Retired — fixed 2026-12-23** by ma54c, a re-cut of
-ma54a and ma54b, the first fix commit of `eval-core`'s backlog batch, its own commit after the
-[Phase 14 plan](eval-rules/phase-14-plan.md); for `eval-core` 0.16.4. Opened 2026-11-01 by the code
-review of the [A33 plan](a33/plan.md)'s step 2. Present in `eval-core` 0.15.0 and unchanged by
-[A33](#a33)'s fix; the backlog batch chosen at the Phase 14 plan's boundary
+**Package** core · **Kind** fix · **Status** **Retired — fixed 2026-12-23** by ma54c (dba7303), a
+re-cut of ma54a and ma54b, the first fix commit of `eval-core`'s backlog batch, its own commit after
+the [Phase 14 plan](eval-rules/phase-14-plan.md); released in `eval-core` 0.16.4, pending publish.
+Opened 2026-11-01 by the code review of the [A33 plan](a33/plan.md)'s step 2. Present in `eval-core`
+0.15.0 and unchanged by [A33](#a33)'s fix; the backlog batch chosen at the Phase 14 plan's boundary
 ([SR48](standing-rules.md#sr48)), with [A68](#a68) and [F32](#f32)
 
 As opened: a found key is reused while it is still an own key of the object
@@ -4536,11 +4536,11 @@ array held in a name, and "hands a read hook and a write policy the converted ke
 <a id="a68"></a>
 ## A68 — With a read hook installed, a fact's getter read by bare name runs twice per read
 
-**Package** core · **Kind** fix · **Status** **Retired — fixed 2026-12-23** by ma68c, a re-cut of
-ma68a and ma68b, the second fix commit of `eval-core`'s backlog batch; for `eval-core` 0.16.4.
-Opened 2026-11-26 by the [Phase 12 plan](eval-rules/plan.md)'s step 5, from its second commit's
-review (M-2); the backlog batch chosen at the Phase 14 plan's boundary
-([SR48](standing-rules.md#sr48)), with [A54](#a54) and [F32](#f32)
+**Package** core · **Kind** fix · **Status** **Retired — fixed 2026-12-23** by ma68c (44b3ba1), a
+re-cut of ma68a and ma68b, the second fix commit of `eval-core`'s backlog batch; released in
+`eval-core` 0.16.4, pending publish. Opened 2026-11-26 by the [Phase 12 plan](eval-rules/plan.md)'s
+step 5, from its second commit's review (M-2); the backlog batch chosen at the Phase 14 plan's
+boundary ([SR48](standing-rules.md#sr48)), with [A54](#a54) and [F32](#f32)
 
 As opened, measured at `a6f0b27` (`ng-eval-12.5c.zip`'s `getter.log`): a counting getter on a plain
 object, read through bare `call` on an `EvalState` built from it with `maxTraceItems` 0, once
@@ -9241,9 +9241,9 @@ ships, so `eval-forms`' CHANGELOG gains no clause: the entry asked for one only 
 <a id="f32"></a>
 ## F32 — `eval-core`'s barrels do not compile under `isolatedModules`
 
-**Package** core · **Kind** fix · **Status** **Retired — fixed 2026-12-23** by mf32b, mf32a amended,
-the third fix commit of `eval-core`'s backlog batch; in no package, since `eval-core`'s built
-package is the same bytes with it and without. Opened 2026-11-15 by the
+**Package** core · **Kind** fix · **Status** **Retired — fixed 2026-12-23** by mf32b (1b15a00),
+mf32a amended, the third fix commit of `eval-core`'s backlog batch; in no package, since
+`eval-core`'s built package is the same bytes with it and without. Opened 2026-11-15 by the
 [Phase 19 plan](demo/plan.md)'s step 1, from its M2; the backlog batch chosen at the Phase 14 plan's
 boundary ([SR48](standing-rules.md#sr48)), with [A54](#a54) and [A68](#a68)
 

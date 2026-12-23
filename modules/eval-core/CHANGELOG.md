@@ -12,6 +12,17 @@ Versions 0.1.104–0.1.107 are on npm without entries here.
 
 ## [Unreleased]
 
+---
+
+## [0.16.4] - 2026-12-23
+
+**A patch that fixes [A54](../../docs/backlog-retired.md#a54)**, a refusal of a blocked own name
+that a remembered key could skip under `caseInsensitive`, and
+[A68](../../docs/backlog-retired.md#a68), a getter or a lookup that a registered read hook could run
+twice for one read of a name. No exported symbol changes shape: the types differ from 0.16.3's only
+in `EvalHooks.hasReadHooks`' JSDoc. `eval-signals`, `eval-forms`, `eval-rules` and `eval-template`
+take it through their `eval-core` ranges and do not release.
+
 ### Fixed
 - **Under `caseInsensitive`, a member access could skip the refusal of a blocked own name.** The
   lookup cache could reuse a key it had found without looking at the object's other names. So over
