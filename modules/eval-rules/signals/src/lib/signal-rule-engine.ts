@@ -74,18 +74,19 @@ export interface SignalRuleEngineOptions extends Omit<RuleEngineOptions, 'facts'
  *
  * A signal that throws as a look reads it counts as not changed, and the value
  * kept for it stays. With none kept yet, the first one a look reads is a change.
- * The engine's effect throws what the first such signal threw, for Angular to
- * report, unless the event of its look threw before.
+ * As Angular runs it, the engine's effect throws what the first such signal
+ * threw, for Angular to report, unless `onRun` or `onError` threw in the events
+ * its look ran, and then it throws that.
  */
 export interface SignalRuleEngine extends RuleEngine {
   /**
    * `RuleEngine`'s `emit`, after a look: a signal changed since the last one
    * gives its event first, before `name` is checked. While the engine is idle,
    * that event runs, with what it causes, before this one, each the start of a
-   * chain. Of what `onRun` or `onError` throws for either, and the error of a
-   * `name` that is refused, the first thrown is thrown, at the end. While the
-   * engine runs an event, both are queued, in that order, where `RuleEngine`'s
-   * `emit` queues one.
+   * chain. Of what `onRun` or `onError` throws in the events that run, and the
+   * error of a `name` that is refused, the first thrown is thrown, at the end.
+   * While the engine runs an event, both are queued, in that order, where
+   * `RuleEngine`'s `emit` queues one.
    */
   emit(name: string, payload?: unknown): void;
   /**
@@ -277,8 +278,9 @@ const watchOf = (entries: readonly (readonly [string, Signal<unknown>])[]) => {
  *   `signals` that is not a plain object, absent included, that is empty, that
  *   has a symbol or a non-enumerable own key, or that holds a value that is not
  *   a signal; and for an `injector` that is present and is not an object with a
- *   `get` method, or whose `get` gives no `DestroyRef`. What `createRuleEngine`
- *   throws for its own options passes through, with its message.
+ *   `get` method, or whose `get` returns no `DestroyRef`. What
+ *   `createRuleEngine` throws for its own options passes through, with its
+ *   message, and so does what the `injector`'s `get` throws.
  * @throws what Angular throws for an effect it cannot create, as outside an
  *   injection context with no `injector`, or inside a `computed` or an effect
  */

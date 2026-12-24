@@ -15,7 +15,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   a plain object of Angular signals by name with at least one name, read once; and `injector`, an
   Angular injector, by default that of the injection context it is called in. Unless `facts` is
   given, the rules' facts are the signals' values by name, read each time the engine calls for its
-  facts. A `signals` of another shape, an `injector` whose `get` gives no `DestroyRef`, and an
+  facts. A `signals` of another shape, an `injector` whose `get` returns no `DestroyRef`, and an
   option it does not define throw a `TypeError` that names `createSignalRuleEngine`; what
   `createRuleEngine` throws for its own options passes through.
 - **An event when a signal changes.** An engine of `createSignalRuleEngine` looks at its signals
@@ -30,6 +30,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Changed
 - **A peer, `@angular/core` `>=19.0.0`.** Only the new entry point imports it. It is a peer of
   `@zvenigora/ng-eval-core` too, at the same range.
+- **The README documents the `/signals` entry point**: a section on `createSignalRuleEngine`, with
+  an example whose rule's effect sets a second signal; when the engine looks at its signals, and
+  what an event of a change holds and causes; `destroy()`; and, under Limits, the writes that are no
+  event, the ones `maxDepth` does not bound, and a sink that calls `emit`.
 
 ---
 

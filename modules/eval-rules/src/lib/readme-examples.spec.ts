@@ -1,5 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
+import { computed, signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
 // Through `../public-api` rather than `@zvenigora/ng-eval-rules`: the published
 // specifier is what the README prints, and from inside this project it is an
 // `@nx/enforce-module-boundaries` error (substitution 1 below).
@@ -16,9 +18,10 @@ import {
   type RuleEngineReport,
   type RuleNode,
 } from '../public-api';
+import { createSignalRuleEngine } from '../../signals/src/public-api';
 
 /** The ` ```ts ` fences in `modules/eval-rules/README.md`. */
-const README_TS_BLOCKS = 9;
+const README_TS_BLOCKS = 10;
 
 /** The ` ```sh ` fences in the same file. */
 const README_SH_BLOCKS = 1;
@@ -50,6 +53,7 @@ const README_SH_BLOCKS = 1;
  *    block: one case.
  * 8. `### Workflows`, under the same section, its one block: one case.
  * 9. `### Failures`, under the same section, its one block: one case.
+ * 10. `## Signals — createSignalRuleEngine`, its one block: one case.
  *
  * Not executed: the `sh` block, `npm install`.
  *
@@ -61,7 +65,9 @@ const README_SH_BLOCKS = 1;
  *
  * The engine's other subsections have no block: `rule-engine.spec.ts`,
  * `engine-batch.spec.ts` and `workflow.spec.ts` witness their sentences, and,
- * with `workflow-run.spec.ts`, a workflow's and the engine's limits.
+ * with `workflow-run.spec.ts`, a workflow's and the engine's limits. Those of
+ * `## Signals` have none either: `signals/src/lib/signal-rule-engine.spec.ts`
+ * witnesses their sentences, and that engine's limits.
  *
  * `## Limits` has no block either. Its cases witness the limits no other row
  * runs: a name the facts do not hold, and a member of `undefined` or `null`,
@@ -73,7 +79,8 @@ const README_SH_BLOCKS = 1;
  * ## Substitutions, everything this file supplies that the README does not print
  *
  * 1. **The import specifier**, `../public-api` for the README's
- *    `@zvenigora/ng-eval-rules`.
+ *    `@zvenigora/ng-eval-rules`, and `../../signals/src/public-api` for its
+ *    `/signals`.
  * 2. **The printed values.** Each block's comments print values, Quick start's
  *    `status`, `calc`, `labels`, `effects` and the second run's `status`; its
  *    case asserts each. `calc` and `labels` are frozen and have null
@@ -81,7 +88,11 @@ const README_SH_BLOCKS = 1;
  *    keys and values. The engine's blocks print `runs`, `batches`, `phases`
  *    and the first report's `outcome` and `conflicts`, and the workflow's
  *    `order.discount`, `notices` and `trees`, each asserted; the batches are
- *    frozen, which the comments do not print.
+ *    frozen, which the comments do not print. The signals' block prints
+ *    `ok`, `discount()` and `events`, each asserted.
+ * 3. **The injection context and the run of the effects** of the signals'
+ *    block: `TestBed.runInInjectionContext`, and `TestBed.tick()` where the
+ *    block says Angular has run its effects.
  */
 describe('documented examples', () => {
   describe('Quick start', () => {
@@ -457,6 +468,52 @@ describe('documented examples', () => {
           { name: 'log', args: ['express', 'commit'] },
           { name: 'log', args: ['bulk', 'commit'] },
         ],
+      ]);
+    });
+  });
+
+  describe('Signals — createSignalRuleEngine', () => {
+    it("runs a rule for the change of a signal, and the change its effect makes is an event one level deeper", () => {
+      const order = signal({ total: 100, note: '' });
+      const discount = signal(0);
+      const events: unknown[] = [];
+
+      const engine = TestBed.runInInjectionContext(() =>
+        createSignalRuleEngine({
+          signals: { total: computed(() => order().total), discount },
+          sink: (effects) => {
+            for (const { args } of effects) {
+              discount.set(args[0] as number);
+            }
+          },
+          effects: { setDiscount: {} },
+          onRun: ({ event, depth }) => {
+            events.push([event?.payload, depth]);
+          },
+        })
+      );
+      expect(
+        engine.load([
+          {
+            id: 'discount',
+            triggers: [{ event: 'valueChanged', match: { keys: ['total'] } }],
+            decisions: [
+              { name: 'tier', cases: [{ if: 'total >= 500', value: 'gold' }, { value: 'standard' }] },
+            ],
+            outputs: [
+              { on: { decision: 'tier', is: 'gold' }, items: ['setDiscount(total / 10)'] },
+              { on: { decision: 'tier', is: 'standard' }, items: ['setDiscount(0)'] },
+            ],
+          },
+        ]).ok
+      ).toBe(true);
+
+      order.set({ total: 600, note: 'gift' });
+      TestBed.tick();
+      expect(discount()).toBe(60);
+      expect(events).toEqual([
+        [{ keys: ['total'] }, 0],
+        [{ keys: ['discount'] }, 1],
       ]);
     });
   });

@@ -1,4 +1,5 @@
 import {
+  ApplicationRef,
   Component,
   EnvironmentInjector,
   Injector,
@@ -568,7 +569,7 @@ describe('createSignalRuleEngine: the event of a change (D2, D6, D7, R4)', () =>
     expect([Object.isFrozen(payload), Object.isFrozen(payload.keys)]).toEqual([true, true]);
   });
 
-  it("runs a rule whose trigger's match lists a changed signal, not one that lists others or gives a string", () => {
+  it("runs a rule whose trigger's match lists a changed signal, or that has none, and no other rule", () => {
     const [a, b] = [signal(1), signal(1)];
     const { engine, logs } = watched({ a, b });
     loaded(engine, [
@@ -576,14 +577,15 @@ describe('createSignalRuleEngine: the event of a change (D2, D6, D7, R4)', () =>
       onChange('b', ['b'], ['log("b")']),
       onChange('either', ['a', 'b'], ['log("either")']),
       onChange('string', 'a', ['log("string")']),
+      firing('any', ['log("any")'], { triggers: [{ event: 'valueChanged' }] }),
     ]);
     a.set(2);
     TestBed.tick();
-    expect(logs).toEqual([['a'], ['either']]);
+    expect(logs).toEqual([['a'], ['either'], ['any']]);
     b.set(2);
     a.set(3);
     TestBed.tick();
-    expect(logs.slice(2)).toEqual([['a'], ['b'], ['either']]);
+    expect(logs.slice(3)).toEqual([['a'], ['b'], ['either'], ['any']]);
   });
 
   it('compares by Object.is: set back, changed in place and NaN again are no change, and -0 after 0 is one', () => {
@@ -729,6 +731,25 @@ describe('createSignalRuleEngine: what an event sets (R5, R6)', () => {
     expect(logs).toEqual([[1, 1], [2, 2], [3, 3]]);
   });
 
+  it("emits an event of its own for what a run of Angular's effects in the sink finds", () => {
+    const [a, b, c] = [signal(0), signal(0), signal(0)];
+    const { engine, events } = watched({ a, b, c }, {}, () => {
+      b.set(1);
+      TestBed.inject(ApplicationRef).tick();
+      c.set(1);
+    });
+    loaded(engine, [onChange('r', ['a'], ['put(1)'])]);
+    a.set(1);
+    engine.emit('save');
+    TestBed.tick();
+    expect(events).toEqual([
+      'valueChanged[a]@0 committed',
+      'valueChanged[b]@1 none',
+      'valueChanged[c]@1 none',
+      'save@0 none',
+    ]);
+  });
+
   it('emits an event for what a sink set before it threw, and the batch is failed', () => {
     const [a, b] = [signal(0), signal(0)];
     const { engine, events, errors } = watched({ a, b }, {}, () => {
@@ -799,6 +820,37 @@ describe('createSignalRuleEngine: a signal that throws (R9)', () => {
     TestBed.tick();
     expect(events.slice(3)).toEqual(['valueChanged[checked,b]@0 none']);
   });
+
+  it.each(['onRun', 'onError'] as const)(
+    "throws from the effect what %s threw in an event the look's event caused, in place of a signal's error",
+    (callback) => {
+      const [a, b] = [signal(0), signal(0)];
+      const checked = computed(() => {
+        if (a() === 1) {
+          throw new Error('a signal');
+        }
+        return a();
+      });
+      const { engine, events } = watched(
+        { a, checked, b },
+        {
+          facts: () => ({}),
+          [callback]: (...args: unknown[]) => {
+            // Each is handed the event last: in the report, and in the failure's info.
+            const { event } = args[args.length - 1] as Pick<RuleEngineReport, 'event'>;
+            if ((event?.payload as { keys: readonly string[] }).keys[0] === 'b') {
+              throw new Error(callback);
+            }
+          },
+        },
+        () => b.set(1)
+      );
+      loaded(engine, [onChange('sets', ['a'], ['put(1)']), onChange('fails', ['b'], ['log(missing.call())'])]);
+      a.set(1);
+      expect(thrown(() => TestBed.tick()).message).toBe(callback);
+      expect(events).toEqual(['valueChanged[a]@0 committed', 'valueChanged[b]@1 none']);
+    }
+  );
 
   it('takes the first value of a signal that threw as the engine was created for a change', () => {
     const ready = signal(false);
@@ -992,5 +1044,75 @@ describe('createSignalRuleEngine: how long it watches (R3)', () => {
     expect(thrown(() => inside()).message).toContain('NG0602');
     const bare = Injector.create({ providers: [] });
     expect(thrown(() => create({ ...PORTS, injector: bare })).message).toContain('NG0201');
+  });
+});
+
+describe("createSignalRuleEngine: what the loop guard does not bound (the README's Limits)", () => {
+  /** A rule that asks the sink to `put`, for a change of `key`. */
+  const answers = (key: string) => [onChange('r', [key], ['put(1)'])];
+
+  it('starts a chain for what a promise the sink started sets', async () => {
+    const a = signal(0);
+    const set = bump(a, 3);
+    const { engine, events } = watched({ a }, { maxDepth: 1 }, () => void Promise.resolve().then(set));
+    loaded(engine, answers('a'));
+    a.set(1);
+    for (let flush = 0; flush < 6; flush++) {
+      TestBed.tick();
+      await Promise.resolve();
+    }
+    expect(events).toEqual(Array(4).fill('valueChanged[a]@0 committed'));
+  });
+
+  it("starts a chain for each write of a host's effect that answers a rule, in one run of the effects", () => {
+    const [a, b] = [signal(0), signal(0)];
+    const set = bump(a, 40);
+    const { engine, events, errors } = watched({ a }, { maxDepth: 3 }, () => b.update((n) => n + 1));
+    loaded(engine, answers('a'));
+    TestBed.runInInjectionContext(() =>
+      effect(() => {
+        if (b() > 0) {
+          set();
+        }
+      })
+    );
+    a.set(1);
+    TestBed.tick();
+    expect(events).toEqual(Array(41).fill('valueChanged[a]@0 committed'));
+    expect(errors).toEqual([]);
+  });
+
+  it('starts a chain for each write of a second engine that answers the first, in one run of the effects', () => {
+    const [a, b] = [signal(0), signal(0)];
+    const set = bump(a, 40);
+    const first = watched({ a }, { maxDepth: 3 }, () => b.update((n) => n + 1));
+    const second = watched({ b }, { maxDepth: 3 }, set);
+    loaded(first.engine, answers('a'));
+    loaded(second.engine, answers('b'));
+    a.set(1);
+    TestBed.tick();
+    expect(first.events).toEqual(Array(41).fill('valueChanged[a]@0 committed'));
+    expect([...first.errors, ...second.errors]).toEqual([]);
+  });
+
+  it("gives each node's change an event when the sink calls emit for each batch, doubling them at each depth", () => {
+    const changes = (emits: boolean): number => {
+      const [a, b] = [signal(0), signal(0)];
+      const set = bump(b, 200);
+      const { engine, events } = watched({ a, b }, { maxDepth: 3 }, () => {
+        set();
+        if (emits) {
+          engine.emit('audit');
+        }
+      });
+      const node = (id: string) => firing(id, ['put(1)'], { triggers: undefined });
+      loaded(engine, [
+        { kind: 'sequence', id: 'flow', triggers: [{ event: 'valueChanged' }], nodes: [node('one'), node('two')] },
+      ]);
+      a.set(1);
+      TestBed.tick();
+      return events.filter((event) => event.startsWith('valueChanged')).length;
+    };
+    expect([changes(false), changes(true)]).toEqual([4, 15]);
   });
 });

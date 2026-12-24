@@ -1,6 +1,6 @@
 # Phase 15 Plan — `@zvenigora/ng-eval-rules` 0.4.0, the `/signals` entry point
 
-**Status: Revision 1, active: steps 1 to 3 done, step 4 next.** Step 1 ran
+**Status: Revision 1, active: steps 1 to 4 done, step 5 next.** Step 1 ran
 [§ 1.3](#13-mechanism-questions-measured)'s measurements again on the maintainer's machine and made
 the plan active.
 
@@ -291,7 +291,7 @@ until step 4.
 | 1 | The measurements pinned, the plan active | This plan, the skill, `CLAUDE.md`, `ROADMAP.md`, `docs/README.md`, `docs/backlog-in-flight.md`, `docs/release-history.md` | No package |
 | 2 | The entry point, the options and the facts | `modules/eval-rules/signals/` (new), `package.json`, `tsconfig.lib.json`, `tsconfig.spec.json`, `tsconfig.base.json`, the export-list spec of each of the five packages, the README's Install, `CHANGELOG.md`, `.claude/agents/code-reviewer.md`, `docs/backlog.md` (F16's sentence on the peers) | `eval-rules` 0.4.0 |
 | 3 | The looks | `signal-rule-engine.ts` and its spec, `CHANGELOG.md` | `eval-rules` 0.4.0 |
-| 4 | The README | `modules/eval-rules/README.md`, its examples' spec, `src/export-list.spec.ts` (`UNDOCUMENTED` emptied), `CHANGELOG.md`, `tools/published-links.txt` if a link into the repository is added | `eval-rules` 0.4.0 |
+| 4 | The README | `modules/eval-rules/README.md`, its examples' spec, `signals/src/lib/signal-rule-engine.spec.ts` for the rows its limits lacked, that file's JSDoc for the sentences the step's review corrected, `src/export-list.spec.ts` (`UNDOCUMENTED` emptied), `CHANGELOG.md`, `tools/published-links.txt` if a link into the repository is added | `eval-rules` 0.4.0 |
 | 5 | The demo page | Under `apps/demo/src/app/features/rules/`: one page and its spec, `registry.ts`, and the files Phase 14's step 7 changed | No package: the demo ships in none |
 | 6 | The release commit | The previous release commit's list (`eval-rules` 0.3.0's, eda8156), adapted | The release, `eval-rules` 0.4.0 |
 | 7 | The post-publish record | As Phase 14's step 9 | No package |
@@ -504,6 +504,74 @@ when a change is seen, what counts as one (D7), the chain (R6), `destroy()`, and
 each, a mutated object, and the first values (D6). Every sentence has its claim → witness row
 ([SR21](../standing-rules.md#sr21), [SR45](../standing-rules.md#sr45)), and every `ts` block a case.
 `ROADMAP.md`'s package table and `CLAUDE.md` name the entry.
+
+**Claim → witness** ([SR21](../standing-rules.md#sr21)). Each row is a sentence, or a paragraph, of
+the README's new text, and the rows that run it; a quoted title with no file before it is a row of
+`signal-rule-engine.spec.ts`.
+
+| README sentence | Witness |
+| :--- | :--- |
+| The section's opening, the `ts` block and the paragraph after it | `readme-examples.spec.ts`, "runs a rule for the change of a signal, and the change its effect makes is an event one level deeper" |
+| Loading, workflows, conflicts, failures and the report are the engine's | "runs the host's events as an engine of createRuleEngine with the same facts does, and reports the same"; "emits one event for what a workflow's nodes set, once its run has ended"; the engine is `createRuleEngine`'s |
+| The options: `createRuleEngine`'s, `signals` and `injector` | "defines every option createRuleEngine defines, as its message for an unknown one lists them", "reads each option and each signal of the record once, as it is created", "keeps the record it read at creation: a name added, replaced or deleted later changes nothing", "watches a computed, by its value", "watches with the injector it is given, outside an injection context", "watches from a component that creates it, until the component is destroyed" |
+| The default facts, and a host's | "gives a new object at each call: a function an event made reads the values of its own", "gives a workflow's second node what the sink wrote for its first", "is replaced whole by the host's facts: a name in signals is a fact only where they hold it" |
+| What throws, and the engine frozen | the rows of "the options (R1)", and "lets Angular's own error through: no injection context, inside a computed, a bare injector"; inside an effect, an injector that is destroyed, and a `get` that throws, in `m15-4a`'s review, not pinned |
+| Changes: when the engine looks | "emits one event for the signals changed since the last look, in the order of the record", "gives a change its event before the host's, each the start of a chain", "emits an event caused by the init() call for what a rule's onInit set" |
+| What a look compares and keeps; the payload; its names' order | "compares by Object.is: set back, changed in place and NaN again are no change, and -0 after 0 is one", "emits one event for the signals changed since the last look, in the order of the record", "gives a frozen payload of frozen keys, and nothing else"; that what the facts read is not kept, "gives a change before init() its event after it, caused by the call" |
+| The first look is no event | "emits nothing for the values the signals have as it is created" |
+| A trigger's `match` on `keys`, and a trigger with none | "runs a rule whose trigger's match lists a changed signal, or that has none, and no other rule" |
+| What an event's sink and callbacks change: found by the next look, at the event's end, at an `emit` or in a run of Angular's effects; one event, one level deeper | "emits an event of its own for what a run of Angular's effects in the sink finds", "runs a rule on what another rule set one level deeper, once", "emits one event for what a workflow's nodes set, once its run has ended", "emits an event for what an onRun set before it threw, and its error is thrown by the run of the effects", "queues both, in that order, for an emit made as the engine runs an event" |
+| The loop guard; a look made for a refused event | "ends a rule that sets the signal that triggers it at maxDepth, 16 by default, in one run of the effects", "ends an onRun that sets a watched signal at each call, and what it set for the refused event is no event", "ends an onError that does, and a later change is an event", "refuses an emit an onRun makes for the refused event, and emits nothing for what it set" |
+| A change before the host's `emit`, and before `init()` | "gives a change its event before the host's, each the start of a chain", "gives a change before init() its event after it, caused by the call"; a `name` that `emit` refuses, in `m15-3a`'s review, not pinned |
+| A signal that throws | "leaves a batch committed and hides no other signal's change, and Angular hears of the error once", "takes the first value of a signal that threw as the engine was created for a change", "is facts that throw when a signal throws as it is read, and the next event reads it again", "throws from the effect what onRun threw in an event the look's event caused, in place of a signal's error", and the same for `onError`; a required input, in `m15-4a`'s review, not pinned |
+| `destroy()`, and the injector's destruction | "stops at destroy(), and a second call does nothing", "stops as the injector is destroyed, and destroy() then does nothing", "reads its signals no more after destroy(): Angular hears of no signal's error", "watches from a component that creates it, until the component is destroyed" |
+| Limits: not every write is an event | "compares by Object.is: set back, changed in place and NaN again are no change, and -0 after 0 is one"; two nodes of one workflow, in `m15-3a`'s review, not pinned |
+| Limits: what `maxDepth` does not bound | "starts a chain for what a promise the sink started sets", "starts a chain for each write of a host's effect that answers a rule, in one run of the effects", "starts a chain for each write of a second engine that answers the first, in one run of the effects" |
+| Limits: a sink that calls `emit` | "gives each node's change an event when the sink calls emit for each batch, doubling them at each depth" |
+| The names of the exports | `export-list.spec.ts`, "names every export in a code span of the package README, or allowlists it", with `UNDOCUMENTED` empty |
+
+- **Outcome** (written 2026-12-24, `m15-4b`, `m15-4a` re-cut after its code review). The README
+  gains `## Signals`, after the engine: `createSignalRuleEngine`, its two options and the default
+  facts, what throws, when the engine looks and what an event of a change holds and causes
+  (`### Changes`), and `destroy()`; one `ts` block, a rule on a `computed` of a model whose effect
+  sets a second signal, with its case in `readme-examples.spec.ts`; and three entries in Limits: a
+  write that is no event (D7), the writes `maxDepth` does not bound (finding 7's loops), and a sink
+  that calls `emit` (`m15-3a`'s review, I-2). Its opening names the entry point. No link into the
+  repository is added, so `tools/published-links.txt` does not change. `src/export-list.spec.ts`'
+  `UNDOCUMENTED` is emptied and its `pending-readme` reason removed.
+
+  The factory's code does not change, and its JSDoc does (below). `signal-rule-engine.spec.ts` gains
+  rows, one for each limit that had none: what a promise sets, a host's effect that answers a rule,
+  a second engine that does, and a sink that calls `emit` for each node, each with a cap of its own.
+  The three loops had been measured, on the prototype (M9, M10) and in `m15-3a`'s review, and no row
+  ran them.
+
+  `m15-4a` ran its probes as predicted and stopped at its code review, with nothing committed:
+  nothing Critical, and sentences of the README shown false by runs. An `emit` is not the only look
+  made before an event ends: the engine's effect looks too, when a callback has Angular run it
+  (I-1). What the effect throws in place of a signal's error can come from an event that the look's
+  event caused (I-2). A promise, a host's effect and a second engine can write before the event ends
+  as well as after it, and then the loop guard counts the write (I-3). And an injector that is
+  destroyed gets Angular's error, not a `TypeError` (M-1). Each is reworded. The JSDoc of
+  `SignalRuleEngine` and of `emit` had I-2's scope, and that of the factory and the CHANGELOG M-1's,
+  step 3's wording, and are corrected here. With them: a signal with no value yet has its first one
+  as an event (M-2); a rule by a trigger with no `match`, and a throwing `onError`, have rows (M-3);
+  step 4's row in § 4 names the files the step changes (M-4); and `emit` looks before it refuses a
+  `name` (M-5). I-1 and I-2 have rows of their own. It had no second review.
+
+  The probes, P0 to P6, each alone on the factory's spec, `readme-examples.spec.ts` and
+  `src/export-list.spec.ts`, every new case red under at least one: the README's block not counted;
+  the README naming no `SignalRuleEngineOptions`; no look at the end of an event; an effect that
+  does not look; no look before an `emit`; and an effect that throws a signal's error before what
+  its look threw. Claude's hand counts, written first, matched the sandbox mirror's but for one: the
+  row on a run of Angular's effects in the sink starts by an `emit`, whose look P5 removes. The
+  CHANGELOG's `[Unreleased]` gains, under Changed, "The README documents the `/signals` entry point"
+  ([SR11](../standing-rules.md#sr11)); `ROADMAP.md`'s package table names the entry, and `CLAUDE.md`
+  has since step 2. Ships in `eval-rules` 0.4.0.
+
+  The gate on the final tree: `eval-rules` 975, from 967; `eval-core` 3611, `eval-signals` 478,
+  `eval-forms` 589, `demo` 36 and `eval-template` 1151, unchanged; doc-links 524 files, 4414 links,
+  29 published, 0 dangling; release-tags 65 rows, 75 tags, all annotated, 0 failing.
 
 ### Step 5 — The demo page
 

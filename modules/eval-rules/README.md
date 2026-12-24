@@ -1,8 +1,10 @@
 # @zvenigora/ng-eval-rules
 
-Rules for [`@zvenigora/ng-eval-core`](https://github.com/zvenigora/ng-eval/tree/master/modules/eval-core#readme)
+Rules for
+[`@zvenigora/ng-eval-core`](https://github.com/zvenigora/ng-eval/tree/master/modules/eval-core#readme)
 expressions: a rule compiled once and evaluated to a result, and an engine that runs a set of rules
-and workflows for the events a host emits and hands their effects to the host.
+and workflows for the events a host emits and hands their effects to the host. A second entry point,
+`/signals`, emits an event when an Angular signal changes.
 
 The [demo site](https://zvenigora.github.io/ng-eval/) runs examples from this README in the browser,
 each page with a link to the section it comes from.
@@ -844,6 +846,119 @@ fields:
 The list of outcomes and the list of a node report's kinds are open: a later release may add to
 either, so a host handles an outcome or a kind it does not know.
 
+## Signals — `createSignalRuleEngine`
+
+`createSignalRuleEngine(options)`, from the entry point `@zvenigora/ng-eval-rules/signals`, returns
+a `SignalRuleEngine`: a `RuleEngine` whose rules read Angular signals by name, and which emits an
+event, `valueChanged`, when one of them has changed. Loading, workflows, conflicts, failures and the
+report are [the engine](#the-engine--createruleengine)'s.
+
+```ts
+import { computed, signal } from '@angular/core';
+import { createSignalRuleEngine } from '@zvenigora/ng-eval-rules/signals';
+
+const order = signal({ total: 100, note: '' });
+const discount = signal(0);
+const events: unknown[] = [];
+
+// In an injection context: a component's field initializer or its constructor, for example.
+const engine = createSignalRuleEngine({
+  signals: { total: computed(() => order().total), discount },
+  sink: (effects) => {
+    for (const { args } of effects) {
+      discount.set(args[0] as number);
+    }
+  },
+  effects: { setDiscount: {} },
+  onRun: ({ event, depth }) => {
+    events.push([event?.payload, depth]);
+  },
+});
+engine.load([
+  {
+    id: 'discount',
+    triggers: [{ event: 'valueChanged', match: { keys: ['total'] } }],
+    decisions: [
+      { name: 'tier', cases: [{ if: 'total >= 500', value: 'gold' }, { value: 'standard' }] },
+    ],
+    outputs: [
+      { on: { decision: 'tier', is: 'gold' }, items: ['setDiscount(total / 10)'] },
+      { on: { decision: 'tier', is: 'standard' }, items: ['setDiscount(0)'] },
+    ],
+  },
+]).ok; // true
+
+order.set({ total: 600, note: 'gift' });
+// Once Angular has run its effects:
+discount(); // 60
+events;     // [[{ keys: ['total'] }, 0], [{ keys: ['discount'] }, 1]]
+```
+
+The rule runs for the change of `total`, and not for that of `discount`, which its own effect set:
+that change is an event too, caused by the first, and the rule's `match` does not name it.
+
+Its options, a `SignalRuleEngineOptions`, are those of `createRuleEngine`, with `facts` optional,
+and two more:
+
+- `signals`, required, the signals by name: a plain object with at least one, read once, as the
+  engine is created. A field of a signal that holds a model is watched as a `computed`, as `total`
+  is above;
+- `injector`, an Angular injector, by default that of the injection context `createSignalRuleEngine`
+  is called in.
+
+Unless `facts` is given, each call for the facts gives a new object that holds, by name, the value
+each signal has then, so a workflow's node reads what the sink set for the node before it. A `facts`
+of the host's replaces it whole.
+
+`createSignalRuleEngine` throws a `TypeError` for options that are not a plain object; for an own
+key it does not define, a symbol or a non-enumerable one included; for a `signals` that is absent,
+is not a plain object, is empty, names a signal by a symbol or by a property that is not enumerable,
+or holds a value that is not a signal; and for an `injector` that is present and is not an object
+with a `get` method, or whose `get` returns no `DestroyRef`. What `createRuleEngine` throws for its
+own options passes through, and so does what the `injector`'s `get` throws, and what Angular throws,
+as outside an injection context with no `injector`, inside a `computed` or an effect, or for an
+injector that is destroyed. The engine is frozen.
+
+### Changes — `valueChanged`
+
+The engine looks at its signals when Angular runs its effects, as `emit` is called, before its
+event, and at the end of each event and `init()` call, after `onRun`. A look compares the value of
+each signal, by `Object.is`, with the one kept from the looks before, and keeps the new one. When
+any differ, the engine emits one `valueChanged`, whose payload is a frozen `{ keys }`: the names of
+those signals, in the order of `signals`' keys. The payload holds no value: a rule reads it from the
+facts.
+
+The first look is made as the engine is created, and is no event: a host that wants the rules run on
+the first values emits an event of its own, or calls `init()` for their `onInit` items.
+
+A trigger's `match` tests the names as a pattern tests any array. `{ keys: ['total'] }` matches when
+`total` is among them, `{ keys: ['total', 'discount'] }` when either is, and `{ keys: 'total' }`
+never does. A trigger with no `match` runs its rule for the change of any signal.
+
+A change the sink or a callback makes while the engine runs an event is found by the next look: the
+one at the event's end, if none comes before it. An `emit` made there looks, and so does the
+engine's effect, when a callback has Angular run it. What that look finds is one event, caused by
+the event that is running, one level deeper in its chain. So a rule triggered by what another rule
+set runs after it, and [the loop guard](#the-queue-and-the-loop-guard) ends the chain of a rule for
+which the sink sets the signal that triggers it. A look made for an event the loop guard refused, at
+its end or as `onRun` or `onError` is called for it, keeps what it reads and emits nothing.
+
+A change not yet seen when the host calls `emit`, the engine idle, has its event before the host's,
+each the start of a chain, and has it when `emit` refuses the `name` too. `init()` does not look
+first: the `onInit` items run, and the change's event follows, caused by the call.
+
+A signal that throws as a look reads it counts as not changed, and hides no other signal's change.
+One that no look has read yet, as a component's required input before it is set, has its first value
+as an event. As Angular runs it, the engine's effect throws the first such error, for Angular to
+report, unless `onRun` or `onError` threw in the events its look ran, and then it throws that. Under
+the default facts, a rule's event meets the signal as `facts` that throw, phase `'facts'`.
+
+### The end of the watch — `destroy`
+
+The engine looks at its signals until its injector is destroyed, as a component's is with the
+component, or until `engine.destroy()` is called. From then on it looks no more, and still runs what
+`emit` and `init()` give it. A second `destroy()` does nothing.
+
 ## Limits
 
 - **An unknown name reads `undefined`.** A name the facts do not hold, and a member of `undefined`
@@ -930,6 +1045,19 @@ either, so a host handles an outcome or a kind it does not know.
 - **`maxDepth` bounds a chain, and not how many events one `emit` runs.** When each event emits two
   more, one `emit` runs `2 ** maxDepth - 1` events, and the loop guard refuses `2 ** maxDepth`: at
   the default, 65,535 and 65,536.
+- **Not every write to a signal is an event.** An engine of `createSignalRuleEngine` compares
+  values, by `Object.is`, and only when it looks: a signal set and set back between two looks has
+  not changed, by two nodes of one workflow included, and neither has one whose object was changed
+  in place.
+- **`maxDepth` does not bound a write made after the event.** A look finds what is set before an
+  event ends. A promise the sink started, an effect of the host's that sets a watched signal in
+  answer to a rule, and a second engine that does, can each write after it, and the change can then
+  start a chain of its own, at depth 0, whatever caused the write. An effect or an engine that
+  answers each time can keep Angular's effects running without end.
+- **A sink that calls `emit` can multiply the events.** `emit` looks first, so when the sink of an
+  engine of `createSignalRuleEngine` calls it for each node's batch of a workflow, the changes the
+  nodes set are an event each, and not one at the end. When the workflow runs for each of them, two
+  such nodes double the events at each level of the chain, up to `maxDepth`.
 - **A batch's conflict check grows with the square of its keyed effects.** For each effect with a
   `key`, the engine looks through the names and keys it found before it in the batch, so a batch of
   many keyed effects whose keys differ takes time that grows with the square of their number.
