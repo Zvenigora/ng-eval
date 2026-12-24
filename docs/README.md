@@ -39,7 +39,7 @@ that anchor, `<a id="…"></a>` in the first cell.
 ## Active plan
 
 [`eval-rules/phase-15-plan.md`](eval-rules/phase-15-plan.md), Phase 15, `@zvenigora/ng-eval-rules`
-0.4.0, the `/signals` entry point: steps 1 and 2 are done and step 3 is next; its step 5 is the demo
+0.4.0, the `/signals` entry point: steps 1 to 3 are done and step 4 is next; its step 5 is the demo
 step ([`demo/plan.md`](demo/plan.md) § 9). Phase 14's plan,
 [`eval-rules/phase-14-plan.md`](eval-rules/phase-14-plan.md), is complete, in the table of phases
 below.

@@ -1,6 +1,6 @@
 # Phase 15 Plan — `@zvenigora/ng-eval-rules` 0.4.0, the `/signals` entry point
 
-**Status: Revision 1, active: steps 1 and 2 done, step 3 next.** Step 1 ran
+**Status: Revision 1, active: steps 1 to 3 done, step 4 next.** Step 1 ran
 [§ 1.3](#13-mechanism-questions-measured)'s measurements again on the maintainer's machine and made
 the plan active.
 
@@ -57,8 +57,8 @@ prediction from M14, which step 6 checks).
    the next event starts a new chain at depth 0. The loop guard never refuses it, and Angular does
    not stop the effect: the prototype ran past 3,000 events in one flush, and only its own cap ended
    it. Looking at the signals again inside the sink makes the write an event caused by the running
-   one, and the loop guard refuses the seventeenth. So the entry point has to own the sink's call:
-   D1.
+   one, and the loop guard refuses the seventeenth. So the entry point has to own a call the engine
+   makes: D1.
 2. **A look that throws would report a committed batch as failed** (M11). After the sink, a watched
    `computed` that throws as it is read throws out of the engine's call of the sink, and the engine
    takes that for the sink's failure. R9 keeps a look's error away from the batch.
@@ -74,10 +74,12 @@ prediction from M14, which step 6 checks).
 6. **A trigger's `match` reads the payload's names as an array pattern** (M2):
    `{ "keys": ["total"] }` matches a payload whose `keys` holds `total`, among others, and
    `{ "keys": "total" }` matches none. The README says so beside the event.
-7. **Two loops stay outside the guard**: a write made after the callbacks returned, by a promise,
-   which is a new chain in a later flush (M9); and a host's own `effect` that writes a watched
-   signal in answer to a rule's write, which is a new chain in the same flush and can run without
-   end (M10). The engine calls neither, so it cannot count them. The README's limits name both.
+7. **Three loops stay outside the guard**: a write made after the callbacks returned, by a promise,
+   which is a new chain in a later flush (M9); a host's own `effect` that writes a watched signal in
+   answer to a rule's write, which is a new chain in the same flush and can run without end (M10);
+   and two engines, each of which writes a signal the other watches, which is M10's shape with an
+   engine in place of the host's effect (step 3's review). The engine calls none of them, so it
+   cannot count them. The README's limits name each.
 
 ### 1.3 Mechanism questions, measured
 
@@ -153,13 +155,14 @@ each is a row of the step that builds it.
   payload is a frozen `{ keys }`, `keys` a frozen array of the changed names in `signals`' order. It
   holds no value, new or old: a rule reads the facts (**P-1**).
 - **R5, a look.** The engine reads every watched signal, untracked, compares each value with the
-  last it saw (D7), records the new ones, and emits one event when any differs. It looks when
-  Angular runs its effect, and after each call it makes of `sink`, `onRun` and `onError`, whether
-  the callback returned or threw (M8).
-- **R6, the loop guard.** What a look finds after a callback is an event caused by the one that
-  callback was called for, one level deeper in its chain, so the bound and the chain `onError` is
-  given are 0.2.0's. After a callback called for a refused event, a look records and emits nothing
-  (finding 3): that write is no event, then or later.
+  last a look saw (D7), records the new ones, and emits one event when any differs. It looks when
+  Angular runs its effect, before an `emit`'s event (R10), and at the end of each event and `init()`
+  call, after `onRun`, whether the callbacks returned or threw (M8). Until step 3 this reading had a
+  look after each call of `sink`, `onRun` and `onError`: that step's Outcome says why it is one.
+- **R6, the loop guard.** What a look finds at the end of an event is an event caused by that one,
+  one level deeper in its chain, so the bound and the chain `onError` is given are 0.2.0's. A look
+  made for a refused event records and emits nothing (finding 3): that write is no event, then or
+  later.
 - **R7, untracked.** `emit`, `init` and the effect's own event run untracked, so an effect of the
   host's that calls `emit` does not subscribe to what the facts read (finding 5).
 - **R8, the default facts.** A new plain object for each call, an own property for each name,
@@ -214,10 +217,11 @@ next event, caused by the first, which this rule does not run for.
 1. The host sets one or more watched signals. Nothing runs yet.
 2. Angular runs the effect. A look finds the changed names and emits `valueChanged` (R4, R5), at
    depth 0.
-3. The engine runs the event as 0.3.0 does. After each batch the sink took, a look; what it finds is
-   queued as caused by this event (R6). So a workflow's node that writes a watched signal queues an
-   event, which runs after the whole event, workflows included, as any `emit` made in the sink does.
-4. `onRun`, and a look. Then the queue, each event as step 3.
+3. The engine runs the event as 0.3.0 does. A workflow's later node reads what an earlier one's
+   batch wrote, through the facts, and no look sees it before the event ends, unless a callback
+   calls `emit`, which looks first (R10), or runs Angular's effects.
+4. `onRun`, and a look: what it finds, whichever callback wrote it, is queued as one event caused by
+   this one (R6). Then the queue, each event as step 3.
 5. The effect ends. Angular runs it again for the writes made meanwhile, which the looks have
    already seen, and it finds nothing.
 
@@ -245,7 +249,7 @@ fails nothing (R9). What `onRun` or `onError` throws is rethrown by the outermos
 
 | Later need | What 0.4.0 must already be |
 | :--- | :--- |
-| An async sink, awaited, and a look after it settles | R5 says "after each call it makes of `sink`", and a thenable is refused, as in 0.3.0. The look moves to the settled promise with the await |
+| An async sink, awaited, and a look after it settles | R5's look is made at the end of the event, after `onRun`, and a thenable is refused, as in 0.3.0. The look stays there, after the await |
 | `emit` returning a promise from an async engine | `SignalRuleEngine` extends `RuleEngine`, so it follows |
 
 ### 3.7 The package
@@ -434,13 +438,72 @@ when the sink throws; a look's error let through; the comparison by `===`; the e
 tracked; `destroy()` that stops the effect and not the looks; the look before `emit` removed; a look
 before `init()`.
 
+- **Outcome** (written 2026-12-24, `m15-3b`, `m15-3a` re-cut after its code review). An engine of
+  `createSignalRuleEngine`'s watches its signals: it emits `valueChanged` for a change (D2, D7, R4),
+  and what an event's callbacks write is an event caused by that one (R6). `SignalRuleEngine` is an
+  interface now, a `RuleEngine` with `destroy()`. The main entry's code does not change.
+
+  **R5 changed, by measurement.** It had a look after each call of `sink`. A workflow hands the sink
+  one batch for each of its nodes, so a workflow that the change event triggers, two of whose nodes
+  write watched signals, had two events caused by each, and each of those two more: in the reviewing
+  chat's sandbox, 131,071 events and four seconds before the default `maxDepth` ended them, where a
+  look at the end of each event gives 17. The loop guard bounds a chain, not how many there are. So
+  the engine looks once as each event ends, after `onRun`, and what D1 has the factory own is that
+  call: it wraps `onRun`, given or not, and hands the sink on as it is. The host's `emit` looks too
+  (D9), one made in the sink included, so a sink that calls it for each node has the growth back,
+  still bounded by `maxDepth`: the review measured it, and it is a limit for step 4. D1's choice, a
+  factory with nothing asked of the host, stands, and so does each result of § 1.3's rows on the
+  engine. A signal set by one node and set back by a later one is no event, which is D7 between two
+  looks. The row on a workflow's nodes, and P4, which puts the look back after each call of the
+  sink, hold it.
+
+  Readings, Claude's. M-4 of `m15-2a`'s review: an `injector` whose `get` gives no `DestroyRef`, a
+  `Map` for one, throws a `TypeError` that names the option, and what Angular throws passes through,
+  for an injector with no application's providers too. A signal that throws each time the engine
+  reads it, from its creation on, has no value to compare: its first one is a change. A look before
+  the host's `emit` that throws, as `onRun` can, does not cost the host its event: both run, and the
+  first value thrown is thrown. An `emit` with a name that is refused still looks first. The
+  engine's effect throws a signal's error once its look is done (R9), unless `onRun` or `onError`
+  threw in the look's event, and then that is what it throws. The factory's checks and
+  `createRuleEngine`'s come before Angular's.
+
+  The spec runs the factory in `TestBed`'s injection context, so step 2's rows that called it with
+  none do too, and the one that gave it an injector with no provider gives it `TestBed`'s: before
+  this step the factory used neither. Its rows ran in the sandbox on Angular 22.2.3 and, against the
+  same source, on 19.0.0, not pinned: the one row that differs there asserts the code of an error of
+  Angular's own, for an injector with no provider.
+
+  `m15-3a` ran its probes as predicted and stopped at its code review, with nothing committed:
+  nothing Critical, no change missed or seen twice, and one sentence, in the JSDoc and in the
+  CHANGELOG, shown false. It had a look compare with the value the engine last read, and the default
+  facts read the signals too, which no look keeps. Both now say what a look keeps (I-1). With it,
+  taken as wording: the `emit` made in a sink (I-2); what `maxDepth` bounds (M-1); two engines that
+  write each other's signals, a third loop in finding 7 (M-2); a look made for a refused event,
+  which keeps what it reads and so says nothing of a signal that throws then (M-3); `emit`'s order
+  with a refused name (M-4); and § 3.3's item 3 (M-5). No code changed and no row did, so `m15-3b`
+  does not run the probes again, and it had no second review.
+
+  The probes, P0 to P27, were each predicted by hand before the sandbox mirror ran them. One
+  prediction missed, Claude's: P4's own wrapper of the sink also makes a function of a `sink` that
+  is not one, which reddens the row on `createRuleEngine`'s messages. Every new case is red under at
+  least one. One line has no row: `destroy()` gives back what it registered on the injector's
+  `DestroyRef`, which nothing the engine does shows. The CHANGELOG's `[Unreleased]` gains, under
+  Added, the event, and the entry point's line says what `injector` is for
+  ([SR11](../standing-rules.md#sr11)). Ships in `eval-rules` 0.4.0.
+
+  The gate on the final tree: `eval-rules` 967, from 936, the 31 new cases of the factory's spec;
+  `eval-core` 3611, `eval-signals` 478, `eval-forms` 589, `demo` 36 and `eval-template` 1151,
+  unchanged; doc-links 524 files, 4410 links, 29 published, 0 dangling; release-tags 65 rows, 75
+  tags, all annotated, 0 failing.
+
 ### Step 4 — The README
 
 A section on the entry point: the options, the default facts, the event and its `match` (finding 6),
 when a change is seen, what counts as one (D7), the chain (R6), `destroy()`, and the limits: finding
-7's two loops, a mutated object, and the first values (D6). Every sentence has its claim → witness
-row ([SR21](../standing-rules.md#sr21), [SR45](../standing-rules.md#sr45)), and every `ts` block a
-case. `ROADMAP.md`'s package table and `CLAUDE.md` name the entry.
+7's loops, a sink that calls `emit` for each node of a workflow, whose changes are then an event
+each, a mutated object, and the first values (D6). Every sentence has its claim → witness row
+([SR21](../standing-rules.md#sr21), [SR45](../standing-rules.md#sr45)), and every `ts` block a case.
+`ROADMAP.md`'s package table and `CLAUDE.md` name the entry.
 
 ### Step 5 — The demo page
 
