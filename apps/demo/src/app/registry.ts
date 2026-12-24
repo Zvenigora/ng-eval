@@ -281,6 +281,21 @@ export const REGISTRY: readonly RegistryEntry[] = [
     readme: { file: 'modules/eval-rules/README.md', anchor: 'workflows' },
   },
   {
+    path: 'features/rules/signals',
+    title: 'Signals: an event when one changes',
+    summary: 'Creates an engine with `createSignalRuleEngine`, which watches two signals, `total` and '
+      + '`discount`, and loads one rule, which sets the discount from the total. The page emits '
+      + '`opened` once as it opens. An edit of the total only sets the signal: the engine emits '
+      + '`valueChanged`, the rule runs, and a discount that differs is a second `valueChanged`, one '
+      + 'level deeper. It shows the discount, and the events since the last edit, each with its '
+      + 'payload and its depth.',
+    file: 'features/rules/signals.example.ts',
+    load: () => import('./features/rules/signals.example').then((m) => m.RulesSignalsExample),
+    expression: null,
+    data: '{ "total": 600 }',
+    readme: { file: 'modules/eval-rules/README.md', anchor: 'signals--createsignalruleengine' },
+  },
+  {
     path: 'features/template/quick-start',
     title: 'Compile and render a template',
     summary: 'Compiles the README\'s Quick start template with `compileTemplate`, and renders it '
