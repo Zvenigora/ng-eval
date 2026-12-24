@@ -8,24 +8,35 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+---
+
+## [0.4.0] - 2026-12-25
+
+**A second entry point, `/signals`: an engine that watches Angular signals, and emits an event when
+one of them changes.** A minor ([the Phase 15 plan](../../docs/eval-rules/phase-15-plan.md)): the
+main entry point, `@zvenigora/ng-eval-rules`, is 0.3.0's, its built `.mjs` and `.d.ts` equal byte
+for byte. `@angular/core` is a new peer, at the range `@zvenigora/ng-eval-core` already asks for;
+the other two, `@zvenigora/ng-eval-core` `>=0.16.2 <0.17.0` and `acorn-walk` `^8.3.0`, are as they
+were.
+
 ### Added
 - **The entry point `@zvenigora/ng-eval-rules/signals`.** It exports `createSignalRuleEngine`, and
-  the types of what it takes and gives, `SignalRuleEngineOptions` and `SignalRuleEngine`. It takes
-  the options of `createRuleEngine`, `facts` optional among them, and two more: `signals`, required,
-  a plain object of Angular signals by name with at least one name, read once; and `injector`, an
-  Angular injector, by default that of the injection context it is called in. Unless `facts` is
-  given, the rules' facts are the signals' values by name, read each time the engine calls for its
-  facts. A `signals` of another shape, an `injector` whose `get` returns no `DestroyRef`, and an
-  option it does not define throw a `TypeError` that names `createSignalRuleEngine`; what
-  `createRuleEngine` throws for its own options passes through.
+  the types of what it takes and gives, `SignalRuleEngineOptions` and `SignalRuleEngine`. The
+  factory takes the options of `createRuleEngine`, `facts` optional among them, and two more:
+  `signals`, required, a plain object of Angular signals by name with at least one name, read once;
+  and `injector`, an Angular injector, by default that of the injection context it is called in.
+  Unless `facts` is given, the rules' facts are the signals' values by name, read each time the
+  engine calls for its facts. A `signals` of another shape, an `injector` whose `get` returns no
+  `DestroyRef`, and an option it does not define throw a `TypeError` that names
+  `createSignalRuleEngine`; what `createRuleEngine` throws for its own options passes through.
 - **An event when a signal changes.** An engine of `createSignalRuleEngine` looks at its signals
   when Angular runs its effects, as `emit` is called, before its event, and at the end of each event
   and `init()` call. When the value of any is not, by `Object.is`, the one kept from the looks
   before, it emits `valueChanged`, with the payload `{ keys }`, the names of the signals that
-  changed. A change found at the end of an event is an event caused by it, so `maxDepth` bounds a
-  chain of events each of which sets, before it ends, the signal that triggers the next; a look made
-  for an event the loop guard refused emits nothing. The engine looks until its injector is
-  destroyed, or its `destroy()` is called.
+  changed. The values they have as the engine is created are no event. A change found at the end of
+  an event is an event caused by it, so `maxDepth` bounds a chain of events each of which sets,
+  before it ends, the signal that triggers the next; a look made for an event the loop guard refused
+  emits nothing. The engine looks until its injector is destroyed, or its `destroy()` is called.
 
 ### Changed
 - **A peer, `@angular/core` `>=19.0.0`.** Only the new entry point imports it. It is a peer of

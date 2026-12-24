@@ -1,8 +1,8 @@
 # Phase 15 Plan — `@zvenigora/ng-eval-rules` 0.4.0, the `/signals` entry point
 
-**Status: Revision 1, active: steps 1 to 5 done, step 6 next.** Step 1 ran
-[§ 1.3](#13-mechanism-questions-measured)'s measurements again on the maintainer's machine and made
-the plan active.
+**Status: Revision 1, active: steps 1 to 6 done, `eval-rules` 0.4.0 released, pending publish; step
+7 next.** Step 1 ran [§ 1.3](#13-mechanism-questions-measured)'s measurements again on the
+maintainer's machine and made the plan active.
 
 The design is one line of [`design-session.md`](design-session.md)'s
 [§ 2.8](design-session.md#28-the-package-and-its-releases), "a value-change event source, which
@@ -616,6 +616,30 @@ source with `isolatedModules` on
 As [CONTRIBUTING's Releasing](../../CONTRIBUTING.md#releasing) and Phase 14's step 8. `eval-rules`
 0.4.0 is a minor of a 0.x package. The release's comparison with npm's 0.3.0 covers the main entry's
 `.mjs` and `.d.ts`, expected byte-equal after line ends.
+
+- **Outcome** (written 2026-12-24, `m15-6a`). `package.json`'s version is 0.4.0, and the CHANGELOG's
+  `[Unreleased]` moves under `[0.4.0] - 2026-12-25`, npm's UTC date for a publish after 19:00
+  Toronto time on 2026-12-24 or before 19:00 on 2026-12-25, which the maintainer chose before the
+  patch was written, as recommended, via the question card, whose wording was Claude's; step 7
+  corrects it if npm's differs.
+
+  The heading's summary rests on a comparison with npm's 0.3.0 tarball: the main entry's `.mjs` and
+  `.d.ts`, built from this commit's source, are byte-equal to it after line ends, so what 0.4.0 adds
+  is [§ 5](#5-public-api-surface-added)'s, in files of their own, with the entry in `package.json`'s
+  `exports`, and the peer. The pack's `main030.txt` pins it on the gate's build. Each line under the
+  heading was read against its paths before the patch was cut ([SR45](../standing-rules.md#sr45)).
+  Two changed: the entry point's says that the factory, not the entry, takes the options, and the
+  event's says that the values the signals have as the engine is created are no event (D6), which it
+  left out.
+
+  The README is unchanged: it holds no publication sentence, and it links the demo site. So are
+  `SECURITY.md`, `CONTRIBUTING.md` and the root `README.md` and `CHANGELOG.md`: none holds a
+  sentence 0.4.0 makes false. `package.json`'s description is kept, as in 0.3.0. `CLAUDE.md`'s
+  "Published at" is step 7's; the progress lines and the register history's *Unreleased* row say
+  released, pending publish, and `docs/release-history.md` lists the phase under what shipped. No
+  register entry was opened or fixed. The gate on the commit: `eval-core` 3611, `eval-signals` 478,
+  `eval-forms` 589, `eval-rules` 975, `demo` 37 and `eval-template` 1151; doc-links 526 files, 4417
+  links, 29 published, 0 dangling; release-tags 65 rows, 75 tags, all annotated, 0 failing.
 
 ### Step 7 — The post-publish record
 

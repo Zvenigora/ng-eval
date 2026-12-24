@@ -39,9 +39,10 @@ that anchor, `<a id="…"></a>` in the first cell.
 ## Active plan
 
 [`eval-rules/phase-15-plan.md`](eval-rules/phase-15-plan.md), Phase 15, `@zvenigora/ng-eval-rules`
-0.4.0, the `/signals` entry point: steps 1 to 5 are done and step 6, the release commit, is next.
-Phase 14's plan, [`eval-rules/phase-14-plan.md`](eval-rules/phase-14-plan.md), is complete, in the
-table of phases below.
+0.4.0, the `/signals` entry point: steps 1 to 6 are done, and step 6, the release commit, released
+`eval-rules` 0.4.0, pending publish; step 7, the post-publish record, is next. Phase 14's plan,
+[`eval-rules/phase-14-plan.md`](eval-rules/phase-14-plan.md), is complete, in the table of phases
+below.
 
 ## Release history
 
