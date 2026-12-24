@@ -26,14 +26,12 @@ and `demo`'s in step 5; the others move in no step ([SR10](../../../docs/standin
 and each step's Outcome records the counts.
 
 **The plan's § 0 is P-1, which is [SR51](../../../docs/standing-rules.md#sr51)**: where the design
-leaves a reading open, 0.4.0 ships the stricter one, and each use is marked P-1. Its § 8 holds Q1
-and Q2, put to the maintainer at the gates of steps 3 and 2: a step that meets one stops at its gate
-with the question and its recommendation. A file under `apps/demo`, in step 5 or in any other
-commit, runs the demo's process, [SR49](../../../docs/standing-rules.md#sr49), and a cited build of
-it starts from a deleted `.angular` ([SR50](../../../docs/standing-rules.md#sr50)). A one-commit
-item or a batch is not a step of this plan: its exit criteria are in its prompt (`CLAUDE.md`,
-"Working from a plan"), and a demo page added outside step 5 is such an item (`docs/demo/plan.md` §
-9).
+leaves a reading open, 0.4.0 ships the stricter one, and each use is marked P-1. Its § 8's two
+questions are decided, as D8 and D9. A file under `apps/demo`, in step 5 or in any other commit,
+runs the demo's process, [SR49](../../../docs/standing-rules.md#sr49), and a cited build of it
+starts from a deleted `.angular` ([SR50](../../../docs/standing-rules.md#sr50)). A one-commit item
+or a batch is not a step of this plan: its exit criteria are in its prompt (`CLAUDE.md`, "Working
+from a plan"), and a demo page added outside step 5 is such an item (`docs/demo/plan.md` § 9).
 
 **Step state**: read it from the plan, not from here. The last step in its § 4 with a recorded
 **Outcome** is done, and the next is the step after it in § 4's table. A plan's step 1 records its

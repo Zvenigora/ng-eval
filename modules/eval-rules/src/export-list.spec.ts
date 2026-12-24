@@ -74,6 +74,8 @@ export const SPECIFIER_ENTRY: Readonly<Record<string, string>> = {
   '@zvenigora/ng-eval-forms/signals':
     'modules/eval-forms/signals/src/public-api.ts',
   '@zvenigora/ng-eval-rules': 'modules/eval-rules/src/index.ts',
+  '@zvenigora/ng-eval-rules/signals':
+    'modules/eval-rules/signals/src/public-api.ts',
   '@zvenigora/ng-eval-template': 'modules/eval-template/src/index.ts',
 };
 
@@ -276,14 +278,18 @@ export const unresolvedAcrossSpecifiers = (
 
 /**
  * Why an export its package's README does not name may stay unnamed
- * (`docs/backlog.md` F10). The `eval-core` copy defines each reason.
+ * (`docs/backlog.md` F10). The `eval-core` copy defines each reason but
+ * `pending-readme`, which only this copy has: an export a step of the active
+ * plan adds before the plan's README step names it. The Phase 15 plan's step 4
+ * empties its entries and removes it.
  */
 export type UndocumentedReason =
   | 'signature-type'
   | 'function-form'
   | 'example-only'
   | 'building-block'
-  | 'unused';
+  | 'unused'
+  | 'pending-readme';
 
 /**
  * Every identifier a markdown text names inside a code span, outside fenced
@@ -388,6 +394,12 @@ describe('export-list reader (eval-rules copy)', () => {
     expect([...rules()]).not.toContain('compiledRuleInternals');
   });
 
+  it('keeps the two entry points separate: /signals exports its factory and its two types, and the main entry none of them', () => {
+    const names = ['SignalRuleEngine', 'SignalRuleEngineOptions', 'createSignalRuleEngine'];
+    expect([...exportedNames(SPECIFIER_ENTRY['@zvenigora/ng-eval-rules/signals'])].sort()).toEqual(names);
+    expect(names.filter((name) => rules().has(name))).toEqual([]);
+  });
+
   it('throws rather than returning an empty set for a missing entry file', () => {
     expect(() =>
       exportedNames('modules/eval-rules/src/no-such-file.ts')
@@ -478,14 +490,27 @@ describe('every @zvenigora import resolves against its own specifier (F11, eval-
  * The exports `modules/eval-rules/README.md` names in no code span, each
  * with its reason (`docs/backlog.md` F10).
  */
-// Empty: the README names every export in a code span, as it did from the
-// Phase 13 plan's step 7 until the Phase 14 plan's step 2 exported the types
-// of its format, which its step 6 documents.
-const UNDOCUMENTED: Readonly<Record<string, UndocumentedReason>> = {};
+// Empty from the Phase 14 plan's step 6, the README naming every export in a
+// code span, to the Phase 15 plan's step 2, which exports the names of the
+// `/signals` entry point; its step 4 documents them in the README, which then
+// empties this list: once the README names them, the case below that allowlists
+// no name the README names is red until it does.
+const UNDOCUMENTED: Readonly<Record<string, UndocumentedReason>> = {
+  createSignalRuleEngine: 'pending-readme',
+  SignalRuleEngine: 'pending-readme',
+  SignalRuleEngineOptions: 'pending-readme',
+};
 
 describe('every export is documented or allowlisted (F10, eval-rules copy)', () => {
   const README = 'modules/eval-rules/README.md';
-  const exported = () => exportedNames(SPECIFIER_ENTRY['@zvenigora/ng-eval-rules']);
+  // One README for the two entry points, so their exports are read as one
+  // surface.
+  const exported = () =>
+    new Set(
+      ['@zvenigora/ng-eval-rules', '@zvenigora/ng-eval-rules/signals'].flatMap((specifier) => [
+        ...exportedNames(SPECIFIER_ENTRY[specifier]),
+      ])
+    );
   const documented = () =>
     documentedNames(fs.readFileSync(path.join(workspaceRoot, README), 'utf8'));
 

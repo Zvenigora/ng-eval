@@ -42,8 +42,11 @@ thorough and checked nothing.
 - Diff under `modules/eval-forms/src/` — the shared core — → **both** forms checklists. The
   core is compiled into both adapters, so a change there reaches `/reactive` and `/signals`
   at once, and a defect that is benign under one may not be under the other.
-- Diff under `modules/eval-rules/` → the eval-rules checklist below. It is not built on
+- Diff under `modules/eval-rules/src/` → the eval-rules checklist below. It is not built on
   `eval-signals` or `eval-forms`, so neither of their lists applies.
+- Diff under `modules/eval-rules/signals/` → the eval-rules checklist below, **and** the
+  eval-signals list's reactivity items, its vacuity probe first: it is not built on
+  `eval-signals`, but it reads signals, and from the Phase 15 plan's step 3 it holds an effect.
 - Diff under `modules/eval-template/` → the eval-template checklist below. It is built on
   `eval-core` alone, so neither the signals, the forms nor the rules list applies.
 - **An `eval-core` diff now has downstream reach, and the rule above does not send you
@@ -205,7 +208,8 @@ Work through these in order. They are ranked by how badly they fail and how quie
     *Did anything new become reachable, and was that intended?* Check every barrel the
     diff's project has, not one: `eval-core` and `eval-signals` publish through a single
     `src/public-api.ts`, `eval-forms` publishes through `src/index.ts` →
-    `src/public-api.ts`, `reactive/src/public-api.ts` and `signals/src/public-api.ts`.
+    `src/public-api.ts`, `reactive/src/public-api.ts` and `signals/src/public-api.ts`, and
+    `eval-rules` through `src/index.ts` → `src/public-api.ts` and `signals/src/public-api.ts`.
     Barrels re-export whole modules, so an `export` keyword on a helper is enough to
     publish it — and a helper exported from the eval-forms shared core is published at
     **every** entry point at once.
@@ -524,8 +528,10 @@ released shape to protect; from 0.1.0 it has.
 5. **The dependencies are the plan's.** `scope:rules` depends on `scope:core` only, and the
    package imports `eval-core`'s published surface: nothing `@internal`, such as
    `EvalState.declareConst` (finding 7), and no class of `eval-signals` (finding 1). Its peers
-   are § 3.7's, with `eval-core`'s range bounded above (finding 4) and no `@angular/core`
-   (finding 3, as step 2 measured it).
+   are § 3.7's, with `eval-core`'s range bounded above (finding 4), and, since the Phase 15 plan's
+   step 2, `@angular/core`, which only the `/signals` entry point imports: an import of it under
+   `src/` is a finding (finding 3, as step 2 measured it), and so is one of `eval-signals`
+   ([the Phase 15 plan](../../docs/eval-rules/phase-15-plan.md)'s D4).
 6. **`lib` is `es2020`.** `Object.hasOwn`, `Array.prototype.at` and `ErrorOptions` do not compile
    in the build, and Jest does not catch them ([SR9](../../docs/standing-rules.md#sr9)).
 7. **Nothing about plain Node.** The package is a partially compiled bundle for an Angular build,

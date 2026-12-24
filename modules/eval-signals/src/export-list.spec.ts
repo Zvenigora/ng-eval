@@ -73,6 +73,8 @@ export const SPECIFIER_ENTRY: Readonly<Record<string, string>> = {
   '@zvenigora/ng-eval-forms/signals':
     'modules/eval-forms/signals/src/public-api.ts',
   '@zvenigora/ng-eval-rules': 'modules/eval-rules/src/index.ts',
+  '@zvenigora/ng-eval-rules/signals':
+    'modules/eval-rules/signals/src/public-api.ts',
   '@zvenigora/ng-eval-template': 'modules/eval-template/src/index.ts',
 };
 

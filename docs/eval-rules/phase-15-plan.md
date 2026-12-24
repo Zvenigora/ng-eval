@@ -1,6 +1,6 @@
 # Phase 15 Plan — `@zvenigora/ng-eval-rules` 0.4.0, the `/signals` entry point
 
-**Status: Revision 1, active: step 1 done, step 2 next.** Step 1 ran
+**Status: Revision 1, active: steps 1 and 2 done, step 3 next.** Step 1 ran
 [§ 1.3](#13-mechanism-questions-measured)'s measurements again on the maintainer's machine and made
 the plan active.
 
@@ -14,7 +14,8 @@ from the engine as Phase 14 left it, [`phase-14-plan.md`](phase-14-plan.md)'s
 nothing new from 0.3.0's shapes. This plan's own questions, D1 to D7, were decided by the maintainer
 on 2026-12-23, each as recommended, via the question card, whose wording was Claude's.
 [§ 2](#2-decisions--recorded-not-reopened) holds them, and the readings that follow from them, which
-are Claude's and were not put as questions.
+are Claude's and were not put as questions. D8, the names, and D9, the order, were
+Q2 and Q1, decided the same way on the same day, before step 2 was committed.
 
 A statement here about how Angular or `eval-rules` 0.3.0 behaves is a row of
 [§ 1.3](#13-mechanism-questions-measured), or it says it is a prediction. Revision 1's rows ran in
@@ -22,8 +23,7 @@ the reviewing chat's sandbox; step 1 ran them again on the maintainer's machine,
 gate built, and pinned the script and its outputs in the pack `m15-1a`
 ([SR47](../standing-rules.md#sr47)). No row's result changed; M5's fixture did.
 
-**Two questions are open**, in [§ 8](#8-questions), each put to the maintainer at the gate of the
-step that meets it. Neither blocks step 1.
+**No question is open**: [§ 8](#8-questions) holds the two that were, and what was decided.
 
 This phase ships **one release, `eval-rules` 0.4.0**, and no other package's. The package gains a
 second entry point, `@zvenigora/ng-eval-rules/signals`, and a peer, `@angular/core` (D4). The main
@@ -132,6 +132,8 @@ with its alternative stated, and the cards' wording was Claude's.
 | D5 | The rules' facts | The watched signals' values, by name, unless the host gives `facts` | `facts` always required, as in `createRuleEngine` |
 | D6 | The signals' first values, when the engine is created | No event: the host calls `init()`, or emits, when it is ready | An option that emits one event naming every signal |
 | D7 | What counts as a change | A value that is not `Object.is` to the one the engine last saw: set and set back between two looks is no event, and neither is an object mutated in place | Any notification by Angular |
+| D8 | The names (Q2) | `createSignalRuleEngine`, `SignalRuleEngineOptions`, `SignalRuleEngine`, the options `signals` and `injector`, and `destroy()` | `createRuleEngine` again, from the `/signals` path, with the same types' names as the main entry's |
+| D9 | A change not yet seen when the host calls `emit` or `init()` (Q1) | `emit` looks first, so the change runs before the host's event, as its own chain; `init()` does not, so a rule's `onInit` runs first, and the change follows it | Neither looks first: the change follows the host's event, counted as caused by it |
 
 **Readings that follow**, Claude's, not put as questions. A reading is a published behaviour, so
 each is a row of the step that builds it.
@@ -168,8 +170,8 @@ each is a row of the step that builds it.
   it last saw, so it neither fails a batch nor hides another signal's change. The effect's own look,
   once its event has run, throws the first such error to Angular, which reports it as any effect's.
   Under the default facts, a rule's event meets it as `facts` that throw, phase `'facts'`.
-- **R10, order.** Whether a look comes before the host's own `emit` or `init()` is
-  [Q1](#8-questions).
+- **R10, order** (D9). The host's `emit` looks first, and what it finds is an event of its own
+  chain, queued before the host's. `init()` does not look first.
 - **R11, the peer.** `@angular/core` `>=19.0.0`, required and not optional: `eval-core`'s own peer
   is the same range, so an install that satisfies `eval-core` satisfies it.
 
@@ -181,9 +183,9 @@ each is a row of the step that builds it.
 `src/lib/signal-rule-engine.ts` with its spec. It imports the main entry by its package name, as
 `eval-forms`' second entries do, and only what that entry exports, so no internal of `eval-rules` is
 copied into it. Beside it: the path alias in `tsconfig.base.json`, `signals/**` in the package's
-`tsconfig.lib.json` and `tsconfig.spec.json`, the peer in `package.json`, and the export-list and
-public-API specs, which gain the entry. The module boundaries do not change (M14). The file names
-are proposals until the steps write them.
+`tsconfig.lib.json` and `tsconfig.spec.json`, the peer in `package.json`, and the export-list spec
+of each of the five packages, whose list of specifiers mirrors the aliases. The module boundaries do
+not change (M14).
 
 ### 3.2 The factory
 
@@ -248,7 +250,8 @@ fails nothing (R9). What `onRun` or `onError` throws is rethrown by the outermos
 
 ### 3.7 The package
 
-The README gains a section on the entry point in step 4, and its Install lists the new peer.
+The README gains a section on the entry point in step 4; its Install lists the new peer in step 2,
+since `public-api.spec.ts` holds Install to the manifest's peers.
 `CLAUDE.md` and `ROADMAP.md` say what the package exports from which entry in the step that makes it
 so. The CHANGELOG names the new peer, though an install does not change (R11).
 [SR42](../standing-rules.md#sr42) is not engaged: no `eval-core` range moves.
@@ -282,7 +285,7 @@ until step 4.
 | Step | Subject | Files | Ships in |
 | :--- | :--- | :--- | :--- |
 | 1 | The measurements pinned, the plan active | This plan, the skill, `CLAUDE.md`, `ROADMAP.md`, `docs/README.md`, `docs/backlog-in-flight.md`, `docs/release-history.md` | No package |
-| 2 | The entry point, the options and the facts | `modules/eval-rules/signals/` (new), `package.json`, `tsconfig.lib.json`, `tsconfig.spec.json`, `tsconfig.base.json`, the export-list and public-API specs, `CHANGELOG.md` | `eval-rules` 0.4.0 |
+| 2 | The entry point, the options and the facts | `modules/eval-rules/signals/` (new), `package.json`, `tsconfig.lib.json`, `tsconfig.spec.json`, `tsconfig.base.json`, the export-list spec of each of the five packages, the README's Install, `CHANGELOG.md`, `.claude/agents/code-reviewer.md`, `docs/backlog.md` (F16's sentence on the peers) | `eval-rules` 0.4.0 |
 | 3 | The looks | `signal-rule-engine.ts` and its spec, `CHANGELOG.md` | `eval-rules` 0.4.0 |
 | 4 | The README | `modules/eval-rules/README.md`, its examples' spec, `src/export-list.spec.ts` (`UNDOCUMENTED` emptied), `CHANGELOG.md`, `tools/published-links.txt` if a link into the repository is added | `eval-rules` 0.4.0 |
 | 5 | The demo page | Under `apps/demo/src/app/features/rules/`: one page and its spec, `registry.ts`, and the files Phase 14's step 7 changed | No package: the demo ships in none |
@@ -331,10 +334,9 @@ without its script run on the gate's bundles.
 
 ### Step 2 — The entry point, the options and the facts
 
-D3 to D5, R1, R2 but `destroy()`, R8 and R11. The names and the shapes of the two types are put at
-this step's gate, [Q2](#8-questions). The factory checks its options, builds the default facts and
-returns an engine that runs what the host emits. It watches nothing until step 3, which no published
-sentence promises, as the step ships in no release on its own.
+D3 to D5, D8, R1, R2 but `destroy()`, R8 and R11. The factory checks its options, builds the default
+facts and returns an engine that runs what the host emits. It watches nothing until step 3, which no
+published sentence promises, as the step ships in no release on its own.
 
 **Exit criteria**, each a failing assertion before the code: the entry builds and the main entry's
 `.mjs` and `.d.ts` are byte-equal to the parent's; importing the main entry alone gives no name of
@@ -350,10 +352,67 @@ default whole; a signal added to the record after creation is not read.
 the host's `facts` merged with the default; the empty record accepted; the record read again at each
 call.
 
+- **Outcome** (written 2026-12-23, `m15-2c`, `m15-2a` re-cut after its code review and `m15-2b`
+  after its probes). The package has a second entry point, `@zvenigora/ng-eval-rules/signals`, which
+  exports `createSignalRuleEngine` and its two types (D8). The factory checks its options, reads the
+  record of signals once, and gives an engine of `createRuleEngine`'s, whose facts, unless the host
+  gives `facts`, are the signals' values by name (D5, R1, R8); it watches nothing yet. Built on the
+  parent and with the step in the reviewing chat's sandbox, the main entry's `.mjs` and `.d.ts` are
+  byte-equal, and the pack reads their SHA-256 again from its own build.
+
+  Readings, Claude's: `injector` is accepted and checked, as an object with a `get` method, and
+  nothing uses it before step 3 (R3); nor does this step run anything untracked, which is R7's, step
+  3's. `SignalRuleEngine` is an alias of `RuleEngine` until step 3 gives it `destroy()`. A `facts`
+  of the wrong type gets `createRuleEngine`'s message, which calls it required, as it is there (R1).
+  The entry point has its own check for a plain object and its own words for a shape, since the main
+  entry exports neither and does not change; it copies no other internal. That a signal that throws
+  is `facts` that throw, R9's last sentence, follows from the default facts, and has its row here.
+
+  Revision 1's Files line missed three things, and [§ 4](#4-work-breakdown)'s row names them: the
+  export-list specs of the other four packages, each of which holds a copy of the aliases and is red
+  without the new one; the README's Install, which `public-api.spec.ts` holds to the manifest's
+  peers, and which said the package imports nothing from `@angular/core`; and the `code-reviewer`'s
+  item on the package's dependencies, which called that peer a finding. The review found a fourth,
+  F16's sentence on the peers. The public-API specs do not change: the F11 case of
+  `export-list.spec.ts` reads every import of the README against its own entry point. The three
+  names enter `UNDOCUMENTED`, with the `pending-readme` reason back until step 4.
+
+  `m15-2a` ran its probes as predicted and stopped at its code review, with nothing committed:
+  nothing Critical, and two JSDoc sentences shown false. The module's header called each exit
+  criterion a row of its spec, where two are rows elsewhere or none: the claim is cut. The `facts`
+  option's said that, over a host's `facts`, a rule reads a signal's value only where they hold it,
+  and a declared function and a payload can give it one: it speaks of the names in `signals` as
+  facts now. Of the Minors, taken: an option read through `Object.prototype`, which
+  `createRuleEngine` does not do (M-1), and a row for it; a row for the default facts being a new
+  object at each call (M-2); the CHANGELOG's shape of `injector` (M-3); F16's sentence on the peers
+  (M-6); the README's count of entry points (M-7); the `code-reviewer`'s lists (M-8); and an
+  `injector`'s message (N-1). M-4 goes to step 3. Kept: a missing `sink` and a `facts` of the wrong
+  type get `createRuleEngine`'s messages (M-5), a function with a `get` method is refused (N-2), and
+  an error of the host's own getter passes through (N-3).
+
+  The probes, P0 to P23 (the five named above are P1 to P5, and P22 and P23 are M-1's and M-2's),
+  were each predicted by hand before the sandbox mirror ran them. Two predictions missed, both
+  Claude's: P7, which takes a `facts` of `undefined` as given, reddens the row that defines every
+  option of `createRuleEngine` too; and P23, whose `Object.assign` takes a value named `__proto__`
+  as a prototype, reddens that name's row too. `m15-2b` stopped at them, with nothing committed:
+  M-1's row was red on the patch as it is, since its fixture held a read-only property on
+  `Object.prototype`, which the spread of the specs' ES2016 output cannot assign over. The property
+  is writable now. The mirror had compiled the specs to a later target; it compiles them as Jest
+  does since. Every new case is red under at least one. The CHANGELOG's `[Unreleased]` gains, under
+  Added, the entry point, and under Changed, the peer ([SR11](../standing-rules.md#sr11)). Ships in
+  `eval-rules` 0.4.0.
+
+  The gate on the final tree: `eval-rules` 936, from 910, the 24 cases of the factory's spec and the
+  entry points' case, which `export-list.spec.ts` and `public-api.spec.ts` each run; `eval-core`
+  3611, `eval-signals` 478, `eval-forms` 589, `demo` 36 and `eval-template` 1151, unchanged;
+  doc-links 524 files, 4409 links, 29 published, 0 dangling; release-tags 65 rows, 75 tags, all
+  annotated, 0 failing.
+
 ### Step 3 — The looks
 
-D1, D2, D6 and D7; R2's `destroy()`, R3 to R7, R9 and R10. [Q1](#8-questions) is put at this step's
-gate.
+D1, D2, D6, D7 and D9; R2's `destroy()`, R3 to R7, R9 and R10. It also decides what an `injector`
+that has a `get` method and is not Angular's gives, a `Map` for one, which step 2's check takes
+(`m15-2a`'s review, M-4).
 
 **Exit criteria**: M1's four rows, on the engine; the payload is frozen, in `signals`' order, and a
 trigger's `match` on it runs a rule for a name it lists and not for another; a rule that writes the
@@ -366,20 +425,22 @@ deeper, once, and the later flush adds no event; a watched `computed` that throw
 leaves the batch `'committed'`, another signal's change is still an event, and Angular hears of the
 error once (R9); an effect of the host's that calls `emit` does not run again for a signal only the
 facts read (R7); after `destroy()`, and after the injector is destroyed, no change is an event, and
-`emit` still runs one (R3).
+`emit` still runs one (R3); a change set before the host's `emit` runs before its event, each at
+depth 0, and one set before `init()` runs after it (D9).
 
 **Probes**: the look after the sink removed (the row's own cap ends the flush, and is what goes
 red); the look after `onRun` removed; the refused event's write left unrecorded; the look skipped
 when the sink throws; a look's error let through; the comparison by `===`; the effect's event
-tracked; `destroy()` that stops the effect and not the looks.
+tracked; `destroy()` that stops the effect and not the looks; the look before `emit` removed; a look
+before `init()`.
 
 ### Step 4 — The README
 
-A section on the entry point: Install's peer, the options, the default facts, the event and its
-`match` (finding 6), when a change is seen, what counts as one (D7), the chain (R6), `destroy()`,
-and the limits: finding 7's two loops, a mutated object, and the first values (D6). Every sentence
-has its claim → witness row ([SR21](../standing-rules.md#sr21), [SR45](../standing-rules.md#sr45)),
-and every `ts` block a case. `ROADMAP.md`'s package table and `CLAUDE.md` name the entry.
+A section on the entry point: the options, the default facts, the event and its `match` (finding 6),
+when a change is seen, what counts as one (D7), the chain (R6), `destroy()`, and the limits: finding
+7's two loops, a mutated object, and the first values (D6). Every sentence has its claim → witness
+row ([SR21](../standing-rules.md#sr21), [SR45](../standing-rules.md#sr45)), and every `ts` block a
+case. `ROADMAP.md`'s package table and `CLAUDE.md` name the entry.
 
 ### Step 5 — The demo page
 
@@ -409,14 +470,14 @@ the `Pages` workflow from `master` and reads the footer.
 
 ## 5. Public API surface added
 
-All from `@zvenigora/ng-eval-rules/signals`. Names are proposals until step 2's gate; from 0.4.0
-their shapes are bound ([SR12](../standing-rules.md#sr12)).
+All from `@zvenigora/ng-eval-rules/signals`. The names are D8's; from 0.4.0 their shapes are bound
+([SR12](../standing-rules.md#sr12)).
 
 | Symbol | Kind | Step |
 | :--- | :--- | :--- |
 | `createSignalRuleEngine` | Function | 2 |
 | `SignalRuleEngineOptions` | Interface: `RuleEngineOptions`' fields, `facts` optional, `signals` and `injector` | 2 |
-| `SignalRuleEngine` | Interface: a `RuleEngine` with `destroy()` | 2, and `destroy()` in 3 |
+| `SignalRuleEngine` | Interface: a `RuleEngine` with `destroy()` | 2, as an alias of `RuleEngine`, and the interface in 3 |
 
 The event's name, `'valueChanged'`, and its payload's `keys` are published behaviour too (R4). The
 main entry gains nothing, and nothing of it is removed or narrowed.
@@ -439,18 +500,17 @@ green `test` is not a type-check ([SR9](../standing-rules.md#sr9)).
 
 ## 8. Questions
 
-Two are open, each with its recommendation first; the maintainer decides each at the gate of the
-step named.
+Two were put, each with its recommendation first, and both are decided.
 
 - **Q1, a change not yet seen when the host calls `emit` or `init()`** (step 3; M15, M16).
-  *Recommended*: `emit` looks first, so `valueChanged` runs before the host's event and as its own
-  chain, in the order things happened; `init()` does not, so a rule's `onInit` runs first, and the
-  change follows it. *Alternative*: neither looks first, so the change follows the host's event,
-  counted as caused by it.
-- **Q2, the names** (step 2). *Recommended*: `createSignalRuleEngine`, `SignalRuleEngineOptions`,
-  `SignalRuleEngine`, the options `signals` and `injector`, and `destroy()`. *Alternative*:
-  `createRuleEngine` again, from the `/signals` path, with the same types' names as the main
-  entry's.
+  **Decided**, as recommended: D9. *Recommended*: `emit` looks first, so `valueChanged` runs before
+  the host's event and as its own chain, in the order things happened; `init()` does not, so a
+  rule's `onInit` runs first, and the change follows it. *Alternative*: neither looks first, so the
+  change follows the host's event, counted as caused by it.
+- **Q2, the names** (step 2). **Decided**, as recommended: D8. *Recommended*:
+  `createSignalRuleEngine`, `SignalRuleEngineOptions`, `SignalRuleEngine`, the options `signals` and
+  `injector`, and `destroy()`. *Alternative*: `createRuleEngine` again, from the `/signals` path,
+  with the same types' names as the main entry's.
 
 ## 9. Contract after this lands
 

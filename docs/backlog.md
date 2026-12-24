@@ -1693,11 +1693,10 @@ Dependabot high alert
 
 **None of this reaches a consumer.** Every package below is a root workspace dependency. No
 `modules/*/package.json` depends on `nx` or `smol-toml`. The published peer ranges
-(`@angular/core >=19.0.0` in `eval-core`, `eval-signals` and `eval-forms`, plus
-`@angular/forms >=19.0.0` in `eval-forms`; `eval-rules` and `eval-template` declare no Angular
-peer) admit the patched Angular versions and do not pin the vulnerable ones. So the work here is
-on the workspace's
-own toolchain, and no release is needed for it.
+(`@angular/core >=19.0.0` in `eval-core`, `eval-signals` and `eval-forms`, and in `eval-rules` from
+0.4.0, plus `@angular/forms >=19.0.0` in `eval-forms`; `eval-template` declares no Angular peer)
+admit the patched Angular versions and do not pin the vulnerable ones. So the work here is on the
+workspace's own toolchain, and no release is needed for it.
 
 **Four parts, and they are unrelated.** The third, recorded 2026-10-06, and the fourth, recorded
 2026-10-10, are the last two sections below.

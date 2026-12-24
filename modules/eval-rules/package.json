@@ -15,6 +15,7 @@
   "license": "MIT",
   "homepage": "https://github.com/Zvenigora/ng-eval#readme",
   "peerDependencies": {
+    "@angular/core": ">=19.0.0",
     "acorn-walk": "^8.3.0",
     "@zvenigora/ng-eval-core": ">=0.16.2 <0.17.0"
   },

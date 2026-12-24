@@ -7,10 +7,12 @@
     "inlineSources": true,
     "types": []
   },
-  "include": ["src/**/*.ts"],
+  "include": ["src/**/*.ts", "signals/**/*.ts"],
   "exclude": [
     "src/**/*.spec.ts",
     "src/**/*.test.ts",
+    "signals/**/*.spec.ts",
+    "signals/**/*.test.ts",
     "jest.config.ts",
     "src/test-setup.ts"
   ]

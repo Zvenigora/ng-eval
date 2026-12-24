@@ -13,8 +13,9 @@ each page with a link to the section it comes from.
 npm install @zvenigora/ng-eval-rules @zvenigora/ng-eval-core
 ```
 
-Peer dependencies: `@zvenigora/ng-eval-core >=0.16.2 <0.17.0` and `acorn-walk ^8.3.0`.
-`@angular/core` is not one: this package imports nothing from it, and it is `eval-core`'s peer.
+Peer dependencies: `@angular/core >=19.0.0`, `@zvenigora/ng-eval-core >=0.16.2 <0.17.0` and
+`acorn-walk ^8.3.0`. Only the `/signals` entry point, `@zvenigora/ng-eval-rules/signals`, imports
+`@angular/core`, which is also `eval-core`'s peer.
 
 ## Sibling packages
 

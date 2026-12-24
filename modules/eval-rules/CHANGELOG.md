@@ -8,6 +8,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+- **The entry point `@zvenigora/ng-eval-rules/signals`.** It exports `createSignalRuleEngine`, and
+  the types of what it takes and gives, `SignalRuleEngineOptions` and `SignalRuleEngine`. It takes
+  the options of `createRuleEngine`, `facts` optional among them, and two more: `signals`, required,
+  a plain object of Angular signals by name with at least one name, read once; and `injector`, an
+  object with a `get` method. Unless `facts` is given, the rules' facts are the signals' values by
+  name, read each time the engine calls for its facts. A `signals` or an `injector` of another
+  shape, and an option it does not define, throw a `TypeError` that names `createSignalRuleEngine`;
+  what `createRuleEngine` throws for its own options passes through.
+
+### Changed
+- **A peer, `@angular/core` `>=19.0.0`.** Only the new entry point imports it. It is a peer of
+  `@zvenigora/ng-eval-core` too, at the same range.
+
 ---
 
 ## [0.3.0] - 2026-12-22
