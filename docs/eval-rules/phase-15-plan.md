@@ -1,6 +1,6 @@
 # Phase 15 Plan — `@zvenigora/ng-eval-rules` 0.4.0, the `/signals` entry point
 
-**Status: Revision 1, active: steps 1 to 4 done, step 5 next.** Step 1 ran
+**Status: Revision 1, active: steps 1 to 5 done, step 6 next.** Step 1 ran
 [§ 1.3](#13-mechanism-questions-measured)'s measurements again on the maintainer's machine and made
 the plan active.
 
@@ -580,6 +580,36 @@ the events with their depth. Claude Code writes it and stops for the maintainer'
 ([SR49](../standing-rules.md#sr49)). The demo's build gains the alias, and compiles the entry's
 source with `isolatedModules` on
 ([the demo plan's § 9](../demo/plan.md#9-contract-after-this-lands)).
+
+- **Outcome** (written 2026-12-24). Two commits. **5a**, 68cf280 (pack `m15-5a`): the page
+  `features/rules/signals`, "Signals: an event when one changes", its example `signals.example.ts`,
+  one registry entry, after the workflow page's, and its smoke case. It runs the README's example:
+  an engine of `createSignalRuleEngine` over two signals, `total` and `discount`, whose one rule
+  sets the discount from the total. An edit of the total only sets the signal, and the engine emits
+  the event. The page shows the discount and the events since the last edit, each with its payload
+  and its depth, and links the README's section.
+
+  The maintainer chose the page's shape before it was written, on 2026-12-24, each as recommended,
+  via the question card, whose wording was Claude's: the README's example, where the alternatives
+  were a third signal, `net`, set by a second rule, and the README's example with a checkbox that
+  loads a rule which triggers itself; an event of the page's own, `opened`, as it opens, which
+  triggers the rule too, since the first values are no event (D6), where it was nothing until an
+  edit; and the events since the last edit, where it was all since the page opened.
+
+  The values were read first from the built page, in a headless browser in the reviewing chat's
+  sandbox: as it opens at 600, a discount of 60, with `opened` at depth 0 and `valueChanged` for
+  `discount` at depth 1; at 300, 0, with `valueChanged` for `total` at 0 and for `discount` at 1;
+  and at 200, `total`'s alone, as the rule sets the discount it already has (D7). No other plumbing:
+  the alias has been in `tsconfig.base.json` since step 2, the demo compiles the entry's source with
+  `isolatedModules` on, and `eval-rules` was already in its lint boundary, footer and assets. The
+  maintainer read the page before the commit, at 600, at 300 and at 200, and asked for no change
+  (its pack's `reading.md`). The gate on 5a's tree: `eval-core` 3611, `eval-signals` 478,
+  `eval-forms` 589, `eval-rules` 975, `demo` 37, from 36, and `eval-template` 1151; doc-links 526
+  files, 4414 links, 29 published, 0 dangling; release-tags 65 rows, 75 tags, all annotated, 0
+  failing.
+
+  **5b**, this commit: the Outcome and the progress sweep. No register entry was opened or fixed.
+  Ships in no package.
 
 ### Step 6 — The release commit
 
