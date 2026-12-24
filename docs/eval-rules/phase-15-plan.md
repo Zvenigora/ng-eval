@@ -1,7 +1,8 @@
 # Phase 15 Plan — `@zvenigora/ng-eval-rules` 0.4.0, the `/signals` entry point
 
-**Status: Revision 1, no step run.** Step 1 runs [§ 1.3](#13-mechanism-questions-measured)'s
-measurements again on the maintainer's machine and makes the plan active.
+**Status: Revision 1, active: step 1 done, step 2 next.** Step 1 ran
+[§ 1.3](#13-mechanism-questions-measured)'s measurements again on the maintainer's machine and made
+the plan active.
 
 The design is one line of [`design-session.md`](design-session.md)'s
 [§ 2.8](design-session.md#28-the-package-and-its-releases), "a value-change event source, which
@@ -17,8 +18,9 @@ are Claude's and were not put as questions.
 
 A statement here about how Angular or `eval-rules` 0.3.0 behaves is a row of
 [§ 1.3](#13-mechanism-questions-measured), or it says it is a prediction. Revision 1's rows ran in
-the reviewing chat's sandbox and are not pinned ([SR47](../standing-rules.md#sr47)); step 1 runs
-them again on the maintainer's machine, on the bundles its gate builds.
+the reviewing chat's sandbox; step 1 ran them again on the maintainer's machine, on the bundles its
+gate built, and pinned the script and its outputs in the pack `m15-1a`
+([SR47](../standing-rules.md#sr47)). No row's result changed; M5's fixture did.
 
 **Two questions are open**, in [§ 8](#8-questions), each put to the maintainer at the gate of the
 step that meets it. Neither blocks step 1.
@@ -84,8 +86,8 @@ Run on the sandbox's bundles, built from e924001 (the `eval-rules` bundle's SHA-
 and a prototype of the factory, once on Angular 22.2.3 and once on 19.0.0, the lowest the peer range
 admits: the outputs are the same but for the line that names the version, the scripts differing in
 how each version's test platform is set up. M14 is a build of the workspace, on its Angular alone.
-Not pinned ([SR47](../standing-rules.md#sr47)); step 1 pins its own run. "Flush" is a run of the
-application's effects.
+Revision 1's run was not pinned ([SR47](../standing-rules.md#sr47)); step 1's, below the table, is.
+"Flush" is a run of the application's effects.
 
 | Row | Question | Result |
 | :--- | :--- | :--- |
@@ -93,7 +95,7 @@ application's effects.
 | M2 | A trigger's `match` on the payload's `keys`: `['a']`, `'a'`, `['a', 'b']`, when `a` changed | Matches; does not; matches |
 | M3 | A rule that writes the signal it watches, with an effect alone, and with a look inside the sink | Every event at depth 0 and no end but the script's cap, at 3,000 events in one flush, with no error from Angular or the engine; 17 events, the last refused, phase `'loop'`, `a` written 16 times |
 | M4 | `onRun` that writes a watched signal for every event it is called for | When the refused event's write is recorded and not emitted, 17 events, the last refused, and the next flush adds none; when it is left for the effect to find, a new chain after each refusal, and no end but the script's cap, at 500 events |
-| M5 | `emit` inside an effect, tracked and untracked, then a change of a signal that only the facts read | The effect runs again; it does not |
+| M5 | A host's effect that calls `emit`, on `createRuleEngine` and on the prototype, which runs it untracked; then a change of a signal that only the facts read | The effect runs again; it does not |
 | M6 | An object mutated in place and set again, under `equal: () => false` | The effect runs, and a comparison by `Object.is` finds no change |
 | M7 | `onRun` throws, in an event the effect emitted | The flush throws it, and the next change is an event |
 | M8 | A sink that writes a watched signal and then throws, with a look after it | The batch is `'failed'`, and the write is an event at depth 1 |
@@ -105,6 +107,16 @@ application's effects.
 | M14 | A `signals/` entry in the workspace, importing the main entry by its name, built and linted | Both entries build; the main entry's `.mjs` and `.d.ts` are byte-equal to the build without it; lint is red until `peerDependencies` holds `@angular/core`, and then green, with no change to the module boundaries |
 | M15 | A signal set, and then the host's `emit('save')`, before a flush, with a look before the `emit` and without | `valueChanged` and then `save`, each at depth 0; `save`, and then `valueChanged` as caused by it, at depth 1 |
 | M16 | A signal set, and then the host's `init()`, with no look before it | The `init()` call, and then `valueChanged` as caused by it, at depth 1 |
+
+**Step 1's run** (the pack `m15-1a`, 2026-12-23). `measure.mjs`, one script for every row but M14,
+whose output names the row on each line, on the bundles the gate built at c79a8c3, under Node
+v26.4.0 on Windows: once on the workspace's Angular, 22.2.3, and once on 19.0.0, installed from a
+pinned lockfile in a folder outside the repository. The three bundles' SHA-256s are those of the
+sandbox's run of the same script, and both outputs are that run's from their second line on. The
+script replaces Revision 1's two, and M5 is the row whose fixture changed: Revision 1's was the
+prototype's own effect, tracked and untracked, and the script runs one effect of a host's on 0.3.0's
+engine and on the prototype. The result is the same. M14 was not run again: step 2 builds the entry.
+Step 1's commit body pins the script and the outputs.
 
 ## 2. Decisions — recorded, not reopened
 
@@ -303,6 +315,19 @@ every project's count unchanged.
 
 **The wrong implementation** ([SR20](../standing-rules.md#sr20)): a row copied from Revision 1
 without its script run on the gate's bundles.
+
+- **Outcome** (2026-12-23, Revision 1). Every row of § 1.3 but M14 ran again in `m15-1a`, on the
+  gate's bundles built at c79a8c3, under Node v26.4.0, on Angular 22.2.3 and 19.0.0 (§ 1.3, "Step
+  1's run"). No row's result differs from Revision 1's, M5's fixture was made again, and no decision
+  of § 2 is contradicted. No entry in the register sends work to this phase: [E7](../backlog.md#e7)
+  names its event source only as what a rule as a `computed` and other event sources would sit
+  beside, and stays unscheduled. `CLAUDE.md`, the skill, `ROADMAP.md`, `docs/README.md`,
+  `docs/release-history.md` and `docs/backlog-in-flight.md` name this plan active, step 1 done and
+  step 2 next, and `ROADMAP.md`'s table of phases gains Phase 15's row. The gate on the final tree,
+  the counts steps 2 to 8 start from: `eval-core` 3611, `eval-signals` 478, `eval-forms` 589,
+  `eval-rules` 910, `demo` 36 and `eval-template` 1151, unchanged; doc-links 521 files, 4409 links,
+  29 published, 0 dangling; release-tags 65 rows, 75 tags, all annotated, 0 failing. Ships in no
+  package.
 
 ### Step 2 — The entry point, the options and the facts
 

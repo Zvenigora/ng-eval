@@ -7,6 +7,10 @@ This was the "Work in flight" section of `backlog.md` until 2026-11-15. It moved
 that the register's preamble and its entries are read without it. Only its links to the live
 entries changed, from `#a56` to `backlog.md#a56`.
 
+**The [Phase 15 plan](eval-rules/phase-15-plan.md) is active**, at Revision 1:
+`@zvenigora/ng-eval-rules` 0.4.0, the `/signals` entry point. Step 1 is done and step 2 is next.
+Step 1 fixed no entry and opened none, and no entry in the register sends work to this phase.
+
 **The backlog batch for `eval-core` 0.16.4**, chosen at the Phase 14 plan's boundary
 ([SR48](standing-rules.md#sr48)), ran without a plan and is complete. ma54c (dba7303), its first fix
 commit, opened no entry and fixed [A54](backlog-retired.md#a54): under `caseInsensitive`, a key
