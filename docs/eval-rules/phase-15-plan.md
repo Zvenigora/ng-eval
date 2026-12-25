@@ -1,7 +1,7 @@
 # Phase 15 Plan — `@zvenigora/ng-eval-rules` 0.4.0, the `/signals` entry point
 
-**Status: Revision 1, active: steps 1 to 6 done, `eval-rules` 0.4.0 released, pending publish; step
-7 next.** Step 1 ran [§ 1.3](#13-mechanism-questions-measured)'s measurements again on the
+**Status: Revision 1, active: steps 1 to 7 done, `eval-rules` 0.4.0 published 2026-12-25; step 8
+next.** Step 1 ran [§ 1.3](#13-mechanism-questions-measured)'s measurements again on the
 maintainer's machine and made the plan active.
 
 The design is one line of [`design-session.md`](design-session.md)'s
@@ -647,6 +647,27 @@ As Phase 14's step 9: after the publish and the annotated `eval-rules@0.4.0` tag
 status row, first, with its tag, the tag paragraph's counts, the register history's *Unreleased* row
 made the release's, `CLAUDE.md`'s "Published at", and the progress sweep. Then the maintainer starts
 the `Pages` workflow from `master` and reads the footer.
+
+- **Outcome** (written 2026-12-24, `m15-7a`). One commit: Claude's exact patch, applied, gated and
+  committed by Antigravity; docs only, no review. The release: 0f42666 pushed; `eval-rules` 0.4.0
+  published from the `dist/` of `m15-6a`'s gate, at 2026-12-25 00:07 UTC by npm, so the CHANGELOG's
+  date holds; `latest` is 0.4.0 and access public; the annotated tag `eval-rules@0.4.0` is on
+  0f42666 and on the remote. The published tarball's ten files are those of a build of 0f42666's
+  tree in the reviewing chat's sandbox, file for file, after line ends; the build's
+  `signals/package.json` is not packed, and `package.json`'s `exports` serves the entry.
+
+  The Publication status row is first, with its tag; the tag paragraph counts it; the register
+  history's *Unreleased* row is 0.4.0's, with a new empty one. `CLAUDE.md`'s "Published at" is
+  0.4.0, and its package line no longer calls the `/signals` entry point in source and not
+  published, which this step's own text above did not name and step 6's review did. That review's
+  one Minor is recorded and not taken: "`maxDepth` bounds a chain of events", in the CHANGELOG and
+  in the JSDoc of `SignalRuleEngine`, is said of one engine's own events and holds for them; lifted
+  out of its place it could be read of two engines that set each other's signals, which the README's
+  Limits name. No register entry was opened or fixed. The gate on the commit: `eval-core` 3611,
+  `eval-signals` 478, `eval-forms` 589, `eval-rules` 975, `demo` 37 and `eval-template` 1151;
+  doc-links 526 files, 4418 links, 29 published, 0 dangling; release-tags 66 rows, 76 tags, all
+  annotated, 0 failing. The `Pages` deploy from `master` and the footer read follow this commit;
+  step 8 records them.
 
 ### Step 8 — The retrospect
 

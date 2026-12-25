@@ -8,9 +8,9 @@ that the register's preamble and its entries are read without it. Only its links
 entries changed, from `#a56` to `backlog.md#a56`.
 
 **The [Phase 15 plan](eval-rules/phase-15-plan.md) is active**, at Revision 1:
-`@zvenigora/ng-eval-rules` 0.4.0, the `/signals` entry point. Steps 1 to 6 are done, `eval-rules`
-0.4.0 is released, pending publish, and step 7 is next; the record waits on the publish. None fixed
-an entry or opened one, and no entry in the register sends work to this phase.
+`@zvenigora/ng-eval-rules` 0.4.0, the `/signals` entry point. Steps 1 to 7 are done, `eval-rules`
+0.4.0 is published 2026-12-25, and step 8 is next. None fixed an entry or opened one, and no entry
+in the register sends work to this phase.
 
 **The backlog batch for `eval-core` 0.16.4**, chosen at the Phase 14 plan's boundary
 ([SR48](standing-rules.md#sr48)), ran without a plan and is complete. ma54c (dba7303), its first fix

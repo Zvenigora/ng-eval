@@ -31,14 +31,13 @@ independently. Each is **published to npm** under the `@zvenigora` scope, with a
   `@zvenigora/ng-eval-forms/reactive`, and the Signal Forms adapter at
   `@zvenigora/ng-eval-forms/signals`, which requires Angular 22.
 - **`@zvenigora/ng-eval-rules`** (`modules/eval-rules`) — rules over `eval-core` expressions: a rule
-  compiled once and evaluated to a result. Published at **0.3.0**; Phase 12 shipped it, Phase 13
-  added the engine, `createRuleEngine`, in 0.2.0, and Phase 14 added workflows, the sequences and
-  branches an engine loads, in 0.3.0. It depends on `eval-core` only, and exports the rule format
-  and `compileRule` (step 3), `evaluateRule` and `evaluateInit` (step 4), the trace (step 5), and
-  `runRuleTest` and `RuleRegistry` (step 6). In source since Phase 15's step 2, and not published,
-  it has a second entry point, `@zvenigora/ng-eval-rules/signals`, which alone imports
-  `@angular/core` and exports `createSignalRuleEngine`, whose engine emits an event when a signal it
-  watches changes (step 3).
+  compiled once and evaluated to a result. Published at **0.4.0**; Phase 12 shipped it, Phase 13
+  added the engine, `createRuleEngine`, in 0.2.0, Phase 14 added workflows, the sequences and
+  branches an engine loads, in 0.3.0, and Phase 15 added a second entry point,
+  `@zvenigora/ng-eval-rules/signals`, in 0.4.0. It depends on `eval-core` only, and exports the rule
+  format and `compileRule` (step 3), `evaluateRule` and `evaluateInit` (step 4), the trace (step 5),
+  and `runRuleTest` and `RuleRegistry` (step 6). `/signals` alone imports `@angular/core`, and
+  exports `createSignalRuleEngine`, whose engine emits an event when a signal it watches changes.
 - **`@zvenigora/ng-eval-template`** (`modules/eval-template`) — text with expression macros, each
   macro an `eval-core` expression. Published at **0.1.0**; Phase 17 shipped it. It
   depends on `eval-core` only, and exports `compileTemplate`, `renderTemplate` and their types
@@ -61,9 +60,9 @@ process is [SR49](docs/standing-rules.md#sr49), not the libraries', and its site
 Phases 1 to 6, 9 to 14 and 17 to 19 are complete, and so is every track `docs/README.md` lists with
 a release; their plan documents are design records rather than active work. **Phase 15's plan is
 active** (`docs/eval-rules/phase-15-plan.md`): `@zvenigora/ng-eval-rules` 0.4.0, the `/signals`
-entry point. Its steps 1 to 6 are done, and `eval-rules` 0.4.0 is released, pending publish; step 7,
-the post-publish record, is next. `ROADMAP.md` has the phases, and says which of them are reserved
-without a specification.
+entry point. Its steps 1 to 7 are done, and `eval-rules` 0.4.0 is published 2026-12-25; step 8, the
+retrospect, is next. `ROADMAP.md` has the phases, and says which of them are reserved without a
+specification.
 
 Which release each completed phase and track shipped as, and what each plan is the reference for,
 is [`docs/release-history.md`](docs/release-history.md). It is not imported here: open it when
@@ -140,10 +139,10 @@ than one commit ([SR1](docs/standing-rules.md#sr1)) — as in `docs/a8/`, `docs/
 [SR2](docs/standing-rules.md#sr2)–[SR4](docs/standing-rules.md#sr4),
 [SR8](docs/standing-rules.md#sr8) and [SR33](docs/standing-rules.md#sr33)–[SR35](docs/standing-rules.md#sr35).
 
-- The active plan is Phase 15's, `docs/eval-rules/phase-15-plan.md`: steps 1 to 6 are done,
-  `eval-rules` 0.4.0 is released, pending publish, and step 7 is next.
-  `.claude/skills/step/SKILL.md` is retargeted with each new plan and names this one; while none is
-  active it names none, and stops at its § 1 if invoked.
+- The active plan is Phase 15's, `docs/eval-rules/phase-15-plan.md`: steps 1 to 7 are done,
+  `eval-rules` 0.4.0 is published 2026-12-25, and step 8 is next. `.claude/skills/step/SKILL.md` is
+  retargeted with each new plan and names this one; while none is active it names none, and stops at
+  its § 1 if invoked.
 - The completed plans are design records, not work in progress, and each remains the
   reference for its library — they record findings about this codebase that are not
   obvious from reading files in isolation. [`docs/release-history.md`](docs/release-history.md)
