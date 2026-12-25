@@ -47,7 +47,8 @@ already retired.
 | `eval-rules` 0.3.0. F37 and F38 fixed 2026-12-19 by mf37c and mf38b, in no package, the backlog batch F37 and F38, chosen at the Phase 13 plan's boundary: the demo's default timeout is 20 s, and `SOURCE_FETCH`'s default asks with `cache: 'no-cache'` | `eda8156` | 2026-12-22 | 34 | 0 | 2: F37, F38 | 32 |
 | `eval-core` 0.16.4. A54 and A68 fixed by ma54c (dba7303) and ma68c (44b3ba1), released in 0.16.4, and F32 by mf32b (1b15a00), in no package: the backlog batch chosen at Phase 14's boundary | `7ebcd4c` | 2026-12-23 | 32 | 0 | 3: A54, A68, F32 | 29 |
 | `eval-rules` 0.4.0. No entry opened or closed since 0.16.4's tag | `0f42666` | 2026-12-25 | 29 | 0 | 0 | 29 |
-| *Unreleased*: `eval-core` 0.16.5, pending publish. A60 and A61 fixed by ma60b and ma61b, the backlog batch chosen at Phase 15's boundary, released in 0.16.5 | | | 29 | 0 | 2: A60, A61 | 27 |
+| `eval-core` 0.16.5. A60 and A61 fixed by ma60b (b1555ad) and ma61b (0491fc2), the backlog batch chosen at Phase 15's boundary, released in 0.16.5 | `f7532bf` | 2026-12-25 | 29 | 0 | 2: A60, A61 | 27 |
+| *Unreleased*. No entry opened or closed since 0.16.5's tag. | | | 27 | 0 | 0 | 27 |
 | **Since the register opened** | | | **42** | **111** | **126** | **27** |
 
 **How a row is counted.** Each row compares the index at the previous row's commit (the first, at

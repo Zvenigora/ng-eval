@@ -4440,10 +4440,10 @@ four, those the fix changes red on 6086872's code, all green with it, and their 
 
 **Package** core · **Kind** fix · **Status** **Retired — fixed 2026-12-24** by ma60b (b1555ad), a
 re-cut of ma60a, the first fix commit of `eval-core`'s backlog batch, its own commit after the
-[Phase 15 plan](eval-rules/phase-15-plan.md); released in `eval-core` 0.16.5, pending publish.
-Opened 2026-11-06 by the [A48 plan](a48/plan.md), step 4, at the maintainer's decision, from what
-its step 3 measured. It predates that plan; the backlog batch chosen at the Phase 15 plan's boundary
-([SR48](standing-rules.md#sr48)), with [A61](#a61)
+[Phase 15 plan](eval-rules/phase-15-plan.md); released in `eval-core` 0.16.5, published 2026-12-25,
+tagged at f7532bf. Opened 2026-11-06 by the [A48 plan](a48/plan.md), step 4, at the maintainer's
+decision, from what its step 3 measured. It predates that plan; the backlog batch chosen at the
+Phase 15 plan's boundary ([SR48](standing-rules.md#sr48)), with [A61](#a61)
 
 As opened: the evaluator reads a `Registry` that is the context by calling its methods, `get` to
 read a name and `set` to write one. A host that also holds that `Registry` in its own data lets an
@@ -4522,10 +4522,10 @@ the two costs above. The code is ma60a's, so its probes and measurements stand.
 
 **Package** core · **Kind** fix · **Status** **Retired — fixed 2026-12-25** by ma61b (0491fc2), a
 re-cut of ma61a, the second and last fix commit of `eval-core`'s backlog batch, its own commit after
-the [Phase 15 plan](eval-rules/phase-15-plan.md); released in `eval-core` 0.16.5, pending publish.
-Opened 2026-11-06 by the [A48 plan](a48/plan.md), step 5, at the maintainer's decision, from step
-4's code review. It predates that plan; the backlog batch chosen at the Phase 15 plan's boundary
-([SR48](standing-rules.md#sr48)), with [A60](#a60)
+the [Phase 15 plan](eval-rules/phase-15-plan.md); released in `eval-core` 0.16.5, published
+2026-12-25, tagged at f7532bf. Opened 2026-11-06 by the [A48 plan](a48/plan.md), step 5, at the
+maintainer's decision, from step 4's code review. It predates that plan; the backlog batch chosen at
+the Phase 15 plan's boundary ([SR48](standing-rules.md#sr48)), with [A60](#a60)
 
 As opened: [A51](#a51)'s fix refuses a member write to an `EvalScope`, in `safeSetProperty`. A
 native function that writes its argument does not go through that path. A host that places an

@@ -8,18 +8,25 @@ that the register's preamble and its entries are read without it. Only its links
 entries changed, from `#a56` to `backlog.md#a56`.
 
 **The backlog batch for `eval-core` 0.16.5**, chosen at the Phase 15 plan's boundary
-([SR48](standing-rules.md#sr48)), runs without a plan. ma60b (b1555ad), its first fix commit, opened
-no entry and fixed [A60](backlog-retired.md#a60): a member write to one of `Registry`'s own members,
-its methods and its instances' fields, is refused on any `Registry`, where on one the evaluator
-reads as a context it could break a later read of a name, or choose its answer. A native writer the
-host places in the context can still write them, by the maintainer's decision. Its first cut, ma60a,
-was not committed: its code review measured a CHANGELOG sentence to be false. ma61b (0491fc2), its
-second and last, opened no entry and fixed [A61](backlog-retired.md#a61): a built-in writer,
-`Object.assign` or `Reflect.set`, which the expression calls on an `EvalScope` the host placed in
-the context, is refused as one called on a context is, and `Reflect.set` is asked about its fourth
-argument too. Its first cut, ma61a, was not committed: its code review measured that call to write a
-scope past the check. mc165a, the release commit, released both fixes as `eval-core` 0.16.5, a
-patch, pending publish; the record waits on the publish.
+([SR48](standing-rules.md#sr48)), ran without a plan and is complete. ma60b (b1555ad), its first fix
+commit, opened no entry and fixed [A60](backlog-retired.md#a60): a member write to one of
+`Registry`'s own members, its methods and its instances' fields, is refused on any `Registry`, where
+on one the evaluator reads as a context it could break a later read of a name, or choose its answer.
+A native writer the host places in the context can still write them, by the maintainer's decision.
+Its first cut, ma60a, was not committed: its code review measured a CHANGELOG sentence to be false.
+ma61b (0491fc2), its second and last, opened no entry and fixed [A61](backlog-retired.md#a61): a
+built-in writer, `Object.assign` or `Reflect.set`, which the expression calls on an `EvalScope` the
+host placed in the context, is refused as one called on a context is, and `Reflect.set` is asked
+about its fourth argument too. Its first cut, ma61a, was not committed: its code review measured
+that call to write a scope past the check. mc165a (f7532bf), the release commit, released both fixes
+as `eval-core` 0.16.5, a patch, published 2026-12-25 and tagged `eval-core@0.16.5`. The published
+tarball holds the files of the gate's build of f7532bf's tree, byte for byte, and its `.d.ts` is
+0.16.4's. mc165a's code review found nothing that stopped the commit, two Minors and a note, all on
+the CHANGELOG and kept: "can still write them" is loose for `self._registry.get = 1`, which writes
+the store the field holds and not a member of the `Registry`; the opening's "that 0.16.4 let
+through" is wider than `size`, `keys`, `values` and `entries`, a write to which threw before too,
+with another message; and `Reflect.set(ns, "type", 9, o)`, refused now though it writes `o`, is in
+A61's entry and not in the CHANGELOG.
 
 **The [Phase 15 plan](eval-rules/phase-15-plan.md) is complete**, at Revision 1, steps 1 to 8:
 `@zvenigora/ng-eval-rules` 0.4.0, the `/signals` entry point, published 2026-12-25. No step fixed an
