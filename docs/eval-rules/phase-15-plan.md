@@ -684,7 +684,7 @@ the `Pages` workflow from `master` and reads the footer.
   [§ 10](#10-retrospect) the retrospect.
 
   At this boundary the maintainer chose, via the question card, whose wording was Claude's, the
-  backlog batch, [A60](../backlog-retired.md#a60) and [A61](../backlog.md#a61), each `eval-core`'s, where
+  backlog batch, [A60](../backlog-retired.md#a60) and [A61](../backlog-retired.md#a61), each `eval-core`'s, where
   Claude had recommended none; no rule promoted, as recommended; and Phase 16 as the phase after the
   batch, as recommended ([§ 10.5](#105-rules-weighed)). `CLAUDE.md`, the skill and `docs/README.md`
   name no active plan; `ROADMAP.md`, `docs/README.md` and `docs/release-history.md` list Phase 15 as
@@ -883,7 +883,7 @@ agreements of 2026-11-25 were weighed against the steps they governed. The rule 
 
 At this phase boundary the maintainer chose the backlog batch ([SR48](../standing-rules.md#sr48)):
 [A60](../backlog-retired.md#a60), a member write that shadows a method the evaluator calls on a `Registry`,
-and [A61](../backlog.md#a61), a native function that writes an `EvalScope` held as a value, in one
+and [A61](../backlog-retired.md#a61), a native function that writes an `EvalScope` held as a value, in one
 `eval-core` patch, which releases no downstream package ([SR42](../standing-rules.md#sr42)). Claude
 had recommended no batch, as neither is past the fix bar and `eval-core` had one at the last
 boundary; the other alternative put was [F17](../backlog.md#f17) and [F33](../backlog.md#f33). Each

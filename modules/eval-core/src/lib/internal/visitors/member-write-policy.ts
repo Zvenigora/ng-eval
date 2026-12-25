@@ -1,6 +1,6 @@
 import { EvalState } from '../classes/eval';
 import { contextCheckMemberWrite } from './context-method';
-import { refuseContextWrite } from './prototype-pollution-guard';
+import { refuseContextWrite, refuseScopeWrite } from './prototype-pollution-guard';
 
 /**
  * Whether `value` can be held in a `WeakSet` - an object or a function.
@@ -127,10 +127,10 @@ const argumentsOf = (list: unknown): readonly unknown[] =>
  * widening it would change what a published policy sees. This set feeds
  * {@link WRITE_SITES} alone, so the context refusal covers `Reflect` without
  * altering the policy's surface. Each of these writes its **first** argument,
- * as `Object`'s writers do.
+ * as `Object`'s writers do. `Reflect.set` is not here: it can write another,
+ * and has a site of its own, `Site.ReflectSet`.
  */
 const REFLECT_WRITERS: ReadonlySet<unknown> = new Set<unknown>([
-  Reflect.set,
   Reflect.defineProperty,
   Reflect.deleteProperty,
   Reflect.setPrototypeOf,
@@ -188,6 +188,13 @@ const enum Site {
   WritesReceiver,
   /** A built-in that writes into its first argument. */
   WritesFirstArgument,
+  /**
+   * `Reflect.set(target, key, value, receiver)`: it writes into the receiver
+   * where one is given, and into the target where none is. Both are asked
+   * about, so a call that only names a context or a scope as its target is
+   * refused too.
+   */
+  ReflectSet,
 }
 
 const WRITE_SITES: ReadonlyMap<unknown, Site> = (() => {
@@ -211,6 +218,7 @@ const WRITE_SITES: ReadonlyMap<unknown, Site> = (() => {
   add(FUNCTION_APPLY, Site.Apply);
   add(Reflect.apply, Site.ReflectApply);
   add(Reflect.construct, Site.ReflectConstruct);
+  add(Reflect.set, Site.ReflectSet);
   for (const [fn, builtIn] of MUTATING_BUILT_INS) {
     add(fn, builtIn.writes === 'receiver' ? Site.WritesReceiver : Site.WritesFirstArgument);
   }
@@ -219,6 +227,15 @@ const WRITE_SITES: ReadonlyMap<unknown, Site> = (() => {
   }
   return table;
 })();
+
+/**
+ * The two targets a native writer is refused, each by its own message: an
+ * evaluation context, and an evaluation scope.
+ */
+const refuseNativeWrite = (target: unknown): void => {
+  refuseContextWrite(target);
+  refuseScopeWrite(target);
+};
 
 /**
  * Security: refuses a **native** write into an evaluation context, by class -
@@ -241,12 +258,24 @@ const WRITE_SITES: ReadonlyMap<unknown, Site> = (() => {
  * `this-position.ts` and a context can no longer be captured. Narrow, and
  * still a write to the context, so it is refused rather than documented.
  *
+ * **And into an `EvalScope`, which an expression can hold**: a host that
+ * places one in the evaluation data as a value, and a native namespace beside
+ * it, let `Object.assign(ns, { _context: 9 })` replace the scope's own fields,
+ * where `ns._context = 9` is refused (`docs/backlog-retired.md` A61). The
+ * funnel does not refuse a scope as a value, so against a native writer this
+ * check is a scope's only one, and it covers the calls an expression makes of
+ * the writers {@link WRITE_SITES} lists, no more. Among what still writes one:
+ * a writer that native code calls, `[ns].map(Object.freeze)`, one bound before
+ * it is given the scope, a built-in the table does not list, such as
+ * `Error.captureStackTrace`, and a function of the host's own.
+ *
  * Asked before every call, unlike the policy consultation below, which a
  * context without a write policy never reaches. The cost is one map lookup
  * and one set lookup per call.
  *
- * Not asked for a tag: a tagged template's first argument is always the
- * template's strings array, so no tag can hand a context to one of these.
+ * Asked for a tag as for a call, by `callMember` for a member tag and by
+ * `tagged-template-expression.ts` for any other: a tag's first argument is
+ * always the template's strings array, but `Reflect.set` writes its fourth.
  */
 export const refuseContextMethodWrite = (fn: unknown, receiver: unknown,
   args: readonly unknown[]): void => {
@@ -274,10 +303,14 @@ export const refuseContextMethodWrite = (fn: unknown, receiver: unknown,
       refuseContextMethodWrite(args[0], undefined, argumentsOf(args[1]));
       return;
     case Site.WritesReceiver:
-      refuseContextWrite(receiver);
+      refuseNativeWrite(receiver);
       return;
     case Site.WritesFirstArgument:
-      refuseContextWrite(args[0]);
+      refuseNativeWrite(args[0]);
+      return;
+    case Site.ReflectSet:
+      refuseNativeWrite(args[0]);
+      refuseNativeWrite(args[3]);
       return;
   }
 };

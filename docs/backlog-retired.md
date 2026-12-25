@@ -4400,7 +4400,7 @@ an `EvalScope`, and a `Registry` reached as a value is written as any object is 
 *Corrected 2026-11-06*, by the plan's step 5 ([SR31](standing-rules.md#sr31)), from step 4's code
 review: the title's "reaches its fields" is closed for a member write only. A native function the host
 also places in the context, `Object.assign`, `Reflect.set` or `Object.defineProperty`, still writes
-the scope and its fields, as on 0.15.1; that is [A61](backlog.md#a61).
+the scope and its fields, as on 0.15.1; that is [A61](#a61).
 
 *Corrected 2026-11-06* ([SR4](standing-rules.md#sr4)): "a prior scope is never reachable as one",
 below, holds for the scope itself, not for its `thisArg`: an `EvalScope` that is a global prior
@@ -4443,7 +4443,7 @@ ma60a, the first fix commit of `eval-core`'s backlog batch, its own commit after
 [Phase 15 plan](eval-rules/phase-15-plan.md); for `eval-core` 0.16.5. Opened 2026-11-06 by the
 [A48 plan](a48/plan.md), step 4, at the maintainer's decision, from what its step 3 measured. It
 predates that plan; the backlog batch chosen at the Phase 15 plan's boundary
-([SR48](standing-rules.md#sr48)), with [A61](backlog.md#a61)
+([SR48](standing-rules.md#sr48)), with [A61](#a61)
 
 As opened: the evaluator reads a `Registry` that is the context by calling its methods, `get` to
 read a name and `set` to write one. A host that also holds that `Registry` in its own data lets an
@@ -4516,6 +4516,81 @@ the two costs above. The code is ma60a's, so its probes and measurements stand.
 *Recorded*: this entry; the [A48 plan](a48/plan.md) § 4, Steps 3 and 4. *Verified*: as opened, by
 `shadow.mjs`, pinned with its output on each bundle above; the fix, by the cases above, and by
 `widen.mjs` on the code before and after it.
+
+<a id="a61"></a>
+## A61 — A native function in the context writes an `EvalScope` held as a value, past A51's refusal
+
+**Package** core · **Kind** fix · **Status** **Retired — fixed 2026-12-25** by ma61b, a re-cut of
+ma61a, the second and last fix commit of `eval-core`'s backlog batch, its own commit after the
+[Phase 15 plan](eval-rules/phase-15-plan.md); for `eval-core` 0.16.5. Opened 2026-11-06 by the
+[A48 plan](a48/plan.md), step 5, at the maintainer's decision, from step 4's code review. It
+predates that plan; the backlog batch chosen at the Phase 15 plan's boundary
+([SR48](standing-rules.md#sr48)), with [A60](#a60)
+
+As opened: [A51](#a51)'s fix refuses a member write to an `EvalScope`, in `safeSetProperty`. A
+native function that writes its argument does not go through that path. A host that places an
+`EvalScope` in the context as a value, `ns`, and also a writing native, lets an expression write the
+scope's fields. Measured 2026-11-06 on 0.15.1 and the plan's step 4 code, the same on each and in
+both case modes (`assign.mjs`, its output in the plan's supplement 15), over a global scope holding
+`k: 1`:
+
+| Expression, the host's data holding | Then |
+| :--- | :--- |
+| `Object.assign(ns, { _context: 9 })`, `Object` | the scope's context replaced |
+| `assign(ns, { _context: 9 })`, `Object.assign` as `assign` | the same |
+| `Reflect.set(ns, "_context", 9)`, `Reflect` | the same |
+| `Object.defineProperty(ns, "type", { value: 9 })`, `Object` | the scope's `type` replaced |
+| `Object.assign(ns, { k: 5 })`, `Object` | an own `k` on the instance, which `ns.k` never reads back |
+
+The evaluator refused these natives on an `EvalContext` only (`refuseContextMethodWrite`, the
+[A35 plan](a35/plan.md)), where they are a second line: an expression cannot obtain the context as a
+value at all. An `EvalScope` it can, when the host places one.
+
+**Decided 2026-12-24 by the maintainer**, as recommended, via the question card, whose wording was
+Claude's: refuse them on an `EvalScope` too. The alternative put was to document it.
+
+**Fixed** (ma61b): `refuseContextMethodWrite` asks about an `EvalScope` where it asks about a
+context, by class, a subclass's instance included: `Write to an evaluation scope is blocked`, A51's
+message, from one function both now call, `refuseScopeWrite`. It follows `call`, `apply`, `bind` and
+`Reflect.apply` as before, and asks about the argument or receiver each writer it lists writes, so
+`Object.assign({}, ns)` still copies from a scope. More writers were open than the rows above name:
+`Object.freeze(ns)`, `Object.setPrototypeOf(ns, null)`, `Reflect.deleteProperty(ns, "_context")` and
+`push.call(ns, 1)` each changed the scope, and are refused.
+
+`Reflect.set` writes its fourth argument, the receiver, where it is given one, and the check asked
+about its first alone, for a context too. It asks about both now, so
+`Reflect.set({}, "_context", 9, ns)` is refused, and so is `Reflect.set(ns, "type", 9, o)`, which
+writes `o`. As a tag, `` Reflect.set`a${"_context"}${9}${ns}` ``, it is handed the scope fourth as
+well: a member tag was asked about already, and any other tag, `` set`…` ``, is now.
+
+The refusal runs after the arguments and after a write policy, as [SR46](standing-rules.md#sr46)
+asks. Through `createEvalSignal` over a record, a signal context's own refusal of
+`Object.assign(ns, …)`, `SignalContextWriteError`, still comes first; `Reflect.set`, which that
+policy is not asked about ([A64](backlog.md#a64)), wrote the scope there up to 0.16.4, by either
+argument, and is refused now, to the signal's `onError` (`signal.mjs` in pack `ma61b`, both modes).
+
+**Still open.** The check covers the calls an expression makes of the writers it lists, and no sweep
+of the specification has been made, so this is not a complete list. Measured the same before and
+after (`scope.mjs` in the pack): a writer that native code calls, `[ns].map(Object.freeze)`; one
+bound before it is given the scope, `Object.assign.bind(null)(ns, { _context: 9 })`; a built-in
+outside the list, `Error.captureStackTrace(ns)`, which adds a `stack`; a function of the host's own,
+`put(ns, "_context", 9)`; and a write into an object a field holds, through a copy,
+`({ ...ns })._options.global = false`. The first three are [A64](backlog.md#a64)'s kinds of route.
+An ordinary call asks nothing new, since the check returns at its first lookup, so it was not timed
+([SR28](standing-rules.md#sr28)); a tag that is not a member gains that lookup.
+
+Witnessed by `eval.service.context-write.spec.ts`' "a native writer does not write an evaluation
+scope (A61)", forty cases, and by its W10e, which gains `Reflect.set`'s fourth argument for a
+context. Each of the forty is red under at least one probe in pack `ma61b`.
+
+ma61a, the first cut, was applied and not committed. Its CHANGELOG, and this entry, listed what can
+still write a scope as if in full; its code review, with no Critical, measured
+`Reflect.set({}, "_context", 9, ns)`, which wrote the scope and was not in the list. ma61b fixes
+that call, and the tag, which measuring it found, and gives examples in place of the list.
+
+*Recorded*: this entry; the [A48 plan](a48/plan.md) § 4, Step 5. *Verified*: as opened, by
+`assign.mjs`, pinned with its output on each bundle above; the fix, by the cases above, and by
+`scope.mjs` and `signal.mjs` on the code before and after it.
 
 <a id="a65"></a>
 ## A65 — A computed member key that is not a string passed the blocklist unconverted

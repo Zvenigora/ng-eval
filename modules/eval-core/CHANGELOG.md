@@ -25,6 +25,16 @@ Versions 0.1.104–0.1.107 are on npm without entries here.
   refused is the expression's own member write: a native function the host places in the context,
   such as `Object.assign`, can still write them, and so can a write one object further in,
   `self._registry.get = 1`. [A60](../../docs/backlog-retired.md#a60).
+- **A native function could write an `EvalScope` held as a value.** Where a host places an
+  `EvalScope` in the evaluation data, `ns` here, and beside it a native writer such as `Object` or
+  `Reflect`, `Object.assign(ns, { _context: 9 })` and `Reflect.set(ns, "_context", 9)` replaced the
+  scope's context, where the member write `ns._context = 9` is refused. Both are refused now,
+  `Write to an evaluation scope is blocked`, and so are `Object.freeze(ns)` and
+  `Reflect.set({}, "_context", 9, ns)`, which writes its fourth argument. This checks the calls an
+  expression makes of the writers `eval-core` lists; it does not promise that no native function can
+  write a scope. `[ns].map(Object.freeze)`, `Object.assign.bind(null)(ns, { _context: 9 })`,
+  `Error.captureStackTrace(ns)` and a function of the host's own are among those that still can.
+  [A61](../../docs/backlog-retired.md#a61).
 
 ---
 

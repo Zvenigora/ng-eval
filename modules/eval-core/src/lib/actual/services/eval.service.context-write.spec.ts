@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { EvalService } from './eval.service';
 import { AnyNode, ArrayExpression } from 'acorn';
-import { EvalContext, EvalMemberWrite, EvalOptions, EvalState } from '../../internal/classes/eval';
+import { EvalContext, EvalMemberWrite, EvalOptions, EvalScope, EvalState } from '../../internal/classes/eval';
 import { evaluate, parse } from '../../internal/functions';
 import { refuseContextMethodWrite } from '../../internal/visitors/member-write-policy';
 
@@ -228,6 +228,7 @@ describe('EvalService - the evaluation context is not writable (A42)', () => {
         [Object.setPrototypeOf, undefined, [context, {}]],
         [Object.freeze, undefined, [context]],
         [Reflect.set, undefined, [context, 'push', 1]],
+        [Reflect.set, undefined, [{}, 'push', 1, context]],
         [Reflect.apply, undefined, [Reflect.set, null, [context, 'push', 1]]],
         [Function.prototype.call, Object.assign, [undefined, context, { push: 1 }]],
         [Function.prototype.apply, Object.assign, [undefined, [context, { push: 1 }]]],
@@ -571,6 +572,118 @@ describe('EvalService - the evaluation context is not writable (A42)', () => {
 
       expect(context.scopes.length).toBe(0);
       expect(service.simpleEval('n', context as never)).toBe(1);
+    });
+  });
+});
+
+/**
+ * A native writer the expression calls on an `EvalScope` is refused, as one
+ * called on a context is - `docs/backlog-retired.md` A61.
+ *
+ * Unlike a context, a scope is a value an expression may hold, when the host
+ * places one in the evaluation data. A member write to it is refused
+ * (`assignment-target.spec.ts` group J, A51); up to 0.16.4 a native writer the
+ * host placed beside it was not, and could replace the scope's fields. The
+ * refusal is asked in the same place as a context's, so after the arguments
+ * and after a write policy, and its message names the scope.
+ */
+describe('EvalService - a native writer does not write an evaluation scope (A61)', () => {
+  let service: EvalService;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({});
+    service = TestBed.inject(EvalService);
+  });
+
+  const scopeWrite = 'Write to an evaluation scope is blocked';
+
+  const holding = (ns: EvalScope): Record<string, unknown> =>
+    ({ ns, o: { z: 1 }, Object, Reflect, assign: Object.assign, set: Reflect.set, push: Array.prototype.push });
+
+  describe.each<[string, EvalOptions]>([
+    ['case-sensitive', {}],
+    ['caseInsensitive', { caseInsensitive: true }],
+  ])('%s', (_mode, options) => {
+
+    it.each([
+      'Object.assign(ns, { _context: 9 })',
+      'assign(ns, { _context: 9 })',
+      'Object.assign(ns, { k: 5 })',
+      'Object.defineProperty(ns, "type", { value: 9 })',
+      'Object.setPrototypeOf(ns, null)',
+      'Object.freeze(ns)',
+      'Reflect.set(ns, "_context", 9)',
+      'Reflect.set({}, "_context", 9, ns)',
+      'Reflect.deleteProperty(ns, "_context")',
+      'Object.assign.call(null, ns, { _context: 9 })',
+      'Object.assign.apply(null, [ns, { _context: 9 }])',
+      'Reflect.apply(Object.assign, null, [ns, { _context: 9 }])',
+      'Object.assign.bind(null, ns)',
+      'push.call(ns, 1)',
+    ])('should refuse `%s`, and leave the scope as it was', (source) => {
+      const ns = new EvalScope({ k: 1 }, { global: true });
+      const before = Object.getOwnPropertyDescriptors(ns);
+      const context = EvalContext.fromContext(holding(ns), options);
+
+      expect(() => service.simpleEval(source, context as never, options)).toThrow(scopeWrite);
+
+      expect(Object.getOwnPropertyDescriptors(ns)).toEqual(before);
+      expect(Object.getPrototypeOf(ns)).toBe(EvalScope.prototype);
+      expect(Object.isExtensible(ns)).toBe(true);
+      expect(service.simpleEval('ns.k', context as never, options)).toBe(1);
+    });
+
+    it.each([
+      ['a member tag', 'Reflect.set`a${"_context"}${9}${ns}`'],
+      ['any other tag', 'set`a${"_context"}${9}${ns}`'],
+    ])('should refuse Reflect.set as %s, which hands the scope to it fourth', (_name, source) => {
+      const ns = new EvalScope({ k: 1 }, { global: true });
+
+      expect(() => service.simpleEval(source, holding(ns) as never, options)).toThrow(scopeWrite);
+
+      expect(service.simpleEval('ns.k', holding(ns) as never, options)).toBe(1);
+    });
+
+    it('should refuse it on a subclass of EvalScope', () => {
+      class Sub extends EvalScope {}
+      const ns = new Sub({ k: 1 }, { global: true });
+
+      expect(() => service.simpleEval('Object.assign(ns, { k: 5 })', holding(ns) as never, options))
+        .toThrow(scopeWrite);
+
+      expect(Object.prototype.hasOwnProperty.call(ns, 'k')).toBe(false);
+    });
+
+    it('should let a writer read a scope it does not write', () => {
+      const ns = new EvalScope({ k: 1 }, { global: true });
+
+      expect(service.simpleEval('Object.assign({}, ns).type', holding(ns) as never, options)).toBe('EvalScope');
+      expect(service.simpleEval('Object.assign(o, { s: ns }).s.k', holding(ns) as never, options)).toBe(1);
+      expect(service.simpleEval('Reflect.set(o, "s", ns)', holding(ns) as never, options)).toBe(true);
+    });
+
+    it.each([
+      ['allows', true, scopeWrite],
+      ['refuses', false, 'the policy refuses'],
+    ])('should refuse after the arguments and a write policy that %s it', (_name, allows, message) => {
+      const log: string[] = [];
+      class Policed extends EvalContext {
+        override checkMemberWrite(write: EvalMemberWrite): void {
+          log.push(`policy:${String(write.method)}`);
+          if (!allows) {
+            throw new Error('the policy refuses');
+          }
+        }
+      }
+      const ns = new EvalScope({ k: 1 }, { global: true });
+      const f = () => { log.push('f'); return { k: 5 }; };
+      const context = new Policed({ ...holding(ns), f }, options);
+
+      expect(() => evaluate(parse('Object.assign(ns, f())', { ecmaVersion: 2020 }) as AnyNode,
+        EvalState.fromContext(context, options))).toThrow(message);
+
+      expect(log).toEqual(['f', 'policy:Object.assign']);
+      expect(Object.prototype.hasOwnProperty.call(ns, 'k')).toBe(false);
     });
   });
 });

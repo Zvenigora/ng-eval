@@ -6,7 +6,7 @@ import { popVisitorResult, pushVisitorResult } from './visitor-result';
 import { EvalState } from '../classes/eval';
 import { callMember, safeCall } from './call-expression';
 import { evaluateMember } from './member-expression';
-import { consultMethodWrite } from './member-write-policy';
+import { consultMethodWrite, refuseContextMethodWrite } from './member-write-policy';
 import { exemptFromFunnel } from './dangerous-values';
 import { guardedReceiver } from './context-receiver';
 
@@ -114,7 +114,12 @@ export const taggedTemplateExpressionVisitor = (node: TaggedTemplateExpression, 
     }
     // A bare tag's `this` is a guarded view, as a bare call's is
     // (`context-receiver.ts`); the write policy above keeps the real context.
-    const value = safeCall(tag, guardedReceiver(st.context), args, false, tagName);
+    // The native-writer refusal is asked about what the tag is called with, as
+    // a bare call's is: `Reflect.set` as a tag writes its fourth argument
+    // (`docs/backlog-retired.md` A61).
+    const thisArg = guardedReceiver(st.context);
+    refuseContextMethodWrite(tag, thisArg, args);
+    const value = safeCall(tag, thisArg, args, false, tagName);
     pushVisitorResult(node, st, value);
   }
 

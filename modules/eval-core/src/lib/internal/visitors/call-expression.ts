@@ -202,8 +202,9 @@ export const callMember = (st: EvalState, [object, propertyName, fn, contextReso
     consultMethodWrite(st, created, fn, receiver, args);
   }
   // Then, whether or not the context polices writes: a native built-in
-  // writing into an evaluation context is refused, because the context is
-  // not the caller's to write (`member-write-policy.ts`). After the
+  // writing into an evaluation context, or into an evaluation scope, is
+  // refused, because neither is the caller's to write
+  // (`member-write-policy.ts`). After the
   // consultation and not before, so a policy still sees the write it would
   // have seen and its own refusal is still the one that surfaces - the same
   // order the member-write path has, where `writeMemberTarget` refuses after

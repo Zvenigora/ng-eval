@@ -9,8 +9,8 @@
 // itself and not its type, and this module is imported by most visitors, so
 // the narrowest edge is the right one. Nothing here reads any of the three
 // bindings at module scope - only inside {@link refuseContextWrite},
-// {@link isRegistryMember} and {@link safeSetProperty} - so the import cycle
-// the barrels already carry
+// {@link refuseScopeWrite}, {@link isRegistryMember} and
+// {@link safeSetProperty} - so the import cycle the barrels already carry
 // (`eval-scope.ts` imports the visitors barrel) is not deepened into an
 // initialisation order.
 import { Registry } from '../classes/common/registry';
@@ -236,6 +236,25 @@ export const refuseContextWrite = (target: unknown): void => {
 };
 
 /**
+ * Refuses a write to an `EvalScope` - a member write, from
+ * {@link safeSetProperty}, and a native writer the expression calls on one,
+ * from `member-write-policy.ts` (`docs/backlog-retired.md` A51 and A61).
+ *
+ * A member read of a scope a host placed in the context as a value goes only
+ * through its `get`, so `ns.k` does not read a property written on the
+ * instance, and such a write could replace the scope's own fields. By class, so
+ * a subclass is refused too.
+ *
+ * Its message is not the context's: an expression may hold a scope, and may
+ * not hold a context, so a case can tell which was written.
+ */
+export const refuseScopeWrite = (target: unknown): void => {
+  if (target instanceof EvalScope) {
+    throw new Error(`Write to an evaluation scope is blocked`);
+  }
+};
+
+/**
  * Security: refuses an evaluation context **as a value**, by class.
  *
  * The companion to {@link refuseContextWrite}, and the load-bearing one: the
@@ -302,18 +321,12 @@ export const safeSetProperty = (target: unknown, key: unknown, value: unknown): 
 
   refuseContextWrite(target);
 
-  // A scope a host placed in the context as a value is read only through its
-  // `get`, so a property written on the instance is never read back, and it
-  // could replace the scope's own fields (`docs/backlog-retired.md` A51). By
-  // class, so a subclass is refused too. Refused here, after the right side
-  // and after a write policy has been asked, as JavaScript refuses a write the
-  // object does not accept: a refusal earlier would run ahead of a policy such
-  // as a signal context's, whose own error bypasses `onError`
-  // (`docs/a48/plan.md`, P-1). The object a namespaced scope holds, `ns.n`, is
-  // not a scope, and is written as any object is.
-  if (target instanceof EvalScope) {
-    throw new Error(`Write to an evaluation scope is blocked`);
-  }
+  // Refused here, after the right side and after a write policy has been
+  // asked, as JavaScript refuses a write the object does not accept: a refusal
+  // earlier would run ahead of a policy such as a signal context's, whose own
+  // error bypasses `onError` (`docs/a48/plan.md`, P-1). The object a namespaced
+  // scope holds, `ns.n`, is not a scope, and is written as any object is.
+  refuseScopeWrite(target);
 
   if (isDangerousProperty(key)) {
     throw new Error(`Access to dangerous property "${String(key)}" is blocked for security reasons`);

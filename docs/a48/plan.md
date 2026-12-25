@@ -20,7 +20,7 @@ contract, with no count promised, measured on twenty forms without and with a re
 getter on a prior scope's object made "two kinds" false and a read hook made its lookup counts false
 (supplement 13 kept them, and its code review stopped the commit; supplement 14's CHANGELOG
 misstated which of the old counts a hook moves, and its review stopped the commit too); § 4's table gives step 5's files
-and its +8; [A61](../backlog.md#a61) opened from step 4's
+and its +8; [A61](../backlog-retired.md#a61) opened from step 4's
 review, at the maintainer's decision; step 4's review's three findings corrected (§ 4, Step 5).
 Revision 4 — step 4, A51 fixed: § 4's table gives step 4's files and its +52; step 3's
 review's two Important points are stated and pinned, the original as a prior scope's `thisArg`
@@ -1032,7 +1032,7 @@ Q10 is a new row, so supplement 7 re-measures every probe's red set with it in p
   one example, which is the same with a hook; the lookup counts are dropped, and the `lookups` JSDoc
   states the limit without them.
 - **The maintainer's decision** (2026-11-06): step 4's review's third finding, the natives that write
-  an `EvalScope` past A51's refusal, opened as [A61](../backlog.md#a61), Open, not scheduled.
+  an `EvalScope` past A51's refusal, opened as [A61](../backlog-retired.md#a61), Open, not scheduled.
   Measured on 0.15.1 and the step 4 code, the same on each, both modes (`assign.mjs`,
   `results/assign-*.txt`): `Object.assign`, an alias of it, `Reflect.set` and `Object.defineProperty`
   write the scope's fields when the host places them in the context; a host's own function does too,
@@ -1547,7 +1547,7 @@ leaves open.
 | `eval-forms`: at `/reactive` a `text` rule over a getter that throws, under each policy | `field-schema.spec.ts`' three rows | code-at-9e88d18; P6-9 |
 
 **Left open by this contract**: [A54](../backlog-retired.md#a54), [A56](../backlog.md#a56) to
-[A61](../backlog.md#a61), unscheduled, and [F31](../backlog-retired.md#f31), A55 at `eval-forms`'
+[A61](../backlog-retired.md#a61), unscheduled, and [F31](../backlog-retired.md#f31), A55 at `eval-forms`'
 `/signals`, which no row runs. The caller's-context path of `eval-signals` is measured, not pinned
 by a row.
 
