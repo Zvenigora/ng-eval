@@ -74,18 +74,17 @@ summary of every phase.
 | 12 | `@zvenigora/ng-eval-rules`, a new module: pure rule evaluation | `@zvenigora/ng-eval-rules` 0.1.0, published 2026-11-30 | [`eval-rules/plan.md`](docs/eval-rules/plan.md) | [Its § 10](docs/eval-rules/plan.md#10-retrospect) |
 | 13 | `@zvenigora/ng-eval-rules`' engine: rule sets, events, the sink, batch commit, the queue and the loop guard | `@zvenigora/ng-eval-rules` 0.2.0, published 2026-12-19 | [`eval-rules/phase-13-plan.md`](docs/eval-rules/phase-13-plan.md) | [Its § 10](docs/eval-rules/phase-13-plan.md#10-retrospect) |
 | 14 | `@zvenigora/ng-eval-rules`' workflows: `sequence`, `branch`, `run` exports and labels | `@zvenigora/ng-eval-rules` 0.3.0, published 2026-12-22 | [`eval-rules/phase-14-plan.md`](docs/eval-rules/phase-14-plan.md) | [Its § 10](docs/eval-rules/phase-14-plan.md#10-retrospect) |
-| 15 | `@zvenigora/ng-eval-rules`' `/signals` entry point: an engine that runs an event when a watched signal changes | `@zvenigora/ng-eval-rules` 0.4.0, published 2026-12-25 | [`eval-rules/phase-15-plan.md`](docs/eval-rules/phase-15-plan.md), steps 1 to 7 done | — |
+| 15 | `@zvenigora/ng-eval-rules`' `/signals` entry point: an engine that runs an event when a watched signal changes | `@zvenigora/ng-eval-rules` 0.4.0, published 2026-12-25 | [`eval-rules/phase-15-plan.md`](docs/eval-rules/phase-15-plan.md) | [Its § 10](docs/eval-rules/phase-15-plan.md#10-retrospect) |
 | 17 | `@zvenigora/ng-eval-template`, a new module: the pure template compiler | `@zvenigora/ng-eval-template` 0.1.0, published 2026-12-06 | [`eval-template/plan.md`](docs/eval-template/plan.md) | [Its § 10](docs/eval-template/plan.md#10-retrospect) |
 | 18 | The template, `class` and `style` properties at both `eval-forms` adapters | `@zvenigora/ng-eval-forms` 0.10.0, published 2026-12-13 | [`forms/phase-18-plan.md`](docs/forms/phase-18-plan.md) | [Its § 10](docs/forms/phase-18-plan.md#10-retrospect) |
 | 19 | A demo application at `apps/demo` | Ships in no package: an application at `apps/demo` and the site at [`zvenigora.github.io/ng-eval`](https://zvenigora.github.io/ng-eval/) | [`demo/plan.md`](docs/demo/plan.md) | [Its § 10](docs/demo/plan.md#10-retrospect) |
 
-Phases 1 to 14 and 17 to 19 are complete, Phase 14 the last of them. Phase 11 shipped as
-`eval-forms` 0.7.1 and retired [F28](docs/backlog-retired.md#f28). Phase 12 shipped as
-`eval-rules` 0.1.0,
-published 2026-11-30, with `eval-core` 0.16.2, published 2026-11-26, between its steps 4 and 5.
-Phase 17 shipped as `eval-template` 0.1.0, published 2026-12-06, Phase 18 as `eval-forms`
-0.10.0, published 2026-12-13, Phase 13 as `eval-rules` 0.2.0, published 2026-12-19, and Phase 14 as
-`eval-rules` 0.3.0, published 2026-12-22.
+Phases 1 to 15 and 17 to 19 are complete, Phase 15 the last of them. Phase 11 shipped as
+`eval-forms` 0.7.1 and retired [F28](docs/backlog-retired.md#f28). Phase 12 shipped as `eval-rules`
+0.1.0, published 2026-11-30, with `eval-core` 0.16.2, published 2026-11-26, between its steps 4 and
+5. Phase 17 shipped as `eval-template` 0.1.0, published 2026-12-06, Phase 18 as `eval-forms` 0.10.0,
+published 2026-12-13, Phase 13 as `eval-rules` 0.2.0, published 2026-12-19, Phase 14 as `eval-rules`
+0.3.0, published 2026-12-22, and Phase 15 as `eval-rules` 0.4.0, published 2026-12-25.
 
 Phase 9 is numbered after the two reserved phases below and ran ahead of them: it was the one with
 a consumer waiting. Until Phase 10 condensed this file, each phase had a section here with its
@@ -120,12 +119,13 @@ design, with its 61 questions, is
 | 12 | 0.1.0 | Pure rule evaluation: the format, `compileRule`, the result with its trace, the tests runner, the registry cache | Published 2026-11-30; the [plan](docs/eval-rules/plan.md) is complete, and [its § 10](docs/eval-rules/plan.md#10-retrospect) is the retrospect |
 | 13 | 0.2.0 | The engine: rule sets, events, the sink, batch commit, the queue and the loop guard | Published 2026-12-19; the [plan](docs/eval-rules/phase-13-plan.md) is complete, and [its § 10](docs/eval-rules/phase-13-plan.md#10-retrospect) is the retrospect |
 | 14 | 0.3.0 | Workflows: `sequence`, `branch`, `run` exports and labels, over a closed set of node kinds | Published 2026-12-22; the [plan](docs/eval-rules/phase-14-plan.md) is complete, and [its § 10](docs/eval-rules/phase-14-plan.md#10-retrospect) is the retrospect. Its D1 moved async commit and cancellation to Phase 16 |
-| 15 | 0.4.0 | The `/signals` entry point: an engine that runs an event when a watched signal changes | Designed; the [plan](docs/eval-rules/phase-15-plan.md) is active: steps 1 to 7 done, 0.4.0 published 2026-12-25; step 8 next. Its D4 dropped the optional `eval-signals` peer |
-| 16 | 0.5.0 | The async engine: `await` in a calculation, async commit and cancellation | Designed, no plan |
+| 15 | 0.4.0 | The `/signals` entry point: an engine that runs an event when a watched signal changes | Published 2026-12-25; the [plan](docs/eval-rules/phase-15-plan.md) is complete, and [its § 10](docs/eval-rules/phase-15-plan.md#10-retrospect) is the retrospect. Its D4 dropped the optional `eval-signals` peer |
+| 16 | 0.5.0 | The async engine: `await` in a calculation, async commit and cancellation | Designed, no plan; the next phase, after the backlog batch chosen at Phase 15's boundary |
 
-Phases 15 and 16 do not depend on each other and may swap. What the design defers outright — a
-converter from an earlier rule format, `parallel` and `fanOut`, a rule as a `computed`, timer and
-route event sources — is in the register, [E7](docs/backlog.md#e7), opened by Phase 12's step 1.
+Phases 15 and 16 do not depend on each other, and Phase 15 ran first. What the design defers
+outright — a converter from an earlier rule format, `parallel` and `fanOut`, a rule as a `computed`,
+timer and route event sources — is in the register, [E7](docs/backlog.md#e7), opened by Phase 12's
+step 1.
 
 ### Phases 17 and 18 — `@zvenigora/ng-eval-template`, and `eval-forms`' template and styling properties
 

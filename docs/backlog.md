@@ -234,8 +234,8 @@ and `v0.2.3`: lightweight tags from before the `<project>@<version>` names, whic
 | [A57](#a57) | Under `caseInsensitive`, `fromContext`'s copy of a plain object holds its own enumerable string-keyed properties only: a class instance's methods and accessors, and non-enumerable and symbol-keyed properties, are not read | core | decision, then fix | Covered — opened 2026-11-03 by the [A48 plan](a48/plan.md)'s step 1, which pins it (`eval.service.case-insesitive.spec.ts`, Q1–Q8); predates it. Not scheduled |
 | [A58](#a58) | `eval-core` does not read as the context an object that is not an instance of this realm's `Object`, one with a null prototype or one made in another realm: `fromContext` does not copy it, its names read `undefined`, and a write to them does not reach it | core | fix | Covered — opened 2026-11-04 by the [A48 plan](a48/plan.md)'s step 1, which pins it (`eval.service.case-insesitive.spec.ts`, Q9 and Q10) and states it in the README; predates it. Not scheduled |
 | [A59](#a59) | A member read consults a proxy beyond its `get` trap: its `getPrototypeOf` at the class checks in both modes, and under `caseInsensitive` its `ownKeys` at the lookup cache and its `has`, after which a key a proxy answers but `in` misses is searched for a case variant, read or refused | core | fix | Covered — opened 2026-11-05 by the [A48 plan](a48/plan.md)'s step 3, which pins it (`member-read.spec.ts`); predates it in part. Not scheduled |
-| [A60](#a60) | A member write to a `Registry` that is the context, reached as a value in the host's own data, can shadow the method the evaluator calls on it: `self.get = 1` makes every later `k` throw | core | fix | Open — opened 2026-11-06 by the [A48 plan](a48/plan.md)'s step 4, from its step 3's measurement; predates it. Not scheduled |
-| [A61](#a61) | A native function the host places in the context, `Object.assign`, `Reflect.set` or `Object.defineProperty`, writes an `EvalScope` held as a value, its fields included, past A51's refusal of a member write | core | fix | Open — opened 2026-11-06 by the [A48 plan](a48/plan.md)'s step 5, from step 4's code review; predates it. Not scheduled |
+| [A60](#a60) | A member write to a `Registry` that is the context, reached as a value in the host's own data, can shadow the method the evaluator calls on it: `self.get = 1` makes every later `k` throw | core | fix | Open — opened 2026-11-06 by the [A48 plan](a48/plan.md)'s step 4, from its step 3's measurement; predates it; the backlog batch chosen at the Phase 15 plan's boundary ([SR48](standing-rules.md#sr48)), with [A61](#a61) |
+| [A61](#a61) | A native function the host places in the context, `Object.assign`, `Reflect.set` or `Object.defineProperty`, writes an `EvalScope` held as a value, its fields included, past A51's refusal of a member write | core | fix | Open — opened 2026-11-06 by the [A48 plan](a48/plan.md)'s step 5, from step 4's code review; predates it; the backlog batch chosen at the Phase 15 plan's boundary ([SR48](standing-rules.md#sr48)), with [A60](#a60) |
 | [A62](#a62) | Evaluation time and memory are not bounded: a regular expression that backtracks, in a literal or built from a string, and a large allocation, each run inside one built-in call, which neither the iteration budget nor the call stack reaches | core | decision | Open, not scheduled ([SR48](standing-rules.md#sr48)) — opened 2026-11-18 by the [Phase 12 plan](eval-rules/plan.md)'s step 1, from its finding 9 |
 | [A63](#a63) | No published package of the workspace loads in plain Node as installed: each throws at import, `ParserService` needing the JIT compiler, unless `@angular/compiler` was imported first | core | decision | Open, not scheduled ([SR48](standing-rules.md#sr48)) — opened 2026-11-18 by the [Phase 12 plan](eval-rules/plan.md)'s step 1, from its finding 25 (M14) |
 | [A64](#a64) | `eval-core` asks a write policy only at an expression's own assignments and updates and its own calls of the built-ins in its table of writers, so three kinds of route write: a table built-in that native code calls (`[1].forEach(t.push, t)`), a built-in outside the table that changes what it is handed (`getOrInsert` on a `Map` or a `WeakMap`, a regex's `lastIndex`, `RegExp#compile`, a `DataView`'s setters, `ArrayBuffer#transfer` and `resize`, an array iterator's `next`), and a function the host supplies (`Reflect.set`, `Atomics.store`); each writes what an expression was given under `eval-signals`', `eval-forms`' and `eval-rules`' contexts | core, signals, forms, rules, template | fix | Open — Not scheduled (SR48). Opened 2026-11-20 by the [Phase 12 plan](eval-rules/plan.md)'s step 4, from its second code review (I-A); its first commit, 2026-11-25, corrected the published packages' sentences false on 0.16.1 ([SR31](standing-rules.md#sr31)) and opened [A67](#a67); the fix's code commit, the same day, asks about a table built-in handed as an argument to a function the walk did not create: the direct-argument case is closed; the rest of the first kind and the other two kinds are open |
@@ -900,8 +900,13 @@ the plan's probes P2-7, P2-15 and P3-8. The write's counts are the script's alon
 ## A60 — A member write to a `Registry` that is the context can shadow the method the evaluator calls on it
 
 **Package** core · **Kind** fix · **Status** Open. Opened 2026-11-06 by the [A48 plan](a48/plan.md),
-step 4, at the maintainer's decision, from what its step 3 measured. It predates that plan. Not
-scheduled
+step 4, at the maintainer's decision, from what its step 3 measured. It predates that plan; the
+backlog batch chosen at the Phase 15 plan's boundary ([SR48](standing-rules.md#sr48)), with
+[A61](#a61)
+
+**Scheduled** on 2026-12-24, with [A61](#a61), as the backlog batch the maintainer chose at the
+[Phase 15 plan](eval-rules/phase-15-plan.md)'s boundary ([SR48](standing-rules.md#sr48)), for one
+`eval-core` patch. Until then it was not scheduled.
 
 The evaluator reads a `Registry` that is the context by calling its methods: `get` to read a name,
 `set` to write one. A host that also holds that `Registry` in its own data lets an expression reach
@@ -937,7 +942,12 @@ pinned with its output on each bundle above. No row pins it.
 ## A61 — A native function in the context writes an `EvalScope` held as a value, past A51's refusal
 
 **Package** core · **Kind** fix · **Status** Open. Opened 2026-11-06 by the [A48 plan](a48/plan.md),
-step 5, at the maintainer's decision, from step 4's code review. It predates that plan. Not scheduled
+step 5, at the maintainer's decision, from step 4's code review. It predates that plan; the backlog
+batch chosen at the Phase 15 plan's boundary ([SR48](standing-rules.md#sr48)), with [A60](#a60)
+
+**Scheduled** on 2026-12-24, with [A60](#a60), as the backlog batch the maintainer chose at the
+[Phase 15 plan](eval-rules/phase-15-plan.md)'s boundary ([SR48](standing-rules.md#sr48)), for one
+`eval-core` patch. Until then it was not scheduled.
 
 [A51](backlog-retired.md#a51)'s fix refuses a member write to an `EvalScope`, in `safeSetProperty`.
 A native function that writes its argument does not go through that path. A host that places an
