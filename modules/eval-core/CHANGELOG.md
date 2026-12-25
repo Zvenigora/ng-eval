@@ -12,6 +12,20 @@ Versions 0.1.104–0.1.107 are on npm without entries here.
 
 ## [Unreleased]
 
+### Fixed
+- **An expression could replace the members of a `Registry` the evaluator reads.** Over a context
+  that is a `Registry`, which the host also holds in its own data as `self`, `self.get = 1` made a
+  later read of `k`, a name it holds, throw `context.get is not a function`; `self.get = x => 99`
+  made it answer `99`; and `self._registry = 1` broke reads and writes of it alike. Where `ns` is
+  the namespace of a global prior scope over a `Registry`, `ns.get = 1` broke a read of a name that
+  scope holds. A member write over one of `Registry`'s own methods or accessors, or over a field of
+  its instances, is now refused, `Write to a registry's own member "get" is blocked`, on any
+  `Registry` an expression holds, the evaluator's or not. Under `caseInsensitive` so is a case
+  variant that reaches one, `self.GET = 1`. `self.k = 5` still sets a property on it. What is
+  refused is the expression's own member write: a native function the host places in the context,
+  such as `Object.assign`, can still write them, and so can a write one object further in,
+  `self._registry.get = 1`. [A60](../../docs/backlog-retired.md#a60).
+
 ---
 
 ## [0.16.4] - 2026-12-23

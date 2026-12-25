@@ -4392,7 +4392,7 @@ first by `resolveMemberTarget`'s `EvalScope` branch, before the right side, as b
 set writes nothing and is not refused. On a proxy target the refusal's `instanceof` calls its
 `getPrototypeOf` trap once more ([A59](backlog.md#a59)).
 
-The same step opened [A60](backlog.md#a60), which this refusal does not cover: a host `Registry`
+The same step opened [A60](#a60), which this refusal does not cover: a host `Registry`
 that is the context, reached as a value in the host's own data, can have its methods shadowed by a
 member write, `self.get = 1`, which this entry recorded as *Related* until then. The refusal is of
 an `EvalScope`, and a `Registry` reached as a value is written as any object is ([A50](#a50)).
@@ -4434,6 +4434,88 @@ production bundle built at db287da and the A45 plan's prototype, with the Angula
 The fix: `assignment-target.spec.ts`' `J` rows and its two `S` rows, and `prototype-pollution-guard.spec.ts`'
 four, those the fix changes red on 6086872's code, all green with it, and their probes (the
 [A48 plan](a48/plan.md) § 4, Step 4).
+
+<a id="a60"></a>
+## A60 — A member write to a `Registry` that is the context can shadow the method the evaluator calls on it
+
+**Package** core · **Kind** fix · **Status** **Retired — fixed 2026-12-24** by ma60b, a re-cut of
+ma60a, the first fix commit of `eval-core`'s backlog batch, its own commit after the
+[Phase 15 plan](eval-rules/phase-15-plan.md); for `eval-core` 0.16.5. Opened 2026-11-06 by the
+[A48 plan](a48/plan.md), step 4, at the maintainer's decision, from what its step 3 measured. It
+predates that plan; the backlog batch chosen at the Phase 15 plan's boundary
+([SR48](standing-rules.md#sr48)), with [A61](backlog.md#a61)
+
+As opened: the evaluator reads a `Registry` that is the context by calling its methods, `get` to
+read a name and `set` to write one. A host that also holds that `Registry` in its own data lets an
+expression reach it as a value, and a member write to a value is written as to any object, an own
+property, which [A50](#a50)'s fix keeps so. An own property named for a method shadows it. Over
+`new Registry([['k', 1]])` passed as the context and holding itself as `self`:
+
+| Expression | Then |
+| :--- | :--- |
+| `self.get = 1` or `this.self.get = 1` | every later `k` and `this.k` on that `EvalContext` throws `context.get is not a function`; under `caseInsensitive` so does `k = 5` |
+| `self.set = 1` | every later `k = 5` throws `registry.set is not a function` |
+| `self.has = 1`, `self.getKey = 1` | `k`, `this.k` and `k = 5` as before |
+
+Both case modes alike but where the table says. Measured 2026-11-06 on 0.15.1, 0dc9c15, 6086872 and
+the plan's step 4 code (`shadow.mjs`, the output in its supplements 11 and 12), the same on each. It
+is [A51](#a51)'s shape for a `Registry`: A51's refusal is of an `EvalScope`, by class.
+
+**Measured before the choice** (2026-12-24, the reviewing chat's sandbox, on 0.16.4's code, both
+modes; `widen.mjs` in pack `ma60a`). The table holds, and is narrower than the defect:
+
+- `self.get = x => 99` makes a later `k` and `this.k` answer `99`, with no error;
+- a `Registry`'s fields are open as its methods are: after `self._registry = 1`, `k`, `this.k` and
+  `k = 5` throw, and after `self._registry = ({ get: x => 99 })`, `k` answers `99`;
+- under `caseInsensitive` a case variant reaches the member, `self.GET = 1`;
+- a global prior scope with a namespace, over a `Registry`, hands that `Registry` out under the
+  namespace, so `ns.get = 1` makes `k`, which that scope holds, throw, with no `Registry` in the
+  host's data;
+- a native function the host places in the context writes them too,
+  `Object.assign(self, { get: 1 })`.
+
+**Decided 2026-12-24 by the maintainer**, as recommended, via the question card, whose wording was
+Claude's: refuse a member write to the class's own members, on any `Registry`. The alternatives put
+were to refuse the native writers on a `Registry` as well, which would refuse
+`Object.assign(self, { k: 5 })` too, a write that lands; to call `Registry`'s methods from its
+prototype, which leaves the fields open and changes the read path; and to document it. So two routes
+stay open, by that decision: a native writer the host supplies, and a write one object further in,
+`self._registry.get = 1`, to the store the field holds.
+
+**Fixed** (ma60b): `safeSetProperty` refuses a target that is a `Registry`, by class, a subclass's
+instance included, when the key names a member `Registry.prototype` defines or one of the three
+fields an instance holds, `_registry`, `type` and `options`:
+`Write to a registry's own member "get" is blocked`. It runs after `safeSetProperty`'s other
+refusals, so a blocked name keeps its own message, and on the key as converted. Through an
+expression it runs after the right side and after a write policy, as [SR46](standing-rules.md#sr46)
+asks. Through `createEvalSignal` over a record holding the `Registry`, a signal context's own
+refusal, `SignalContextWriteError`, still comes first, in both modes; over a caller's own
+`EvalContext`, which has no such policy, this refusal reaches the signal's `onError` (`signal.mjs`
+in the pack). The read path does not change, so it was not timed ([SR28](standing-rules.md#sr28)).
+The write path gains the check: a rough micro-benchmark of ma60a's code review put it at about 50 ns
+a write, and did not see it over a whole expression, a figure outside SR28's rule.
+
+It is a refusal by class, so it holds for a `Registry` the evaluator never reads: `r.type = 1` over
+a context holding `r` replaced that field up to 0.16.4, and now throws. Under `caseInsensitive` a
+case variant that reaches a member is refused as the member, `self.GET = 1`. `self.k = 5` still
+lands on the instance ([A50](#a50)). `size`, `keys`, `values` and `entries` have no setter, so a
+write to one already threw, and now gives this message. On a proxy target, a write to a name
+`Registry` also uses, `p.type = 1`, calls its `getPrototypeOf` trap once more, five times where it
+was four ([A59](backlog.md#a59)).
+
+Witnessed by `prototype-pollution-guard.spec.ts`' "a registry's own members are not written",
+thirty-seven cases. The first reads the members off the class and off an instance, so a member added
+to either is asked about. Each case is red under at least one probe in pack `ma60a`.
+
+ma60a, the first cut, was applied and not committed. Its CHANGELOG, and this entry, said that a
+write to any other key lands as before; its code review, with no Critical, measured
+`self.toString = 1`, `self.valueOf = 1` and `self.__proto__ = 1`, each refused as a blocked name
+before and after. ma60b gives the example instead of the rule, names the case variant, and records
+the two costs above. The code is ma60a's, so its probes and measurements stand.
+
+*Recorded*: this entry; the [A48 plan](a48/plan.md) § 4, Steps 3 and 4. *Verified*: as opened, by
+`shadow.mjs`, pinned with its output on each bundle above; the fix, by the cases above, and by
+`widen.mjs` on the code before and after it.
 
 <a id="a65"></a>
 ## A65 — A computed member key that is not a string passed the blocklist unconverted

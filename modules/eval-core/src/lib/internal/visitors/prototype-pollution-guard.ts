@@ -7,11 +7,13 @@
  */
 // Direct, not through the `classes/eval` barrel. `instanceof` needs the class
 // itself and not its type, and this module is imported by most visitors, so
-// the narrowest edge is the right one. Nothing here reads either binding at
-// module scope - only inside {@link refuseContextWrite} and
-// {@link safeSetProperty} - so the import cycle the barrels already carry
+// the narrowest edge is the right one. Nothing here reads any of the three
+// bindings at module scope - only inside {@link refuseContextWrite},
+// {@link isRegistryMember} and {@link safeSetProperty} - so the import cycle
+// the barrels already carry
 // (`eval-scope.ts` imports the visitors barrel) is not deepened into an
 // initialisation order.
+import { Registry } from '../classes/common/registry';
 import { EvalContext } from '../classes/eval/eval-context';
 import { EvalScope } from '../classes/eval/eval-scope';
 import { equalIgnoreCase } from './utils';
@@ -269,6 +271,21 @@ export const refuseContextRead = (): never => {
 };
 
 /**
+ * The fields a `Registry` instance holds. Named here because an instance is
+ * what holds them, so `Registry.prototype` does not list them;
+ * `prototype-pollution-guard.spec.ts` reads them off an instance, and goes red
+ * for one this set lacks.
+ */
+const REGISTRY_FIELDS: ReadonlySet<PropertyKey> = new Set(['_registry', 'type', 'options']);
+
+/**
+ * Whether `key` names a member of `Registry` itself - one its class defines or
+ * a field of its instances - and not a key its map holds.
+ */
+const isRegistryMember = (key: PropertyKey): boolean =>
+  REGISTRY_FIELDS.has(key) || Object.prototype.hasOwnProperty.call(Registry.prototype, key);
+
+/**
  * Safely sets a property on an object with prototype pollution protection.
  * Refuses a dangerous target or key, then assigns - so a setter runs, and a
  * write the object refuses throws, prefixed "Failed to set property".
@@ -324,6 +341,18 @@ export const safeSetProperty = (target: unknown, key: unknown, value: unknown): 
   } else {
     // For other types, try to convert to string
     propertyKey = String(key);
+  }
+
+  // A `Registry` reached as a value is written as any object is, an own
+  // property (`docs/backlog-retired.md` A50), but not over its own members. The
+  // evaluator reads a `Registry` that is a context, or a prior scope's, by
+  // calling its methods, and they read its fields, so a write there could break
+  // or redirect a later read of a name (`docs/backlog-retired.md` A60). By
+  // class, whether or not the evaluator reads that `Registry`, and on the
+  // converted key, so a key that converts to a field's name is refused too. The
+  // name is asked first: `instanceof` calls a proxy's `getPrototypeOf` trap.
+  if (isRegistryMember(propertyKey) && target instanceof Registry) {
+    throw new Error(`Write to a registry's own member "${String(propertyKey)}" is blocked`);
   }
 
   // An assignment, after every refusal above - not a definition. Up to 0.9.x

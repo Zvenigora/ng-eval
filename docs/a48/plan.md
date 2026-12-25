@@ -25,7 +25,7 @@ review, at the maintainer's decision; step 4's review's three findings corrected
 Revision 4 — step 4, A51 fixed: § 4's table gives step 4's files and its +52; step 3's
 review's two Important points are stated and pinned, the original as a prior scope's `thisArg`
 written through its map, kept as A50's fix, and a `Registry` `thisArg` that is not the original
-unchanged; [A60](../backlog.md#a60) opened for the `Registry` whose methods a write shadows, at the
+unchanged; [A60](../backlog-retired.md#a60) opened for the `Registry` whose methods a write shadows, at the
 maintainer's decision; step 3's section corrected (§ 4, Steps 3 and 4). Revision 3 — step 3, A50 fixed: § 4's table gives step 3's files and its +48, the write's test is by the receiver's origin, step 2's
 get-only proxy break, measured wider than recorded, is stated, and [A59](../backlog.md#a59) opened for
 it and step 2's two traps, at the maintainer's decision (§ 4, Step 3; § 7). Revision 2 — step 2, A55
@@ -261,7 +261,7 @@ supersede supplement 5's. Supplements 2 to 6's step 1 patches are superseded.
 - **D4. A51: refused in `safeSetProperty`** (P51), after the policy and the right side, as P-1 asks;
   `ns.n.k = 7` still writes. Its message, `Write to an evaluation scope is blocked`, names its layer
   ([SR18](../standing-rules.md#sr18)). By class, an `EvalScope`; a host `Registry` whose methods a
-  member write shadows is not covered, and is [A60](../backlog.md#a60) (decided in step 4).
+  member write shadows is not covered, and is [A60](../backlog-retired.md#a60) (decided in step 4).
 - **D5. A49: a documented limit, no code.** How many times a context getter or a lookup is called is not
   part of the contract. A fix needs a presence test on `EvalContext`, a published class, for a cost no
   consumer has reported. The README's "Two kinds of read remain beyond JavaScript's" passage (three until step 2) stated
@@ -876,7 +876,7 @@ Q10 is a new row, so supplement 7 re-measures every probe's red set with it in p
   0.15.1 and 0dc9c15 give the same 168 rows, and P51 and the step's tree the same. P51 moves the
   `A51` rows only, and the `A59` counts by one.
 - **The maintainer's decisions** (2026-11-06): the `Registry` whose methods a member write shadows,
-  A51's *Related*, is not covered by D4's refusal and is opened as [A60](../backlog.md#a60), not
+  A51's *Related*, is not covered by D4's refusal and is opened as [A60](../backlog-retired.md#a60), not
   fixed: refusing a write to a `Registry` reached as a value would reverse step 3's `self` rows. The
   extra `getPrototypeOf` call P51's `instanceof` makes on a proxy target is recorded in
   [A59](../backlog.md#a59), with step 3's, and P51 is kept.
@@ -902,7 +902,7 @@ Q10 is a new row, so supplement 7 re-measures every probe's red set with it in p
   4. **This document's errors in Step 3**: the duplicated sentence after "On 0dc9c15's code" is
      removed; its Outcome said "supplement 11's first placement" for supplement 10's; and the commit
      named "Probes P3-1..P3-11" where P3-12 ran too, which the Outcome now records.
-  5. **The shadowing case** is [A60](../backlog.md#a60), above; A51's *Related* paragraph moves
+  5. **The shadowing case** is [A60](../backlog-retired.md#a60), above; A51's *Related* paragraph moves
      there.
 - **A51's entry corrected** ([SR4](../standing-rules.md#sr4)): "a prior scope is never reachable as
   one" holds for the scope, not for its `thisArg`, which `this.k = v` reaches (A56); measured on the

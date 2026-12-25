@@ -320,7 +320,8 @@ export const evaluateMember = (node: MemberExpression, st: EvalState, callback: 
  *
  * The third slot is the receiver's origin, as `evaluateMember`'s fourth is:
  * true when the context branch chose it, so that a `Registry` the host holds
- * in its own data, even the original itself, is written as any object is.
+ * in its own data, even the original itself, is written as any object is, but
+ * for the class's own members (`docs/backlog-retired.md` A60).
  */
 export const resolveMemberTarget = (node: MemberExpression, st: EvalState, callback: walk.WalkerCallback<EvalState>): [unknown, unknown, boolean] => {
 
@@ -407,7 +408,8 @@ export const resolveMemberTarget = (node: MemberExpression, st: EvalState, callb
  * on the instance is never read back (`docs/backlog-retired.md` A50). Anything
  * else is `safeSetProperty`'s, a `Registry` reached as a value included, even
  * the original, which the host may hold in its own data: that path reads it as
- * an object, so it is written as one, consistent with itself as before.
+ * an object, so it is written as one, consistent with itself as before; the
+ * class's own members are refused there (`docs/backlog-retired.md` A60).
  *
  * That branch bypasses `safeSetProperty`, so it refuses a blocked name itself,
  * with the same message. It stands behind the callers' own refusals: for `=`

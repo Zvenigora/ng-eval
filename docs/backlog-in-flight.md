@@ -7,11 +7,20 @@ This was the "Work in flight" section of `backlog.md` until 2026-11-15. It moved
 that the register's preamble and its entries are read without it. Only its links to the live
 entries changed, from `#a56` to `backlog.md#a56`.
 
+**The backlog batch for `eval-core` 0.16.5**, chosen at the Phase 15 plan's boundary
+([SR48](standing-rules.md#sr48)), runs without a plan. ma60b, its first fix commit, opened no entry
+and fixed [A60](backlog-retired.md#a60): a member write to one of `Registry`'s own members, its
+methods and its instances' fields, is refused on any `Registry`, where on one the evaluator reads as
+a context it could break a later read of a name, or choose its answer. A native writer the host
+places in the context can still write them, by the maintainer's decision. Its first cut, ma60a, was
+not committed: its code review measured a CHANGELOG sentence to be false. [A61](backlog.md#a61)
+follows, its own commit.
+
 **The [Phase 15 plan](eval-rules/phase-15-plan.md) is complete**, at Revision 1, steps 1 to 8:
 `@zvenigora/ng-eval-rules` 0.4.0, the `/signals` entry point, published 2026-12-25. No step fixed an
 entry or opened one, and no entry in the register sent work to this phase. At the plan's boundary,
 step 8 records the batch the maintainer chose ([SR48](standing-rules.md#sr48)):
-[A60](backlog.md#a60) and [A61](backlog.md#a61), each `eval-core`'s, for one patch of it.
+[A60](backlog-retired.md#a60) and [A61](backlog.md#a61), each `eval-core`'s, for one patch of it.
 
 **The backlog batch for `eval-core` 0.16.4**, chosen at the Phase 14 plan's boundary
 ([SR48](standing-rules.md#sr48)), ran without a plan and is complete. ma54c (dba7303), its first fix
@@ -224,7 +233,7 @@ documented limit in step 5, the downstream rows and [F29](backlog-retired.md#f29
 timing in step 7, and the release in step 8: `eval-core` 0.16.0, a minor by behaviour, with
 `eval-signals` 0.9.0 and `eval-forms` 0.9.0, released together, tagged annotated at 7d9d488 and
 published 2026-11-08. Step 1 opened A55, [A56](backlog.md#a56), [A57](backlog.md#a57) and [A58](backlog.md#a58); step 3 opened
-[A59](backlog.md#a59), step 4 [A60](backlog.md#a60) and step 5 [A61](backlog.md#a61). Step 8's review stopped its commit four
+[A59](backlog.md#a59), step 4 [A60](backlog-retired.md#a60) and step 5 [A61](backlog.md#a61). Step 8's review stopped its commit four
 times, each on a shipped sentence false on a path it names, and the fifth placement landed. Step 9
 recorded the publish and opened [F31](backlog-retired.md#f31), from step 8's last review: no row
 witnesses A55 at
