@@ -8,17 +8,18 @@ that the register's preamble and its entries are read without it. Only its links
 entries changed, from `#a56` to `backlog.md#a56`.
 
 **The backlog batch for `eval-core` 0.16.5**, chosen at the Phase 15 plan's boundary
-([SR48](standing-rules.md#sr48)), runs without a plan. ma60b, its first fix commit, opened no entry
-and fixed [A60](backlog-retired.md#a60): a member write to one of `Registry`'s own members, its
-methods and its instances' fields, is refused on any `Registry`, where on one the evaluator reads as
-a context it could break a later read of a name, or choose its answer. A native writer the host
-places in the context can still write them, by the maintainer's decision. Its first cut, ma60a, was
-not committed: its code review measured a CHANGELOG sentence to be false. ma61b, its second and
-last, opened no entry and fixed [A61](backlog-retired.md#a61): a built-in writer, `Object.assign` or
-`Reflect.set`, which the expression calls on an `EvalScope` the host placed in the context, is
-refused as one called on a context is, and `Reflect.set` is asked about its fourth argument too. Its
-first cut, ma61a, was not committed: its code review measured that call to write a scope past the
-check. The release commit follows.
+([SR48](standing-rules.md#sr48)), runs without a plan. ma60b (b1555ad), its first fix commit, opened
+no entry and fixed [A60](backlog-retired.md#a60): a member write to one of `Registry`'s own members,
+its methods and its instances' fields, is refused on any `Registry`, where on one the evaluator
+reads as a context it could break a later read of a name, or choose its answer. A native writer the
+host places in the context can still write them, by the maintainer's decision. Its first cut, ma60a,
+was not committed: its code review measured a CHANGELOG sentence to be false. ma61b (0491fc2), its
+second and last, opened no entry and fixed [A61](backlog-retired.md#a61): a built-in writer,
+`Object.assign` or `Reflect.set`, which the expression calls on an `EvalScope` the host placed in
+the context, is refused as one called on a context is, and `Reflect.set` is asked about its fourth
+argument too. Its first cut, ma61a, was not committed: its code review measured that call to write a
+scope past the check. mc165a, the release commit, released both fixes as `eval-core` 0.16.5, a
+patch, pending publish; the record waits on the publish.
 
 **The [Phase 15 plan](eval-rules/phase-15-plan.md) is complete**, at Revision 1, steps 1 to 8:
 `@zvenigora/ng-eval-rules` 0.4.0, the `/signals` entry point, published 2026-12-25. No step fixed an

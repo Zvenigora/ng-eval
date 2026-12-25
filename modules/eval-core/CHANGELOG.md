@@ -12,6 +12,17 @@ Versions 0.1.104–0.1.107 are on npm without entries here.
 
 ## [Unreleased]
 
+---
+
+## [0.16.5] - 2026-12-25
+
+**A patch that refuses two kinds of write that 0.16.4 let through**: a member write over a
+`Registry`'s own members, [A60](../../docs/backlog-retired.md#a60), and a native writer called on an
+`EvalScope`, [A61](../../docs/backlog-retired.md#a61). Each needs a host that places a `Registry`,
+or an `EvalScope`, within an expression's reach. No exported symbol changes shape: the types are
+0.16.4's. `eval-signals`, `eval-forms`, `eval-rules` and `eval-template` take it through their
+`eval-core` ranges and do not release.
+
 ### Fixed
 - **An expression could replace the members of a `Registry` the evaluator reads.** Over a context
   that is a `Registry`, which the host also holds in its own data as `self`, `self.get = 1` made a
