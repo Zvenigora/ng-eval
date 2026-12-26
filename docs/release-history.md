@@ -151,7 +151,7 @@ unrelated subjects.
 
 ## Plans written and not released
 
-Phase 16's is active, step 1 done.
+Phase 16's is active, steps 1 and 2 done.
 
 - [`eval-rules/phase-16-plan.md`](eval-rules/phase-16-plan.md) — Phase 16,
   `@zvenigora/ng-eval-rules` 0.5.0: active.

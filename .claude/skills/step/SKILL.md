@@ -27,9 +27,9 @@ move in no step ([SR10](../../../docs/standing-rules.md#sr10)), and each step's 
 counts.
 
 **The plan's § 0 is P-1, which is [SR51](../../../docs/standing-rules.md#sr51)**: where the design
-leaves a reading open, 0.5.0 ships the stricter one, and each use is marked P-1. Its § 8 holds Q1 to
-Q3, put to the maintainer at the gates of steps 4 (Q1) and 2 (Q2 and Q3): a step that meets one
-stops at its gate with the question and its recommendation. A file under `apps/demo`, in step 6 or
+leaves a reading open, 0.5.0 ships the stricter one, and each use is marked P-1. Its § 8 holds one
+open question, Q1, put to the maintainer at the gate of step 4, which stops there with the question
+and its recommendation; Q2 and Q3 are decided, D8 and D9. A file under `apps/demo`, in step 6 or
 in any other commit, runs the demo's process, [SR49](../../../docs/standing-rules.md#sr49), and a
 cited build of it starts from a deleted `.angular` ([SR50](../../../docs/standing-rules.md#sr50)). A
 one-commit item or a batch is not a step of this plan: its exit criteria are in its prompt

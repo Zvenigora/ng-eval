@@ -1,4 +1,13 @@
-import { EvalState, call, createDependencyTracker, type EvalContext } from '@zvenigora/ng-eval-core';
+import {
+  EvalState,
+  call,
+  compile,
+  createDependencyTracker,
+  defaultParserOptions,
+  parse,
+  type EvalContext,
+  type stateCallback,
+} from '@zvenigora/ng-eval-core';
 import {
   compiledRuleInternals,
   type CompiledExpression,
@@ -10,10 +19,13 @@ import { matchesPattern } from './pattern';
 import { checkFacts, createRuleContext, describeShape } from './rule-context';
 import type { RuleEffect, RuleInput, RuleResult, RuleStatus } from './rule-result';
 import type { RuleTrace, RuleTraceEntry } from './rule-trace';
+import { type Settled, type Steps, runAsync, runSync, signalOf } from './run-steps';
 
 /**
  * `evaluateRule` and `evaluateInit`: the Phase 12 plan's § 3.5, each numbered
- * line of which a row of `evaluate-rule.spec.ts` holds.
+ * line of which a row of `evaluate-rule.spec.ts` holds; and
+ * `evaluateRuleAsync`, the same run with its waits (the Phase 16 plan's R1 to
+ * R5, R15 and R16), whose rows are in `evaluate-rule-async.spec.ts`.
  */
 
 const INPUT_KEYS: ReadonlySet<string> = new Set(['facts', 'event', 'functions', 'run']);
@@ -41,6 +53,49 @@ class RuleRunError extends Error {
       Object.defineProperty(this, 'cause', { value: cause, configurable: true, writable: true });
     }
   }
+}
+
+/** Thrown inside a run whose signal aborted, and caught by it: no host code sees one. */
+class RunCancelled {
+  constructor(readonly reason: unknown) {}
+}
+
+/**
+ * Refuses a rule with an `await` where the run cannot wait: nothing of it
+ * runs. An inactive rule is not refused, as it runs nothing.
+ */
+export const refuseAwaits = (internals: CompiledRuleInternals, caller: string, instead: string): void => {
+  if (internals.active && internals.awaits) {
+    throw new TypeError(
+      `${caller} waits for nothing, and a calculation of the rule ${JSON.stringify(internals.id)} is an await: ` +
+      `${instead} runs it.`
+    );
+  }
+};
+
+/** `settled()`, compiled once, at the first wait that needs it. */
+let settledCall: stateCallback | undefined;
+
+/**
+ * What a wait gave, handed back through a walk of its own, as the result of a
+ * call: what `eval-core` refuses there, `eval` for one, it then refuses here
+ * too, with the same error (the Phase 16 plan's R4). A value that arrives in a
+ * promise is otherwise seen by no walk before a later field reads it.
+ */
+const throughWalk = (value: unknown): unknown => {
+  settledCall ??= compile(parse('settled()', { ...defaultParserOptions }) as Parameters<typeof compile>[0]);
+  const context = createRuleContext({});
+  context.push({ settled: () => value });
+  return call(settledCall, EvalState.fromContext(context, { maxTraceItems: 0 }));
+};
+
+/** What a field gave, or what it threw. */
+type Outcome = { readonly value: unknown } | { readonly error: unknown };
+
+/** One field's walk: how it ended, and its trace entry but for that. */
+interface Walked {
+  readonly outcome: Outcome;
+  readonly entry: (outcome: Outcome) => RuleTraceEntry;
 }
 
 /**
@@ -194,7 +249,8 @@ class Run {
   constructor(
     private readonly internals: CompiledRuleInternals,
     input: CheckedInput,
-    error?: OnErrorValue
+    error?: OnErrorValue,
+    private readonly signal?: AbortSignal
   ) {
     this.context = createRuleContext(input.facts);
     // § 3.5 line 3: one pushed scope holding `calc`, `event`, `run`, the host's
@@ -239,11 +295,10 @@ class Run {
    * of the scope stack to the run's depth, since a host function can strand a
    * scope (finding 22). A state per field is what makes a `calc` value
    * replaceable and not mutable (finding 16). The trace `eval-core` records
-   * on every state is kept only under `debug` (finding 23). A value that is
-   * an instance of `Promise` fails the run (§ 8 q14).
+   * on every state is kept only under `debug` (finding 23).
    *
-   * Its trace entry (§ 3.6) is written in the `finally`, so a field that
-   * throws has one too: one clock read for `at`, and, under the rule's `debug`
+   * Its trace entry (§ 3.6) is made for a field that throws too, and written
+   * by the caller, once the field has ended: one clock read for `at`, and, under the rule's `debug`
    * only, one dependency tracker on the field's state, installed before the
    * walk, for the names it read (finding 19; step 5's timing, 12.5e), and
    * removed as the walk ends, before the entry: a function the
@@ -252,40 +307,40 @@ class Run {
    * is copied, not frozen in place, for the same reason: that later walk
    * pushes to that array.
    */
-  field(expression: CompiledExpression): unknown {
+  private walk(expression: CompiledExpression): Walked {
     const at = performance.now() - this.start;
     const debug = this.internals.debug;
     const state = EvalState.fromContext(this.context, debug ? {} : { maxTraceItems: 0 });
     const tracker = debug ? createDependencyTracker() : undefined;
     const off = tracker?.install(state.hooks);
-    let value: unknown;
-    let outcome: { readonly value: unknown } | { readonly error: unknown } | undefined;
+    let outcome: Outcome;
     try {
-      value = call(expression.run, state);
-      outcome = { value };
+      outcome = { value: call(expression.run, state) };
     } catch (thrown) {
       outcome = { error: thrown };
-      throw thrown;
-    } finally {
-      off?.();
-      while (this.context.scopes.length > this.fieldDepth) {
-        this.context.pop();
-      }
-      this.entries.push(
-        Object.freeze({
-          kind: 'field' as const,
-          path: expression.path,
-          ...outcome,
-          at,
-          ...(tracker
-            ? {
-                namesRead: Object.freeze([...tracker.dependencies]),
-                evalTrace: Object.freeze(Array.from(state.result.trace)),
-                evalTraceTruncated: state.result.traceTruncated,
-              }
-            : {}),
-        })
-      );
+    }
+    off?.();
+    while (this.context.scopes.length > this.fieldDepth) {
+      this.context.pop();
+    }
+    const read = tracker
+      ? {
+          namesRead: Object.freeze([...tracker.dependencies]),
+          evalTrace: Object.freeze(Array.from(state.result.trace)),
+          evalTraceTruncated: state.result.traceTruncated,
+        }
+      : undefined;
+    return {
+      outcome,
+      entry: (ended) => Object.freeze({ kind: 'field' as const, path: expression.path, ...ended, at, ...read }),
+    };
+  }
+
+  /** Writes a field's entry, and gives its value, or throws what it threw or was refused with. */
+  private ended(expression: CompiledExpression, walked: Walked, outcome: Outcome): unknown {
+    this.entries.push(walked.entry(outcome));
+    if ('error' in outcome) {
+      throw outcome.error;
     }
     // By identity, not depth alone: a host function that pops and pushes
     // leaves the depth as it was and the rule's scope gone. `asArray` lists
@@ -296,9 +351,20 @@ class Run {
         `The field ${expression.path} popped the rule's own scope: a host function popped below the depth it was called at.`
       );
     }
+    return outcome.value;
+  }
+
+  /**
+   * A field the run does not wait for. A value that is an instance of
+   * `Promise` fails the run (§ 8 q14; the Phase 16 plan's R3).
+   */
+  field(expression: CompiledExpression): unknown {
+    const walked = this.walk(expression);
+    const value = this.ended(expression, walked, walked.outcome);
     if (value instanceof Promise) {
       throw new RuleRunError(
-        `The field ${expression.path} gave a Promise: this release does not await a field's value.`,
+        `The field ${expression.path} gave a Promise, and a run waits only for a calculation whose whole value is ` +
+        `an await, compiled under asyncCalculations.`,
         value
       );
     }
@@ -306,15 +372,51 @@ class Run {
   }
 
   /**
-   * § 3.5 lines 6 to 8: the step list, in order. A `'matched'` entry's path
-   * (§ 3.6) is the case's own, which `compileRule` gave it.
+   * A calculation whose value is an `await`: the walk gives the operand, the
+   * driver waits for it, and the entry is written when the wait has ended.
+   * What was awaited is given as it is, not copied, and not searched for
+   * promises (the Phase 16 plan's R4 and R16).
    */
-  steps(): void {
+  private *awaited(expression: CompiledExpression): Steps<unknown> {
+    const walked = this.walk(expression);
+    if ('error' in walked.outcome) {
+      return this.ended(expression, walked, walked.outcome);
+    }
+    const settled: Settled = yield walked.outcome.value;
+    if ('cancelled' in settled) {
+      this.entries.push(walked.entry({ error: settled.cancelled }));
+      throw new RunCancelled(settled.cancelled);
+    }
+    let outcome: Outcome = settled;
+    if ('value' in settled) {
+      try {
+        outcome = { value: throughWalk(settled.value) };
+      } catch (refused) {
+        outcome = { error: refused };
+      }
+    }
+    return this.ended(expression, walked, outcome);
+  }
+
+  /** Ends the run when its signal has aborted. */
+  heed(): void {
+    if (this.signal?.aborted) {
+      throw new RunCancelled(this.signal.reason);
+    }
+  }
+
+  /**
+   * § 3.5 lines 6 to 8: the step list, in order. A `'matched'` entry's path
+   * (§ 3.6) is the case's own, which `compileRule` gave it. The signal is
+   * read after each calculation (the Phase 16 plan's R11).
+   */
+  *steps(): Steps<void> {
     for (const step of this.internals.steps) {
       switch (step.kind) {
         case 'assign':
           if (step.when === undefined || this.field(step.when)) {
-            this.calc[step.name] = this.field(step.value);
+            this.calc[step.name] = step.value.awaits ? yield* this.awaited(step.value) : this.field(step.value);
+            this.heed();
           } else {
             this.entries.push(Object.freeze({ kind: 'skipped' as const, path: step.value.path }));
           }
@@ -380,12 +482,25 @@ class Run {
  * `match` reads the facts before line 10's rule begins, so a throw from the
  * facts themselves, a getter or a `Proxy`'s trap, is the caller's and is
  * thrown, as line 2's are; from `when` on, a throw gives `'failed'`, the
- * `error`, and an empty effect list.
+ * `error`, and an empty effect list. A signal that has aborted gives
+ * `'cancelled'`, its `reason` the `error`, and an empty effect list: it is
+ * read before the filter, where `steps` reads it, and where the run would
+ * fail, so that what a host throws because of the signal is not a failure.
  */
-const run = (internals: CompiledRuleInternals, input: CheckedInput, body: (run: Run) => void): RuleResult => {
-  const state = new Run(internals, input);
+const run = function* (
+  internals: CompiledRuleInternals,
+  input: CheckedInput,
+  body: (run: Run) => Steps<void> | void,
+  signal?: AbortSignal
+): Steps<RuleResult> {
+  const state = new Run(internals, input, undefined, signal);
   const trace = (): RuleTrace => traceOf(internals.id, state.entries);
+  const cancelled = (reason: unknown): RuleResult =>
+    result('cancelled', state.calc, state.labels, [], nothing(), trace(), { thrown: reason });
   try {
+    if (signal?.aborted) {
+      return cancelled(signal.reason);
+    }
     if (internals.filter.match !== undefined && !matchesPattern(internals.filter.match, input.facts)) {
       return result('skipped', state.calc, state.labels, [], nothing(), trace());
     }
@@ -393,8 +508,17 @@ const run = (internals: CompiledRuleInternals, input: CheckedInput, body: (run: 
       if (internals.filter.when !== undefined && !state.field(internals.filter.when)) {
         return result('skipped', state.calc, state.labels, [], nothing(), trace());
       }
-      body(state);
+      const waits = body(state);
+      if (waits !== undefined) {
+        yield* waits;
+      }
     } catch (thrown) {
+      if (thrown instanceof RunCancelled) {
+        return cancelled(thrown.reason);
+      }
+      if (signal?.aborted) {
+        return cancelled(signal.reason);
+      }
       return result('failed', state.calc, state.labels, [], nothing(), trace(), { thrown });
     }
     return result('completed', state.calc, state.labels, state.effects, state.exports, trace());
@@ -426,6 +550,15 @@ export const evaluateOnError = (rule: CompiledRule, input: CheckedInput, error: 
   }
 };
 
+/** `evaluateRule`'s run: the steps, then the exports. */
+const ruleBody = function* (state: Run): Steps<void> {
+  yield* state.steps();
+  state.exportValues();
+};
+
+const inactive = (internals: CompiledRuleInternals): RuleResult =>
+  result('inactive', nothing(), nothing(), [], nothing(), traceOf(internals.id, []));
+
 /**
  * Evaluates a rule `compileRule` accepted, against facts, and records its
  * effects without performing them (§ 3.5).
@@ -436,7 +569,8 @@ export const evaluateOnError = (rule: CompiledRule, input: CheckedInput, error: 
  * @returns the run's status, its calculations and labels, its effects in
  *   order, its exports, its trace, and the error a failed run threw
  * @throws TypeError for a rule `compileRule` did not return; and, for an
- *   active rule, before any field runs, for an input that is `null`, an array
+ *   active rule, before any field runs, for a rule with a calculation that is
+ *   an `await`, which {@link evaluateRuleAsync} runs; for an input that is `null`, an array
  *   or not an object, an own key of the input `RuleInput` does not name, a
  *   field the input inherits, facts
  *   that are not a plain object, `functions` that is an array or not an object,
@@ -450,18 +584,63 @@ export const evaluateOnError = (rule: CompiledRule, input: CheckedInput, error: 
 export const evaluateRule = (rule: CompiledRule, input: RuleInput): RuleResult => {
   const internals = internalsOf(rule, 'evaluateRule');
   if (!internals.active) {
-    return result('inactive', nothing(), nothing(), [], nothing(), traceOf(internals.id, []));
+    return inactive(internals);
   }
-  return run(internals, checkInput(internals, input, 'evaluateRule'), (state) => {
-    state.steps();
-    state.exportValues();
-  });
+  refuseAwaits(internals, 'evaluateRule', 'evaluateRuleAsync');
+  return runSync(run(internals, checkInput(internals, input, 'evaluateRule'), ruleBody));
+};
+
+/**
+ * Evaluates a rule as {@link evaluateRule} does, and waits for each
+ * calculation whose whole `value` is an `await`, which `compileRule` takes
+ * under `asyncCalculations`: the fields after it run once it has settled, one
+ * after another, in the rule's order. A rule with no `await` runs too.
+ *
+ * The run starts before this returns. While it waits, the facts are the
+ * host's own object, not a copy: a later field reads what the host has changed
+ * in it since.
+ *
+ * The operand's value is waited for with an `await` of JavaScript's: a promise
+ * or a thenable gives its value, and a value that is neither is given as it
+ * is. A rejection fails the run, what it was rejected with the result's
+ * `error`; and so does a value `eval-core` refuses as the result of a call,
+ * `eval` among them. A run that would fail once its signal has aborted is
+ * cancelled instead.
+ *
+ * @param rule what `compileRule` returned as `rule`
+ * @param input as {@link evaluateRule} takes it
+ * @param options `signal`, an `AbortSignal`, which cancels the run: it is read
+ *   before the run, after each calculation whose `value` ran, while an `await`
+ *   is waited for, and where the run would fail. A cancelled run's status is
+ *   `'cancelled'`, its `error` the signal's `reason`, and it has no effect and
+ *   no export; what a declared function has started goes on. A run that waits is ended at once, and a field that is
+ *   running is not. For a timeout, `AbortSignal.timeout(ms)`
+ * @returns a promise of the run's result, as {@link evaluateRule} gives it.
+ *   A failed and a cancelled run resolve it
+ * @throws TypeError at the call, not as a rejection, as {@link evaluateRule}
+ *   does for its rule and its input, but for a rule with an `await`; and for
+ *   options that are not a plain object, that hold another own key, or whose
+ *   `signal` is not an `AbortSignal`, an inactive rule's among them. Whatever
+ *   else {@link evaluateRule} throws is thrown at the call too
+ */
+export const evaluateRuleAsync = (
+  rule: CompiledRule,
+  input: RuleInput,
+  options?: { readonly signal?: AbortSignal }
+): Promise<RuleResult> => {
+  const internals = internalsOf(rule, 'evaluateRuleAsync');
+  const signal = signalOf(options, 'evaluateRuleAsync');
+  if (!internals.active) {
+    return Promise.resolve(inactive(internals));
+  }
+  return runAsync(run(internals, checkInput(internals, input, 'evaluateRuleAsync'), ruleBody, signal), signal);
 };
 
 /**
  * Runs a rule's `onInit` items: lines 1 to 5 of § 3.5, then the items in
  * order, under line 10's rule. Its result holds no calculation, no label and
- * no export.
+ * no export. No `onInit` item holds an `await`, so it runs those of a rule
+ * whose calculations do.
  *
  * @param rule what `compileRule` returned as `rule`
  * @param input the facts, the event, the declared functions' implementations,
@@ -476,7 +655,7 @@ export const evaluateRule = (rule: CompiledRule, input: RuleInput): RuleResult =
 export const evaluateInit = (rule: CompiledRule, input: RuleInput): RuleResult => {
   const internals = internalsOf(rule, 'evaluateInit');
   if (!internals.active) {
-    return result('inactive', nothing(), nothing(), [], nothing(), traceOf(internals.id, []));
+    return inactive(internals);
   }
-  return run(internals, checkInput(internals, input, 'evaluateInit'), (state) => state.init());
+  return runSync(run(internals, checkInput(internals, input, 'evaluateInit'), (state) => state.init()));
 };

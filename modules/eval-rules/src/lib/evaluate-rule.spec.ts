@@ -34,6 +34,10 @@ const failedWith = (
   expect(result.effects).toEqual([]);
 };
 
+const notAwaited = (path: string): string =>
+  `The field ${path} gave a Promise, and a run waits only for a calculation whose whole value is an await, ` +
+  `compiled under asyncCalculations.`;
+
 describe('evaluateRule, § 3.5 line 1: an inactive rule', () => {
   it("gives 'inactive', and runs nothing, the input's checks included", () => {
     let calls = 0;
@@ -1340,7 +1344,7 @@ describe('evaluateRule, § 3.5 line 10: a throw, or a promise, fails the run', (
     const rule = compiled({ id: 'r', calculations: [{ name: 'x', value: 'load()' }] }, { functions: ['load'] });
     failedWith(
       { rule, input: { facts: {}, functions: { load: () => Promise.resolve(1) } } },
-      "The field calculations[0].value gave a Promise: this release does not await a field's value."
+      notAwaited('calculations[0].value')
     );
   });
 
@@ -1356,7 +1360,7 @@ describe('evaluateRule, § 3.5 line 10: a throw, or a promise, fails the run', (
   it("fails a run whose field gives an async function's result, and one whose field gives a Promise subclass", () => {
     class Later<T> extends Promise<T> {}
     const rule = compiled({ id: 'r', calculations: [{ name: 'x', value: 'load()' }] }, { functions: ['load'] });
-    const message = "The field calculations[0].value gave a Promise: this release does not await a field's value.";
+    const message = notAwaited('calculations[0].value');
     failedWith({ rule, input: { facts: {}, functions: { load: async () => 1 } } }, message);
     failedWith({ rule, input: { facts: {}, functions: { load: () => Later.resolve(1) } } }, message);
   });
@@ -1365,7 +1369,7 @@ describe('evaluateRule, § 3.5 line 10: a throw, or a promise, fails the run', (
     const when = compiled({ id: 'r', filter: { when: 'load()' } }, { functions: ['load'] });
     failedWith(
       { rule: when, input: { facts: {}, functions: { load: () => Promise.resolve(true) } } },
-      "The field filter.when gave a Promise: this release does not await a field's value."
+      notAwaited('filter.when')
     );
     const decision = compiled(
       { id: 'r', decisions: [{ name: 'd', cases: [{ if: 'load()', value: 'a' }] }] },
@@ -1373,7 +1377,7 @@ describe('evaluateRule, § 3.5 line 10: a throw, or a promise, fails the run', (
     );
     failedWith(
       { rule: decision, input: { facts: {}, functions: { load: () => Promise.resolve(true) } } },
-      "The field decisions[0].cases[0].if gave a Promise: this release does not await a field's value."
+      notAwaited('decisions[0].cases[0].if')
     );
   });
 

@@ -218,8 +218,8 @@ describe('RuleRegistry: the compile options', () => {
     throwsExactly(
       () => new RuleRegistry({ compile: { caseInsensitive: true } as never }),
       Error,
-      'compileRule: unknown option "caseInsensitive". The options are statements, colonIdentifiers, functions and ' +
-        'effects. This release compares every name as written, and caseInsensitive is not supported.'
+      'compileRule: unknown option "caseInsensitive". The options are statements, colonIdentifiers, ' +
+        'asyncCalculations, functions and effects. This release compares every name as written, and caseInsensitive is not supported.'
     );
     throwsExactly(
       () => new RuleRegistry({ compile: { statements: 1 } as never }),

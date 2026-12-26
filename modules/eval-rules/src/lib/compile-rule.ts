@@ -138,6 +138,12 @@ export interface CompileRuleOptions {
   readonly statements?: boolean;
   /** `eval-core`'s colon-joined names, such as `Q1:1`. Default `false`. */
   readonly colonIdentifiers?: boolean;
+  /**
+   * An `await` as the whole `value` of a calculation, `await load(id)`, which
+   * `evaluateRuleAsync` waits for. Anywhere else an `await` is a problem, with
+   * the option as without it. Default `false`.
+   */
+  readonly asyncCalculations?: boolean;
   readonly functions?: readonly string[];
   /**
    * From each effect's name to its declaration (§ 8 q6). Every own key names
@@ -151,6 +157,8 @@ export interface CompiledExpression {
   readonly path: string;
   readonly text: string;
   readonly run: stateCallback;
+  /** The whole expression is an `await`: `run` gives its operand, which the run waits for. */
+  readonly awaits?: true;
 }
 
 /** A case's label: a string, a finite number or a boolean. */
@@ -186,6 +194,8 @@ export interface CompiledRuleInternals {
   readonly id: string;
   readonly active: boolean;
   readonly debug: boolean;
+  /** Some calculation's `value` is an `await`, so only an async run runs the rule. */
+  readonly awaits: boolean;
   readonly colonIdentifiers: boolean;
   readonly functions: readonly string[];
   readonly effects: readonly string[];
@@ -233,7 +243,7 @@ const OUTPUT_FIELDS = ['on', 'items'] as const;
 const ON_FIELDS = ['decision', 'is'] as const;
 const EXPORT_FIELDS = ['name', 'value'] as const;
 
-const OPTIONS = ['statements', 'colonIdentifiers', 'functions', 'effects'] as const;
+const OPTIONS = ['statements', 'colonIdentifiers', 'asyncCalculations', 'functions', 'effects'] as const;
 
 /** A calculation's or a decision's name: `calc.<name>` parses under either parser. */
 const IDENTIFIER = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
@@ -282,9 +292,19 @@ export const compileRule = (rule: unknown, options?: CompileRuleOptions): Compil
 export interface Settings {
   readonly statements: boolean;
   readonly colonIdentifiers: boolean;
+  readonly asyncCalculations: boolean;
   readonly functions: readonly string[];
   readonly effects: readonly string[];
 }
+
+/** The settings of a compile given no options. */
+const NO_OPTIONS: Settings = {
+  statements: false,
+  colonIdentifiers: false,
+  asyncCalculations: false,
+  functions: [],
+  effects: [],
+};
 
 /**
  * `compileRule` past its options: checks a rule and compiles it with settings
@@ -341,7 +361,7 @@ export const compileGuard = (
 export const compileTriggers = (
   triggers: unknown
 ): { readonly problems: readonly RuleProblem[]; readonly triggers: CompiledRuleInternals['triggers'] } => {
-  const compiler = new RuleCompiler({ statements: false, colonIdentifiers: false, functions: [], effects: [] });
+  const compiler = new RuleCompiler(NO_OPTIONS);
   const compiled = compiler.nodeTriggers(triggers);
   return { problems: [...compiler.problems], triggers: compiled };
 };
@@ -369,7 +389,7 @@ export const readOptions = (
   keys?: Map<string, NonNullable<RuleEffectDeclaration['key']>>
 ): Settings => {
   if (options === undefined) {
-    return { statements: false, colonIdentifiers: false, functions: [], effects: [] };
+    return NO_OPTIONS;
   }
   if (!isPlainObject(options)) {
     throw new TypeError('compileRule: the options are an object');
@@ -378,14 +398,14 @@ export const readOptions = (
     if (typeof key !== 'string' || !(OPTIONS as readonly string[]).includes(key)) {
       throw new Error(
         `compileRule: unknown option "${String(key)}". The options are statements, colonIdentifiers, ` +
-        `functions and effects.` +
+        `asyncCalculations, functions and effects.` +
         (key === 'caseInsensitive'
           ? ' This release compares every name as written, and caseInsensitive is not supported.'
           : '')
       );
     }
   }
-  const flag = (key: 'statements' | 'colonIdentifiers'): boolean => {
+  const flag = (key: 'statements' | 'colonIdentifiers' | 'asyncCalculations'): boolean => {
     const value = options[key];
     if (value !== undefined && typeof value !== 'boolean') {
       throw new TypeError(`compileRule: the option ${key} is a boolean`);
@@ -429,6 +449,7 @@ export const readOptions = (
   return {
     statements: flag('statements'),
     colonIdentifiers: flag('colonIdentifiers'),
+    asyncCalculations: flag('asyncCalculations'),
     functions: [...functions],
     effects: names as string[],
   };
@@ -449,6 +470,10 @@ interface Site {
   readonly noRun?: 'onInit' | 'onError';
   /** A branch's guard, which reads `labels` and no `calc` (the Phase 14 plan's R8). */
   readonly guard?: boolean;
+  /** A calculation's `value`, which may be an `await` (the Phase 16 plan's R1). */
+  readonly awaitable?: boolean;
+  /** The one `await` this field may hold, its whole expression. */
+  readonly awaited?: AnyNode;
 }
 
 type Role = 'binding' | 'assignment target' | 'deleted' | 'value';
@@ -569,7 +594,7 @@ class RuleCompiler {
         : this.expression(own(entry, 'when'), { ...site, path: `${path}.when` });
       const value = own(entry, 'value') === undefined
         ? this.missing(`${path}.value`, 'A calculation has a value.')
-        : this.expression(own(entry, 'value'), { ...site, path: `${path}.value` });
+        : this.expression(own(entry, 'value'), { ...site, path: `${path}.value`, awaitable: true });
       const name = calculationNames[index];
       if (name !== undefined) {
         assigned.add(name);
@@ -613,6 +638,7 @@ class RuleCompiler {
       id: id as string,
       active: flags['active'] ?? true,
       debug: flags['debug'] ?? false,
+      awaits: steps.some((step) => step.kind === 'assign' && step.value.awaits === true),
       colonIdentifiers: this.settings.colonIdentifiers,
       functions: this.settings.functions,
       effects: this.settings.effects,
@@ -1154,8 +1180,11 @@ class RuleCompiler {
     return this.withinStack(site.path, () => this.checkExpression(program, text as string, site));
   }
 
-  private checkExpression(program: ProgramNode, text: string, site: Site): CompiledExpression | undefined {
+  private checkExpression(program: ProgramNode, text: string, given: Site): CompiledExpression | undefined {
     const before = this.problems.length;
+    const whole = given.awaitable && this.settings.asyncCalculations ? extractExpression(program) : undefined;
+    const awaits = whole?.type === 'AwaitExpression';
+    const site: Site = awaits ? { ...given, awaited: whole } : given;
     if (site.statements) {
       const unsupported = findUnsupportedStatement(program);
       if (unsupported !== undefined) {
@@ -1182,7 +1211,7 @@ class RuleCompiler {
     if (this.problems.length > before) {
       return undefined;
     }
-    return { path: site.path, text, run: compile(program) };
+    return { path: site.path, text, run: compile(program), ...(awaits ? { awaits } : {}) };
   }
 
   /** An effect item: one call of a declared effect, statements on or off (§ 8 q20). */
@@ -1339,7 +1368,14 @@ class RuleCompiler {
           );
           return;
         case 'AwaitExpression':
-          this.problem('async-expression', site.path, 'It holds an await, and this release runs no rule asynchronously.');
+          if (node !== site.awaited) {
+            this.problem(
+              'async-expression',
+              site.path,
+              'It holds an await, which is taken only as the whole value of a calculation, under the compile option ' +
+              'asyncCalculations.'
+            );
+          }
           return;
         case 'ImportExpression':
           this.problem('async-expression', site.path, 'It holds an import(…), which can only fail when it runs.');
@@ -1348,12 +1384,12 @@ class RuleCompiler {
         case 'FunctionExpression':
         case 'FunctionDeclaration':
           if (node.async) {
-            this.problem('async-expression', site.path, 'It holds an async function, and this release runs no rule asynchronously.');
+            this.problem('async-expression', site.path, 'It holds an async function, which this release takes in no rule.');
           }
           return;
         case 'ForOfStatement':
           if (node.await) {
-            this.problem('async-expression', site.path, 'It holds a for await, and this release runs no rule asynchronously.');
+            this.problem('async-expression', site.path, 'It holds a for await, which this release takes in no rule.');
           }
           return;
         case 'Identifier':

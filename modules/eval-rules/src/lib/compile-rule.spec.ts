@@ -60,7 +60,8 @@ const LABELS_ONLY = 'labels is read only by a branch\'s guard, as labels.<ruleId
 const KIND = (value: string): string =>
   `A rule's kind is 'rule', or absent, and ${value} is not: a sequence or a branch is loaded by a rule ` +
   'engine, not compiled by compileRule.';
-const AWAIT = 'It holds an await, and this release runs no rule asynchronously.';
+const AWAIT =
+  'It holds an await, which is taken only as the whole value of a calculation, under the compile option asyncCalculations.';
 const THIS = 'It reads this, which reaches the run\'s own bindings: write the name instead.';
 const ITEM = 'An effect item is one call of a declared effect, such as setValue(\'a\', 1), with ' +
   'statements on or off, and';
@@ -359,7 +360,7 @@ const REJECTIONS: readonly Rejection[] = [
   {
     title: 'an async arrow function with no await',
     rule: calc('(async () => 1)()'),
-    problem: p('async-expression', Y, 'It holds an async function, and this release runs no rule asynchronously.'),
+    problem: p('async-expression', Y, 'It holds an async function, which this release takes in no rule.'),
     valid: calc('(() => 1)()'),
   },
   {
@@ -1053,19 +1054,26 @@ describe('compileRule\'s options (§ 8 q21)', () => {
   it('throws for caseInsensitive, naming it and saying names are compared as written', () => {
     expect(() => compileRule(ORDER, { caseInsensitive: true } as CompileRuleOptions)).toThrow(
       'compileRule: unknown option "caseInsensitive". The options are statements, colonIdentifiers, ' +
-      'functions and effects. This release compares every name as written, and caseInsensitive is not supported.'
+      'asyncCalculations, functions and effects. This release compares every name as written, and caseInsensitive is not supported.'
     );
   });
 
   it('throws for maxIterations, naming it', () => {
     expect(() => compileRule(ORDER, { maxIterations: 10 } as CompileRuleOptions)).toThrow(
-      'compileRule: unknown option "maxIterations". The options are statements, colonIdentifiers, functions and effects.'
+      'compileRule: unknown option "maxIterations". The options are statements, colonIdentifiers, ' +
+        'asyncCalculations, functions and effects.'
     );
   });
 
-  it('does not throw for the four it defines', () => {
+  it('does not throw for the five it defines', () => {
     expect(
-      compileRule(ORDER, { statements: false, colonIdentifiers: false, functions: [], effects: {} }).ok
+      compileRule(ORDER, {
+        statements: false,
+        colonIdentifiers: false,
+        asyncCalculations: false,
+        functions: [],
+        effects: {},
+      }).ok
     ).toBe(true);
     // The rule the caseInsensitive row refuses, compiling with no options:
     // without the throw, the option would pass unread.
@@ -1088,6 +1096,7 @@ describe('compileRule\'s options (§ 8 q21)', () => {
     const cases: readonly (readonly [string, string])[] = [
       ['statements', 'compileRule: the option statements is a boolean'],
       ['colonIdentifiers', 'compileRule: the option colonIdentifiers is a boolean'],
+      ['asyncCalculations', 'compileRule: the option asyncCalculations is a boolean'],
       ['functions', 'compileRule: the option functions is an array of names'],
       ['effects', 'compileRule: the option effects is an object, from each name to its declaration'],
     ];
@@ -1100,11 +1109,13 @@ describe('compileRule\'s options (§ 8 q21)', () => {
 
   it('throws for an own option key it does not define, a symbol or a non-enumerable one (step 4 ninth review, M-1)', () => {
     expect(() => compileRule(ORDER, { [Symbol('s')]: 1 } as unknown as CompileRuleOptions)).toThrow(
-      'compileRule: unknown option "Symbol(s)". The options are statements, colonIdentifiers, functions and effects.'
+      'compileRule: unknown option "Symbol(s)". The options are statements, colonIdentifiers, ' +
+        'asyncCalculations, functions and effects.'
     );
     const hidden = Object.defineProperty({}, 'maxIterations', { value: 10, enumerable: false });
     expect(() => compileRule(ORDER, hidden as CompileRuleOptions)).toThrow(
-      'compileRule: unknown option "maxIterations". The options are statements, colonIdentifiers, functions and effects.'
+      'compileRule: unknown option "maxIterations". The options are statements, colonIdentifiers, ' +
+        'asyncCalculations, functions and effects.'
     );
   });
 

@@ -7,7 +7,8 @@ import type { EvalTraceItem } from '@zvenigora/ng-eval-core';
  * `rule` is the rule's `id`. `entries` holds one entry for each thing the run
  * reached, in the order it reached them: an inactive rule's trace has none, and
  * a failed run's holds the entries up to the failure, the entry of the field
- * that threw included. The trace and its arrays are frozen.
+ * that threw included. A cancelled run's holds the entries up to where it
+ * ended, the entry of an `await` it was waiting for included. The trace and its arrays are frozen.
  */
 export interface RuleTrace {
   readonly rule: string;
@@ -24,9 +25,12 @@ export interface RuleTrace {
  *
  * - `'field'`: a field the run evaluated. `value` is what it gave, and is
  *   absent when it threw; `error` is what it threw, and is absent when it gave
- *   a value. `at` is the time from the run's start to the field's start, in
+ *   a value. A calculation that is an `await` has one entry, written when the
+ *   wait has ended: its `value` is what the operand settled to, and its
+ *   `error` what it was rejected with, what `eval-core` threw as it refused the
+ *   value, or, for a wait the run's signal ended, the signal's `reason`. `at` is the time from the run's start to the field's start, in
  *   milliseconds, by `performance.now()`. Under the rule's `debug`, and only
- *   then: `namesRead`, what `eval-core`'s dependency tracker reports for the
+ *   then, and of its walk alone, not of a wait after it: `namesRead`, what `eval-core`'s dependency tracker reports for the
  *   field's own walk, in the order the field first read each name (for
  *   `customer.address.city` read from the facts, `customer`,
  *   `customer.address` and `customer.address.city`; for `missing + 1` over

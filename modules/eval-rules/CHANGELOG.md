@@ -8,6 +8,32 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+- **An `await` in a calculation.** Under `compileRule`'s new option `asyncCalculations`, off by
+  default, a calculation's `value` can be an `await` of one expression, `await load(id)`. It is
+  taken as the whole `value`, parentheses aside; an `await` anywhere else in a rule stays the
+  problem `async-expression`. `RuleRegistry` takes the option in its `compile`; `createRuleEngine`
+  does not define it.
+- **`evaluateRuleAsync(rule, input, { signal }?)`** runs a rule as `evaluateRule` does, waits for
+  each such calculation, one after another, and returns a promise of the `RuleResult`. A rejection
+  fails the run, with what it was rejected with as the result's `error`, and so does a value
+  `eval-core` refuses as the result of a call, such as `eval`; a run that would fail once its signal
+  has aborted is cancelled instead. The facts are not copied, so a field after a wait reads what the
+  host has changed in them since. What it does not take, it throws for at the call. For an active
+  rule with an `await`, `evaluateRule` and `runRuleTest` throw a `TypeError` that names the async
+  version; `evaluateInit` runs its `onInit` items.
+- **Cancellation.** `signal` is an `AbortSignal`, read before the run, after each calculation whose
+  `value` ran, while an `await` is waited for, and where the run would fail. A run it cancels has
+  the new `RuleStatus` `'cancelled'`, the signal's `reason` as its `error`, and no effect. For a
+  timeout, `AbortSignal.timeout(ms)`.
+- **`runRuleTestAsync(rule, test, functions?)`** runs a test through `evaluateRuleAsync`, and
+  returns a promise of what `runRuleTest` gives. It takes no signal.
+
+### Changed
+- Three messages. That of `async-expression`, for an `await`, an async function and a `for await`;
+  that of a run a `Promise` failed, which says how a run can wait; and that of an option
+  `compileRule` does not define, which lists `asyncCalculations`.
+
 ---
 
 ## [0.4.0] - 2026-12-25

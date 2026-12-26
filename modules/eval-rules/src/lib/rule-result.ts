@@ -10,11 +10,17 @@ import type { RuleTrace } from './rule-trace';
  * - `'completed'`: the run reached its end, nothing it ran failing it: a
  *   falsy `when` skips its field's `value`, a decision stops at its first
  *   match, and an `on` that does not match runs no item.
- * - `'failed'`: a field threw or gave a `Promise`, a strict decision matched
- *   no case, or a host function popped the rule's own scope; the result holds
- *   the `error`, and no effect. For a `Promise`, the error's `cause` is it.
+ * - `'failed'`: a field threw, gave a `Promise` the run does not wait for, or
+ *   is an `await` whose operand rejected; a strict decision matched no case; or
+ *   a host function popped the rule's own scope; and the run had no signal, or
+ *   one that had not aborted by then. The result holds the `error`, and no
+ *   effect. For a `Promise` not waited for, the error's `cause` is it.
+ * - `'cancelled'`: the signal `evaluateRuleAsync` was given had aborted where
+ *   the run reads it. The result holds the signal's `reason` as its `error`,
+ *   and no effect. `evaluateRule` and `evaluateInit`, which take no signal, do
+ *   not give it.
  */
-export type RuleStatus = 'inactive' | 'skipped' | 'completed' | 'failed';
+export type RuleStatus = 'inactive' | 'skipped' | 'completed' | 'failed' | 'cancelled';
 
 /**
  * One call of a declared effect, recorded and not performed: the effect's
@@ -27,7 +33,7 @@ export interface RuleEffect {
 }
 
 /**
- * What `evaluateRule` and `evaluateInit` take. `facts` is a plain object,
+ * What `evaluateRule`, `evaluateRuleAsync` and `evaluateInit` take. `facts` is a plain object,
  * whose prototype is this realm's `Object.prototype` (§ 8 q7); `event`, any
  * value, is what a rule reads as `event`; `functions` holds the
  * implementations of the functions `compileRule` was told of, by name, each
@@ -57,12 +63,13 @@ export interface RuleInput {
  * label by name, as far as the run went: an unmatched decision has none. Both
  * are frozen, with null prototypes. `effects` holds the recorded effect calls
  * in order, and is empty unless the run completed. `exports`, on every result
- * `evaluateRule` and `evaluateInit` give, holds, for a run of `evaluateRule`
- * that completed, each export's value by name, evaluated after the outputs,
+ * those three functions give, holds, for a run of `evaluateRule` or
+ * `evaluateRuleAsync` that completed, each export's value by name, evaluated after the outputs,
  * and is empty otherwise; it is frozen, with a null prototype. `trace` is the
  * {@link RuleTrace} of the run, on every status: an inactive rule's has no
- * entries, and a failed run's holds the entries up to the failure. `error` is
- * what a failed run threw, and absent otherwise.
+ * entries, and a failed or cancelled run's holds the entries up to where it
+ * ended. `error` is what a failed run threw, or the `reason` of the signal that
+ * cancelled a cancelled one, and absent otherwise.
  */
 export interface RuleResult {
   readonly status: RuleStatus;

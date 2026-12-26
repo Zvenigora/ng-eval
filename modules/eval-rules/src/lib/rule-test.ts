@@ -1,20 +1,22 @@
-import type { CompiledRule } from './compile-rule';
-import { evaluateRule, internalsOf } from './evaluate-rule';
+import type { CompiledRule, CompiledRuleInternals } from './compile-rule';
+import { evaluateRule, evaluateRuleAsync, internalsOf, refuseAwaits } from './evaluate-rule';
 import type { RuleDecisionCase } from './rule';
 import { describeShape } from './rule-context';
 import type { RuleEffect, RuleInput, RuleResult } from './rule-result';
 
 /**
  * `runRuleTest`: the Phase 12 plan's step 6, its shapes and 12.6b's decisions,
- * each of which a row of `rule-test.spec.ts` holds.
+ * each of which a row of `rule-test.spec.ts` holds; and `runRuleTestAsync`, the
+ * same over an async run (the Phase 16 plan's R15), whose rows are in
+ * `evaluate-rule-async.spec.ts`.
  */
 
 /**
  * A test of one rule, stored apart from it (the design's § 2.7): `ruleId`, the
  * `id` of the rule it tests; `given`, the input `evaluateRule` takes without
- * its functions, which `runRuleTest` takes as its third argument, and without
- * `run`, which a test does not give in this release (the Phase 14 plan's R15);
- * and `expect`, what the run gives. Any other own key of the test, of `given`
+ * its functions, which `runRuleTest` and `runRuleTestAsync` take as their third
+ * argument, and without `run`, which a test does not give in this release (the
+ * Phase 14 plan's R15); and `expect`, what the run gives. Any other own key of the test, of `given`
  * or of `expect` throws, a symbol or a non-enumerable one included, and so
  * does a field any of them inherits: a misspelt expectation would otherwise
  * pass.
@@ -53,7 +55,7 @@ export interface RuleTestDifference {
 }
 
 /**
- * What `runRuleTest` gives: whether the test passed, the run's result, and,
+ * What `runRuleTest` gives, and `runRuleTestAsync` a promise of: whether the test passed, the run's result, and,
  * when it did not pass, the first difference; `difference` is absent when it
  * passed. Frozen.
  */
@@ -63,7 +65,6 @@ export interface RuleTestResult {
   readonly difference?: RuleTestDifference;
 }
 
-const CALLER = 'runRuleTest';
 const TEST_KEYS: readonly string[] = ['ruleId', 'given', 'expect'];
 const GIVEN_KEYS: readonly string[] = ['facts', 'event'];
 const EXPECT_KEYS: readonly string[] = ['calc', 'labels', 'effects', 'skipped'];
@@ -85,6 +86,7 @@ const isRecord = (value: unknown): value is object =>
  * property, an own field whose value is `undefined` being absent.
  */
 const fieldsOf = (
+  caller: string,
   value: unknown,
   name: string,
   shape: string,
@@ -92,16 +94,16 @@ const fieldsOf = (
   hint: (key: string) => string
 ): Record<string, unknown> => {
   if (!isRecord(value)) {
-    throw new TypeError(`${CALLER} takes ${name} as an object, ${shape}: this is ${describeShape(value)}.`);
+    throw new TypeError(`${caller} takes ${name} as an object, ${shape}: this is ${describeShape(value)}.`);
   }
   for (const key of Reflect.ownKeys(value)) {
     if (typeof key !== 'string' || !keys.includes(key)) {
-      throw new TypeError(`${CALLER}'s ${name} has no field ${String(key)}: ${hint(String(key))}.`);
+      throw new TypeError(`${caller}'s ${name} has no field ${String(key)}: ${hint(String(key))}.`);
     }
   }
   for (const key of keys) {
     if (key in value && !Object.prototype.hasOwnProperty.call(value, key)) {
-      throw new TypeError(`${CALLER}'s ${name} inherits its field ${key}: give each field as an own property.`);
+      throw new TypeError(`${caller}'s ${name} inherits its field ${key}: give each field as an own property.`);
     }
   }
   const fields: Record<string, unknown> = {};
@@ -117,9 +119,15 @@ const fieldsOf = (
 };
 
 /** An optional field of `expect`, checked by its type alone: its contents are compared, not checked. */
-const checkExpectField = (fields: Record<string, unknown>, key: string, ok: boolean, what: string): void => {
+const checkExpectField = (
+  caller: string,
+  fields: Record<string, unknown>,
+  key: string,
+  ok: boolean,
+  what: string
+): void => {
   if (Object.prototype.hasOwnProperty.call(fields, key) && !ok) {
-    throw new TypeError(`${CALLER}'s expect.${key} is ${what}: this is ${describeShape(fields[key])}.`);
+    throw new TypeError(`${caller}'s expect.${key} is ${what}: this is ${describeShape(fields[key])}.`);
   }
 };
 
@@ -157,14 +165,16 @@ const compareNames = (
   expected: object,
   actual: object,
   path: string,
-  depth: number
+  depth: number,
+  caller: string
 ): RuleTestDifference | undefined => {
   for (const key of Object.keys(expected)) {
     const want = (expected as Record<string, unknown>)[key];
     if (!listed(actual, key)) {
       return difference(`${path}${segment(key)}`, { value: want }, undefined);
     }
-    const found = compareValues(want, (actual as Record<string, unknown>)[key], `${path}${segment(key)}`, depth + 1);
+    const at = `${path}${segment(key)}`;
+    const found = compareValues(want, (actual as Record<string, unknown>)[key], at, depth + 1, caller);
     if (found !== undefined) {
       return found;
     }
@@ -188,11 +198,12 @@ const compareValues = (
   expected: unknown,
   actual: unknown,
   path: string,
-  depth: number
+  depth: number,
+  caller: string
 ): RuleTestDifference | undefined => {
   if (depth > MAX_DEPTH) {
     throw new RangeError(
-      `${CALLER} compares values to a depth of ${MAX_DEPTH} below calc and effects: the test and the result both hold ${path}, deeper than that.`
+      `${caller} compares values to a depth of ${MAX_DEPTH} below calc and effects: the test and the result both hold ${path}, deeper than that.`
     );
   }
   if (Array.isArray(expected) && Array.isArray(actual)) {
@@ -205,7 +216,7 @@ const compareValues = (
       if (index >= expected.length) {
         return difference(at, undefined, { value: actual[index] });
       }
-      const found = compareValues(expected[index], actual[index], at, depth + 1);
+      const found = compareValues(expected[index], actual[index], at, depth + 1, caller);
       if (found !== undefined) {
         return found;
       }
@@ -213,7 +224,7 @@ const compareValues = (
     return undefined;
   }
   if (isRecord(expected) && isRecord(actual)) {
-    const found = compareNames(expected, actual, path, depth);
+    const found = compareNames(expected, actual, path, depth, caller);
     if (found !== undefined) {
       return found;
     }
@@ -228,7 +239,11 @@ const compareValues = (
 };
 
 /** The first difference, in the shapes' order: the status, `skipped`, `calc`, `labels`, then `effects`. */
-const compare = (expected: Record<string, unknown>, result: RuleResult): RuleTestDifference | undefined => {
+const compare = (
+  expected: Record<string, unknown>,
+  result: RuleResult,
+  caller: string
+): RuleTestDifference | undefined => {
   if (result.status === 'failed') {
     return Object.freeze({ path: 'status', message: 'The run failed, so the test fails.', actual: result.status });
   }
@@ -240,16 +255,60 @@ const compare = (expected: Record<string, unknown>, result: RuleResult): RuleTes
   }
   for (const key of ['calc', 'labels'] as const) {
     if (Object.prototype.hasOwnProperty.call(expected, key)) {
-      const found = compareNames(expected[key] as object, result[key], key, 0);
+      const found = compareNames(expected[key] as object, result[key], key, 0, caller);
       if (found !== undefined) {
         return found;
       }
     }
   }
   if (Object.prototype.hasOwnProperty.call(expected, 'effects')) {
-    return compareValues(expected['effects'], result.effects, 'effects', 0);
+    return compareValues(expected['effects'], result.effects, 'effects', 0, caller);
   }
   return undefined;
+};
+
+/**
+ * A test, checked, in the order `runRuleTest` documents: what it expects, and
+ * the input its run takes.
+ */
+const readTest = (
+  caller: string,
+  internals: CompiledRuleInternals,
+  test: unknown,
+  functions: RuleInput['functions']
+): { readonly expected: Record<string, unknown>; readonly input: RuleInput } => {
+  const fields = fieldsOf(caller, test, 'test', '{ ruleId, given, expect }', TEST_KEYS, () => 'it takes ruleId, given and expect');
+  const given = fieldsOf(caller, fields['given'], 'given', '{ facts, event? }', GIVEN_KEYS, (key) =>
+    key === 'functions'
+      ? `pass the functions as ${caller}'s third argument`
+      : 'it takes facts and event'
+  );
+  const expected = fieldsOf(caller, fields['expect'], 'expect', '{ calc?, labels?, effects?, skipped? }', EXPECT_KEYS, () =>
+    'it takes calc, labels, effects and skipped'
+  );
+  checkExpectField(caller, expected, 'calc', isRecord(expected['calc']), 'an object of values by name');
+  checkExpectField(caller, expected, 'labels', isRecord(expected['labels']), 'an object of labels by name');
+  checkExpectField(caller, expected, 'effects', Array.isArray(expected['effects']), 'an array of effects');
+  checkExpectField(caller, expected, 'skipped', typeof expected['skipped'] === 'boolean', 'a boolean');
+  const ruleId = fields['ruleId'];
+  if (ruleId !== internals.id) {
+    const named = typeof ruleId === 'string' ? JSON.stringify(ruleId) : describeShape(ruleId);
+    throw new TypeError(
+      `${caller} takes a test of the rule it is given: the test's ruleId is ${named}, and the rule's id is ${JSON.stringify(internals.id)}.`
+    );
+  }
+  const input = {
+    ...given,
+    ...(functions === undefined ? {} : { functions }),
+  } as unknown as RuleInput;
+  return { expected, input };
+};
+
+const verdict = (expected: Record<string, unknown>, result: RuleResult, caller: string): RuleTestResult => {
+  const found = compare(expected, result, caller);
+  return Object.freeze(
+    found === undefined ? { passed: true, result } : { passed: false, result, difference: found }
+  );
 };
 
 /**
@@ -274,7 +333,8 @@ const compare = (expected: Record<string, unknown>, result: RuleResult): RuleTes
  *   included, or inherits a field it defines; for an `expect` whose `calc` or
  *   `labels` is not an object, whose `effects` is not an array, or whose
  *   `skipped` is not a boolean; and for a test whose `ruleId` is not the rule's
- *   `id`, an `undefined` field being absent. What `evaluateRule` throws, and
+ *   `id`, an `undefined` field being absent; and for an active rule with a
+ *   calculation that is an `await`, which {@link runRuleTestAsync} runs. What `evaluateRule` throws, and
  *   what a value of the result throws as it is compared, passes through.
  * @throws RangeError where the comparison reaches a value the test and the
  *   result both hold at a depth over 100, a name of `calc` or an item of
@@ -285,34 +345,33 @@ export const runRuleTest = (
   test: RuleTest,
   functions?: RuleInput['functions']
 ): RuleTestResult => {
-  const internals = internalsOf(rule, CALLER);
-  const fields = fieldsOf(test, 'test', '{ ruleId, given, expect }', TEST_KEYS, () => 'it takes ruleId, given and expect');
-  const given = fieldsOf(fields['given'], 'given', '{ facts, event? }', GIVEN_KEYS, (key) =>
-    key === 'functions'
-      ? `pass the functions as ${CALLER}'s third argument`
-      : 'it takes facts and event'
-  );
-  const expected = fieldsOf(fields['expect'], 'expect', '{ calc?, labels?, effects?, skipped? }', EXPECT_KEYS, () =>
-    'it takes calc, labels, effects and skipped'
-  );
-  checkExpectField(expected, 'calc', isRecord(expected['calc']), 'an object of values by name');
-  checkExpectField(expected, 'labels', isRecord(expected['labels']), 'an object of labels by name');
-  checkExpectField(expected, 'effects', Array.isArray(expected['effects']), 'an array of effects');
-  checkExpectField(expected, 'skipped', typeof expected['skipped'] === 'boolean', 'a boolean');
-  const ruleId = fields['ruleId'];
-  if (ruleId !== internals.id) {
-    const named = typeof ruleId === 'string' ? JSON.stringify(ruleId) : describeShape(ruleId);
-    throw new TypeError(
-      `${CALLER} takes a test of the rule it is given: the test's ruleId is ${named}, and the rule's id is ${JSON.stringify(internals.id)}.`
-    );
-  }
-  const input = {
-    ...given,
-    ...(functions === undefined ? {} : { functions }),
-  } as unknown as RuleInput;
-  const result = evaluateRule(rule, input);
-  const found = compare(expected, result);
-  return Object.freeze(
-    found === undefined ? { passed: true, result } : { passed: false, result, difference: found }
-  );
+  const internals = internalsOf(rule, 'runRuleTest');
+  const { expected, input } = readTest('runRuleTest', internals, test, functions);
+  refuseAwaits(internals, 'runRuleTest', 'runRuleTestAsync');
+  return verdict(expected, evaluateRule(rule, input), 'runRuleTest');
+};
+
+/**
+ * Runs a test of a rule through `evaluateRuleAsync`, and compares as
+ * {@link runRuleTest} does, for a rule with a calculation that is an `await`,
+ * or for any other. It takes no signal.
+ *
+ * @param rule what `compileRule` returned as `rule`
+ * @param test as {@link runRuleTest} takes it
+ * @param functions the declared functions' implementations, by name
+ * @returns a promise of what {@link runRuleTest} returns. It is rejected with
+ *   what the comparison throws: the `RangeError` of a value too deep, or what
+ *   a value of the result throws as it is compared
+ * @throws TypeError at the call, not as a rejection, as {@link runRuleTest}
+ *   does, but for a rule with an `await`. What `evaluateRuleAsync` throws at
+ *   its call passes through
+ */
+export const runRuleTestAsync = (
+  rule: CompiledRule,
+  test: RuleTest,
+  functions?: RuleInput['functions']
+): Promise<RuleTestResult> => {
+  const internals = internalsOf(rule, 'runRuleTestAsync');
+  const { expected, input } = readTest('runRuleTestAsync', internals, test, functions);
+  return evaluateRuleAsync(rule, input).then((result) => verdict(expected, result, 'runRuleTestAsync'));
 };

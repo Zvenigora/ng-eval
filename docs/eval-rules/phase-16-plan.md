@@ -1,6 +1,6 @@
 # Phase 16 Plan — `@zvenigora/ng-eval-rules` 0.5.0, the async engine
 
-**Status: Revision 1, active: step 1 done, step 2 next.** Step 1 ran
+**Status: Revision 1, active: steps 1 and 2 done, step 3 next.** Step 1 ran
 [§ 1.3](#13-mechanism-questions-measured)'s measurements again on the maintainer's machine and made
 the plan active.
 
@@ -22,8 +22,8 @@ the reviewing chat's sandbox; step 1 ran them again on the maintainer's machine,
 and pinned the scripts, the bundles it brought and the output in the pack `m16-1a`
 ([SR47](../standing-rules.md#sr47)). No row's result changed.
 
-**Three questions are open**, in [§ 8](#8-questions), each put to the maintainer at the gate of the
-step that meets it. None blocks step 1.
+**One question is open**, Q1 in [§ 8](#8-questions), put to the maintainer at the gate of step 4.
+Q2 and Q3 were decided on 2026-12-25, before step 2 was written, and are D8 and D9.
 
 This phase ships **one release, `eval-rules` 0.5.0**, and no other package's. The main entry gains
 names, and `createRuleEngine` keeps the behaviour 0.4.0 published (D1). `/signals` does not change
@@ -127,8 +127,8 @@ the maintainer's machine. Step 1's commit body pins the scripts, the bundles and
 
 ## 2. Decisions — recorded, not reopened
 
-Decided by the maintainer on 2026-12-25, each as recommended, via two question cards. Each was put
-with its alternatives stated, and the cards' wording was Claude's.
+Decided by the maintainer on 2026-12-25, each as recommended, via three question cards, the third
+for D8 and D9. Each was put with its alternatives stated, and the cards' wording was Claude's.
 
 | # | Question | Decided | Alternatives put |
 | :--- | :--- | :--- | :--- |
@@ -139,9 +139,11 @@ with its alternatives stated, and the cards' wording was Claude's.
 | D5 | Several rules of one event that each await | One after another, in the set's order | All at once, the effects still in the set's order |
 | D6 | `emit`'s promise when its signal cancels the event | It resolves, and `onError` and `onRun` hear of it, so an `emit` nobody awaits gives no unhandled rejection | Reject with the signal's reason |
 | D7 | Awaiting rules without an engine | Async versions of `evaluateRule` and `runRuleTest`, since a rule's own tests could not run otherwise | Evaluate only; the engine only |
+| D8 | One core or two (Q2) | One: a run written as a generator, with a sync and an async driver, at the cost to a sync run that step 1 measured on the prototype | Two, side by side: the sync files as published, at full speed |
+| D9 | The names (Q3) | `asyncCalculations`, `evaluateRuleAsync`, `runRuleTestAsync`, and [§ 5](#5-public-api-surface-added)'s others | `allowAwait` for the option; `evaluateAsyncRule` and `runAsyncRuleTest` |
 
 **Readings that follow**, Claude's, not put as questions. A reading is a published behaviour, so
-each is a row of the step that builds it. The names are proposals, [Q3](#8-questions).
+each is a row of the step that builds it. The names are D9's.
 
 - **R1, the compile option.** `compileRule` takes an `await` under `asyncCalculations: true`, off by
   default, and only as a calculation's whole `value`, parentheses aside (M2). Everything else M2
@@ -179,13 +181,15 @@ each is a row of the step that builds it. The names are proposals, [Q3](#8-quest
   callback's throw rejects the promise.
 - **R10, the signal.** `emit(name, payload?, { signal })` and `init({ signal })`. A signal is
   checked by shape: `aborted` a boolean, `addEventListener` and `removeEventListener` functions
-  (finding 8). One signal serves the whole chain: an event caused by a linked `emit` keeps it, since
+  (finding 8); the options are a plain object, so that an inherited signal is refused
+  (**P-1**). One signal serves the whole chain: an event caused by a linked `emit` keeps it, since
   the promise covers that event too, and a linked `emit` given a signal of its own throws a
   `TypeError` (**P-1**). The engine leaves no listener on it (M13).
-- **R11, where it is read.** Before an event, a part, each rule, what follows each calculation, a
-  batch's call of the sink, its `onError` batch, and each workflow node and top-level workflow; and
-  while an `await` or a sink is waited for. A signal that aborts with none of these left to come
-  cancels nothing (M11).
+- **R11, where it is read.** Before an event, a part, each rule, a batch's call of the sink, its
+  `onError` batch, and each workflow node and top-level workflow; after each calculation whose
+  `value` ran; while an `await` or a sink is waited for; and where a run or a batch would fail, so
+  that what a host rejects or throws because of the signal is a cancellation and no failure. A
+  signal that aborts with none of these left to come cancels nothing (M11).
 - **R12, what a cancelled event reports.** `onError` hears once, phase `'cancel'`, the error the
   signal's `reason`, with the rule or node it stopped in. `onRun` hears, its report's `cancelled`
   `true` and present only then, and `error` the reason. A rule that was running has the status
@@ -212,9 +216,8 @@ each is a row of the step that builds it. The names are proposals, [Q3](#8-quest
 
 In the main entry, `modules/eval-rules/src/lib/`: the option in `compile-rule.ts`; the async rule
 run beside the sync one in `evaluate-rule.ts`; `runRuleTestAsync` in `rule-test.ts`; and the engine
-in `rule-engine.ts` and `workflow-run.ts`, or in files of their own, as [Q2](#8-questions) decides.
-`/signals` and the module boundaries do not change. The file names are proposals until the steps
-write them.
+in `rule-engine.ts` and `workflow-run.ts`, which D8 makes one core. The two drivers are in
+`run-steps.ts`, internal. `/signals` and the module boundaries do not change.
 
 ### 3.2 The factory
 
@@ -288,8 +291,8 @@ step's pre-flight. Known now:
 - In messages: "this release runs no rule asynchronously", "this release does not await a field's
   value", its twin for a guard, and "Async commit is planned for a later release".
 
-**P-1 in this phase**: R1's last statement, R3, R8's late `emit`, R10's second signal, R15's missing
-one, and § 3.6's unknown key.
+**P-1 in this phase**: R1's last statement, R3, R8's late `emit`, R10's second signal and its inherited
+one, R15's missing one, and § 3.6's unknown key.
 
 ## 4. Work breakdown
 
@@ -314,8 +317,8 @@ until step 5.
 | Step | Subject | Files | Ships in |
 | :--- | :--- | :--- | :--- |
 | 1 | The measurements pinned, the plan active | This plan, the skill, `CLAUDE.md`, `ROADMAP.md`, `docs/README.md`, `docs/backlog-in-flight.md`, `docs/release-history.md` | No package |
-| 2 | An `await` compiled, and run without an engine | `compile-rule.ts`, `evaluate-rule.ts`, `rule-test.ts`, `rule-result.ts`, `rule-trace.ts`, their specs, `public-api.ts`, the export-list and public-API specs, `CHANGELOG.md` | `eval-rules` 0.5.0 |
-| 3 | The engine: the queue, the awaited sink, the linked `emit` | `rule-engine.ts`, `workflow-run.ts`, `engine-report.ts`, or new files beside them (Q2), their specs, `public-api.ts`, the export-list and public-API specs, `CHANGELOG.md` | `eval-rules` 0.5.0 |
+| 2 | An `await` compiled, and run without an engine | `compile-rule.ts`, `run-steps.ts` (new), `evaluate-rule.ts`, `rule-test.ts`, `rule-result.ts`, `rule-trace.ts`, `evaluate-rule-async.spec.ts` (new), the compile, evaluate and registry specs, whose messages change, `public-api.ts`, the export-list spec, `CHANGELOG.md` | `eval-rules` 0.5.0 |
+| 3 | The engine: the queue, the awaited sink, the linked `emit` | `rule-engine.ts`, `workflow-run.ts`, `engine-report.ts`, `run-steps.ts`, their specs, `public-api.ts`, the export-list and public-API specs, `CHANGELOG.md` | `eval-rules` 0.5.0 |
 | 4 | Cancellation in the engine | Step 3's files | `eval-rules` 0.5.0 |
 | 5 | The README | `modules/eval-rules/README.md`, its examples' spec, `src/export-list.spec.ts` (`UNDOCUMENTED` emptied), `CHANGELOG.md`, `tools/published-links.txt` if a link into the repository is added | `eval-rules` 0.5.0 |
 | 6 | The demo page | Under `apps/demo/src/app/features/rules/`: one page and its spec, `registry.ts`, and the files Phase 15's step 5 changed | No package: the demo ships in none |
@@ -363,8 +366,7 @@ without its script run.
 
 ### Step 2 — An `await` compiled, and run without an engine
 
-R1 to R5 for one rule, R15 and R16. [Q2](#8-questions) and [Q3](#8-questions) are put at this step's
-gate.
+D7 to D9; R1 to R5 for one rule, R10 to R12 as far as one rule meets them, R15 and R16.
 
 **Exit criteria**, each a failing assertion before the code: M2's texts, each with the option on and
 off, its code and its path; the option refused when it is not a boolean; `evaluateRule` throws for a
@@ -383,6 +385,55 @@ throws for the same rule.
 default; the value awaited by `callAsync`; the value not handed back through a walk; the promise
 stored when no `await` is written; the signal read only at the start; the listener left; the trace
 entry written before the wait ends.
+
+- **Outcome** (written 2026-12-25, `m16-2b`, `m16-2a` re-cut after its code review). `compileRule`
+  takes an `await` under `asyncCalculations`, as R1 has it, and `evaluateRuleAsync` and
+  `runRuleTestAsync` run a rule that holds one. A run is one generator (D8): `run-steps.ts` holds
+  its two drivers, the sync one of which never waits, and the check of a signal by its shape. The
+  package's cases that were there pass, twelve of them edited, in the compile, evaluate and registry
+  specs and none in the engine's or `/signals`': ten expect a message that changed, and two list the
+  options, now five.
+
+  Readings, Claude's. What `evaluateRuleAsync` and `runRuleTestAsync` do not take is thrown at the
+  call and not a rejection, as R9 has `emit` do; what the comparison of a test throws rejects, since
+  it comes after the run. A signal is checked for an inactive rule too, though its input is not. The
+  signal is read after a calculation, the last one too, and not while the decisions and the outputs
+  run, so a rule whose decision's host function aborts, and does not throw, still completes: R11
+  says so now, and the engine reads it again before the batch. The guard's message, which
+  [§ 3.7](#37-the-package) lists as one 0.5.0 makes false, stays: a guard's value is still not
+  awaited.
+
+  The sync run's cost, in the reviewing chat's sandbox and not pinned: medians of 1.07 to 1.12 times
+  0.4.0's built bundle, for `evaluateRule` and for `emit` over 50 rules, three runs of step 1's
+  `time.mjs`. The prototype's was 1.2 to 1.3: a run that waits for nothing makes two generators
+  here, and the engine is not one yet, which is step 3's. `/signals`' built `.mjs` is byte-equal to
+  the parent's.
+
+  `m16-2a` ran its probes as predicted and its gate green, and stopped at its code review, with
+  nothing committed: nothing Critical, and two sentences shown false. In a browser, a host that
+  rejects its promise from its own `abort` listener is heard before the run's when the signal is a
+  timeout's, and the run ended `'failed'`: a run reads the signal where it would fail now, which
+  also settles a host function that aborts, or meets an aborted signal, and throws. And a promise
+  whose `constructor` or own `then` throws rejected the run's promise and left the listener: the
+  wait is an `await` of its own now. Taken too: options that are not a plain object are refused,
+  since an `AbortController` passed for them was read as no signal (its third finding), and the
+  trace's JSDoc names a refused value's error (its fourth). Kept: the `async-expression` message
+  names an option `createRuleEngine` does not define, which step 3 weighs, and two notes. The review
+  found no difference in a synchronous run beyond the messages, over 28,352 pairs of runs.
+
+  The probes, P1 to P39, run the new spec's 49 cases each; the ones named above are P1 to P10. P1 to
+  P31 were run on the sandbox mirror with no prediction by hand first, a lapse of Claude's; P32 to
+  P36, written for the nine cases no probe had reddened, and P37 to P39, for the re-cut's, were
+  predicted by hand, and each count held. Every new case is red under at least one. The two names
+  enter `UNDOCUMENTED`, with the `pending-readme` reason back until step 5. The CHANGELOG's
+  `[Unreleased]` gains, under Added, the option, `evaluateRuleAsync`, cancellation and
+  `runRuleTestAsync`, and under Changed, the messages ([SR11](../standing-rules.md#sr11)). Ships in
+  `eval-rules` 0.5.0.
+
+  The gate on the final tree: `eval-rules` 1024, from 975, the new spec's 49 cases; `eval-core`
+  3688, `eval-signals` 478, `eval-forms` 589, `demo` 37 and `eval-template` 1151, unchanged;
+  doc-links 529 files, 4541 links, 29 published, 0 dangling; release-tags 67 rows, 77 tags, all
+  annotated, 0 failing.
 
 ### Step 3 — The engine: the queue, the awaited sink, the linked `emit`
 
@@ -462,8 +513,8 @@ the `Pages` workflow from `master` and reads the footer.
 
 ## 5. Public API surface added
 
-All from `@zvenigora/ng-eval-rules`. Names are proposals until step 2's gate; from 0.5.0 their
-shapes are bound ([SR12](../standing-rules.md#sr12)).
+All from `@zvenigora/ng-eval-rules`. The names are D9's; from 0.5.0 their shapes are bound
+([SR12](../standing-rules.md#sr12)).
 
 | Symbol | Kind | Step |
 | :--- | :--- | :--- |
@@ -490,8 +541,8 @@ green `test` is not a type-check ([SR9](../standing-rules.md#sr9)).
 
 | Risk | What goes red |
 | :--- | :--- |
-| The published sync engine changes behaviour, by a shared core (Q2) | Its existing cases, unedited, in steps 2 to 4, `/signals`' included |
-| It becomes slower for a host that awaits nothing | Nothing in the gate: M3's figure, put with Q2 |
+| The published sync engine changes behaviour, by the shared core (D8) | Its existing cases, unedited, in steps 2 to 4, `/signals`' included |
+| It becomes slower for a host that awaits nothing | Nothing in the gate: M3's figure, put with D8, and step 2's Outcome |
 | A batch is committed after the cancellation | Step 4's rows, one for each place R11 names, and their probes |
 | The engine stops for good | Step 3's row on the linked `emit`; finding 4's plain one is a limit the README states |
 | A function `eval-core` refuses reaches a result | Step 2's rows on M6 |
@@ -500,21 +551,22 @@ green `test` is not a type-check ([SR9](../standing-rules.md#sr9)).
 
 ## 8. Questions
 
-Three are open, each with its recommendation first; the maintainer decides each at the gate of the
-step named.
+Three were put, each with its recommendation first. Q1 is open, for step 4's gate; Q2 and Q3 are
+decided.
 
 - **Q1, an event cancelled while it is in the queue** (step 4; M12). *Recommended*: it is reported,
   and its promise settles, when its turn comes, so the reports stay in the queue's order and no
   callback is called in the middle of another event. The cost: a timeout on one event does not bound
   the wait behind another that has none. *Alternative*: at once, when the signal aborts, with
   `onError` and `onRun` called then.
-- **Q2, one core or two** (step 2; M3). *Recommended*: one, written as generators, with a sync and
-  an async driver, so that a fix reaches both engines, and the published cases check it. The cost:
-  the published sync run changes inside, and is slower, by 1.2 to 1.4 times in the sandbox.
-  *Alternative*: the sync files stay as they are, and the async run is written beside them, with the
-  parts that do not wait shared.
-- **Q3, the names** (step 2). *Recommended*: § 5's. *Alternatives*: `allowAwait` for
-  `asyncCalculations`; `evaluateAsyncRule` and `runAsyncRuleTest`, after the factory's order.
+- **Q2, one core or two** (step 2; M3). **Decided**, as recommended: D8. *Recommended*: one, written
+  as generators, with a sync and an async driver, so that a fix reaches both engines, and the
+  published cases check it. The cost: the published sync run changes inside, and is slower, by 1.2
+  to 1.4 times in the sandbox. *Alternative*: the sync files stay as they are, and the async run is
+  written beside them, with the parts that do not wait shared.
+- **Q3, the names** (step 2). **Decided**, as recommended: D9. *Recommended*: § 5's. *Alternatives*:
+  `allowAwait` for `asyncCalculations`; `evaluateAsyncRule` and `runAsyncRuleTest`, after the
+  factory's order.
 
 ## 9. Contract after this lands
 
