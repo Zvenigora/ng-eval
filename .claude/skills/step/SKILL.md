@@ -20,16 +20,16 @@ a calculation, an awaited sink and cancellation. Step 1 reached documents only. 
 **No step changes a file under `modules/eval-core`, `modules/eval-signals`, `modules/eval-forms` or
 `modules/eval-template`**, and none changes the code of the `/signals` entry point,
 `modules/eval-rules/signals`: one changing is a stop. An existing case of `createRuleEngine` or
-`/signals` that has to be edited is a stop too. The gate's counts its steps start from, read by step
-1, are `eval-core` 3688, `eval-signals` 478, `eval-forms` 589, `eval-rules` 975, `demo` 37 and
-`eval-template` 1151. `eval-rules`' count moves in steps 2 to 5 and `demo`'s in step 6; the others
+`/signals` that has to be edited is a stop too, but for the one that pins the message of a thenable,
+which step 5 changes, as the maintainer decided on 2026-12-26. The gate's counts its steps start
+from, read by step 1, are `eval-core` 3688, `eval-signals` 478, `eval-forms` 589, `eval-rules` 975,
+`demo` 37 and `eval-template` 1151. `eval-rules`' count moves in steps 2 to 5 and `demo`'s in step 6; the others
 move in no step ([SR10](../../../docs/standing-rules.md#sr10)), and each step's Outcome records the
 counts.
 
 **The plan's § 0 is P-1, which is [SR51](../../../docs/standing-rules.md#sr51)**: where the design
-leaves a reading open, 0.5.0 ships the stricter one, and each use is marked P-1. Its § 8 holds one
-open question, Q1, put to the maintainer at the gate of step 4, which stops there with the question
-and its recommendation; Q2 and Q3 are decided, D8 and D9. A file under `apps/demo`, in step 6 or
+leaves a reading open, 0.5.0 ships the stricter one, and each use is marked P-1. Its § 8 holds no
+open question: Q1 to Q3 are decided, D10, D8 and D9. A file under `apps/demo`, in step 6 or
 in any other commit, runs the demo's process, [SR49](../../../docs/standing-rules.md#sr49), and a
 cited build of it starts from a deleted `.angular` ([SR50](../../../docs/standing-rules.md#sr50)). A
 one-commit item or a batch is not a step of this plan: its exit criteria are in its prompt

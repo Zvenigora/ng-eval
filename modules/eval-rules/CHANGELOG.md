@@ -35,15 +35,27 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   and `init()` return a promise. That of a call that starts a chain settles once the event and every
   event of its chain have ended, and rejects with the first value `onRun` or `onError` threw for one
   of them. Events run one at a time, in the order they were queued, waits included, and a wait that
-  never ends holds the queue. What `emit` and `init()` do not take, they throw for at the call. Its
-  types are `AsyncRuleEngine`, `AsyncRuleEngineOptions` and `AsyncRuleSinkContext`.
-- **What an event of the async engine causes.** The sink is called as `sink(effects, { emit })`. An
-  event queued by that `emit`, which works until the event it was handed for has ended and then
-  throws a `RangeError`, is caused by that event, and `maxDepth` counts it. So is one from the
-  engine's own `emit` or `init()` called while that event runs and does not wait, as in a sink
-  before its first `await`, and that call gives a promise that is already resolved. Any other call
-  starts a chain at depth 0, one made after an `await` in a sink included: a loop made that way is
-  not stopped, and an async sink that makes such a call and awaits it does not end.
+  never ends holds the queue unless its event is cancelled. What `emit` and `init()` do not take,
+  they throw for at the call. Its types are `AsyncRuleEngine`, `AsyncRuleEngineOptions` and
+  `AsyncRuleSinkContext`.
+- **What an event of the async engine causes.** The sink is called as
+  `sink(effects, { emit, signal })`. An event queued by that `emit`, which works until the event it
+  was handed for has ended and then throws a `RangeError`, is caused by that event, and `maxDepth`
+  counts it. So is one from the engine's own `emit` or `init()` called while that event runs and
+  does not wait, as in a sink before its first `await`, and that call gives a promise that is
+  already resolved. Any other call starts a chain at depth 0, one made after an `await` in a sink
+  included: a loop made that way is not stopped, and an async sink that makes such a call and awaits
+  it does not end unless its event is cancelled.
+- **Cancelling an event.** `emit(name, payload, { signal })` and `init({ signal })` take an
+  `AbortSignal`, which every event of the chain keeps, and which the sink is handed; a `signal` for
+  an event the running one causes throws. Once an event is cancelled, no later rule, workflow node
+  or `onError` section of it runs, and no batch is handed to the sink. `onError` hears of it once,
+  with the new `RuleEngineErrorPhase` `'cancel'` and the signal's `reason`; the report `onRun` is
+  handed has the new field `cancelled`; and the promise is not rejected for it. What a function is
+  doing is not interrupted. A sink that is waited for is waited for no longer: its batch is
+  `'failed'`, as what it committed is unknown. An event that is still queued is reported in its
+  turn. An event whose signal aborts after the last place it is read there, in its `onRun` for
+  example, is not cancelled.
 
 ### Changed
 - Three messages. That of `async-expression`, for an `await`, an async function and a `for await`;

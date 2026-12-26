@@ -1,6 +1,6 @@
 # Phase 16 Plan — `@zvenigora/ng-eval-rules` 0.5.0, the async engine
 
-**Status: Revision 1, active: steps 1 to 3 done, step 4 next.** Step 1 ran
+**Status: Revision 1, active: steps 1 to 4 done, step 5 next.** Step 1 ran
 [§ 1.3](#13-mechanism-questions-measured)'s measurements again on the maintainer's machine and made
 the plan active.
 
@@ -22,8 +22,8 @@ the reviewing chat's sandbox; step 1 ran them again on the maintainer's machine,
 and pinned the scripts, the bundles it brought and the output in the pack `m16-1a`
 ([SR47](../standing-rules.md#sr47)). No row's result changed.
 
-**One question is open**, Q1 in [§ 8](#8-questions), put to the maintainer at the gate of step 4.
-Q2 and Q3 were decided on 2026-12-25, before step 2 was written, and are D8 and D9.
+**No question is open.** Q2 and Q3 of [§ 8](#8-questions) were decided on 2026-12-25, before step 2
+was written, and are D8 and D9; Q1 on 2026-12-26, before step 4 was, and is D10.
 
 This phase ships **one release, `eval-rules` 0.5.0**, and no other package's. The main entry gains
 names, and `createRuleEngine` keeps the behaviour 0.4.0 published (D1). `/signals` does not change
@@ -128,7 +128,8 @@ the maintainer's machine. Step 1's commit body pins the scripts, the bundles and
 ## 2. Decisions — recorded, not reopened
 
 Decided by the maintainer on 2026-12-25, each as recommended, via three question cards, the third
-for D8 and D9. Each was put with its alternatives stated, and the cards' wording was Claude's.
+for D8 and D9, and D10 on 2026-12-26, as recommended, via a fourth. Each was put with its
+alternatives stated, and the cards' wording was Claude's.
 
 | # | Question | Decided | Alternatives put |
 | :--- | :--- | :--- | :--- |
@@ -141,6 +142,7 @@ for D8 and D9. Each was put with its alternatives stated, and the cards' wording
 | D7 | Awaiting rules without an engine | Async versions of `evaluateRule` and `runRuleTest`, since a rule's own tests could not run otherwise | Evaluate only; the engine only |
 | D8 | One core or two (Q2) | One: a run written as a generator, with a sync and an async driver, at the cost to a sync run that step 1 measured on the prototype | Two, side by side: the sync files as published, at full speed |
 | D9 | The names (Q3) | `asyncCalculations`, `evaluateRuleAsync`, `runRuleTestAsync`, and [§ 5](#5-public-api-surface-added)'s others | `allowAwait` for the option; `evaluateAsyncRule` and `runAsyncRuleTest` |
+| D10 | An event cancelled while it is in the queue (Q1) | It is reported, and its promise settles, when its turn comes, so a timeout does not bound the wait behind an event that has none | At once, when the signal aborts, with `onError` and `onRun` called then |
 
 **Readings that follow**, Claude's, not put as questions. A reading is a published behaviour, so
 each is a row of the step that builds it. The names are D9's.
@@ -242,7 +244,7 @@ and the calculations and decisions after it read `calc.score`.
 ### 3.3 One event, to its end
 
 1. `emit` queues the event, and starts it when the engine is idle (R7).
-2. In its turn, the engine reads the signal (R11), then the loop guard, then the triggers.
+2. In its turn, the engine reads the loop guard, then the signal (R11), then the triggers.
 3. The top-level rules, as in 0.4.0: `facts` once; each rule in turn, waiting where a calculation
    does (D5); the batch; the sink, awaited when it returns a thenable; the `onError` batch.
 4. Each workflow, node by node, each node's batch awaited before the next node reads its facts.
@@ -319,8 +321,8 @@ until step 5.
 | 1 | The measurements pinned, the plan active | This plan, the skill, `CLAUDE.md`, `ROADMAP.md`, `docs/README.md`, `docs/backlog-in-flight.md`, `docs/release-history.md` | No package |
 | 2 | An `await` compiled, and run without an engine | `compile-rule.ts`, `run-steps.ts` (new), `evaluate-rule.ts`, `rule-test.ts`, `rule-result.ts`, `rule-trace.ts`, `evaluate-rule-async.spec.ts` (new), the compile, evaluate and registry specs, whose messages change, `public-api.ts`, the export-list spec, `CHANGELOG.md` | `eval-rules` 0.5.0 |
 | 3 | The engine: the queue, the awaited sink, the linked `emit` | `rule-engine.ts`, `workflow-run.ts`, `engine-report.ts`, `run-steps.ts`, `evaluate-rule.ts`, `compile-rule.ts` and its spec, for one message, `rule.ts`' JSDoc, `rule-engine-async.spec.ts` (new), `public-api.ts`, the export-list spec, `CHANGELOG.md` | `eval-rules` 0.5.0 |
-| 4 | Cancellation in the engine | Step 3's files | `eval-rules` 0.5.0 |
-| 5 | The README | `modules/eval-rules/README.md`, its examples' spec, `src/export-list.spec.ts` (`UNDOCUMENTED` emptied), `CHANGELOG.md`, `tools/published-links.txt` if a link into the repository is added | `eval-rules` 0.5.0 |
+| 4 | Cancellation in the engine | Of step 3's files, `rule-engine.ts`, `workflow-run.ts`, `engine-report.ts`, `evaluate-rule.ts`, `rule.ts`' JSDoc, `rule-engine-async.spec.ts` and `CHANGELOG.md`; and `rule-result.ts`' JSDoc | `eval-rules` 0.5.0 |
+| 5 | The README | `modules/eval-rules/README.md`, its examples' spec, `rule-engine.ts` and `rule-engine.spec.ts`, for the message of a thenable and the one case that pins it, `src/export-list.spec.ts` (`UNDOCUMENTED` emptied), `CHANGELOG.md`, `tools/published-links.txt` if a link into the repository is added | `eval-rules` 0.5.0 |
 | 6 | The demo page | Under `apps/demo/src/app/features/rules/`: one page and its spec, `registry.ts`, and the files Phase 15's step 5 changed | No package: the demo ships in none |
 | 7 | The release commit | The previous release commit's list (`eval-rules` 0.4.0's, 0f42666), adapted | The release, `eval-rules` 0.5.0 |
 | 8 | The post-publish record | As Phase 15's step 7 | No package |
@@ -516,7 +518,7 @@ event started together; the handed `emit` working for ever.
 
 ### Step 4 — Cancellation in the engine
 
-D3 and D6; R10 to R13. [Q1](#8-questions) is put at this step's gate.
+D3, D6 and D10; R10 to R13.
 
 **Exit criteria**: M11's rows and M12's, on the engine, each with what `onError` and `onRun` were
 handed; the promise resolves in each; `onError` hears once for each event cancelled, and no
@@ -529,6 +531,68 @@ and its late linked `emit` throws; a signal aborted when nothing is left cancels
 **Probes**: each place R11 names left unread, one at a time; the promise rejected; the `onError`
 sections run after a cancellation; the cancelled run reported `'failed'`; the signal not kept by a
 caused event; the sink waited for after the abort; the listener left.
+
+- **Outcome** (written 2026-12-26, `m16-4c`). `emit` and `init()` take `{ signal }`, and an event it
+  cancels is reported as R12 has it. `createCore`'s `run` reads the signal through one function,
+  `cancelled`, which tells `onError` the first time, and latches; a signal it hears of in a wait or
+  a rule's run counts as read. The sync engine hands its events no signal, and none of its cases, or
+  of `/signals`', is edited. One of step 3's is: `emit`'s third argument is now its options.
+
+  **§ 3.3's order is changed: the loop guard is read before the signal.** Read after it, a chain
+  whose `onRun` emits for each report would never end once cancelled, since the guard would not be
+  reached. An event at `maxDepth` is so reported as refused, phase `'loop'`, whatever its signal
+  says.
+
+  Readings, Claude's. "Where a run or a batch would fail" (R11) is read as wherever the engine would
+  report what a host threw: the facts, a trigger's or a filter's `match`, a guard, an effect's `key`
+  and an `onError` section too. A cancellation names a rule when its run is `'cancelled'`, or its
+  section failed, and no rule otherwise. An `onInit` run is cancelled as a rule's is. The report's
+  `error` is the reason even when the top-level rules' batch had been committed, or had failed,
+  before the cancellation; `outcome` says which. The signal is read before a child of a sequence or
+  a branch only when the child is to run; an active sequence is, whatever it holds. The handed
+  `emit` still takes two arguments, and throws for a third.
+
+  The probes, P1 to P29, run the spec's 74 cases each; P1 to P18 leave one place unread each. Each
+  red set was predicted by hand before the sandbox mirror ran it, and one was missed, over
+  `m16-4a`'s 72 cases: P9, the sections run after a cancellation, by five cases more, where the
+  batch had been ended or failed by it. Every case this step adds is red under at least one. No
+  probe leaves a listener, since `settle`, which removes it, is step 2's; a case counts it.
+
+  The code review, once, on `m16-4a`, which its text stopped (`../m16-4a/review.md`, `7ee563d2…`):
+  no Critical, no fault in the code, and no difference in `createRuleEngine`. Four sentences were
+  false by a measured counterexample, and are corrected here: that a signal which aborts with
+  nothing left to run does not cancel, where the last calculation is read after too; that
+  `'committed'` and `'failed'` go by whether the sink's thenable had settled, where they go by what
+  ended the wait; that `effects` is empty for an event cancelled before its batch, where one
+  cancelled at it keeps them; and which cancellations name a rule. Two rows and two assertions hold
+  the first three, and a case of `m16-4a`'s the fourth. Of the Minors: the first, third, fifth and
+  sixth are taken; an `onError` section can still run when the `message` of what a rule threw aborts
+  the signal as it is read, and a signal is checked by its shape, as R10 has it. `m16-4b`, which
+  corrected them, was stopped by the agent before its probes on a clause it added: that an `onError`
+  batch's `error` is the reason whenever the event was cancelled before the sink's call, where a
+  batch with no effects has none. Two cases now assert it. The code is `m16-4a`'s but for its
+  comments: the built `.mjs` is byte-equal.
+
+  In the reviewing chat's sandbox, and not pinned: step 3's 20,000 random sets again gave no
+  difference between 0.4.0's bundle and both engines, but for step 2's message; and 30,000 more, on
+  the async engine alone, each with a signal aborted at a random call of the host's, 4154 of their
+  28,304 events cancelled, gave no batch handed over and no facts read after an abort was heard, one
+  `'cancel'` for each cancelled event, and every promise resolved.
+
+  Two answers of the maintainer's on 2026-12-26, via the same card, close what step 3 left open.
+  Step 5 changes `createRuleEngine`'s message for a thenable, and the one case that pins it, so that
+  edit is not the skill's stop; and the sync engine's cost, as step 3's Outcome gives it, is
+  accepted.
+
+  The CHANGELOG's `[Unreleased]` gains, under Added, the line on cancelling an event, and its two
+  lines on the async engine name the signal ([SR11](../standing-rules.md#sr11)). No name is
+  exported. `/signals`' built `.mjs` and `.d.ts` are byte-equal to the parent's. Ships in
+  `eval-rules` 0.5.0.
+
+  The gate on the final tree: `eval-rules` 1098, from 1059, the 39 cases added; `eval-core` 3688,
+  `eval-signals` 478, `eval-forms` 589, `demo` 37 and `eval-template` 1151, unchanged; doc-links 530
+  files, 4542 links, 29 published, 0 dangling; release-tags 67 rows, 77 tags, all annotated, 0
+  failing.
 
 ### Step 5 — The README
 
@@ -605,14 +669,13 @@ green `test` is not a type-check ([SR9](../standing-rules.md#sr9)).
 
 ## 8. Questions
 
-Three were put, each with its recommendation first. Q1 is open, for step 4's gate; Q2 and Q3 are
-decided.
+Three were put, each with its recommendation first, and are decided.
 
-- **Q1, an event cancelled while it is in the queue** (step 4; M12). *Recommended*: it is reported,
-  and its promise settles, when its turn comes, so the reports stay in the queue's order and no
-  callback is called in the middle of another event. The cost: a timeout on one event does not bound
-  the wait behind another that has none. *Alternative*: at once, when the signal aborts, with
-  `onError` and `onRun` called then.
+- **Q1, an event cancelled while it is in the queue** (step 4; M12). **Decided**, as recommended:
+  D10. *Recommended*: it is reported, and its promise settles, when its turn comes, so the reports
+  stay in the queue's order and no callback is called in the middle of another event. The cost: a
+  timeout on one event does not bound the wait behind another that has none. *Alternative*: at once,
+  when the signal aborts, with `onError` and `onRun` called then.
 - **Q2, one core or two** (step 2; M3). **Decided**, as recommended: D8. *Recommended*: one, written
   as generators, with a sync and an async driver, so that a fix reaches both engines, and the
   published cases check it. The cost: the published sync run changes inside, and is slower, by 1.2

@@ -1,4 +1,4 @@
-import type { RuleEngineErrorInfo, RuleEngineReport } from './engine-report';
+import type { RuleEngineErrorInfo, RuleEngineReport, RuleEngineSequenceReport } from './engine-report';
 import {
   type AsyncRuleEngine,
   type AsyncRuleEngineOptions,
@@ -10,9 +10,9 @@ import {
 } from './rule-engine';
 import type { RuleEffect } from './rule-result';
 
-// The Phase 16 plan's step 3: the async engine, without cancellation. No row
-// waits on a clock: each wait is a promise the row settles, and `flush` lets
-// the engine run to its next wait.
+// The Phase 16 plan's steps 3 and 4: the async engine, and its cancellation. No
+// row waits on a clock: each wait is a promise the row settles, and `flush`
+// lets the engine run to its next wait.
 
 interface Deferred {
   readonly promise: Promise<unknown>;
@@ -101,8 +101,8 @@ const setup = (nodes: readonly unknown[], options: Partial<AsyncRuleEngineOption
     throw new Error(`the fixture does not load: ${JSON.stringify(result.problems)}`);
   }
   /** Emits, and logs when the promise resolved, or what it rejected with. */
-  const emit = (name: string, payload?: unknown): Promise<void> =>
-    engine.emit(name, payload).then(
+  const emit = (name: string, payload?: unknown, signal?: AbortSignal): Promise<void> =>
+    engine.emit(name, payload, { signal }).then(
       () => void log.push(`${name} settled`),
       (error: unknown) => void log.push(`${name} rejected ${String(error)}`)
     );
@@ -789,14 +789,14 @@ describe('AsyncRuleEngine: what an event causes, and the loop guard (D2, R8, R9)
       },
     });
     const call = engine as unknown as Record<'emit' | 'init', (...args: unknown[]) => unknown>;
-    calls.push(thrown(() => call.emit(5)), thrown(() => call.emit('save', 1, {})), thrown(() => call.init({})));
+    calls.push(thrown(() => call.emit(5)), thrown(() => call.emit('save', 1, 5)), thrown(() => call.init([])));
     expect(reports).toEqual([]);
     await emit('save');
     expect(calls.every((error) => error instanceof TypeError)).toBe(true);
     expect(calls.map((error) => error.message)).toEqual([
       "AsyncRuleEngine.emit takes the event's name as a string that is not empty: this is a number.",
-      "AsyncRuleEngine.emit takes the event's name and its payload, and nothing more: this is a plain object.",
-      'AsyncRuleEngine.init takes no argument: this is a plain object.',
+      'AsyncRuleEngine.emit takes its options as a plain object, { signal? }: this is a number.',
+      'AsyncRuleEngine.init takes its options as a plain object, { signal? }: this is an array.',
       "The emit handed to the sink takes the event's name as a string that is not empty: this is the empty string.",
       "The emit handed to the sink takes the event's name and its payload, and nothing more: this is a plain object.",
     ]);
@@ -830,5 +830,605 @@ describe('AsyncRuleEngine: what an event causes, and the loop guard (D2, R8, R9)
       ],
     ]);
     expect(depths()).toEqual([['save', 0], ['save', 1]]);
+  });
+});
+
+describe('AsyncRuleEngine: cancellation (D3, D6, R10 to R13)', () => {
+  const REASON = new Error('stop');
+
+  /** A controller, and how many of its signal's listeners are left. */
+  const watched = () => {
+    const controller = new AbortController();
+    const { signal } = controller;
+    const listeners = new Set<unknown>();
+    const add = signal.addEventListener.bind(signal);
+    const remove = signal.removeEventListener.bind(signal);
+    signal.addEventListener = (type: string, listener: never) => {
+      listeners.add(listener);
+      add(type, listener);
+    };
+    signal.removeEventListener = (type: string, listener: never) => {
+      listeners.delete(listener);
+      remove(type, listener);
+    };
+    return { signal, abort: () => controller.abort(REASON), left: () => listeners.size };
+  };
+
+  /** What `onError` heard, in order: the phase, the event, the rule and the node, and the error. */
+  const heard = (errors: readonly [unknown, RuleEngineErrorInfo][]) =>
+    errors.map(([error, { phase, event, rule, node }]) => [phase, event?.name ?? 'init', rule, node, error]);
+
+  /** What a report says of its event: `cancelled`, the outcome, the error, and each run's status. */
+  const said = ({ cancelled, outcome, error, runs }: RuleEngineReport) => [
+    cancelled,
+    outcome,
+    error,
+    runs.map((run) => `${run.id} ${run.result.status}`),
+  ];
+
+  const SECTION = { onError: ['log("section")'] };
+
+  it('ends a run that waits, and runs no later calculation, rule, section or sink', async () => {
+    const { signal, abort, left } = watched();
+    const later = jest.fn();
+    const rule = on('save', 'a', {
+      calculations: [{ name: 'x', value: 'await load()' }, { name: 'y', value: 'later()' }],
+      ...SECTION,
+    });
+    const { emit, log, reports, errors } = setup([rule, on('save', 'b', calc('later()'))], {
+      functions: { load: () => new Promise(() => undefined), later },
+    });
+    const done = emit('save', undefined, signal);
+    await flush();
+    expect(left()).toBe(1);
+    abort();
+    await done;
+    expect(log).toEqual(['run save', 'save settled']);
+    expect(later).not.toHaveBeenCalled();
+    expect(heard(errors)).toEqual([['cancel', 'save', 'a', undefined, REASON]]);
+    expect(reports.map(said)).toEqual([[true, 'none', REASON, ['a cancelled']]]);
+    expect([reports[0].runs[0].result.error, reports[0].runs[0].result.effects]).toEqual([REASON, []]);
+    expect(left()).toBe(0);
+  });
+
+  const fails = [false, true];
+
+  it.each(fails)('ends a run whose function aborts the signal, and throws or not: %s', async (throws) => {
+    const { signal, abort } = watched();
+    const stop = () => {
+      abort();
+      if (throws) {
+        throw new Error('because of it');
+      }
+    };
+    const later = jest.fn();
+    const rule = on('save', 'a', {
+      calculations: [{ name: 'x', value: 'stop()' }, { name: 'y', value: 'later()' }],
+      ...SECTION,
+    });
+    const { emit, batches, reports, errors } = setup([rule, on('save', 'b')], { functions: { stop, later } });
+    await emit('save', undefined, signal);
+    expect([later.mock.calls, batches]).toEqual([[], []]);
+    expect(heard(errors)).toEqual([['cancel', 'save', 'a', undefined, REASON]]);
+    expect(reports.map(said)).toEqual([[true, 'none', REASON, ['a cancelled']]]);
+  });
+
+  it.each(fails)('runs no rule when facts aborts the signal, and throws or not: %s', async (throws) => {
+    const { signal, abort } = watched();
+    const facts = () => {
+      abort();
+      if (throws) {
+        throw new Error('because of it');
+      }
+      return {};
+    };
+    const { emit, reports, errors } = setup([on('save', 'a', SECTION)], { facts });
+    await emit('save', undefined, signal);
+    expect(heard(errors)).toEqual([['cancel', 'save', undefined, undefined, REASON]]);
+    expect(reports.map(said)).toEqual([[true, 'none', REASON, []]]);
+  });
+
+  it.each(fails)("runs no rule when a trigger's match reads a payload that aborts the signal, and throws or not: %s", async (throws) => {
+    const { signal, abort } = watched();
+    const payload = {
+      get k() {
+        abort();
+        if (throws) {
+          throw new Error('because of it');
+        }
+        return 1;
+      },
+    };
+    const facts = jest.fn(() => ({}));
+    const rule = act('a', ['log("a")'], { triggers: [{ event: 'save', match: { k: 1 } }] });
+    const { emit, reports, errors } = setup([rule], { facts });
+    await emit('save', payload, signal);
+    expect(facts).not.toHaveBeenCalled();
+    expect(heard(errors)).toEqual([['cancel', 'save', undefined, undefined, REASON]]);
+    expect(reports.map(said)).toEqual([[true, 'none', REASON, []]]);
+  });
+
+  it.each(fails)("does not hand the sink a batch whose effect's key aborts the signal, and throws or not: %s", async (throws) => {
+    const { signal, abort } = watched();
+    const key = () => {
+      abort();
+      if (throws) {
+        throw new Error('because of it');
+      }
+      return 1;
+    };
+    const { emit, batches, reports, errors } = setup([on('save', 'a', SECTION)], { effects: { log: { key } } });
+    await emit('save', undefined, signal);
+    expect(batches).toEqual([]);
+    expect(heard(errors)).toEqual([['cancel', 'save', undefined, undefined, REASON]]);
+    expect(reports.map(said)).toEqual([[true, 'none', REASON, ['a completed']]]);
+    expect(reports[0].effects.map((effect) => effect.args)).toEqual([['a']]);
+    expect(reports[0].onError.runs).toEqual([]);
+  });
+
+  it("does not call an effect's key once a function of the last rule's output has aborted the signal", async () => {
+    const { signal, abort } = watched();
+    const key = jest.fn();
+    const { emit, batches, reports } = setup([act('a', ['log(stop())'], { triggers: [{ event: 'save' }] })], {
+      effects: { log: { key } },
+      functions: { stop: abort },
+    });
+    await emit('save', undefined, signal);
+    expect([key.mock.calls, batches]).toEqual([[], []]);
+    expect(reports.map(said)).toEqual([[true, 'none', REASON, ['a completed']]]);
+    expect(reports[0].effects).toHaveLength(1);
+  });
+
+  it('stops waiting for a sink, which goes on while the next event runs', async () => {
+    const { signal, abort, left } = watched();
+    const deaf = deferred();
+    const late: unknown[] = [];
+    const { emit, log, reports, errors } = setup(
+      [on('a', 'a', SECTION), on('a', 'bad', { ...calc('missing.x()'), ...SECTION }), on('b')],
+      {
+        sink: async (effects, context) => {
+          if (first(effects) === 'a') {
+            late.push(context.signal);
+            await deaf.promise;
+            late.push(thrown(() => context.emit('late')).message);
+            throw new Error('late');
+          }
+        },
+      }
+    );
+    const all = Promise.all([emit('a', undefined, signal), emit('b')]);
+    await flush();
+    expect(log).toEqual(['sink a']);
+    abort();
+    await all;
+    expect(log).toEqual(['sink a', 'run a', 'sink b', 'a settled', 'run b', 'b settled']);
+    expect(heard(errors).map(([phase, , rule, , error]) => [phase, rule, error === REASON])).toEqual([
+      ['evaluate', 'bad', false],
+      ['cancel', undefined, true],
+    ]);
+    expect(reports.map(said)).toEqual([
+      [true, 'failed', REASON, ['a completed', 'bad failed']],
+      [undefined, 'committed', undefined, ['b completed']],
+    ]);
+    expect(reports[0].onError.runs).toEqual([]);
+    expect(left()).toBe(0);
+    deaf.resolve();
+    await flush();
+    expect(late).toEqual([
+      signal,
+      'The emit handed to the sink does not queue the event "late": the event "a", whose sink was handed it, has ended.',
+    ]);
+    expect(reports).toHaveLength(2);
+  });
+
+  it.each(['throws', 'rejects'])('reports a sink that %s once the signal has aborted as cancelled, and not as failed', async (how) => {
+    // A signal by its shape, marked aborted before a listener is called: a
+    // browser runs the rejection's microtasks between a timeout's listeners.
+    const signal = {
+      aborted: false,
+      reason: undefined as unknown,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    };
+    const stop = (): never => {
+      Object.assign(signal, { aborted: true, reason: REASON });
+      throw new Error('because of it');
+    };
+    const sink: Sink = how === 'throws' ? stop : async () => {
+      await flush();
+      stop();
+    };
+    const { emit, reports, errors } = setup([on('save', 'a', SECTION)], { sink });
+    await emit('save', undefined, signal as unknown as AbortSignal);
+    expect(heard(errors)).toEqual([['cancel', 'save', undefined, undefined, REASON]]);
+    expect(reports.map(said)).toEqual([[true, 'failed', REASON, ['a completed']]]);
+    expect(reports[0].onError.runs).toEqual([]);
+  });
+
+  it('keeps a batch that was committed, and runs no later node of a sequence, under continue too', async () => {
+    const { signal, abort } = watched();
+    const nodes = [flow('save', 's', [act('one', ['log("one")']), act('two', ['log("two")'])], { onError: 'continue' })];
+    const { emit, log, reports, errors } = setup(nodes, { sink: abort });
+    await emit('save', undefined, signal);
+    expect(log).toEqual(['sink one', 'run save', 'save settled']);
+    expect(heard(errors)).toEqual([['cancel', 'save', undefined, 's', REASON]]);
+    expect(reports.map(said)).toEqual([[true, 'none', REASON, []]]);
+    const [tree] = reports[0].workflows as readonly RuleEngineSequenceReport[];
+    expect([tree.failed, tree.stopped, tree.nodes.map((one) => [one.id, one.failed])]).toEqual([
+      false,
+      false,
+      [['one', false]],
+    ]);
+  });
+
+  it("fails the node whose sink is waited for, and runs no later one, under continue too", async () => {
+    const { signal, abort } = watched();
+    const nodes = [flow('save', 's', [act('one', ['log("one")']), act('two', ['log("two")'])], { onError: 'continue' })];
+    const { emit, log, reports, errors } = setup(nodes, { sink: () => new Promise(() => undefined) });
+    const done = emit('save', undefined, signal);
+    await flush();
+    abort();
+    await done;
+    expect(log).toEqual(['sink one', 'run save', 'save settled']);
+    expect(heard(errors)).toEqual([['cancel', 'save', undefined, 's', REASON]]);
+    const [tree] = reports[0].workflows as readonly RuleEngineSequenceReport[];
+    expect([tree.failed, tree.nodes]).toEqual([
+      true,
+      [expect.objectContaining({ id: 'one', failed: true, outcome: 'failed', error: REASON })],
+    ]);
+  });
+
+  it("runs no workflow after the top-level rules' sink has aborted the signal", async () => {
+    const { signal, abort } = watched();
+    const empty = flow('save', 's', [{ id: 'off', active: false }]);
+    const { emit, reports, errors } = setup([on('save', 'a'), empty], { sink: abort });
+    await emit('save', undefined, signal);
+    expect(heard(errors)).toEqual([['cancel', 'save', undefined, undefined, REASON]]);
+    expect(reports.map(said)).toEqual([[true, 'committed', REASON, ['a completed']]]);
+    expect(reports[0].workflows).toEqual([]);
+  });
+
+  it.each(['facts', 'guard', 'facts, which throws', 'guard, which throws'])(
+    "runs no node of a branch whose %s aborts the signal",
+    async (where) => {
+      const { signal, abort } = watched();
+      const stop = (at: string) => {
+        if (where.startsWith(at)) {
+          abort();
+          if (where.endsWith('throws')) {
+            throw new Error('because of it');
+          }
+        }
+        return true;
+      };
+      const branch = {
+        kind: 'branch',
+        id: 'b',
+        triggers: [{ event: 'save' }],
+        cases: [{ if: 'stop("guard")', node: act('one', ['log("one")']) }],
+      };
+      const { emit, batches, reports, errors } = setup([branch], {
+        facts: () => {
+          stop('facts');
+          return {};
+        },
+        functions: { stop },
+      });
+      await emit('save', undefined, signal);
+      expect(batches).toEqual([]);
+      expect(heard(errors)).toEqual([['cancel', 'save', undefined, 'b', REASON]]);
+      expect(reports[0].workflows).toEqual([
+        where.endsWith('throws')
+          ? { kind: 'branch', id: 'b', failed: true, error: REASON }
+          : { kind: 'branch', id: 'b', failed: false, case: 0 },
+      ]);
+    }
+  );
+
+  it.each(['evaluate', 'commit'])("runs no section when onError aborts the signal, phase %s", async (phase) => {
+    const { signal, abort } = watched();
+    const rules = [on('save', 'a', { ...(phase === 'evaluate' ? calc('missing.x()') : {}), ...SECTION }), on('save', 'b')];
+    const { emit, batches, reports, errors } = setup(rules, {
+      sink: () => {
+        throw 'the sink';
+      },
+      onError: (_error, info) => {
+        if (info.phase === phase) {
+          abort();
+        }
+      },
+    });
+    await emit('save', undefined, signal);
+    expect(errors.map(([, info]) => info.phase)).toEqual([phase, 'cancel']);
+    expect(batches).toHaveLength(phase === 'evaluate' ? 0 : 1);
+    expect([reports[0].onError.runs, reports[0].onError.error]).toEqual([[], undefined]);
+    expect(reports[0].error).toBe(REASON);
+  });
+
+  it.each(fails)('hands the sink no onError batch once a section has aborted the signal, and thrown or not: %s', async (throws) => {
+    const { signal, abort } = watched();
+    const stop = () => {
+      abort();
+      if (throws) {
+        throw new Error('because of it');
+      }
+    };
+    const { emit, batches, reports, errors } = setup(
+      [
+        on('save', 'a', { ...calc('missing.x()'), onError: ['log("section")', 'log(stop())'] }),
+        on('save', 'b', { ...calc('missing.x()'), ...SECTION }),
+      ],
+      { functions: { stop } }
+    );
+    await emit('save', undefined, signal);
+    expect(batches).toEqual([]);
+    expect(heard(errors).slice(2)).toEqual([['cancel', 'save', throws ? 'a' : undefined, undefined, REASON]]);
+    expect(reports[0].onError.runs.map((run) => [run.id, run.result.status])).toEqual([
+      ['a', throws ? 'failed' : 'completed'],
+    ]);
+    // A batch the section that threw left empty has nothing the signal kept from the sink.
+    const { outcome, effects, error } = reports[0].onError;
+    expect([outcome, effects.length, error]).toEqual(throws ? ['none', 0, undefined] : ['none', 2, REASON]);
+  });
+
+  it('stops waiting for the sink of an onError batch', async () => {
+    const { signal, abort } = watched();
+    const { emit, reports, errors } = setup([on('save', 'a', { ...calc('missing.x()'), ...SECTION })], {
+      sink: () => new Promise(() => undefined),
+    });
+    const done = emit('save', undefined, signal);
+    await flush();
+    abort();
+    await done;
+    expect(errors.map(([, info]) => info.phase)).toEqual(['evaluate', 'cancel']);
+    expect([reports[0].onError.outcome, reports[0].onError.error]).toEqual(['failed', REASON]);
+    expect(said(reports[0])).toEqual([true, 'none', REASON, ['a failed']]);
+  });
+
+  it('reports an event cancelled in the queue when its turn comes (D10)', async () => {
+    const { signal, abort } = watched();
+    const wait = deferred();
+    const { emit, log, reports, errors } = setup([on('a'), on('b')], { sink: () => wait.promise });
+    const all = Promise.all([emit('a'), emit('b', undefined, signal), emit('c')]);
+    abort();
+    await flush();
+    expect([log, errors]).toEqual([['sink a'], []]);
+    wait.resolve();
+    await all;
+    expect(log.filter((line) => line.startsWith('run'))).toEqual(['run a', 'run b', 'run c']);
+    expect(log).not.toContain('sink b');
+    expect(heard(errors)).toEqual([['cancel', 'b', undefined, undefined, REASON]]);
+    expect(reports.map((report) => report.cancelled)).toEqual([undefined, true, undefined]);
+  });
+
+  it('keeps the signal for an event a linked emit causes, and cancels nothing with nothing left to run', async () => {
+    const { signal, abort } = watched();
+    const { emit, reports, errors } = setup([on('a'), on('a2'), flow('a', 's', [{ id: 'off', active: false }])], {
+      sink: (_effects, context) => context.emit('a2'),
+      onRun: (report) => {
+        if (report.event?.name === 'a') {
+          abort();
+        }
+      },
+    });
+    await emit('a', undefined, signal);
+    expect(heard(errors)).toEqual([['cancel', 'a2', undefined, undefined, REASON]]);
+    expect(reports.map(said)).toEqual([
+      [undefined, 'committed', undefined, ['a completed']],
+      [true, 'none', REASON, []],
+    ]);
+  });
+
+  it('does not cancel an event whose last sink aborts the signal, a child that would not run left', async () => {
+    const { signal, abort } = watched();
+    const nodes = [flow('save', 's', [act('one', ['log("one")']), { id: 'off', active: false }, [{ id: 'too', active: false }]])];
+    const { emit, reports, errors } = setup(nodes, { sink: abort });
+    await emit('save', undefined, signal);
+    expect(errors).toEqual([]);
+    expect(reports.map((report) => report.cancelled)).toEqual([undefined]);
+  });
+
+  it('cancels an event whose signal had aborted before emit, and an init() call', async () => {
+    const { signal, abort } = watched();
+    abort();
+    const { engine, reports, errors, batches } = setup([on('save', 'a', { onInit: ['log("start")'] })]);
+    await engine.emit('no rule', undefined, { signal });
+    await engine.emit('save', undefined, { signal });
+    await engine.init({ signal });
+    expect(batches).toEqual([]);
+    expect(heard(errors)).toEqual([
+      ['cancel', 'no rule', undefined, undefined, REASON],
+      ['cancel', 'save', undefined, undefined, REASON],
+      ['cancel', 'init', undefined, undefined, REASON],
+    ]);
+    expect(reports.map(said)).toEqual([
+      [true, 'none', REASON, []],
+      [true, 'none', REASON, []],
+      [true, 'none', REASON, []],
+    ]);
+  });
+
+  it('cancels an init() call whose item throws because of the signal', async () => {
+    const { signal, abort } = watched();
+    const stop = () => {
+      abort();
+      throw new Error('because of it');
+    };
+    const { engine, reports, errors } = setup([{ id: 'a', onInit: ['log(stop())'] }, { id: 'b', onInit: ['log("b")'] }], {
+      functions: { stop },
+    });
+    await engine.init({ signal });
+    expect(heard(errors)).toEqual([['cancel', 'init', 'a', undefined, REASON]]);
+    expect(reports.map(said)).toEqual([[true, 'none', REASON, ['a cancelled']]]);
+  });
+
+  it('refuses a cancelled event at maxDepth, so that a chain onRun goes on with ends', async () => {
+    const { signal, abort } = watched();
+    abort();
+    const box: { engine?: AsyncRuleEngine } = {};
+    const { engine, emit, errors, depths } = setup([on('save')], {
+      maxDepth: 2,
+      onRun: (report) => {
+        // Bounded, so that the row ends whatever the engine does.
+        if (report.depth < 2 || (report.depth < 5 && report.cancelled)) {
+          void box.engine?.emit('save');
+        }
+      },
+    });
+    box.engine = engine;
+    await emit('save', undefined, signal);
+    expect(depths()).toEqual([['save', 0], ['save', 1], ['save', 2]]);
+    expect(errors.map(([, info]) => info.phase)).toEqual(['cancel', 'cancel', 'loop']);
+  });
+
+  it('leaves no listener on the signal of a chain that ended', async () => {
+    const { signal, left } = watched();
+    const counts: number[] = [];
+    const { emit, reports } = setup([on('save', 'a', calc('await load()'))], {
+      functions: { load: () => Promise.resolve() },
+      sink: async () => {
+        await flush();
+        counts.push(left());
+      },
+    });
+    await emit('save', undefined, signal);
+    expect([...counts, left()]).toEqual([1, 0]);
+    expect(reports[0].cancelled).toBeUndefined();
+  });
+
+  it('ends an event whose sink awaits an emit it makes after an await, when its signal aborts', async () => {
+    const { signal, abort } = watched();
+    const box: { engine?: AsyncRuleEngine } = {};
+    const { engine, emit, log } = setup([on('stuck'), on('b')], {
+      sink: async (effects) => {
+        if (first(effects) === 'stuck') {
+          await flush();
+          await box.engine?.emit('b');
+          log.push('the sink resumed');
+        }
+      },
+    });
+    box.engine = engine;
+    const done = emit('stuck', undefined, signal);
+    await flush();
+    await flush();
+    abort();
+    await done;
+    await flush();
+    expect(log.filter((line) => line !== 'stuck settled')).toEqual(['sink stuck', 'run stuck', 'sink b', 'run b', 'the sink resumed']);
+  });
+
+  it('rejects with what onError throws for a cancellation', async () => {
+    const { signal, abort } = watched();
+    abort();
+    const { emit, log } = setup([on('save')], {
+      onError: () => {
+        throw 'from onError';
+      },
+    });
+    await emit('save', undefined, signal);
+    expect(log).toEqual(['run save', 'save rejected from onError']);
+  });
+
+  it('throws at the call for what is not a signal, and for a signal given for an event the running one causes', async () => {
+    const { signal } = watched();
+    const box: { engine?: AsyncRuleEngine } = {};
+    const calls: Error[] = [];
+    const { engine, emit, depths } = setup([on('save')], {
+      sink: () => {
+        calls.push(
+          thrown(() => box.engine?.emit('b', 1, { signal })),
+          thrown(() => box.engine?.init({ signal }))
+        );
+        void box.engine?.emit('c', 1, {});
+      },
+    });
+    box.engine = engine;
+    calls.push(
+      thrown(() => engine.emit('save', 1, { signal: {} as AbortSignal })),
+      thrown(() => engine.init({ timeout: 5 } as never))
+    );
+    await emit('save');
+    expect(calls.every((error) => error instanceof TypeError)).toBe(true);
+    expect(calls.map((error) => error.message)).toEqual([
+      "AsyncRuleEngine.emit's option signal is an AbortSignal: this is a plain object.",
+      "AsyncRuleEngine.init's options have no field timeout: they take signal.",
+      'AsyncRuleEngine.emit takes no signal for the event "b": the event "save" causes it, and it keeps the signal of ' +
+        'its chain.',
+      'AsyncRuleEngine.init takes no signal for an init() call: the event "save" causes it, and it keeps the signal of ' +
+        'its chain.',
+    ]);
+    expect(depths()).toEqual([['save', 0], ['c', 1]]);
+  });
+
+  it("cancels an event whose facts abort the signal and throw as a filter's match reads them", async () => {
+    const { signal, abort } = watched();
+    const facts = () => ({
+      get k(): never {
+        abort();
+        throw new Error('because of it');
+      },
+    });
+    const { emit, reports, errors } = setup([on('save', 'a', { filter: { match: { k: 1 } } })], { facts });
+    await emit('save', undefined, signal);
+    expect(heard(errors)).toEqual([['cancel', 'save', undefined, undefined, REASON]]);
+    expect(reports.map(said)).toEqual([[true, 'none', REASON, []]]);
+  });
+
+  it('leaves no unhandled rejection of a sink it no longer waits for', async () => {
+    // Read through zone.js's own hook, as eval-signals' async spec explains
+    // (F17); the first rejection, which nothing handles, is the control.
+    type ZoneGlobal = { __symbol__(name: string): string } & Record<string, unknown>;
+    const zone = (globalThis as unknown as { Zone: ZoneGlobal }).Zone;
+    const hook = zone.__symbol__('unhandledPromiseRejectionHandler');
+    const previous = zone[hook];
+    const unhandled: unknown[] = [];
+    zone[hook] = (error: unknown): void => {
+      unhandled.push(error);
+    };
+    try {
+      const control = deferred();
+      control.reject('control');
+      await flush();
+      expect(unhandled).toHaveLength(1);
+      const { signal, abort } = watched();
+      const wait = deferred();
+      const { emit, reports } = setup([on('save')], {
+        sink: () => {
+          abort();
+          return wait.promise;
+        },
+      });
+      await emit('save', undefined, signal);
+      expect(reports.map(said)).toEqual([[true, 'failed', REASON, ['save completed']]]);
+      wait.reject('late');
+      await flush();
+      expect(unhandled).toHaveLength(1);
+    } finally {
+      zone[hook] = previous;
+    }
+  });
+
+  it('cancels an event whose last calculation aborts the signal, with nothing left to run', async () => {
+    const { signal, abort } = watched();
+    const { emit, reports, errors } = setup([{ id: 'a', triggers: [{ event: 'save' }], ...calc('stop()') }], {
+      functions: { stop: abort },
+    });
+    await emit('save', undefined, signal);
+    expect(heard(errors)).toEqual([['cancel', 'save', 'a', undefined, REASON]]);
+    expect(reports.map(said)).toEqual([[true, 'none', REASON, ['a cancelled']]]);
+  });
+
+  it('reports a sink whose promise was fulfilled just before the abort as failed', async () => {
+    const { signal, abort } = watched();
+    const { emit, reports } = setup([on('save')], {
+      sink: () => {
+        const done = Promise.resolve();
+        abort();
+        return done;
+      },
+    });
+    await emit('save', undefined, signal);
+    expect(reports.map(said)).toEqual([[true, 'failed', REASON, ['save completed']]]);
   });
 });

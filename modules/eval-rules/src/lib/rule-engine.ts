@@ -21,11 +21,11 @@ import type {
   RuleEngineReport,
   RuleEngineRun,
 } from './engine-report';
-import { type CheckedInput, evaluateInit, evaluateOnError, ruleSteps } from './evaluate-rule';
+import { type CheckedInput, evaluateOnError, initSteps, ruleSteps } from './evaluate-rule';
 import { isPlainObject, matchesPattern } from './pattern';
 import { checkFacts, describeShape } from './rule-context';
 import type { RuleEffect, RuleResult } from './rule-result';
-import { type Segment, type Steps, runAsync, runSync } from './run-steps';
+import { type Segment, type Steps, runAsync, runSync, signalOf } from './run-steps';
 import { type LoadedWorkflow, loadSet } from './workflow';
 import { type RunBatch, type RunGuards, evaluateGuard, runWorkflow } from './workflow-run';
 
@@ -272,6 +272,12 @@ export interface AsyncRuleSinkContext {
    * @throws RangeError once the event has ended
    */
   readonly emit: (name: string, payload?: unknown) => void;
+  /**
+   * The signal of the event's chain, for the sink to hand to what it calls:
+   * the one given to the `emit` or `init()` call that started the chain, and
+   * `undefined` when it was given none.
+   */
+  readonly signal: AbortSignal | undefined;
 }
 
 /**
@@ -311,8 +317,8 @@ export interface AsyncRuleEngine {
    *
    * Events run one at a time, first in first out, each to its end, its waits
    * included, before the next starts. When the engine is idle, the event
-   * starts before `emit` returns. The engine sets no limit on a wait: one that
-   * never ends holds the queue for good.
+   * starts before `emit` returns. A wait that never ends holds the queue for
+   * good, unless the signal of the event that waits aborts.
    *
    * An event is caused by the running one, and is one level deeper in its
    * chain, when its `emit` is the one the sink was handed, or when this
@@ -324,34 +330,58 @@ export interface AsyncRuleEngine {
    * `await` in a sink or a host function included, and one made in the `then`
    * of a thenable the engine waits for: `maxDepth` does not stop a loop made
    * that way. An async sink that makes such a call and awaits it waits for an
-   * event that waits for the sink, so neither ends.
+   * event that waits for the sink, so neither ends unless the signal of the
+   * sink's own event aborts.
+   *
+   * `options.signal` cancels the event, and with it each event of its chain
+   * that has not ended, as they keep it. It is read, among other places,
+   * before a rule, a call of the sink or a workflow's node; after each
+   * calculation whose `value` ran, the last one included; while an `await` or
+   * the sink is waited for; and where something the host threw, or rejected
+   * with, would be reported as a failure. A field or a function that
+   * is running is not interrupted. Once the event is cancelled, no later rule,
+   * node or `onError` section of it runs, and no batch is handed to the sink:
+   * `onError` hears of it once, phase `'cancel'`, with the signal's `reason`,
+   * and `onRun` is handed a report whose `cancelled` is `true`. A cancellation
+   * does not reject the promise. A sink that is waited for is waited
+   * for no longer: its batch is `'failed'`, as what it committed is unknown,
+   * and it goes on working while the next event runs, if it does not heed the
+   * signal it was handed. An event that is still queued when its signal aborts
+   * is reported, and its promise settles, when its turn comes; one the loop
+   * guard refuses is reported as refused, its signal unread. An event
+   * whose signal aborts after the last place it is read there, in its `onRun`
+   * for example, is not cancelled. For a timeout, `AbortSignal.timeout(ms)`.
    *
    * @param name the event's name
    * @param payload what a trigger's `match` tests, and a rule reads as
    *   `event.payload`
+   * @param options `signal`, an `AbortSignal`, for an event that starts a chain
    * @returns a promise: already resolved for an event the running one causes,
    *   and for any other one that settles once the event has ended, and with it
    *   every event of its chain. A rule or a batch that fails does not reject
    *   it. What `onRun` or `onError` throws for one of those events does: it
    *   rejects with the first value thrown, as it was thrown
    * @throws TypeError at the call, not as a rejection, for a `name` that is
-   *   not a string, or is empty, and for a third argument other than
-   *   `undefined`
+   *   not a string, or is empty; for options that are not a plain object, that
+   *   hold another own key, or whose `signal` is not an `AbortSignal`; and for
+   *   a `signal` given for an event the running one causes
    * @throws RangeError at the call, for an `emit` made while the engine calls
    *   `onRun` or `onError` for an event, or an `init()` call, the loop guard
    *   refused
    */
-  emit(name: string, payload?: unknown): Promise<void>;
+  emit(name: string, payload?: unknown, options?: { readonly signal?: AbortSignal }): Promise<void>;
   /**
    * Runs the `onInit` items of the engine's set as {@link RuleEngine.init}
-   * does, and waits for a thenable the sink returns. It is queued, and its
-   * chain counted, as an `emit` is.
+   * does, and waits for a thenable the sink returns. It is queued, its chain
+   * counted, and its signal read, as an `emit`'s is.
    *
+   * @param options as {@link AsyncRuleEngine.emit} takes them
    * @returns a promise, as {@link AsyncRuleEngine.emit} returns one
-   * @throws TypeError at the call, for an argument other than `undefined`
+   * @throws TypeError at the call, for options {@link AsyncRuleEngine.emit}
+   *   throws for
    * @throws RangeError at the call, as {@link AsyncRuleEngine.emit} does
    */
-  init(): Promise<void>;
+  init(options?: { readonly signal?: AbortSignal }): Promise<void>;
 }
 
 const OPTION_KEYS: readonly string[] = [
@@ -595,6 +625,8 @@ interface Queued {
   readonly ran: string[];
   /** Whether the loop guard refused it. */
   refused: boolean;
+  /** The signal that cancels it, an async engine's alone. */
+  readonly signal?: AbortSignal;
 }
 
 /** A link of a chain, as `onError`'s `info` holds it. */
@@ -685,7 +717,7 @@ const createCore = <Q extends Queued>(
    */
   const run = function* (queued: Q, caught: (thrown: unknown) => void): Steps<void> {
     const { rules, workflows } = state;
-    const { name, payload, depth, runs, ran } = queued;
+    const { name, payload, depth, runs, ran, signal } = queued;
     const event: RuleEngineEvent | undefined = name === undefined ? undefined : Object.freeze({ name, payload });
     // The event, as the report and the info hold it: absent for an init() call.
     const about: { readonly event?: RuleEngineEvent } = event === undefined ? {} : { event };
@@ -707,6 +739,23 @@ const createCore = <Q extends Queued>(
         host(() => onError(error, Object.freeze(info)));
       }
     };
+    // Once the event is cancelled: the signal's reason, as it was then.
+    let stop: { readonly reason: unknown } | undefined;
+    /**
+     * Whether the event is cancelled, read wherever something of it is still to
+     * run and wherever a host's call failed it (the Phase 16 plan's R11), or
+     * `heard`, when a wait or a run has ended for the signal. `onError` hears
+     * of it once, with `at`, where it was first found (R12).
+     */
+    const cancelled = (at: Pick<RuleEngineErrorInfo, 'rule' | 'node'> = {}, heard = false): boolean => {
+      if (stop === undefined && signal !== undefined && (heard || signal.aborted)) {
+        stop = { reason: signal.reason };
+        failure('cancel', stop.reason, at);
+      }
+      return stop !== undefined;
+    };
+    /** What failed a part or a batch: the signal's reason once the event is cancelled. */
+    const cause = (error?: unknown): readonly unknown[] => [stop === undefined ? error : stop.reason];
     // The report of the top-level rules' part, and each top-level workflow's.
     const report = (part: Part, trees: readonly RuleEngineNodeReport[] = NO_TREE): void => {
       const { onRun } = settings;
@@ -719,7 +768,11 @@ const createCore = <Q extends Queued>(
           conflicts: part.conflicts,
           outcome: part.outcome,
           onError: part.sections,
-          ...(part.failed.length === 0 ? {} : { error: part.failed[0] }),
+          ...(stop !== undefined
+            ? { error: stop.reason, cancelled: true }
+            : part.failed.length === 0
+              ? {}
+              : { error: part.failed[0] }),
           workflows: trees,
         });
         host(() => onRun(value));
@@ -738,7 +791,14 @@ const createCore = <Q extends Queued>(
       if (effects.length === 0) {
         return { conflicts: NO_CONFLICT, outcome: 'none', failed: [] };
       }
+      if (cancelled(at)) {
+        return { conflicts: NO_CONFLICT, outcome: 'none', failed: cause() };
+      }
       const { conflicts, thrown } = checkBatch(effects, owners, settings.keys);
+      if (cancelled(at)) {
+        // An effect's key aborted the signal: the batch is neither handed over nor refused.
+        return { conflicts, outcome: 'none', failed: cause() };
+      }
       let refusal: readonly unknown[] = thrown;
       if (refusal.length === 0 && conflicts.length > 0 && settings.onConflict === 'error') {
         const [first] = conflicts;
@@ -758,7 +818,10 @@ const createCore = <Q extends Queued>(
         const handed = hand(effects, queued);
         if (handed !== undefined) {
           const settled = yield handed.wait;
-          if ('error' in settled) {
+          if ('cancelled' in settled) {
+            cancelled(at, true);
+            failed = cause();
+          } else if ('error' in settled) {
             failed = [settled.error];
           }
         }
@@ -766,8 +829,10 @@ const createCore = <Q extends Queued>(
         failed = [thrown];
       }
       if (failed.length > 0) {
-        failure(phase, failed[0], at);
-        return { conflicts, outcome: 'failed', failed };
+        if (!cancelled(at)) {
+          failure(phase, failed[0], at);
+        }
+        return { conflicts, outcome: 'failed', failed: cause(failed[0]) };
       }
       return { conflicts, outcome: 'committed', failed: [] };
     };
@@ -784,32 +849,50 @@ const createCore = <Q extends Queued>(
       at: Pick<RuleEngineErrorInfo, 'node'>,
       run?: Readonly<Record<string, unknown>>
     ): Steps<Part> {
+      if (cancelled(at)) {
+        return { ...NONE, failed: cause() };
+      }
       let facts: Record<string, unknown>;
       try {
         facts = checkFacts(settings.facts(), 'RuleEngine');
       } catch (error) {
-        failure('facts', error, at);
-        return { ...NONE, failed: [error] };
+        if (!cancelled(at)) {
+          failure('facts', error, at);
+        }
+        return { ...NONE, failed: cause(error) };
       }
       const functions = settings.functions as RuleEngineOptions['functions'];
       for (const rule of matching) {
+        if (cancelled(at)) {
+          return { ...NONE, failed: cause() };
+        }
         let result: RuleResult;
         try {
           // An init() call's rules read `event` as undefined (D19).
           result =
             event === undefined
-              ? evaluateInit(rule, { facts, functions })
-              : yield* ruleSteps(rule, run === undefined ? { facts, event, functions } : { facts, event, functions, run });
+              ? yield* initSteps(rule, { facts, functions }, signal)
+              : yield* ruleSteps(
+                  rule,
+                  run === undefined ? { facts, event, functions } : { facts, event, functions, run },
+                  signal
+                );
         } catch (error) {
-          // The engine gives ruleSteps and evaluateInit an input they accept
+          // The engine gives ruleSteps and initSteps an input they accept
           // but for the facts, which they check again: what they throw here, the
           // facts threw or were refused as they were checked, or threw as a
           // filter's match read them.
-          failure('facts', error, at);
-          return { ...NONE, failed: [error] };
+          if (!cancelled(at)) {
+            failure('facts', error, at);
+          }
+          return { ...NONE, failed: cause(error) };
         }
         into.push(Object.freeze({ id: rule.id, result }));
         ran.push(rule.id);
+        if (result.status === 'cancelled') {
+          cancelled({ rule: rule.id, ...at }, true);
+          return { ...NONE, failed: cause() };
+        }
         if (result.status === 'failed') {
           failure(event === undefined ? 'init' : 'evaluate', result.error, { rule: rule.id, ...at });
         }
@@ -830,7 +913,7 @@ const createCore = <Q extends Queued>(
       const input: CheckedInput = { facts, event, functions: settings.functions };
       let commitMessage: string | undefined;
       const sections: RuleEngineErrorRun[] = [];
-      matching.forEach((rule, index) => {
+      for (const [index, rule] of matching.entries()) {
         const { result } = into[index];
         const phase =
           result.status === 'failed'
@@ -839,16 +922,19 @@ const createCore = <Q extends Queued>(
               ? 'commit'
               : undefined;
         if (phase === undefined || (compiledRuleInternals(rule) as CompiledRuleInternals).onError.length === 0) {
-          return;
+          continue;
+        }
+        if (cancelled(at)) {
+          break;
         }
         const message =
           phase === 'evaluate' ? messageOf(result.error) : (commitMessage ??= messageOf(committed.failed[0]));
         const sectionRun = evaluateOnError(rule, input, Object.freeze({ phase, message }));
         sections.push(Object.freeze({ id: rule.id, phase, result: sectionRun }));
-        if (sectionRun.status === 'failed') {
+        if (sectionRun.status === 'failed' && !cancelled({ rule: rule.id, ...at })) {
           failure('onError', sectionRun.error, { rule: rule.id, ...at });
         }
-      });
+      }
       if (sections.length === 0) {
         return done;
       }
@@ -903,15 +989,19 @@ const createCore = <Q extends Queued>(
         try {
           facts ??= checkFacts(settings.facts(), 'RuleEngine');
         } catch (error) {
-          failure('facts', error, { node: branch.id });
-          return { failed: true, error };
+          if (!cancelled({ node: branch.id })) {
+            failure('facts', error, { node: branch.id });
+          }
+          return { failed: true, error: cause(error)[0] };
         }
         let held: unknown;
         try {
           held = evaluateGuard(guard, path, { facts, event, functions: settings.functions, run, labels });
         } catch (error) {
-          failure('guard', error, { node: branch.id });
-          return { failed: true, error };
+          if (!cancelled({ node: branch.id })) {
+            failure('guard', error, { node: branch.id });
+          }
+          return { failed: true, error: cause(error)[0] };
         }
         if (held) {
           return { failed: false, case: index };
@@ -930,6 +1020,10 @@ const createCore = <Q extends Queued>(
       failure('loop', error, { chain: chainOf(queued) });
       return report({ ...NONE, failed: [error] });
     }
+    // After the loop guard, which so bounds a chain of cancelled events too.
+    if (cancelled()) {
+      return report(NONE);
+    }
     let matching: CompiledRule[];
     let flows: LoadedWorkflow[] = [];
     if (event === undefined) {
@@ -944,7 +1038,9 @@ const createCore = <Q extends Queued>(
         // D2, R4: the top-level workflows, a sequence or a branch, after the rules.
         flows = workflows.filter((workflow) => triggered(workflow.active, workflow.triggers, event.name, payload));
       } catch (error) {
-        failure('match', error);
+        if (!cancelled()) {
+          failure('match', error);
+        }
         return report({ ...NONE, failed: [error] });
       }
     }
@@ -952,8 +1048,11 @@ const createCore = <Q extends Queued>(
     const top = matching.length === 0 ? NONE : yield* batch(matching, runs, {});
     const trees: RuleEngineNodeReport[] = [];
     for (const flow of flows) {
+      if (cancelled()) {
+        break;
+      }
       // R6, R7: each top-level workflow's run starts with no export and no label.
-      trees.push(yield* runWorkflow(flow, node, guards));
+      trees.push(yield* runWorkflow(flow, node, guards, (parent) => cancelled({ node: parent })));
     }
     return report(top, Object.freeze(trees));
   };
@@ -1045,6 +1144,8 @@ export const createRuleEngine = (options: RuleEngineOptions): RuleEngine => {
  * settled when none is left (the Phase 16 plan's R7).
  */
 interface Chain {
+  /** The signal given to that call, which every event of the chain keeps (R10). */
+  readonly signal: AbortSignal | undefined;
   open: number;
   readonly thrown: unknown[];
   readonly settle: () => void;
@@ -1056,13 +1157,6 @@ interface AsyncQueued extends Queued {
   /** Whether its last callback has returned: from then on the `emit` its sink was handed throws (R8). */
   ended: boolean;
 }
-
-/** Refuses an argument the async engine does not take, given after those it does. */
-const refuseMore = (more: unknown, takes: string): void => {
-  if (more !== undefined) {
-    throw new TypeError(`${takes}: this is ${describeShape(more)}.`);
-  }
-};
 
 const HANDED = 'The emit handed to the sink';
 
@@ -1076,7 +1170,8 @@ const HANDED = 'The emit handed to the sink';
  * its own.
  *
  * @param options the options of {@link createRuleEngine}, the `sink` one that
- *   may return a thenable, and that is handed an `emit` beside the batch
+ *   may return a thenable, and that is handed an `emit` and the event's
+ *   signal beside the batch
  * @returns the engine, frozen
  * @throws TypeError as {@link createRuleEngine} does, its messages naming this
  *   factory; what `compileRule` throws for `statements`, `colonIdentifiers`
@@ -1099,15 +1194,22 @@ export const createAsyncRuleEngine = (options: AsyncRuleEngineOptions): AsyncRul
   const link = (queued: Pick<Queued, 'name' | 'payload'>, cause: AsyncQueued): void => {
     const { chain, depth } = cause;
     chain.open++;
-    queue.push({ ...queued, depth: depth + 1, cause, runs: [], ran: [], refused: false, chain, ended: false });
+    queue.push({
+      ...queued, depth: depth + 1, cause, runs: [], ran: [], refused: false, chain, ended: false, signal: chain.signal,
+    });
   };
 
   /** What the sink is handed for a batch of `event` (R8). */
   const contextOf = (event: AsyncQueued): AsyncRuleSinkContext =>
     Object.freeze({
+      signal: event.signal,
       emit: (name: string, payload?: unknown, more?: unknown): void => {
         checkName(name, HANDED);
-        refuseMore(more, `${HANDED} takes the event's name and its payload, and nothing more`);
+        if (more !== undefined) {
+          throw new TypeError(
+            `${HANDED} takes the event's name and its payload, and nothing more: this is ${describeShape(more)}.`
+          );
+        }
         if (event.ended) {
           throw new RangeError(
             `${HANDED} does not queue ${nameOf({ name })}: ${nameOf(event)}, whose sink was handed it, has ended.`
@@ -1147,7 +1249,7 @@ export const createAsyncRuleEngine = (options: AsyncRuleEngineOptions): AsyncRul
           current = undefined;
         }
       };
-      await runAsync(whole(event), undefined, segment);
+      await runAsync(whole(event), event.signal, segment);
       event.chain.open--;
       if (event.chain.open === 0) {
         event.chain.settle();
@@ -1161,10 +1263,21 @@ export const createAsyncRuleEngine = (options: AsyncRuleEngineOptions): AsyncRul
    * loop guard refused it (D2, R8, R9); any other call starts a chain, and the
    * engine, when it is idle.
    */
-  const submit = (queued: Pick<Queued, 'name' | 'payload'>, caller: 'emit' | 'init'): Promise<void> => {
+  const submit = (
+    queued: Pick<Queued, 'name' | 'payload'>,
+    caller: 'emit' | 'init',
+    options: unknown
+  ): Promise<void> => {
+    const signal = signalOf(options, `AsyncRuleEngine.${caller}`);
     if (current !== undefined) {
       if (current.refused) {
         throw afterRefusal('AsyncRuleEngine', caller, queued, current);
+      }
+      if (signal !== undefined) {
+        throw new TypeError(
+          `AsyncRuleEngine.${caller} takes no signal for ${queued.name === undefined ? 'an init() call' : nameOf(queued)}: ` +
+          `${nameOf(current)} causes it, and it keeps the signal of its chain.`
+        );
       }
       link(queued, current);
       return Promise.resolve();
@@ -1172,9 +1285,9 @@ export const createAsyncRuleEngine = (options: AsyncRuleEngineOptions): AsyncRul
     return new Promise((resolve, reject) => {
       const thrown: unknown[] = [];
       const settle = (): void => (thrown.length > 0 ? reject(thrown[0]) : resolve());
-      const chain: Chain = { open: 1, thrown, settle };
+      const chain: Chain = { signal, open: 1, thrown, settle };
       queue.push({
-        ...queued, depth: 0, cause: undefined, runs: [], ran: [], refused: false, chain, ended: false,
+        ...queued, depth: 0, cause: undefined, runs: [], ran: [], refused: false, chain, ended: false, signal,
       });
       if (!busy) {
         void drain();
@@ -1182,16 +1295,13 @@ export const createAsyncRuleEngine = (options: AsyncRuleEngineOptions): AsyncRul
     });
   };
 
-  const emit = (name: string, payload?: unknown, more?: unknown): Promise<void> => {
+  const emit = (name: string, payload?: unknown, options?: { readonly signal?: AbortSignal }): Promise<void> => {
     checkName(name, 'AsyncRuleEngine.emit');
-    refuseMore(more, `AsyncRuleEngine.emit takes the event's name and its payload, and nothing more`);
-    return submit({ name, payload }, 'emit');
+    return submit({ name, payload }, 'emit', options);
   };
 
-  const init = (more?: unknown): Promise<void> => {
-    refuseMore(more, 'AsyncRuleEngine.init takes no argument');
-    return submit({ name: undefined, payload: undefined }, 'init');
-  };
+  const init = (options?: { readonly signal?: AbortSignal }): Promise<void> =>
+    submit({ name: undefined, payload: undefined }, 'init', options);
 
   return Object.freeze({ load, emit, init });
 };

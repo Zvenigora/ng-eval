@@ -17,7 +17,8 @@
  * to choose the top-level rules an event runs, and runs a rule's `onError`
  * items after its run for an event fails, unless the facts end its part of the
  * event, or its workflow's node, before its batch, and after its batch fails or
- * is refused with an effect of the rule in it.
+ * is refused with an effect of the rule in it, and in neither case once the
+ * event is cancelled.
  */
 export interface Rule {
   /** Any non-empty string; it need not be an identifier. */

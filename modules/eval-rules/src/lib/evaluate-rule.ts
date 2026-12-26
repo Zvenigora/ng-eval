@@ -561,9 +561,15 @@ const ruleBody = function* (state: Run): Steps<void> {
  * it, for `rule-engine.ts`, which runs them among its event's own: they wait
  * where a calculation is an `await`. Not from the barrel.
  */
-export const ruleSteps = (rule: CompiledRule, input: RuleInput): Steps<RuleResult> => {
+export const ruleSteps = (rule: CompiledRule, input: RuleInput, signal?: AbortSignal): Steps<RuleResult> => {
   const internals = internalsOf(rule, 'evaluateRule');
-  return run(internals, checkInput(internals, input, 'evaluateRule'), ruleBody);
+  return run(internals, checkInput(internals, input, 'evaluateRule'), ruleBody, signal);
+};
+
+/** An active rule's `onInit` items as steps, as {@link ruleSteps} gives its run. They wait for nothing. */
+export const initSteps = (rule: CompiledRule, input: RuleInput, signal?: AbortSignal): Steps<RuleResult> => {
+  const internals = internalsOf(rule, 'evaluateInit');
+  return run(internals, checkInput(internals, input, 'evaluateInit'), (state) => state.init(), signal);
 };
 
 const inactive = (internals: CompiledRuleInternals): RuleResult =>

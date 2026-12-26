@@ -22,7 +22,8 @@ export interface RuleEngineEvent {
  * A rule that ran for an event, at the top level or in a workflow: its `id`,
  * and the result of its run, as `evaluateRule` gives it, or
  * `evaluateRuleAsync` for a rule with an `await`; for an `init()` call, the
- * result `evaluateInit` gave.
+ * result as `evaluateInit` gives it. The status of a run the event's signal
+ * ended is `'cancelled'`.
  */
 export interface RuleEngineRun {
   readonly id: string;
@@ -34,14 +35,17 @@ export interface RuleEngineRun {
  * `onError` batch, or an `init()` call's. Open: a later release may add one,
  * so a host handles an outcome it does not know.
  *
- * - `'none'`: the sink was not called with the batch, as it is empty, the
- *   event, its top-level rules' part or the workflow's node ended before it,
- *   or the loop guard refused the event or the `init()` call.
+ * - `'none'`: the sink was not called with the batch, as it is empty; as the
+ *   event, its top-level rules' part or the workflow's node ended before it; as
+ *   the event was cancelled before the sink's call; or as the loop guard
+ *   refused the event or the `init()` call.
  * - `'committed'`: the sink returned, and returned no thenable; or, for an
- *   engine of `createAsyncRuleEngine`, the thenable it returned was fulfilled.
+ *   engine of `createAsyncRuleEngine`, returned one whose fulfilment ended the
+ *   engine's wait.
  * - `'failed'`: the sink threw, or returned a thenable, which for an engine of
- *   `createAsyncRuleEngine` is one that rejected: what it committed is
- *   unknown.
+ *   `createAsyncRuleEngine` is one whose rejection, or the event's signal,
+ *   ended the engine's wait: what it committed is unknown. The signal ends the
+ *   wait for a thenable that was fulfilled a moment before it aborted, too.
  * - `'refused'`: the engine refused the batch, as an effect's `key` threw, or
  *   as the batch holds a conflict and `onConflict` is `'error'`: the sink was
  *   not called, and nothing was committed.
@@ -87,7 +91,8 @@ export interface RuleEngineConflict {
  * `conflicts`, `outcome` and `error` are as the report's own are for the
  * top-level rules' batch: `effects` the effects of every completed section in that
  * order, the array the sink was handed, if it was; `error` what failed or
- * refused it, and absent otherwise. When no section ran, `runs` and
+ * refused it, or, when it has effects and the event was cancelled before the
+ * sink's call, the reason of its signal, and absent otherwise. When no section ran, `runs` and
  * `effects` are empty, and the outcome is `'none'`.
  */
 export interface RuleEngineErrorBatch {
@@ -114,15 +119,20 @@ export interface RuleEngineErrorBatch {
  * are the top-level rules': `runs` holds each top-level rule that ran, in
  * the set's order. `effects` is their
  * batch, the effects of every completed run in that order, each rule's in its
- * own order, frozen: the array the sink was handed, if it was; it is empty
- * when the event, or its top-level rules' part, ended before the batch.
+ * own order, frozen: the array the sink was handed, if it was, or would have
+ * been, for an event cancelled at its batch; it is empty when the event, or its
+ * top-level rules' part, ended before the batch.
  * `conflicts` holds the batch's conflicts, in the order of each one's first
  * effect, frozen: empty when it has none, when the event or the part ended
- * before the batch, and when an effect's `key` threw. `onError` is the
+ * before the batch, when the event was cancelled before the effects' keys were
+ * read, and when an effect's `key` threw. `onError` is the
  * batch's `onError` batch, present on every report, and with no run when
  * the event or the part ended before the batch, and for an `init()` call.
  * `error` is what refused or ended the event, or ended its top-level rules'
- * part or failed or refused their batch, and absent otherwise. `workflows`
+ * part or failed or refused their batch, and absent otherwise. `cancelled` is
+ * `true` for an event, or an `init()` call, its signal cancelled, and absent
+ * otherwise: `error` is then the signal's `reason`, whatever became of the
+ * top-level rules' batch, which `outcome` says. `workflows`
  * holds the report of each top-level workflow that ran, in the set's order,
  * frozen: present on every report an engine gives, and empty when none ran and
  * for an `init()` call.
@@ -136,6 +146,7 @@ export interface RuleEngineReport {
   readonly outcome: RuleEngineOutcome;
   readonly onError: RuleEngineErrorBatch;
   readonly error?: unknown;
+  readonly cancelled?: true;
   readonly workflows?: readonly RuleEngineNodeReport[];
 }
 
@@ -148,8 +159,9 @@ export interface RuleEngineReport {
  *
  * `kind` is `'rule'` for a rule and `'rules'` for an array of rules. `id` is
  * the rule's, and absent for an array. `failed` is `true` when a run failed,
- * the batch failed or was refused, or the facts ended the node before its
- * batch, as they end the top-level rules' part of an event.
+ * the batch failed or was refused, the facts ended the node before its batch,
+ * as they end the top-level rules' part of an event, or the cancellation of the
+ * event ended it before the sink's call.
  */
 export interface RuleEngineBatchReport {
   readonly kind: 'rule' | 'rules';
@@ -165,8 +177,8 @@ export interface RuleEngineBatchReport {
 
 /**
  * A sequence that ran: its `id`; `nodes`, the report of each child that ran,
- * in order, frozen, an inactive child, and each child after a stop, not in
- * it; `stopped`, `true` when a child failed and the sequence's `onError` is
+ * in order, frozen, an inactive child, and each child after a stop or after
+ * the event was cancelled, not in it; `stopped`, `true` when a child failed and the sequence's `onError` is
  * `'stop'`, so that no later child ran; and `failed`, `true` when a child
  * failed, under `'continue'` too. Frozen.
  */
@@ -182,9 +194,10 @@ export interface RuleEngineSequenceReport {
  * A branch that ran: its `id`; `case`, the index in its `cases` of the case
  * that held, absent when none held or the facts or a guard failed the
  * branch; `node`, the report of that case's node, absent when it did not run,
- * as it is inactive; `failed`, `true` when the facts or a guard failed the
+ * as it is inactive or the event was cancelled before it; `failed`, `true` when the facts or a guard failed the
  * branch, or its node failed; and `error`, what the facts or the guard threw,
- * present only then. A branch no case of which held ran nothing, and has not
+ * or the reason of the event's signal when it had aborted by then, present only
+ * when they failed the branch. A branch no case of which held ran nothing, and has not
  * failed. Frozen.
  */
 export interface RuleEngineBranchReport {
@@ -213,10 +226,12 @@ export type RuleEngineNodeReport = RuleEngineBatchReport | RuleEngineSequenceRep
  *   guard, has failed, and no case's node runs.
  * - `'evaluate'`: a rule's run failed; `rule` names it, the other rules'
  *   effects stay in the batch, and the rule's `onError` section runs, unless
- *   the facts end its part of the event or its node before the batch.
+ *   the facts end its part of the event or its node before the batch, or the
+ *   event is cancelled first.
  * - `'commit'`: a batch, the top-level rules' or a workflow node's, failed,
  *   or the engine refused it (see {@link RuleEngineOutcome}); the `onError`
- *   section of each rule with an effect in it runs.
+ *   section of each rule with an effect in it runs, unless the event is
+ *   cancelled first.
  * - `'onError'`: a rule's `onError` section failed, and `rule` names it; or
  *   an `onError` batch failed, or the engine refused it. No `onError` section
  *   runs for either.
@@ -229,8 +244,22 @@ export type RuleEngineNodeReport = RuleEngineBatchReport | RuleEngineSequenceRep
  * - `'guard'`: a branch's guard threw, or gave a `Promise`; `node` names the
  *   branch, which has failed: no later case's guard is evaluated, and no
  *   case's node runs.
+ * - `'cancel'`: the signal of the event, or of the `init()` call, had aborted
+ *   where an engine of `createAsyncRuleEngine` reads it; the error is the
+ *   signal's `reason`, and no later rule, workflow node or `onError` section
+ *   of the event runs. Heard once for each event cancelled, and in place of
+ *   the failure when what the host threw is what ended it.
  */
-export type RuleEngineErrorPhase = 'match' | 'facts' | 'evaluate' | 'commit' | 'onError' | 'init' | 'loop' | 'guard';
+export type RuleEngineErrorPhase =
+  | 'match'
+  | 'facts'
+  | 'evaluate'
+  | 'commit'
+  | 'onError'
+  | 'init'
+  | 'loop'
+  | 'guard'
+  | 'cancel';
 
 /** What the engine's `onError` is handed with the error. Frozen. */
 export interface RuleEngineErrorInfo {
@@ -241,14 +270,18 @@ export interface RuleEngineErrorInfo {
    * The `id` of a rule: for the phase `'evaluate'`, the rule whose run failed;
    * for `'init'`, the rule whose run of its `onInit` items failed, absent when
    * the batch failed or was refused; for `'onError'`, the rule whose `onError`
-   * section failed, absent when the `onError` batch failed or was refused.
+   * section failed, absent when the `onError` batch failed or was refused;
+   * for `'cancel'`, the rule whose run has the status `'cancelled'`, or whose
+   * `onError` section failed once the signal had aborted, and absent for a
+   * cancellation found anywhere else.
    */
   readonly rule?: string;
   /**
    * For a failure in a workflow: the `id` of the sequence or branch whose
    * child, a rule or an array of rules, failed, or of the branch whose facts
-   * or guard failed. Absent for a failure of the top-level rules, of an
-   * `init()` call, and for the phases `'match'` and `'loop'`.
+   * or guard failed; for `'cancel'`, of the one the event was in. Absent for a
+   * failure or a cancellation of the top-level rules, of an `init()` call or
+   * before a workflow, and for the phases `'match'` and `'loop'`.
    */
   readonly node?: string;
   /**

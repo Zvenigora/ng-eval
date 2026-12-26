@@ -51,10 +51,17 @@ export type RunGuards = (
   labels: WorkflowLabels
 ) => { readonly failed: false; readonly case?: number } | { readonly failed: true; readonly error: unknown };
 
+/**
+ * Whether the event is cancelled, read before a child of the sequence or
+ * branch `parent` runs (the Phase 16 plan's R11). Internal.
+ */
+export type RunCancelledIn = (parent: string) => boolean;
+
 /** What every node of one top-level workflow's run reads and adds to. */
 interface Flow {
   readonly batch: RunBatch;
   readonly guards: RunGuards;
+  readonly cancelled: RunCancelledIn;
   /** The exports of each run that completed, by name (R6). */
   readonly run: Record<string, unknown>;
   /** The labels of each run that completed, by its rule's `id` (R7). */
@@ -93,23 +100,29 @@ const runBatch = function* (
 
 const isActive = (rule: CompiledRule): boolean => compiledRuleInternals(rule)?.active === true;
 
-/**
- * A child of a sequence or a branch, run: `undefined` for a child that does
- * not run, an inactive rule, sequence or branch, or an array none of whose
- * rules is active.
- */
-const runNode = function* (node: LoadedNode, parent: string, flow: Flow): Steps<RuleEngineNodeReport | undefined> {
+/** Whether a child runs: not an inactive rule, sequence or branch, nor an array none of whose rules is active. */
+const runs = (node: LoadedNode): boolean => {
   switch (node.kind) {
     case 'rule':
-      return isActive(node.rule) ? yield* runBatch('rule', node.rule.id, [node.rule], parent, flow) : undefined;
-    case 'rules': {
-      const rules = node.rules.map((one) => one.rule).filter(isActive);
-      return rules.length === 0 ? undefined : yield* runBatch('rules', undefined, rules, parent, flow);
-    }
+      return isActive(node.rule);
+    case 'rules':
+      return node.rules.some((one) => isActive(one.rule));
+    default:
+      return node.active;
+  }
+};
+
+/** A child of a sequence or a branch, one that runs, run. */
+const runNode = function* (node: LoadedNode, parent: string, flow: Flow): Steps<RuleEngineNodeReport> {
+  switch (node.kind) {
+    case 'rule':
+      return yield* runBatch('rule', node.rule.id, [node.rule], parent, flow);
+    case 'rules':
+      return yield* runBatch('rules', undefined, node.rules.map((one) => one.rule).filter(isActive), parent, flow);
     case 'sequence':
-      return node.active ? yield* runSequence(node, flow) : undefined;
+      return yield* runSequence(node, flow);
     case 'branch':
-      return node.active ? yield* runBranch(node, flow) : undefined;
+      return yield* runBranch(node, flow);
   }
 };
 
@@ -118,21 +131,26 @@ const runNode = function* (node: LoadedNode, parent: string, flow: Flow): Steps<
  * a child that does not run is not in the report's `nodes`; after a child
  * that failed, under `'stop'` no later child runs, and under `'continue'` the
  * next one does. The sequence has failed when a child failed, under either.
+ * Once the event is cancelled no later child runs, under either.
  */
 const runSequence = function* (sequence: LoadedSequence, flow: Flow): Steps<RuleEngineSequenceReport> {
   const nodes: RuleEngineNodeReport[] = [];
   let failed = false;
   let stopped = false;
   for (const child of sequence.nodes) {
+    if (!runs(child)) {
+      continue;
+    }
+    if (flow.cancelled(sequence.id)) {
+      break;
+    }
     const report = yield* runNode(child, sequence.id, flow);
-    if (report !== undefined) {
-      nodes.push(report);
-      if (report.failed) {
-        failed = true;
-        if (sequence.onError === 'stop') {
-          stopped = true;
-          break;
-        }
+    nodes.push(report);
+    if (report.failed) {
+      failed = true;
+      if (sequence.onError === 'stop') {
+        stopped = true;
+        break;
       }
     }
   }
@@ -144,7 +162,7 @@ const runSequence = function* (sequence: LoadedSequence, flow: Flow): Steps<Rule
  * node, and no other case's does. The branch has failed when the facts or a
  * guard failed it, or when the node it ran failed; with no case held, it ran
  * nothing, and has not failed. A held case whose node does not run, as it is
- * inactive, is the report's `case`, with no `node`.
+ * inactive or the event is cancelled, is the report's `case`, with no `node`.
  */
 const runBranch = function* (branch: LoadedBranch, flow: Flow): Steps<RuleEngineBranchReport> {
   const chosen = flow.guards(branch, frozen(flow.run), frozen(flow.labels));
@@ -154,7 +172,8 @@ const runBranch = function* (branch: LoadedBranch, flow: Flow): Steps<RuleEngine
   if (chosen.case === undefined) {
     return Object.freeze({ kind: 'branch', id: branch.id, failed: false });
   }
-  const node = yield* runNode(branch.cases[chosen.case].node, branch.id, flow);
+  const held = branch.cases[chosen.case].node;
+  const node = runs(held) && !flow.cancelled(branch.id) ? yield* runNode(held, branch.id, flow) : undefined;
   return Object.freeze({
     kind: 'branch',
     id: branch.id,
@@ -172,9 +191,10 @@ const runBranch = function* (branch: LoadedBranch, flow: Flow): Steps<RuleEngine
 export const runWorkflow = function* (
   workflow: LoadedWorkflow,
   batch: RunBatch,
-  guards: RunGuards
+  guards: RunGuards,
+  cancelled: RunCancelledIn
 ): Steps<RuleEngineSequenceReport | RuleEngineBranchReport> {
-  const flow: Flow = { batch, guards, run: Object.create(null), labels: Object.create(null) };
+  const flow: Flow = { batch, guards, cancelled, run: Object.create(null), labels: Object.create(null) };
   return workflow.kind === 'sequence' ? yield* runSequence(workflow, flow) : yield* runBranch(workflow, flow);
 };
 

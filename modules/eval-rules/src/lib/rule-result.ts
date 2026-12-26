@@ -12,11 +12,12 @@ import type { RuleTrace } from './rule-trace';
  *   match, and an `on` that does not match runs no item.
  * - `'failed'`: a field threw, gave a `Promise` the run does not wait for, or
  *   is an `await` whose operand rejected; a strict decision matched no case; or
- *   a host function popped the rule's own scope; and the run had no signal, or
- *   one that had not aborted by then. The result holds the `error`, and no
+ *   a host function popped the rule's own scope; and the run had no signal, as
+ *   an `onError` section's has none, or one that had not aborted by then. The result holds the `error`, and no
  *   effect. For a `Promise` not waited for, the error's `cause` is it.
- * - `'cancelled'`: the signal `evaluateRuleAsync` was given had aborted where
- *   the run reads it. The result holds the signal's `reason` as its `error`,
+ * - `'cancelled'`: the signal `evaluateRuleAsync` was given, or that of the
+ *   event of a `createAsyncRuleEngine` engine the rule ran for, had aborted
+ *   where the run reads it. The result holds the signal's `reason` as its `error`,
  *   and no effect. `evaluateRule` and `evaluateInit`, which take no signal, do
  *   not give it.
  */
