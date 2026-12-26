@@ -21,16 +21,20 @@ import type {
   RuleEngineReport,
   RuleEngineRun,
 } from './engine-report';
-import { type CheckedInput, evaluateInit, evaluateOnError, evaluateRule } from './evaluate-rule';
+import { type CheckedInput, evaluateInit, evaluateOnError, ruleSteps } from './evaluate-rule';
 import { isPlainObject, matchesPattern } from './pattern';
 import { checkFacts, describeShape } from './rule-context';
 import type { RuleEffect, RuleResult } from './rule-result';
+import { type Segment, type Steps, runAsync, runSync } from './run-steps';
 import { type LoadedWorkflow, loadSet } from './workflow';
 import { type RunBatch, type RunGuards, evaluateGuard, runWorkflow } from './workflow-run';
 
 /**
  * `createRuleEngine`: the Phase 13 plan's § 3, each exit criterion of whose
- * steps is a row of `rule-engine.spec.ts`.
+ * steps is a row of `rule-engine.spec.ts`; and `createAsyncRuleEngine`, the
+ * Phase 16 plan's § 3, whose rows are in `rule-engine-async.spec.ts`. An event
+ * is one definition, `createCore`'s `run`, written as steps (that plan's D8):
+ * each factory has the queue, and the driver, of its own.
  */
 
 /**
@@ -252,7 +256,104 @@ export interface RuleEngine {
   init(): void;
 }
 
-const CALLER = 'createRuleEngine';
+/**
+ * What the sink of an async engine is handed beside the batch. Frozen. A later
+ * release may add a field.
+ */
+export interface AsyncRuleSinkContext {
+  /**
+   * Queues an event caused by the one whose batch the sink was handed, one
+   * level deeper in its chain, before an `await` of the sink's and after one.
+   * It returns nothing to wait for. It works until that event has ended, once
+   * its `onRun` has returned.
+   *
+   * @throws TypeError for a `name` that is not a string, or is empty, and for
+   *   a third argument other than `undefined`
+   * @throws RangeError once the event has ended
+   */
+  readonly emit: (name: string, payload?: unknown) => void;
+}
+
+/**
+ * What `createAsyncRuleEngine` takes: the options of `createRuleEngine`, but
+ * for what the sink is handed and may return. Any other own key throws.
+ */
+export interface AsyncRuleEngineOptions extends Omit<RuleEngineOptions, 'sink'> {
+  /**
+   * The commit port, a function. Required. The engine waits for a thenable it
+   * returns, and ignores any other value.
+   */
+  readonly sink: (effects: readonly RuleEffect[], context: AsyncRuleSinkContext) => unknown;
+}
+
+/** An engine `createAsyncRuleEngine` returned. */
+export interface AsyncRuleEngine {
+  /**
+   * Loads a set as {@link RuleEngine.load} does, and takes a rule with a
+   * calculation whose whole `value` is an `await`. A set loaded while an event
+   * runs or waits is the next event's: that one ends with the set it started
+   * with.
+   *
+   * @param nodes the nodes, as {@link RuleEngine.load} takes them
+   * @throws TypeError for `nodes` that is not an array
+   */
+  load(nodes: readonly unknown[]): RuleEngineLoadResult;
+  /**
+   * Runs an event as {@link RuleEngine.emit} does, and waits where that one
+   * does not: for a calculation that is an `await`, the rules one after
+   * another in the set's order; and for a thenable the sink returns, before
+   * the `onError` batch and before a workflow's next node, whose facts are
+   * read once it has settled. One that rejects fails its batch, as a sink
+   * that throws does. What `facts` gave is not copied: a field that runs
+   * after a wait reads what the host has changed in it since. A promise from
+   * `facts` is not a plain object, and ends the part, phase `'facts'`; one
+   * from `onRun` or `onError` is not waited for.
+   *
+   * Events run one at a time, first in first out, each to its end, its waits
+   * included, before the next starts. When the engine is idle, the event
+   * starts before `emit` returns. The engine sets no limit on a wait: one that
+   * never ends holds the queue for good.
+   *
+   * An event is caused by the running one, and is one level deeper in its
+   * chain, when its `emit` is the one the sink was handed, or when this
+   * `emit` is called while the running one runs and does not wait: in a port,
+   * a host function or a callback, for example, before it returns, and, in an
+   * async one, before its first `await`. Called so, this `emit` returns a
+   * promise that is already resolved, and does not wait for its event. Any
+   * other call starts a chain of its own, at depth 0, one made after an
+   * `await` in a sink or a host function included, and one made in the `then`
+   * of a thenable the engine waits for: `maxDepth` does not stop a loop made
+   * that way. An async sink that makes such a call and awaits it waits for an
+   * event that waits for the sink, so neither ends.
+   *
+   * @param name the event's name
+   * @param payload what a trigger's `match` tests, and a rule reads as
+   *   `event.payload`
+   * @returns a promise: already resolved for an event the running one causes,
+   *   and for any other one that settles once the event has ended, and with it
+   *   every event of its chain. A rule or a batch that fails does not reject
+   *   it. What `onRun` or `onError` throws for one of those events does: it
+   *   rejects with the first value thrown, as it was thrown
+   * @throws TypeError at the call, not as a rejection, for a `name` that is
+   *   not a string, or is empty, and for a third argument other than
+   *   `undefined`
+   * @throws RangeError at the call, for an `emit` made while the engine calls
+   *   `onRun` or `onError` for an event, or an `init()` call, the loop guard
+   *   refused
+   */
+  emit(name: string, payload?: unknown): Promise<void>;
+  /**
+   * Runs the `onInit` items of the engine's set as {@link RuleEngine.init}
+   * does, and waits for a thenable the sink returns. It is queued, and its
+   * chain counted, as an `emit` is.
+   *
+   * @returns a promise, as {@link AsyncRuleEngine.emit} returns one
+   * @throws TypeError at the call, for an argument other than `undefined`
+   * @throws RangeError at the call, as {@link AsyncRuleEngine.emit} does
+   */
+  init(): Promise<void>;
+}
+
 const OPTION_KEYS: readonly string[] = [
   'facts', 'sink', 'functions', 'effects', 'statements', 'colonIdentifiers', 'maxDepth', 'onConflict', 'onRun',
   'onError',
@@ -265,7 +366,7 @@ const THENABLE =
 /** The options, checked and copied. Internal. */
 interface EngineSettings {
   readonly facts: () => unknown;
-  readonly sink: (effects: readonly RuleEffect[]) => void;
+  readonly sink: (effects: readonly RuleEffect[], context?: AsyncRuleSinkContext) => unknown;
   readonly functions: Readonly<Record<string, unknown>>;
   readonly compile: Settings;
   readonly maxDepth: number;
@@ -285,18 +386,20 @@ const ownField = (value: object, key: string): unknown =>
  * Each implementation is read once, checked and copied in that reading.
  * `statements`, `colonIdentifiers` and `effects` go to `compileRule`'s own
  * reader, with the names of the functions, and what it throws passes through.
+ * `caller` is the factory, which each message names; `asyncCalculations` is
+ * its own, and no option of the host's (the Phase 16 plan's R1).
  */
-const readEngineOptions = (options: unknown): EngineSettings => {
+const readEngineOptions = (options: unknown, caller: string, asyncCalculations: boolean): EngineSettings => {
   if (!isPlainObject(options)) {
     throw new TypeError(
-      `${CALLER} takes its options as a plain object, { facts, sink, functions?, effects?, statements?, ` +
+      `${caller} takes its options as a plain object, { facts, sink, functions?, effects?, statements?, ` +
       `colonIdentifiers?, maxDepth?, onConflict?, onRun?, onError? }: this is ${describeShape(options)}.`
     );
   }
   for (const key of Reflect.ownKeys(options)) {
     if (typeof key !== 'string' || !OPTION_KEYS.includes(key)) {
       throw new TypeError(
-        `${CALLER}'s options have no field ${String(key)}: they are facts, sink, functions, effects, ` +
+        `${caller}'s options have no field ${String(key)}: they are facts, sink, functions, effects, ` +
         `statements, colonIdentifiers, maxDepth, onConflict, onRun and onError.`
       );
     }
@@ -304,16 +407,16 @@ const readEngineOptions = (options: unknown): EngineSettings => {
   const port = (key: 'facts' | 'sink'): unknown => {
     const value = ownField(options, key);
     if (typeof value !== 'function') {
-      throw new TypeError(`${CALLER}'s option ${key} is a function, and required: this is ${describeShape(value)}.`);
+      throw new TypeError(`${caller}'s option ${key} is a function, and required: this is ${describeShape(value)}.`);
     }
     return value;
   };
   const facts = port('facts') as () => unknown;
-  const sink = port('sink') as (effects: readonly RuleEffect[]) => void;
+  const sink = port('sink') as EngineSettings['sink'];
   const callback = (key: 'onRun' | 'onError'): unknown => {
     const value = ownField(options, key);
     if (value !== undefined && typeof value !== 'function') {
-      throw new TypeError(`${CALLER}'s option ${key} is a function: this is ${describeShape(value)}.`);
+      throw new TypeError(`${caller}'s option ${key} is a function: this is ${describeShape(value)}.`);
     }
     return value;
   };
@@ -322,7 +425,7 @@ const readEngineOptions = (options: unknown): EngineSettings => {
   const depth = ownField(options, 'maxDepth');
   if (depth !== undefined && (typeof depth !== 'number' || !Number.isInteger(depth) || depth < 1)) {
     throw new TypeError(
-      `${CALLER}'s option maxDepth is a positive integer: this is ` +
+      `${caller}'s option maxDepth is a positive integer: this is ` +
       `${typeof depth === 'number' ? String(depth) : describeShape(depth)}.`
     );
   }
@@ -330,7 +433,7 @@ const readEngineOptions = (options: unknown): EngineSettings => {
   const conflict = ownField(options, 'onConflict');
   if (conflict !== undefined && conflict !== 'report' && conflict !== 'error') {
     throw new TypeError(
-      `${CALLER}'s option onConflict is 'report' or 'error': this is ` +
+      `${caller}'s option onConflict is 'report' or 'error': this is ` +
       `${typeof conflict === 'string' ? JSON.stringify(conflict) : describeShape(conflict)}.`
     );
   }
@@ -341,20 +444,20 @@ const readEngineOptions = (options: unknown): EngineSettings => {
   if (given !== undefined) {
     if (!isPlainObject(given)) {
       throw new TypeError(
-        `${CALLER}'s option functions is a plain object of implementations by name: this is ${describeShape(given)}.`
+        `${caller}'s option functions is a plain object of implementations by name: this is ${describeShape(given)}.`
       );
     }
     for (const name of Reflect.ownKeys(given)) {
       if (typeof name !== 'string') {
         throw new TypeError(
-          `${CALLER}'s option functions names an implementation by the symbol ${String(name)}: a function's name ` +
+          `${caller}'s option functions names an implementation by the symbol ${String(name)}: a function's name ` +
           `is a string.`
         );
       }
       const implementation: unknown = given[name];
       if (typeof implementation !== 'function') {
         throw new TypeError(
-          `${CALLER}'s option functions holds ${name} as ${describeShape(implementation)}, not a function.`
+          `${caller}'s option functions holds ${name} as ${describeShape(implementation)}, not a function.`
         );
       }
       functions[name] = implementation;
@@ -367,6 +470,7 @@ const readEngineOptions = (options: unknown): EngineSettings => {
     {
       statements: ownField(options, 'statements') as boolean | undefined,
       colonIdentifiers: ownField(options, 'colonIdentifiers') as boolean | undefined,
+      asyncCalculations,
       functions: names,
       effects: ownField(options, 'effects') as Readonly<Record<string, RuleEffectDeclaration>> | undefined,
     },
@@ -382,7 +486,7 @@ const readEngineOptions = (options: unknown): EngineSettings => {
         ? ['effects', problem.path.slice('options.effects.'.length)]
         : ['functions', compile.functions[Number(index[1])]];
     throw new TypeError(
-      `${CALLER}'s option ${option} declares ${JSON.stringify(name)}, which compileRule refuses: ${problem.message}`
+      `${caller}'s option ${option} declares ${JSON.stringify(name)}, which compileRule refuses: ${problem.message}`
     );
   }
   return { facts, sink, functions: Object.freeze(functions), compile, maxDepth, keys, onConflict, onRun, onError };
@@ -518,45 +622,51 @@ const chainOf = (event: Queued): readonly ChainLink[] => {
 const nameOf = (queued: { readonly name: string | undefined }): string =>
   queued.name === undefined ? 'the init() call' : `the event ${JSON.stringify(queued.name)}`;
 
+/** What an engine's own messages call it. */
+type EngineName = 'RuleEngine' | 'AsyncRuleEngine';
+
+/** Checks an event's name, for the `emit` the message names as `caller`. */
+const checkName = (name: unknown, caller: string): void => {
+  if (typeof name !== 'string' || name === '') {
+    throw new TypeError(
+      `${caller} takes the event's name as a string that is not empty: this is ` +
+      `${name === '' ? 'the empty string' : describeShape(name)}.`
+    );
+  }
+};
+
+/** What a call made from a callback of an event the loop guard refused throws (D13). */
+const afterRefusal = (
+  engine: EngineName,
+  caller: 'emit' | 'init',
+  queued: Pick<Queued, 'name'>,
+  current: Queued
+): RangeError =>
+  new RangeError(
+    `${engine}.${caller} does not queue ${queued.name === undefined ? 'an init() call' : nameOf(queued)}: ` +
+    `${nameOf(current)}, whose callback ${caller === 'emit' ? 'emits' : 'calls'} it, was refused by the loop guard.`
+  );
+
 /**
- * Creates a rule engine, with no rule loaded.
- *
- * @param options `facts` and `sink`, the ports, each a function and required;
- *   `functions`, the host's implementations by name; `effects`,
- *   `statements` and `colonIdentifiers`, which every compile uses;
- *   `maxDepth`, the loop guard's bound; `onConflict`, what a conflict in a
- *   batch does; and `onRun` and `onError`, the host's callbacks, each
- *   optional
- * @returns the engine, frozen
- * @throws TypeError for options that are not a plain object, or that hold an
- *   own key it does not define, a symbol or a non-enumerable one included;
- *   for a `facts` or a `sink` that is not a function, absent included; for
- *   an `onRun` or an `onError` that is present and not a function; for a
- *   `maxDepth` that is present and not a positive integer; for an
- *   `onConflict` that is present and not `'report'` or `'error'`; for
- *   `functions` that is not a plain object, or whose own keys include a
- *   symbol or a name whose implementation is not a function; and for the
- *   first name in `functions` or `effects` that `compileRule` refuses to
- *   declare, with its message, so `load` never gives a problem of the
- *   options. What `compileRule` throws for `statements`,
- *   `colonIdentifiers` and `effects` passes through, with its message.
+ * What the two engines share: the loaded set, and one event's run, as steps.
+ * `hand` calls the sink with a batch, and gives what the run then waits for,
+ * if anything. It throws what fails the batch.
  */
-export const createRuleEngine = (options: RuleEngineOptions): RuleEngine => {
-  const settings = readEngineOptions(options);
+const createCore = <Q extends Queued>(
+  settings: EngineSettings,
+  engine: EngineName,
+  hand: (effects: readonly RuleEffect[], queued: Q) => { readonly wait: unknown } | undefined
+) => {
   // The set the engine runs, replaced whole by a load that succeeds: its
   // top-level rules, and its top-level workflows.
   const state: { rules: readonly CompiledRule[]; workflows: readonly LoadedWorkflow[] } = {
     rules: Object.freeze([]),
     workflows: Object.freeze([]),
   };
-  // The events emitted while the engine runs one, first in first out, and the
-  // event it runs, `undefined` while it is idle.
-  const queue: Queued[] = [];
-  let current: Queued | undefined;
 
   const load = (nodes: readonly unknown[]): RuleEngineLoadResult => {
     if (!Array.isArray(nodes)) {
-      throw new TypeError(`RuleEngine.load takes the nodes as an array: this is ${describeShape(nodes)}.`);
+      throw new TypeError(`${engine}.load takes the nodes as an array: this is ${describeShape(nodes)}.`);
     }
     const loaded = loadSet(nodes, settings.compile);
     if (loaded.problems.length > 0) {
@@ -573,7 +683,7 @@ export const createRuleEngine = (options: RuleEngineOptions): RuleEngine => {
    * (D19). What the host's callbacks throw goes to `caught`, and the event
    * goes on (D9).
    */
-  const run = (queued: Queued, caught: (thrown: unknown) => void): void => {
+  const run = function* (queued: Q, caught: (thrown: unknown) => void): Steps<void> {
     const { rules, workflows } = state;
     const { name, payload, depth, runs, ran } = queued;
     const event: RuleEngineEvent | undefined = name === undefined ? undefined : Object.freeze({ name, payload });
@@ -619,12 +729,12 @@ export const createRuleEngine = (options: RuleEngineOptions): RuleEngine => {
      * A batch, checked (§ 3.7) and handed to the sink: an empty one is not.
      * `onError` hears of a refusal (D15) or a failure in `phase`, with `at`.
      */
-    const commit = (
+    const commit = function* (
       effects: readonly RuleEffect[],
       owners: readonly string[],
       phase: RuleEngineErrorPhase,
       at: Pick<RuleEngineErrorInfo, 'node'>
-    ): Committed => {
+    ): Steps<Committed> {
       if (effects.length === 0) {
         return { conflicts: NO_CONFLICT, outcome: 'none', failed: [] };
       }
@@ -645,8 +755,12 @@ export const createRuleEngine = (options: RuleEngineOptions): RuleEngine => {
       }
       let failed: readonly unknown[] = [];
       try {
-        if (isThenable(settings.sink(effects))) {
-          failed = [new TypeError(THENABLE)];
+        const handed = hand(effects, queued);
+        if (handed !== undefined) {
+          const settled = yield handed.wait;
+          if ('error' in settled) {
+            failed = [settled.error];
+          }
         }
       } catch (thrown) {
         failed = [thrown];
@@ -664,12 +778,12 @@ export const createRuleEngine = (options: RuleEngineOptions): RuleEngine => {
      * `at` names the node's sequence or branch in each failure's info; `run`,
      * for a workflow's node, is what its rules read as `run` (R6).
      */
-    const batch = (
+    const batch = function* (
       matching: readonly CompiledRule[],
       into: RuleEngineRun[],
       at: Pick<RuleEngineErrorInfo, 'node'>,
       run?: Readonly<Record<string, unknown>>
-    ): Part => {
+    ): Steps<Part> {
       let facts: Record<string, unknown>;
       try {
         facts = checkFacts(settings.facts(), 'RuleEngine');
@@ -685,9 +799,9 @@ export const createRuleEngine = (options: RuleEngineOptions): RuleEngine => {
           result =
             event === undefined
               ? evaluateInit(rule, { facts, functions })
-              : evaluateRule(rule, run === undefined ? { facts, event, functions } : { facts, event, functions, run });
+              : yield* ruleSteps(rule, run === undefined ? { facts, event, functions } : { facts, event, functions, run });
         } catch (error) {
-          // The engine gives evaluateRule and evaluateInit an input they accept
+          // The engine gives ruleSteps and evaluateInit an input they accept
           // but for the facts, which they check again: what they throw here, the
           // facts threw or were refused as they were checked, or threw as a
           // filter's match read them.
@@ -702,7 +816,7 @@ export const createRuleEngine = (options: RuleEngineOptions): RuleEngine => {
       }
       const effects: readonly RuleEffect[] = Object.freeze(into.flatMap((one) => one.result.effects));
       const owners = into.flatMap((one) => one.result.effects.map(() => one.id));
-      const committed = commit(effects, owners, event === undefined ? 'init' : 'commit', at);
+      const committed = yield* commit(effects, owners, event === undefined ? 'init' : 'commit', at);
       const done: Part = { effects, ...committed, sections: NO_ERROR_BATCH };
       if (event === undefined) {
         // D7: an init() call runs no onError section.
@@ -739,7 +853,7 @@ export const createRuleEngine = (options: RuleEngineOptions): RuleEngine => {
         return done;
       }
       const sectionEffects: readonly RuleEffect[] = Object.freeze(sections.flatMap((one) => one.result.effects));
-      const after = commit(
+      const after = yield* commit(
         sectionEffects,
         sections.flatMap((one) => one.result.effects.map(() => one.id)),
         'onError',
@@ -757,9 +871,9 @@ export const createRuleEngine = (options: RuleEngineOptions): RuleEngine => {
       };
     };
     /** A rule, or an array of rules, of a workflow, run as one batch (D8), and its report (D11). */
-    const node: RunBatch = (kind, id, members, parent, run) => {
+    const node: RunBatch = function* (kind, id, members, parent, run) {
       const own: RuleEngineRun[] = [];
-      const part = batch(members, own, { node: parent }, run);
+      const part = yield* batch(members, own, { node: parent }, run);
       return Object.freeze({
         kind,
         ...(id === undefined ? {} : { id }),
@@ -835,27 +949,63 @@ export const createRuleEngine = (options: RuleEngineOptions): RuleEngine => {
       }
     }
     // D2: with no top-level rule, nothing is called for them.
-    const top = matching.length === 0 ? NONE : batch(matching, runs, {});
+    const top = matching.length === 0 ? NONE : yield* batch(matching, runs, {});
     const trees: RuleEngineNodeReport[] = [];
     for (const flow of flows) {
       // R6, R7: each top-level workflow's run starts with no export and no label.
-      trees.push(runWorkflow(flow, node, guards));
+      trees.push(yield* runWorkflow(flow, node, guards));
     }
     return report(top, Object.freeze(trees));
   };
+
+  return { load, run };
+};
+
+/**
+ * Creates a rule engine, with no rule loaded.
+ *
+ * @param options `facts` and `sink`, the ports, each a function and required;
+ *   `functions`, the host's implementations by name; `effects`,
+ *   `statements` and `colonIdentifiers`, which every compile uses;
+ *   `maxDepth`, the loop guard's bound; `onConflict`, what a conflict in a
+ *   batch does; and `onRun` and `onError`, the host's callbacks, each
+ *   optional
+ * @returns the engine, frozen
+ * @throws TypeError for options that are not a plain object, or that hold an
+ *   own key it does not define, a symbol or a non-enumerable one included;
+ *   for a `facts` or a `sink` that is not a function, absent included; for
+ *   an `onRun` or an `onError` that is present and not a function; for a
+ *   `maxDepth` that is present and not a positive integer; for an
+ *   `onConflict` that is present and not `'report'` or `'error'`; for
+ *   `functions` that is not a plain object, or whose own keys include a
+ *   symbol or a name whose implementation is not a function; and for the
+ *   first name in `functions` or `effects` that `compileRule` refuses to
+ *   declare, with its message, so `load` never gives a problem of the
+ *   options. What `compileRule` throws for `statements`,
+ *   `colonIdentifiers` and `effects` passes through, with its message.
+ */
+export const createRuleEngine = (options: RuleEngineOptions): RuleEngine => {
+  const settings = readEngineOptions(options, 'createRuleEngine', false);
+  const { load, run } = createCore(settings, 'RuleEngine', (effects) => {
+    if (isThenable(settings.sink(effects))) {
+      throw new TypeError(THENABLE);
+    }
+    return undefined;
+  });
+  // The events emitted while the engine runs one, first in first out, and the
+  // event it runs, `undefined` while it is idle.
+  const queue: Queued[] = [];
+  let current: Queued | undefined;
 
   /**
    * Runs `queued` and drains the queue, when the engine is idle; queues it,
    * when the engine runs an event (R1, R2), unless the loop guard refused that
    * event (D13).
    */
-  const submit = (queued: Omit<Queued, 'depth' | 'cause' | 'runs' | 'ran' | 'refused'>, caller: string): void => {
+  const submit = (queued: Pick<Queued, 'name' | 'payload'>, caller: 'emit' | 'init'): void => {
     if (current !== undefined) {
       if (current.refused) {
-        throw new RangeError(
-          `RuleEngine.${caller} does not queue ${queued.name === undefined ? 'an init() call' : nameOf(queued)}: ` +
-          `${nameOf(current)}, whose callback ${caller === 'emit' ? 'emits' : 'calls'} it, was refused by the loop guard.`
-        );
+        throw afterRefusal('RuleEngine', caller, queued, current);
       }
       queue.push({ ...queued, depth: current.depth + 1, cause: current, runs: [], ran: [], refused: false });
       return;
@@ -865,7 +1015,7 @@ export const createRuleEngine = (options: RuleEngineOptions): RuleEngine => {
     try {
       for (let next = queue.shift(); next !== undefined; next = queue.shift()) {
         current = next;
-        run(next, (value) => thrown.push(value));
+        runSync(run(next, (value) => thrown.push(value)));
       }
     } finally {
       // So that a throw `run` does not expect leaves the engine idle.
@@ -878,17 +1028,169 @@ export const createRuleEngine = (options: RuleEngineOptions): RuleEngine => {
   };
 
   const emit = (name: string, payload?: unknown): void => {
-    if (typeof name !== 'string' || name === '') {
-      throw new TypeError(
-        `RuleEngine.emit takes the event's name as a string that is not empty: this is ` +
-        `${name === '' ? 'the empty string' : describeShape(name)}.`
-      );
-    }
+    checkName(name, 'RuleEngine.emit');
     submit({ name, payload }, 'emit');
   };
 
   const init = (): void => {
     submit({ name: undefined, payload: undefined }, 'init');
+  };
+
+  return Object.freeze({ load, emit, init });
+};
+
+/**
+ * The events an `emit` or an `init()` call began: how many of them have not
+ * ended, what the host's callbacks threw for them, and how its promise is
+ * settled when none is left (the Phase 16 plan's R7).
+ */
+interface Chain {
+  open: number;
+  readonly thrown: unknown[];
+  readonly settle: () => void;
+}
+
+/** An event of an async engine's queue. */
+interface AsyncQueued extends Queued {
+  readonly chain: Chain;
+  /** Whether its last callback has returned: from then on the `emit` its sink was handed throws (R8). */
+  ended: boolean;
+}
+
+/** Refuses an argument the async engine does not take, given after those it does. */
+const refuseMore = (more: unknown, takes: string): void => {
+  if (more !== undefined) {
+    throw new TypeError(`${takes}: this is ${describeShape(more)}.`);
+  }
+};
+
+const HANDED = 'The emit handed to the sink';
+
+/**
+ * Creates an async rule engine, with no rule loaded: it runs an event as an
+ * engine of {@link createRuleEngine} does, and waits for a calculation whose
+ * whole `value` is an `await` and for a sink that returns a thenable. See
+ * {@link AsyncRuleEngine}.
+ *
+ * It compiles each rule with `asyncCalculations` on, which is not an option of
+ * its own.
+ *
+ * @param options the options of {@link createRuleEngine}, the `sink` one that
+ *   may return a thenable, and that is handed an `emit` beside the batch
+ * @returns the engine, frozen
+ * @throws TypeError as {@link createRuleEngine} does, its messages naming this
+ *   factory; what `compileRule` throws for `statements`, `colonIdentifiers`
+ *   and `effects` passes through, with its message
+ */
+export const createAsyncRuleEngine = (options: AsyncRuleEngineOptions): AsyncRuleEngine => {
+  const settings = readEngineOptions(options, 'createAsyncRuleEngine', true);
+  // The events not started, first in first out; the event whose code runs now,
+  // `undefined` while it waits (D2); and whether an event runs or waits.
+  const queue: AsyncQueued[] = [];
+  let current: AsyncQueued | undefined;
+  let busy = false;
+
+  const { load, run } = createCore<AsyncQueued>(settings, 'AsyncRuleEngine', (effects, queued) => {
+    const given = settings.sink(effects, contextOf(queued));
+    return isThenable(given) ? { wait: given } : undefined;
+  });
+
+  /** Queues an event caused by `cause`, in its chain. */
+  const link = (queued: Pick<Queued, 'name' | 'payload'>, cause: AsyncQueued): void => {
+    const { chain, depth } = cause;
+    chain.open++;
+    queue.push({ ...queued, depth: depth + 1, cause, runs: [], ran: [], refused: false, chain, ended: false });
+  };
+
+  /** What the sink is handed for a batch of `event` (R8). */
+  const contextOf = (event: AsyncQueued): AsyncRuleSinkContext =>
+    Object.freeze({
+      emit: (name: string, payload?: unknown, more?: unknown): void => {
+        checkName(name, HANDED);
+        refuseMore(more, `${HANDED} takes the event's name and its payload, and nothing more`);
+        if (event.ended) {
+          throw new RangeError(
+            `${HANDED} does not queue ${nameOf({ name })}: ${nameOf(event)}, whose sink was handed it, has ended.`
+          );
+        }
+        link({ name, payload }, event);
+      },
+    });
+
+  /**
+   * One event, to its end. A throw `run` does not expect, none known, is
+   * caught as a callback's is, so that the queue goes on.
+   */
+  const whole = function* (event: AsyncQueued): Steps<void> {
+    const caught = (value: unknown): void => {
+      event.chain.thrown.push(value);
+    };
+    try {
+      yield* run(event, caught);
+    } catch (thrown) {
+      caught(thrown);
+    } finally {
+      event.ended = true;
+    }
+  };
+
+  /** Runs the queue until it is empty, each event to its end before the next (R6). It never rejects. */
+  const drain = async (): Promise<void> => {
+    busy = true;
+    for (let next = queue.shift(); next !== undefined; next = queue.shift()) {
+      const event = next;
+      const segment: Segment = (go) => {
+        current = event;
+        try {
+          return go();
+        } finally {
+          current = undefined;
+        }
+      };
+      await runAsync(whole(event), undefined, segment);
+      event.chain.open--;
+      if (event.chain.open === 0) {
+        event.chain.settle();
+      }
+    }
+    busy = false;
+  };
+
+  /**
+   * Links a call made while an event's code runs to that event, unless the
+   * loop guard refused it (D2, R8, R9); any other call starts a chain, and the
+   * engine, when it is idle.
+   */
+  const submit = (queued: Pick<Queued, 'name' | 'payload'>, caller: 'emit' | 'init'): Promise<void> => {
+    if (current !== undefined) {
+      if (current.refused) {
+        throw afterRefusal('AsyncRuleEngine', caller, queued, current);
+      }
+      link(queued, current);
+      return Promise.resolve();
+    }
+    return new Promise((resolve, reject) => {
+      const thrown: unknown[] = [];
+      const settle = (): void => (thrown.length > 0 ? reject(thrown[0]) : resolve());
+      const chain: Chain = { open: 1, thrown, settle };
+      queue.push({
+        ...queued, depth: 0, cause: undefined, runs: [], ran: [], refused: false, chain, ended: false,
+      });
+      if (!busy) {
+        void drain();
+      }
+    });
+  };
+
+  const emit = (name: string, payload?: unknown, more?: unknown): Promise<void> => {
+    checkName(name, 'AsyncRuleEngine.emit');
+    refuseMore(more, `AsyncRuleEngine.emit takes the event's name and its payload, and nothing more`);
+    return submit({ name, payload }, 'emit');
+  };
+
+  const init = (more?: unknown): Promise<void> => {
+    refuseMore(more, 'AsyncRuleEngine.init takes no argument');
+    return submit({ name: undefined, payload: undefined }, 'init');
   };
 
   return Object.freeze({ load, emit, init });

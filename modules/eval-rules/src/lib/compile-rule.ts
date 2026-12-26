@@ -141,7 +141,8 @@ export interface CompileRuleOptions {
   /**
    * An `await` as the whole `value` of a calculation, `await load(id)`, which
    * `evaluateRuleAsync` waits for. Anywhere else an `await` is a problem, with
-   * the option as without it. Default `false`.
+   * the option as without it. Default `false`. `createAsyncRuleEngine` turns it
+   * on for the rules it loads.
    */
   readonly asyncCalculations?: boolean;
   readonly functions?: readonly string[];
@@ -1373,7 +1374,7 @@ class RuleCompiler {
               'async-expression',
               site.path,
               'It holds an await, which is taken only as the whole value of a calculation, under the compile option ' +
-              'asyncCalculations.'
+              'asyncCalculations, which createAsyncRuleEngine turns on.'
             );
           }
           return;

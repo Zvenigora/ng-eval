@@ -1,6 +1,6 @@
 # Phase 16 Plan — `@zvenigora/ng-eval-rules` 0.5.0, the async engine
 
-**Status: Revision 1, active: steps 1 and 2 done, step 3 next.** Step 1 ran
+**Status: Revision 1, active: steps 1 to 3 done, step 4 next.** Step 1 ran
 [§ 1.3](#13-mechanism-questions-measured)'s measurements again on the maintainer's machine and made
 the plan active.
 
@@ -318,7 +318,7 @@ until step 5.
 | :--- | :--- | :--- | :--- |
 | 1 | The measurements pinned, the plan active | This plan, the skill, `CLAUDE.md`, `ROADMAP.md`, `docs/README.md`, `docs/backlog-in-flight.md`, `docs/release-history.md` | No package |
 | 2 | An `await` compiled, and run without an engine | `compile-rule.ts`, `run-steps.ts` (new), `evaluate-rule.ts`, `rule-test.ts`, `rule-result.ts`, `rule-trace.ts`, `evaluate-rule-async.spec.ts` (new), the compile, evaluate and registry specs, whose messages change, `public-api.ts`, the export-list spec, `CHANGELOG.md` | `eval-rules` 0.5.0 |
-| 3 | The engine: the queue, the awaited sink, the linked `emit` | `rule-engine.ts`, `workflow-run.ts`, `engine-report.ts`, `run-steps.ts`, their specs, `public-api.ts`, the export-list and public-API specs, `CHANGELOG.md` | `eval-rules` 0.5.0 |
+| 3 | The engine: the queue, the awaited sink, the linked `emit` | `rule-engine.ts`, `workflow-run.ts`, `engine-report.ts`, `run-steps.ts`, `evaluate-rule.ts`, `compile-rule.ts` and its spec, for one message, `rule.ts`' JSDoc, `rule-engine-async.spec.ts` (new), `public-api.ts`, the export-list spec, `CHANGELOG.md` | `eval-rules` 0.5.0 |
 | 4 | Cancellation in the engine | Step 3's files | `eval-rules` 0.5.0 |
 | 5 | The README | `modules/eval-rules/README.md`, its examples' spec, `src/export-list.spec.ts` (`UNDOCUMENTED` emptied), `CHANGELOG.md`, `tools/published-links.txt` if a link into the repository is added | `eval-rules` 0.5.0 |
 | 6 | The demo page | Under `apps/demo/src/app/features/rules/`: one page and its spec, `registry.ts`, and the files Phase 15's step 5 changed | No package: the demo ships in none |
@@ -459,6 +459,60 @@ depth 0; a sink that awaits the engine's own `emit` made before an `await` is no
 end; the promise waiting for the whole queue; the caused event put first in the queue; the sink's
 promise not awaited in an `onError` batch; the linked promise waiting for its event; the rules of an
 event started together; the handed `emit` working for ever.
+
+- **Outcome** (written 2026-12-26, `m16-3b`). `createAsyncRuleEngine` runs an event as R5 to R9 and
+  R14 have it, with no signal. An event's run is one definition, `rule-engine.ts`' `createCore`,
+  whose steps the sync engine drives with `runSync` and the async one with `runAsync` (D8): each
+  factory keeps its own queue. The running event is marked around each stretch of code that runs
+  without a wait, a hook `runAsync` takes, so that the mark is gone during a wait (D2). No case of
+  `createRuleEngine`'s specs or of `/signals`' is edited; one constant of the compile spec is, for
+  the message below.
+
+  Readings, Claude's. The `await` message of `async-expression` says that `createAsyncRuleEngine`
+  turns the option on, since `createRuleEngine`'s `load` gives that problem too and defines no such
+  option, which step 2's review had noted. What the facts' own check says, "RuleEngine takes facts
+  that …", is the same from both engines, so that their reports compare equal. An argument after
+  those `emit` and `init()` take throws a `TypeError`, for the handed `emit` too; step 4 gives the
+  first two their options. A throw that the run does not expect rejects the event's promise, and the
+  queue goes on; no way to cause one is known, and no case holds it.
+
+  Left for step 5: the message of a thenable in `createRuleEngine`, "Async commit is planned for a
+  later release", which 0.5.0 makes false (§ 3.7). A case of `rule-engine.spec.ts` pins it whole,
+  and this step edits none, so the change of the message and of that case is put to the maintainer
+  before step 5.
+
+  The probes, P1 to P27, run the new spec's 35 cases each; P1 to P8 are the ones named above. Each
+  red set was predicted by hand before the sandbox mirror ran it, and each was as predicted; of
+  `m16-3a`'s, over 30 cases, two were missed by one case each, a misreading of the fixture. Every
+  case is red under at least one. An own `emit` made before a call returns and not linked has no
+  probe, since a loop made that way has no end; P27 holds a part of it.
+
+  In the reviewing chat's sandbox, and not pinned: 20,000 random sets of rules and workflows, each
+  run for an event, an `init()` call and a second event, gave the same calls in the same order, with
+  the same reports, on 0.4.0's published bundle, on this step's `createRuleEngine` and on its async
+  engine, but for the message of a promise, which step 2 changed. The sync engine's cost there, over
+  0.4.0's: medians of 1.23 to 1.31 for `emit` over 50 rules, each of two calculations, a decision
+  and an effect, within what D8 was put with, and of 1.45 to 1.57 for a sequence of 50 rules of one
+  calculation, which step 1 did not time, and which is above it.
+
+  The code review, once, on `m16-3a`, which its text stopped (`../m16-3a/review.md`, `bd6c990a…`):
+  no Critical and no fault in the code. Three sentences were false by a measured counterexample, and
+  are corrected here: that an `init()` call's promise always waits for its event; that a sink which
+  awaits any unlinked `emit` never ends, where one that awaits an earlier event does; and that only
+  a listed call links an `emit`, where a getter the engine reads does too. Of its Minors, a row now
+  holds a throwing `onRun` alone, one the facts that are not a plain object, one an `emit` made from
+  seven places the running event reaches, and one a linked `init()`; the fourth is the cost above,
+  for the maintainer. The code is `m16-3a`'s but for its comments: the built `.mjs` is byte-equal.
+
+  The four names enter `UNDOCUMENTED` until step 5. The CHANGELOG's `[Unreleased]` gains, under
+  Added, the factory and what an event causes, and its first line now names the factory
+  ([SR11](../standing-rules.md#sr11)). `/signals`' built `.mjs` and `.d.ts` are byte-equal to the
+  parent's. Ships in `eval-rules` 0.5.0.
+
+  The gate on the final tree: `eval-rules` 1059, from 1024, the new spec's 35 cases; `eval-core`
+  3688, `eval-signals` 478, `eval-forms` 589, `demo` 37 and `eval-template` 1151, unchanged;
+  doc-links 530 files, 4542 links, 29 published, 0 dangling; release-tags 67 rows, 77 tags, all
+  annotated, 0 failing.
 
 ### Step 4 — Cancellation in the engine
 

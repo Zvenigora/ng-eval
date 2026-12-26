@@ -26,19 +26,39 @@ export const runSync = <T>(steps: Steps<T>): T => {
 };
 
 /**
+ * Makes one call that runs steps up to their next wait, or to their end. An
+ * engine marks its running event around it, so that the mark is gone while the
+ * steps wait (the Phase 16 plan's D2).
+ */
+export type Segment = <R>(go: () => R) => R;
+
+const unmarked: Segment = (go) => go();
+
+/**
  * Drives steps that may wait. They start before this returns, so what they
  * throw before their first wait is thrown here, and what they throw after it
  * rejects the promise.
  */
-export const runAsync = <T>(steps: Steps<T>, signal: AbortSignal | undefined): Promise<T> => {
-  const first = steps.next();
-  return first.done ? Promise.resolve(first.value) : resume(steps, first.value, signal);
+export const runAsync = <T>(
+  steps: Steps<T>,
+  signal: AbortSignal | undefined,
+  segment: Segment = unmarked
+): Promise<T> => {
+  const first = segment(() => steps.next());
+  return first.done ? Promise.resolve(first.value) : resume(steps, first.value, signal, segment);
 };
 
-const resume = async <T>(steps: Steps<T>, waited: unknown, signal: AbortSignal | undefined): Promise<T> => {
-  let next = steps.next(await settle(waited, signal));
+const resume = async <T>(
+  steps: Steps<T>,
+  waited: unknown,
+  signal: AbortSignal | undefined,
+  segment: Segment
+): Promise<T> => {
+  let settled = await settle(waited, signal);
+  let next = segment(() => steps.next(settled));
   while (!next.done) {
-    next = steps.next(await settle(next.value, signal));
+    settled = await settle(next.value, signal);
+    next = segment(() => steps.next(settled));
   }
   return next.value;
 };

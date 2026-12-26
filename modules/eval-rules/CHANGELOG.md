@@ -12,8 +12,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **An `await` in a calculation.** Under `compileRule`'s new option `asyncCalculations`, off by
   default, a calculation's `value` can be an `await` of one expression, `await load(id)`. It is
   taken as the whole `value`, parentheses aside; an `await` anywhere else in a rule stays the
-  problem `async-expression`. `RuleRegistry` takes the option in its `compile`; `createRuleEngine`
-  does not define it.
+  problem `async-expression`. `RuleRegistry` takes the option in its `compile`; no engine
+  factory defines it, and `createAsyncRuleEngine` turns it on for the rules it loads.
 - **`evaluateRuleAsync(rule, input, { signal }?)`** runs a rule as `evaluateRule` does, waits for
   each such calculation, one after another, and returns a promise of the `RuleResult`. A rejection
   fails the run, with what it was rejected with as the result's `error`, and so does a value
@@ -28,6 +28,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   timeout, `AbortSignal.timeout(ms)`.
 - **`runRuleTestAsync(rule, test, functions?)`** runs a test through `evaluateRuleAsync`, and
   returns a promise of what `runRuleTest` gives. It takes no signal.
+- **`createAsyncRuleEngine(options)`**, an engine that waits. It takes the options of
+  `createRuleEngine`, and runs an event as that engine does, but that it waits for a calculation
+  that is an `await`, one rule after another, and for a thenable the sink returns, before the
+  `onError` batch and before a workflow's next node: one that rejects fails its batch. Its `emit`
+  and `init()` return a promise. That of a call that starts a chain settles once the event and every
+  event of its chain have ended, and rejects with the first value `onRun` or `onError` threw for one
+  of them. Events run one at a time, in the order they were queued, waits included, and a wait that
+  never ends holds the queue. What `emit` and `init()` do not take, they throw for at the call. Its
+  types are `AsyncRuleEngine`, `AsyncRuleEngineOptions` and `AsyncRuleSinkContext`.
+- **What an event of the async engine causes.** The sink is called as `sink(effects, { emit })`. An
+  event queued by that `emit`, which works until the event it was handed for has ended and then
+  throws a `RangeError`, is caused by that event, and `maxDepth` counts it. So is one from the
+  engine's own `emit` or `init()` called while that event runs and does not wait, as in a sink
+  before its first `await`, and that call gives a promise that is already resolved. Any other call
+  starts a chain at depth 0, one made after an `await` in a sink included: a loop made that way is
+  not stopped, and an async sink that makes such a call and awaits it does not end.
 
 ### Changed
 - Three messages. That of `async-expression`, for an `await`, an async function and a `for await`;

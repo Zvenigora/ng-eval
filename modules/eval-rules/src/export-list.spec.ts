@@ -492,10 +492,15 @@ describe('every @zvenigora import resolves against its own specifier (F11, eval-
  */
 // Empty from the Phase 15 plan's step 4, the README naming every export of both
 // entry points in a code span, to the Phase 16 plan's step 2, which exports the
-// async run's names; its step 5 documents them in the README, which then
-// empties this list: once the README names them, the case below that allowlists
-// no name the README names is red until it does.
+// async run's names, and its step 3, which exports the async engine's; its
+// step 5 documents them in the README, which then empties this list: once the
+// README names them, the case below that allowlists no name the README names is
+// red until it does.
 const UNDOCUMENTED: Readonly<Record<string, UndocumentedReason>> = {
+  AsyncRuleEngine: 'pending-readme',
+  AsyncRuleEngineOptions: 'pending-readme',
+  AsyncRuleSinkContext: 'pending-readme',
+  createAsyncRuleEngine: 'pending-readme',
   evaluateRuleAsync: 'pending-readme',
   runRuleTestAsync: 'pending-readme',
 };

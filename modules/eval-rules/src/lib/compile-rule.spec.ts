@@ -61,7 +61,8 @@ const KIND = (value: string): string =>
   `A rule's kind is 'rule', or absent, and ${value} is not: a sequence or a branch is loaded by a rule ` +
   'engine, not compiled by compileRule.';
 const AWAIT =
-  'It holds an await, which is taken only as the whole value of a calculation, under the compile option asyncCalculations.';
+  'It holds an await, which is taken only as the whole value of a calculation, under the compile option ' +
+  'asyncCalculations, which createAsyncRuleEngine turns on.';
 const THIS = 'It reads this, which reaches the run\'s own bindings: write the name instead.';
 const ITEM = 'An effect item is one call of a declared effect, such as setValue(\'a\', 1), with ' +
   'statements on or off, and';

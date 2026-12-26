@@ -20,7 +20,14 @@ export type {
   RuleProblem,
 } from './lib/compile-rule';
 export { compileRule } from './lib/compile-rule';
-export type { RuleEngine, RuleEngineLoadResult, RuleEngineOptions } from './lib/rule-engine';
+export type {
+  AsyncRuleEngine,
+  AsyncRuleEngineOptions,
+  AsyncRuleSinkContext,
+  RuleEngine,
+  RuleEngineLoadResult,
+  RuleEngineOptions,
+} from './lib/rule-engine';
 export type {
   RuleEngineBatchReport,
   RuleEngineBranchReport,
@@ -36,7 +43,7 @@ export type {
   RuleEngineRun,
   RuleEngineSequenceReport,
 } from './lib/engine-report';
-export { createRuleEngine } from './lib/rule-engine';
+export { createAsyncRuleEngine, createRuleEngine } from './lib/rule-engine';
 export { defineRule } from './lib/define-rule';
 export type { RuleEffect, RuleInput, RuleResult, RuleStatus } from './lib/rule-result';
 export type { RuleTrace, RuleTraceEntry } from './lib/rule-trace';

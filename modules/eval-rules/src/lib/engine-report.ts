@@ -20,8 +20,9 @@ export interface RuleEngineEvent {
 
 /**
  * A rule that ran for an event, at the top level or in a workflow: its `id`,
- * and the result `evaluateRule` gave; for an `init()` call, the result
- * `evaluateInit` gave.
+ * and the result of its run, as `evaluateRule` gives it, or
+ * `evaluateRuleAsync` for a rule with an `await`; for an `init()` call, the
+ * result `evaluateInit` gave.
  */
 export interface RuleEngineRun {
   readonly id: string;
@@ -36,8 +37,10 @@ export interface RuleEngineRun {
  * - `'none'`: the sink was not called with the batch, as it is empty, the
  *   event, its top-level rules' part or the workflow's node ended before it,
  *   or the loop guard refused the event or the `init()` call.
- * - `'committed'`: the sink returned, and returned no thenable.
- * - `'failed'`: the sink threw, or returned a thenable: what it committed is
+ * - `'committed'`: the sink returned, and returned no thenable; or, for an
+ *   engine of `createAsyncRuleEngine`, the thenable it returned was fulfilled.
+ * - `'failed'`: the sink threw, or returned a thenable, which for an engine of
+ *   `createAsyncRuleEngine` is one that rejected: what it committed is
  *   unknown.
  * - `'refused'`: the engine refused the batch, as an effect's `key` threw, or
  *   as the batch holds a conflict and `onConflict` is `'error'`: the sink was
@@ -105,7 +108,9 @@ export interface RuleEngineErrorBatch {
  * events the event's chain of causes holds: 0 for an
  * event emitted while the engine was idle, and one more than its cause's for
  * an event emitted while the engine ran its cause; an `init()` call counts as
- * an event. `runs`, `effects`, `conflicts`, `outcome`, `onError` and `error`
+ * an event. For an engine of `createAsyncRuleEngine`, its `emit` says which
+ * emits a running event causes, and an event of any other is at depth 0.
+ * `runs`, `effects`, `conflicts`, `outcome`, `onError` and `error`
  * are the top-level rules': `runs` holds each top-level rule that ran, in
  * the set's order. `effects` is their
  * batch, the effects of every completed run in that order, each rule's in its

@@ -13,11 +13,11 @@
  *
  * `name`, `description` and `meta` are carried and never read. `triggers` and
  * `onError` are checked and compiled, and `evaluateRule` runs neither: an
- * engine `createRuleEngine` returns reads `triggers` to choose the top-level
- * rules an event runs, and runs a rule's `onError` items after its run for an
- * event fails, unless the facts end its part of the event, or its workflow's
- * node, before its batch, and after its batch fails or is refused with an
- * effect of the rule in it.
+ * engine `createRuleEngine` or `createAsyncRuleEngine` returns reads `triggers`
+ * to choose the top-level rules an event runs, and runs a rule's `onError`
+ * items after its run for an event fails, unless the facts end its part of the
+ * event, or its workflow's node, before its batch, and after its batch fails or
+ * is refused with an effect of the rule in it.
  */
 export interface Rule {
   /** Any non-empty string; it need not be an identifier. */

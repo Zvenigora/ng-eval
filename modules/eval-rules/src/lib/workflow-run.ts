@@ -8,12 +8,14 @@ import type {
   RuleEngineSequenceReport,
 } from './engine-report';
 import { createRuleContext } from './rule-context';
+import type { Steps } from './run-steps';
 import type { LoadedBranch, LoadedNode, LoadedSequence, LoadedWorkflow } from './workflow';
 
 /**
  * A workflow's run: the Phase 14 plan's § 3.4 for a sequence, a branch, a
  * rule and an array of rules, with D4, R5 to R8, R11, R12, D6, D8, D9 and
- * D12, each a row of `workflow-run.spec.ts`.
+ * D12, each a row of `workflow-run.spec.ts`. It is written as steps, which
+ * wait where a node's batch does (the Phase 16 plan's D8).
  */
 
 /** Each rule's labels, by the rule's `id`, as a guard reads them as `labels`. Internal. */
@@ -33,7 +35,7 @@ export type RunBatch = (
   rules: readonly CompiledRule[],
   parent: string,
   run: Readonly<Record<string, unknown>>
-) => RuleEngineBatchReport;
+) => Steps<RuleEngineBatchReport>;
 
 /**
  * Chooses a branch's case (D4, R5, R8): its guards in order, each read
@@ -69,14 +71,14 @@ const frozen = <T>(record: Readonly<Record<string, T>>): Readonly<Record<string,
  * became of the node's batch (R6, R7, D9). The rules read a plain copy of
  * `run`, taken as the node starts.
  */
-const runBatch = (
+const runBatch = function* (
   kind: 'rule' | 'rules',
   id: string | undefined,
   rules: readonly CompiledRule[],
   parent: string,
   flow: Flow
-): RuleEngineBatchReport => {
-  const report = flow.batch(kind, id, rules, parent, { ...flow.run });
+): Steps<RuleEngineBatchReport> {
+  const report = yield* flow.batch(kind, id, rules, parent, { ...flow.run });
   for (const one of report.runs) {
     if (one.result.status === 'completed') {
       const exports = one.result.exports ?? {};
@@ -96,18 +98,18 @@ const isActive = (rule: CompiledRule): boolean => compiledRuleInternals(rule)?.a
  * not run, an inactive rule, sequence or branch, or an array none of whose
  * rules is active.
  */
-const runNode = (node: LoadedNode, parent: string, flow: Flow): RuleEngineNodeReport | undefined => {
+const runNode = function* (node: LoadedNode, parent: string, flow: Flow): Steps<RuleEngineNodeReport | undefined> {
   switch (node.kind) {
     case 'rule':
-      return isActive(node.rule) ? runBatch('rule', node.rule.id, [node.rule], parent, flow) : undefined;
+      return isActive(node.rule) ? yield* runBatch('rule', node.rule.id, [node.rule], parent, flow) : undefined;
     case 'rules': {
       const rules = node.rules.map((one) => one.rule).filter(isActive);
-      return rules.length === 0 ? undefined : runBatch('rules', undefined, rules, parent, flow);
+      return rules.length === 0 ? undefined : yield* runBatch('rules', undefined, rules, parent, flow);
     }
     case 'sequence':
-      return node.active ? runSequence(node, flow) : undefined;
+      return node.active ? yield* runSequence(node, flow) : undefined;
     case 'branch':
-      return node.active ? runBranch(node, flow) : undefined;
+      return node.active ? yield* runBranch(node, flow) : undefined;
   }
 };
 
@@ -117,12 +119,12 @@ const runNode = (node: LoadedNode, parent: string, flow: Flow): RuleEngineNodeRe
  * that failed, under `'stop'` no later child runs, and under `'continue'` the
  * next one does. The sequence has failed when a child failed, under either.
  */
-const runSequence = (sequence: LoadedSequence, flow: Flow): RuleEngineSequenceReport => {
+const runSequence = function* (sequence: LoadedSequence, flow: Flow): Steps<RuleEngineSequenceReport> {
   const nodes: RuleEngineNodeReport[] = [];
   let failed = false;
   let stopped = false;
   for (const child of sequence.nodes) {
-    const report = runNode(child, sequence.id, flow);
+    const report = yield* runNode(child, sequence.id, flow);
     if (report !== undefined) {
       nodes.push(report);
       if (report.failed) {
@@ -144,7 +146,7 @@ const runSequence = (sequence: LoadedSequence, flow: Flow): RuleEngineSequenceRe
  * nothing, and has not failed. A held case whose node does not run, as it is
  * inactive, is the report's `case`, with no `node`.
  */
-const runBranch = (branch: LoadedBranch, flow: Flow): RuleEngineBranchReport => {
+const runBranch = function* (branch: LoadedBranch, flow: Flow): Steps<RuleEngineBranchReport> {
   const chosen = flow.guards(branch, frozen(flow.run), frozen(flow.labels));
   if (chosen.failed) {
     return Object.freeze({ kind: 'branch', id: branch.id, failed: true, error: chosen.error });
@@ -152,7 +154,7 @@ const runBranch = (branch: LoadedBranch, flow: Flow): RuleEngineBranchReport => 
   if (chosen.case === undefined) {
     return Object.freeze({ kind: 'branch', id: branch.id, failed: false });
   }
-  const node = runNode(branch.cases[chosen.case].node, branch.id, flow);
+  const node = yield* runNode(branch.cases[chosen.case].node, branch.id, flow);
   return Object.freeze({
     kind: 'branch',
     id: branch.id,
@@ -167,13 +169,13 @@ const runBranch = (branch: LoadedBranch, flow: Flow): RuleEngineBranchReport => 
  * starts with no export and no label (R6, R7), which each node of it reads
  * and adds to. Exported to `rule-engine.ts`, and not from the barrel.
  */
-export const runWorkflow = (
+export const runWorkflow = function* (
   workflow: LoadedWorkflow,
   batch: RunBatch,
   guards: RunGuards
-): RuleEngineSequenceReport | RuleEngineBranchReport => {
+): Steps<RuleEngineSequenceReport | RuleEngineBranchReport> {
   const flow: Flow = { batch, guards, run: Object.create(null), labels: Object.create(null) };
-  return workflow.kind === 'sequence' ? runSequence(workflow, flow) : runBranch(workflow, flow);
+  return workflow.kind === 'sequence' ? yield* runSequence(workflow, flow) : yield* runBranch(workflow, flow);
 };
 
 /** What a guard reads, beside the facts' own names. Internal. */
