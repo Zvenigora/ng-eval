@@ -203,7 +203,10 @@ plain functions in the main entry (no Angular DI); a `/signals` entry with an op
 ships the workflows without async commit and cancellation, which join the async rule run in Phase
 16's release. *Revised* by Phase 15's [plan](phase-15-plan.md#2-decisions--recorded-not-reopened),
 its D1 and D4: `/signals` exports an engine that emits when a watched signal changes, and it needs
-`@angular/core` alone, not the `eval-signals` peer this section names.
+`@angular/core` alone, not the `eval-signals` peer this section names. *Revised* by Phase 16's
+[plan](phase-16-plan.md#2-decisions--recorded-not-reopened), its D1 and D3: 0.5.0 adds an async
+engine beside the sync one, with the async commit, and a timeout is the host's `AbortSignal`, not an
+option.
 
 Not built: a converter from any earlier rule format, and any host's function vocabulary, which
 belong to the host application; `parallel` and `fanOut`; timer and route event sources; a rule as

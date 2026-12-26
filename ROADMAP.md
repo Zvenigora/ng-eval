@@ -120,7 +120,7 @@ design, with its 61 questions, is
 | 13 | 0.2.0 | The engine: rule sets, events, the sink, batch commit, the queue and the loop guard | Published 2026-12-19; the [plan](docs/eval-rules/phase-13-plan.md) is complete, and [its § 10](docs/eval-rules/phase-13-plan.md#10-retrospect) is the retrospect |
 | 14 | 0.3.0 | Workflows: `sequence`, `branch`, `run` exports and labels, over a closed set of node kinds | Published 2026-12-22; the [plan](docs/eval-rules/phase-14-plan.md) is complete, and [its § 10](docs/eval-rules/phase-14-plan.md#10-retrospect) is the retrospect. Its D1 moved async commit and cancellation to Phase 16 |
 | 15 | 0.4.0 | The `/signals` entry point: an engine that runs an event when a watched signal changes | Published 2026-12-25; the [plan](docs/eval-rules/phase-15-plan.md) is complete, and [its § 10](docs/eval-rules/phase-15-plan.md#10-retrospect) is the retrospect. Its D4 dropped the optional `eval-signals` peer |
-| 16 | 0.5.0 | The async engine: `await` in a calculation, async commit and cancellation | Designed, no plan; the next phase, after the backlog batch chosen at Phase 15's boundary |
+| 16 | 0.5.0 | The async engine: `await` in a calculation, async commit and cancellation | Designed; the [plan](docs/eval-rules/phase-16-plan.md) at Revision 1, no step run. Its D4 leaves an async `/signals` engine to a later minor |
 
 Phases 15 and 16 do not depend on each other, and Phase 15 ran first. What the design defers
 outright — a converter from an earlier rule format, `parallel` and `fanOut`, a rule as a `computed`,
