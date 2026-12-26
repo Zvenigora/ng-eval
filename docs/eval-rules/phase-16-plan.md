@@ -1,7 +1,8 @@
 # Phase 16 Plan — `@zvenigora/ng-eval-rules` 0.5.0, the async engine
 
-**Status: Revision 1, no step run.** Step 1 runs [§ 1.3](#13-mechanism-questions-measured)'s
-measurements again on the maintainer's machine and makes the plan active.
+**Status: Revision 1, active: step 1 done, step 2 next.** Step 1 ran
+[§ 1.3](#13-mechanism-questions-measured)'s measurements again on the maintainer's machine and made
+the plan active.
 
 The design is [`design-session.md`](design-session.md)'s
 [§ 2.2](design-session.md#22-evaluate-then-commit), "an async rule run", with
@@ -17,8 +18,9 @@ them, and the readings that follow from them, which are Claude's and were not pu
 
 A statement here about how `eval-core`, `eval-rules` 0.4.0 or the prototype behaves is a row of
 [§ 1.3](#13-mechanism-questions-measured), or it says it is a prediction. Revision 1's rows ran in
-the reviewing chat's sandbox and are not pinned ([SR47](../standing-rules.md#sr47)); step 1 runs
-them again on the maintainer's machine.
+the reviewing chat's sandbox; step 1 ran them again on the maintainer's machine, but for M3's cases,
+and pinned the scripts, the bundles it brought and the output in the pack `m16-1a`
+([SR47](../standing-rules.md#sr47)). No row's result changed.
 
 **Three questions are open**, in [§ 8](#8-questions), each put to the maintainer at the gate of the
 step that meets it. None blocks step 1.
@@ -85,8 +87,9 @@ Run on the sandbox's bundles, built from cf86518 (`eval-core`'s SHA-256 `4926440
 main entry `10266a5c…`), under Node v22.24.0, and on **a prototype**: 0.4.0's source with an async
 driver, a compile option and `createAsyncRuleEngine`, bundled apart from the workspace. M1, and what
 a row says of 0.4.0, are the published code's; the rest is the prototype's, and says what the design
-can do and not what the package does. Not pinned ([SR47](../standing-rules.md#sr47)); step 1 pins
-its own run. "Handed" is the `emit` the engine hands the sink, and "plain" is the engine's own.
+can do and not what the package does. Revision 1's run was not pinned
+([SR47](../standing-rules.md#sr47)); step 1's, below the table, is. "Handed" is the `emit` the
+engine hands the sink, and "plain" is the engine's own.
 
 | Row | Question | Result |
 | :--- | :--- | :--- |
@@ -106,6 +109,21 @@ its own run. "Handed" is the `emit` the engine hands the sink, and "plain" is th
 | M14 | What an `emit` nobody awaits leaves unhandled: `onRun` throws; the event is cancelled; the sink rejects. And an async `onRun` that rejects | The error; nothing; nothing. The host's own rejection, unhandled, while `emit`'s promise resolves |
 | M15 | A `facts` that returns a promise; `load` while an event waits; a workflow whose sink is awaited | Phase `'facts'`; the event ends with the set it started with, and the next runs the new one; the second node reads the facts the sink wrote after its `await`, and the first's export |
 | M16 | Three rules of one event that each wait 30 ms | They start at about 0, 30 and 60 ms |
+
+**Step 1's run** (the pack `m16-1a`, 2026-12-25). `measure.mjs`, one script whose headings name the
+rows, on the workspace's bundles and the prototype's, under Node v26.4.0 on Windows. The two
+workspace bundles' SHA-256s are those of the sandbox's, and the output is the sandbox's run of the
+same script from its second line on. The script replaces Revision 1's: each wait is four times as
+long, for a coarser timer, so M9's rows waited 600 and 200 ms; and it measures no duration, so M12's
+row says that the promise did not settle before the first event's wait was over, and M16's that each
+rule starts after the one before it has ended. A row on a failed rule was made again, since its rule
+did not fail: the rule fails, the signal aborts while the batch's sink waits, and its `onError`
+section does not run.
+
+M3's cases were not run there, and its timing was, by `time.mjs`, three times on the prototype and
+on 0.4.0's source bundled the same way: medians of 1.21 to 1.28 for `evaluateRule` and 1.27 to 1.32
+for `emit` over 50 rules, with single rounds from 0.88 to 1.67. That is [Q2](#8-questions)'s cost on
+the maintainer's machine. Step 1's commit body pins the scripts, the bundles and the outputs.
 
 ## 2. Decisions — recorded, not reopened
 
@@ -329,6 +347,19 @@ is green with every project's count unchanged.
 
 **The wrong implementation** ([SR20](../standing-rules.md#sr20)): a row copied from Revision 1
 without its script run.
+
+- **Outcome** (2026-12-25, Revision 1). Every row of § 1.3 but M3's cases ran again in `m16-1a`,
+  under Node v26.4.0 (§ 1.3, "Step 1's run"). No row's result differs from Revision 1's, and no
+  decision of § 2 is contradicted. No entry in the register sends work to this phase. Two were read
+  for it: [E8](../backlog.md#e8) lists refusals a later minor can lift, and an `await` is not among
+  them; [A62](../backlog.md#a62)'s reopening condition, a later phase that needs a time bound, is
+  not met, since a signal ends a wait and does not interrupt a walk (D3, R11). `CLAUDE.md`, the
+  skill, `ROADMAP.md`, `docs/README.md`, `docs/release-history.md` and `docs/backlog-in-flight.md`
+  name this plan active, step 1 done and step 2 next, and `ROADMAP.md`'s table of phases gains Phase
+  16's row. The gate on the final tree, the counts steps 2 to 9 start from: `eval-core` 3688,
+  `eval-signals` 478, `eval-forms` 589, `eval-rules` 975, `demo` 37 and `eval-template` 1151,
+  unchanged; doc-links 527 files, 4542 links, 29 published, 0 dangling; release-tags 67 rows, 77
+  tags, all annotated, 0 failing. Ships in no package.
 
 ### Step 2 — An `await` compiled, and run without an engine
 
