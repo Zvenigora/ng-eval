@@ -1,8 +1,8 @@
 # Phase 16 Plan — `@zvenigora/ng-eval-rules` 0.5.0, the async engine
 
-**Status: Revision 1, active: steps 1 to 6 done, step 7 next.** Step 1 ran
-[§ 1.3](#13-mechanism-questions-measured)'s measurements again on the maintainer's machine and made
-the plan active.
+**Status: Revision 1, active: steps 1 to 7 done, `eval-rules` 0.5.0 released, pending publish; step
+8 next.** Step 1 ran [§ 1.3](#13-mechanism-questions-measured)'s measurements again on the
+maintainer's machine and made the plan active.
 
 The design is [`design-session.md`](design-session.md)'s
 [§ 2.2](design-session.md#22-evaluate-then-commit), "an async rule run", with
@@ -738,6 +738,48 @@ As [CONTRIBUTING's Releasing](../../CONTRIBUTING.md#releasing) and Phase 15's st
 0.5.0 is a minor of a 0.x package. The release's comparison with npm's 0.4.0 covers both entries'
 `.d.ts`: the main entry's gains names and widens the three open unions, and nothing is removed;
 `/signals`' `.mjs` and `.d.ts` are expected byte-equal after line ends.
+
+- **Outcome** (written 2026-12-27, `m16-7a`). `package.json`'s version is 0.5.0, and the CHANGELOG's
+  `[Unreleased]` moves under `[0.5.0] - 2026-12-27`, npm's UTC date for a publish before 19:00
+  Toronto time on 2026-12-27, which the maintainer gave before the patch was written; step 8
+  corrects it if npm's differs.
+
+  The heading's summary rests on a comparison with npm's 0.4.0 tarball, which the pack's `dts.txt`
+  pins on the gate's build. With comments removed, the main entry's `.d.ts` loses four lines: the
+  two unions' and the two export lists', each of which comes back longer; no export is removed, and
+  six are added. The step's text above expected three unions to widen. Two do, `RuleStatus` and
+  `RuleEngineErrorPhase`; `RuleEngineOutcome` did not have to, since a cancelled batch is `'none'`
+  or `'failed'` (R13). `/signals`' `.mjs` and `.d.ts` are byte-equal after line ends, as expected.
+
+  Each line under the heading was read against its paths before the patch was cut
+  ([SR45](../standing-rules.md#sr45)), and `lines.mjs`, which the pack brings, runs them, 89 checks,
+  on the build and, where a line contrasts, on 0.4.0. One was false on a path: step 3's, that any
+  call of the engine's own `emit` which the running event does not cause starts a chain at depth 0.
+  A call made in `onRun` or `onError` for an event the loop guard refused throws a `RangeError`, as
+  the README and the JSDoc have it, and the line says so now. Two were missing, and are added under
+  Changed. The two unions' says which TypeScript can stop compiling, as 0.3.0's did for `'guard'`;
+  `typecheck.py` compiles a host written for 0.4.0's lists against both, with no error and with six.
+  And the synchronous run's cost, which the maintainer had accepted (step 4), is stated, with no
+  figure, as he chose on 2026-12-27, as recommended, via the question card, whose wording was
+  Claude's; the alternatives were to give the figures, and to leave it out. On the built bundles, in
+  the reviewing chat's sandbox and not pinned, the medians were 1.07 to 1.09 times 0.4.0's for
+  `evaluateRule`, 1.28 to 1.33 for `emit` over 50 rules and 1.55 to 1.56 for a sequence of 50 rules
+  of one calculation, near what steps 2 and 3 read.
+
+  Of what earlier phases left for a release of this package, nothing is taken. The comment in
+  `evaluateGuard` ([Phase 14's § 9](phase-14-plan.md#9-contract-after-this-lands)) and the wording
+  of `maxDepth` in `SignalRuleEngine`'s JSDoc
+  ([Phase 15's § 9](phase-15-plan.md#9-contract-after-this-lands)) are both in code files, which
+  this commit does not change, and the second would change a `.d.ts` this release keeps byte-equal.
+
+  The README is unchanged: it holds no publication sentence, and it links the demo site. So are
+  `SECURITY.md`, `CONTRIBUTING.md` and the root `README.md` and `CHANGELOG.md`: none holds a
+  sentence 0.5.0 makes false. `package.json`'s description is kept, as in 0.4.0. `CLAUDE.md`'s
+  "Published at" is step 8's; the progress lines and the register history's *Unreleased* row say
+  released, pending publish, and `docs/release-history.md` lists the phase under what shipped. No
+  register entry was opened or fixed. The gate on the commit: `eval-core` 3688, `eval-signals` 478,
+  `eval-forms` 589, `eval-rules` 1105, `demo` 38 and `eval-template` 1151; doc-links 532 files, 4563
+  links, 29 published, 0 dangling; release-tags 67 rows, 77 tags, all annotated, 0 failing.
 
 ### Step 8 — The post-publish record
 

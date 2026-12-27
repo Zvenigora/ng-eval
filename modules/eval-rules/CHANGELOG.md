@@ -8,6 +8,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+---
+
+## [0.5.0] - 2026-12-27
+
+**An async engine, `createAsyncRuleEngine`: it waits for a rule's calculation that is an `await`,
+and for its sink, and an `AbortSignal` cancels an event.** A minor
+([the Phase 16 plan](../../docs/eval-rules/phase-16-plan.md)): with documentation comments removed,
+no declaration or member in the main entry's 0.4.0 `.d.ts` is removed, and the two whose type
+changes are `RuleStatus` and `RuleEngineErrorPhase`, which gain a member each: see Changed. What is
+added is the engine and its types, `evaluateRuleAsync` and `runRuleTestAsync`, and an optional
+member each of `CompileRuleOptions` and `RuleEngineReport`. The `/signals` entry point's built
+`.mjs` and `.d.ts` equal 0.4.0's byte for byte. The peers are as they were: `@angular/core`
+`>=19.0.0`, `@zvenigora/ng-eval-core` `>=0.16.2 <0.17.0` and `acorn-walk` `^8.3.0`.
+
 ### Added
 - **An `await` in a calculation.** Under `compileRule`'s new option `asyncCalculations`, off by
   default, a calculation's `value` can be an `await` of one expression, `await load(id)`. It is
@@ -43,9 +57,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   was handed for has ended and then throws a `RangeError`, is caused by that event, and `maxDepth`
   counts it. So is one from the engine's own `emit` or `init()` called while that event runs and
   does not wait, as in a sink before its first `await`, and that call gives a promise that is
-  already resolved. Any other call starts a chain at depth 0, one made after an `await` in a sink
-  included: a loop made that way is not stopped, and an async sink that makes such a call and awaits
-  it does not end unless its event is cancelled.
+  already resolved; made in `onRun` or `onError` for an event `maxDepth` refused, such a call throws
+  a `RangeError`, as it does in an engine of `createRuleEngine`. A call of its own `emit` or
+  `init()` made after an `await` in a sink starts a chain at depth 0: a loop made that way is not
+  stopped, and an async sink that makes such a call and awaits it does not end unless its event is
+  cancelled.
 - **Cancelling an event.** `emit(name, payload, { signal })` and `init({ signal })` take an
   `AbortSignal`, which every event of the chain keeps, and which the sink is handed; a `signal` for
   an event the running one causes throws. Once an event is cancelled, no later rule, workflow node
@@ -58,6 +74,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   example, is not cancelled.
 
 ### Changed
+- **`RuleStatus` gains `'cancelled'`, and `RuleEngineErrorPhase` gains `'cancel'`.**
+  `evaluateRuleAsync` and an engine of `createAsyncRuleEngine` can give the first, and such an
+  engine the second; `evaluateRule`, `evaluateInit` and the engines of `createRuleEngine` and
+  `createSignalRuleEngine` give neither. 0.4.0's README calls both lists open. TypeScript that
+  counts on 0.4.0's four statuses, or its eight phases, being all of them can stop compiling, as
+  each of these does: a `switch` over them whose `default` assigns the value to `never`; an object
+  of type `Record<RuleStatus, …>` or `Record<RuleEngineErrorPhase, …>` that lists them; and
+  `result.status` or `info.phase` assigned to a union of them.
+- **`evaluateRule`, and `emit` of an engine of `createRuleEngine`, can take longer than in 0.4.0.**
+  One definition of a run, and of an event, now serves the synchronous and the async functions, and
+  what lets it wait costs time where nothing is waited for.
 - Four messages. That of `async-expression`, for an `await`, an async function and a `for await`;
   that of a run a `Promise` failed, which says how a run can wait; that of an option `compileRule`
   does not define, which lists `asyncCalculations`; and that of a sink that returns a thenable to an

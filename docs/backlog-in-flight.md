@@ -8,8 +8,9 @@ that the register's preamble and its entries are read without it. Only its links
 entries changed, from `#a56` to `backlog.md#a56`.
 
 **The [Phase 16 plan](eval-rules/phase-16-plan.md) is active**, at Revision 1:
-`@zvenigora/ng-eval-rules` 0.5.0, the async engine. Steps 1 to 6 are done and step 7 is next.
-None fixed an entry or opened one, and no entry in the register sends work to this phase.
+`@zvenigora/ng-eval-rules` 0.5.0, the async engine. Steps 1 to 7 are done, `eval-rules` 0.5.0 is
+released, pending publish, and step 8 is next; the record waits on the publish. None fixed an entry
+or opened one, and no entry in the register sends work to this phase.
 
 **The backlog batch for `eval-core` 0.16.5**, chosen at the Phase 15 plan's boundary
 ([SR48](standing-rules.md#sr48)), ran without a plan and is complete. ma60b (b1555ad), its first fix
