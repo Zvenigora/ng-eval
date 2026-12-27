@@ -296,6 +296,24 @@ export const REGISTRY: readonly RegistryEntry[] = [
     readme: { file: 'modules/eval-rules/README.md', anchor: 'signals--createsignalruleengine' },
   },
   {
+    path: 'features/rules/async-engine',
+    title: 'The async engine: waits and cancellation',
+    summary: 'Creates an engine with `createAsyncRuleEngine` and loads one rule, `limit`, whose '
+      + 'calculation is an `await` of `score`. Both `score` and the sink\'s save are timers, set by '
+      + '`scoreMs` and `saveMs` in the data. The page emits `order-changed` once as it opens, and '
+      + 'again on each press of the button, with a signal that the event\'s Cancel button aborts, and '
+      + 'the timeout too if the box holds one. Once saved, the sink emits `limit-saved`, for which no '
+      + 'rule runs. The table has a line for each event, in the order they were emitted, with its '
+      + 'depth and its state: queued, and whether its signal has aborted meanwhile; what it waits '
+      + 'for; or, from its report, the `outcome`, and the name of the signal\'s reason if it was '
+      + 'cancelled.',
+    file: 'features/rules/async-engine.example.ts',
+    load: () => import('./features/rules/async-engine.example').then((m) => m.RulesAsyncEngineExample),
+    expression: null,
+    data: '{ "id": "A7", "scoreMs": 1500, "saveMs": 1500 }',
+    readme: { file: 'modules/eval-rules/README.md', anchor: 'the-async-engine--createasyncruleengine' },
+  },
+  {
     path: 'features/template/quick-start',
     title: 'Compile and render a template',
     summary: 'Compiles the README\'s Quick start template with `compileTemplate`, and renders it '
