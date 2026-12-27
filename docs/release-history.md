@@ -19,7 +19,7 @@ version each package is published at, and which plan is active.
 
 ## What shipped, in order
 
-Phases 1, 2, 3, 4, 5, 6, 9, 10, 11, 12, 13, 14, 15, 17, 18 and 19 are complete, and their plan
+Phases 1, 2, 3, 4, 5, 6, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18 and 19 are complete, and their plan
 documents are design records rather than active work. So are the tracks below.
 
 | Phase or track | Subject | Shipped as | Plan |
@@ -143,6 +143,12 @@ isolation.
   and what a release of `eval-rules` keeps; § 3 is the design of 0.4.0, § 3.6 what Phase 16 needs
   from its shapes, § 1.3 the measurements, which step 1 ran again on the maintainer's machine, and §
   10 the retrospect, which counted § 0's P-1, SR51, and promoted no rule.
+- [`eval-rules/phase-16-plan.md`](eval-rules/phase-16-plan.md) — Phase 16,
+  `@zvenigora/ng-eval-rules` 0.5.0, the async engine. Its § 9 is what a later `eval-rules` minor
+  starts from and what a release of `eval-rules` keeps; § 3 is the design of 0.5.0, § 3.6 what an
+  async `/signals` engine needs from its shapes, § 1.3 the measurements, which step 1 ran again on
+  the maintainer's machine, and § 10 the retrospect, which counted § 0's P-1, SR51, and promoted no
+  rule.
 
 Their open questions are settled unless the document says otherwise. They stay as written, and
 their line citations, and those in their summaries, refer to the code at the commits that wrote
@@ -152,9 +158,6 @@ unrelated subjects.
 
 ## Plans written and not released
 
-Phase 16's is active, steps 1 to 8 done, `eval-rules` 0.5.0 published 2026-12-27.
-
-- [`eval-rules/phase-16-plan.md`](eval-rules/phase-16-plan.md) — Phase 16,
-  `@zvenigora/ng-eval-rules` 0.5.0: active.
+None: every plan written has released.
 
 Each plan's first lines give its revision and what is open in it.

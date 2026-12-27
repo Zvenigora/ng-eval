@@ -1,8 +1,8 @@
 # Phase 16 Plan — `@zvenigora/ng-eval-rules` 0.5.0, the async engine
 
-**Status: Revision 1, active: steps 1 to 8 done, `eval-rules` 0.5.0 published 2026-12-27; step 9
-next.** Step 1 ran [§ 1.3](#13-mechanism-questions-measured)'s measurements again on the
-maintainer's machine and made the plan active.
+**Status: Revision 1, complete: steps 1 to 9 done, `eval-rules` 0.5.0 published 2026-12-27.**
+[§ 10](#10-retrospect) is the retrospect. Step 1 ran [§ 1.3](#13-mechanism-questions-measured)'s
+measurements again on the maintainer's machine and made the plan active.
 
 The design is [`design-session.md`](design-session.md)'s
 [§ 2.2](design-session.md#22-evaluate-then-commit), "an async rule run", with
@@ -819,6 +819,30 @@ the `Pages` workflow from `master` and reads the footer.
 [§ 9](#9-contract-after-this-lands) and [§ 10](#10-retrospect), one retrospect for the phase
 ([SR7](../standing-rules.md#sr7)), and the state lines, as Phase 15's step 8.
 
+- **Outcome** (written 2026-12-27, Revision 1). One commit (pack `m16-9a`): Claude's exact patch,
+  applied, gated and committed by Antigravity; docs only, no review. After step 8's push the
+  maintainer started the `Pages` workflow from `master` and read the footer: "Built from commit
+  b5a0c1c", with `eval-core` 0.16.5, `eval-signals` 0.9.0, `eval-forms` 0.10.0, `eval-rules` 0.5.0
+  and `eval-template` 0.1.0. The reviewing chat read the async engine's page there, on the site for
+  the first time, with values step 6 read before its commit: the event the page opens with is
+  `committed`, and its `limit-saved` ends at depth 1; with a timeout of 1000 an event is cancelled
+  with a `TimeoutError`, outcome `none`, and with one of 2000, outcome `failed`; and one whose
+  timeout passes in the queue says so there, and is cancelled in its turn. No console message.
+  [§ 9](#9-contract-after-this-lands) is the contract after 0.5.0, and [§ 10](#10-retrospect) the
+  retrospect.
+
+  At this boundary the maintainer chose, via the question card, whose wording was Claude's, the
+  backlog batch, [F17](../backlog.md#f17) and [F33](../backlog.md#f33), each a test gap that ships
+  in no package, where Claude had recommended none; no rule promoted, and one working agreement
+  added, as recommended; and Phase 20 as the phase after the batch, as recommended
+  ([§ 10.5](#105-rules-weighed)). `CLAUDE.md`, the skill and `docs/README.md` name no active plan;
+  `ROADMAP.md`, `docs/README.md` and `docs/release-history.md` list Phase 16 as complete;
+  `docs/backlog-in-flight.md` records the batch; and the index rows and entries of the two name it,
+  which widens this step's Files line with `docs/backlog.md`. No register entry was opened or fixed.
+  The gate on the commit: `eval-core` 3688, `eval-signals` 478, `eval-forms` 589, `eval-rules` 1105,
+  `demo` 38 and `eval-template` 1151; doc-links 532 files, 4614 links, 29 published, 0 dangling;
+  release-tags 68 rows, 78 tags, all annotated, 0 failing.
+
 ## 5. Public API surface added
 
 All from `@zvenigora/ng-eval-rules`. The names are D9's; from 0.5.0 their shapes are bound
@@ -877,8 +901,169 @@ Three were put, each with its recommendation first, and are decided.
 
 ## 9. Contract after this lands
 
-Written by step 9.
+Written by step 9, from the code at `5f8247e`, which the tag `eval-rules@0.5.0` names. It is what a
+later minor of `eval-rules` starts from, and what a release of it keeps.
+
+**What there is.** `@zvenigora/ng-eval-rules` 0.5.0 on npm, published 2026-12-27 by npm's UTC date,
+its peers as 0.4.0's; the names of [§ 5](#5-public-api-surface-added), whose shapes are bound from
+0.5.0 ([SR12](../standing-rules.md#sr12)); `createRuleEngine` and `createSignalRuleEngine`
+synchronous, over a core the async engine shares (D8); `/signals`' built `.mjs` and `.d.ts` byte for
+byte 0.4.0's (step 7); the README's `## The async engine`, each of whose `ts` blocks has a case in
+`readme-examples.spec.ts` (step 5); and the demo's page "The async engine: waits and cancellation",
+under `features/rules/`, on the site since its deploy from `b5a0c1c` (steps 6 and 9).
+
+**What a later minor starts from**, and cannot change, is
+[§ 3.6](#36-what-a-later-phase-needs-from-050s-shapes)'s table;
+[§ 3.5](#35-out-of-scope-and-where-it-goes) lists what it can add. An async `/signals` engine still
+has to decide what [Phase 15's § 9](phase-15-plan.md#9-contract-after-this-lands) left it: a change
+the host itself makes while an event waits is found by the look at that event's end, and would count
+as caused by it.
+
+**A release of `eval-rules`** follows [CONTRIBUTING's Releasing](../../CONTRIBUTING.md#releasing).
+Its `eval-core` peer stops below 0.17.0, as the other downstream packages' do, so an `eval-core`
+0.17.0 releases it in the same commit, with its range raised ([SR42](../standing-rules.md#sr42)).
+
+**Left open.** This phase opened no register entry and fixed none. The reviews' findings recorded
+and not taken are these. Step 4's: an `onError` section can still run when reading the `message` of
+what a rule threw aborts the signal, and a signal is checked by its shape, as R10 has it. Step 7's
+N1: the CHANGELOG's line on time names `evaluateRule` and `emit`, and `evaluateInit` and
+`runRuleTest` go through the same run. Of what earlier phases left open, nothing was taken:
+[Phase 15's § 9](phase-15-plan.md#9-contract-after-this-lands) M-1, M-5, N-2 and N-3; and
+[Phase 14's](phase-14-plan.md#9-contract-after-this-lands) comment in `evaluateGuard`, 6a's and 6b's
+Minor 2, and the demo's value that wraps inside its number. That comment was to go with a commit
+that changes `workflow-run.ts`; steps 3 and 4 changed the file and did not add it, a miss of
+Claude's. The README's Limits state what this phase's design does not bound: a wait with no end and
+no signal, a loop made with the engine's own `emit` after an `await`, facts changed in place, and a
+sink that does not heed its signal.
 
 ## 10. Retrospect
 
-Written by step 9.
+Written in step 9, 2026-12-27 ([SR7](../standing-rules.md#sr7)). Like Phase 15's, it keeps what a
+later plan can reuse; each step's Outcome in § 4 says what that step did.
+
+### 10.1 What landed
+
+`@zvenigora/ng-eval-rules` 0.5.0, published 2026-12-27 by npm's UTC date and tagged at `5f8247e`, in
+eight steps and nine commits from 2026-12-25 to 2026-12-27, and this record; Revision 1 was a commit
+of its own, `401c3b1`, on 2026-12-25.
+
+| Step | Commits | Trailer | `eval-rules` cases |
+| :--- | :--- | :--- | ---: |
+| 1 | m16-1b, `0e34717` | Claude Opus 5.6 and Gemini 4 Neon | 975 |
+| 2 | m16-2b, `f78290f`, the re-cut of m16-2a | Claude Opus 5.6 | 1024 |
+| 3 | m16-3b, `5bff75e`, the re-cut of m16-3a | Claude Opus 5.6 | 1059 |
+| 4 | m16-4c, `f8c40c0`, the re-cut of m16-4a and m16-4b | Claude Opus 5.6 | 1098 |
+| 5 | m16-5b, `e208d84`, the re-cut of m16-5a | Claude Opus 5.6 | 1105 |
+| 6 | 6a, `2891acf`, and 6b, `199668f` | Claude Opus 5.6, with Gemini 4 Neon for 6b | 1105; `demo` 37 → 38 |
+| 7 | m16-7a, `5f8247e`, its message m16-7a2's | Claude Opus 5.6 | 1105 |
+| 8 | m16-8a, `b5a0c1c` | Claude Opus 5.6 and Gemini 4 Neon | 1105 |
+| 9 | This commit | This commit's | 1105 |
+
+The other libraries' counts moved in no step ([SR10](../standing-rules.md#sr10)): `eval-core` 3688,
+`eval-signals` 478, `eval-forms` 589 and `eval-template` 1151 from step 1 to this commit, and
+`demo`'s moved in step 6 alone. No file under `modules/` outside `modules/eval-rules` changed, none
+under `modules/eval-rules/signals`, and none under `tools/`. The register's live entries stayed at
+27.
+
+### 10.2 P-1, counted
+
+[§ 0](#0-rules-the-plan-adds)'s rule, which is [SR51](../standing-rules.md#sr51), is marked where
+[§ 2](#2-decisions--recorded-not-reopened) and [§ 3.7](#37-the-package) name it. What 0.5.0 refuses
+or leaves out under it:
+
+| # | What 0.5.0 refuses or leaves out | Where | Asked to lift by |
+| ---: | :--- | :--- | :--- |
+| 1 | An `await` anywhere but as a calculation's whole `value`, a program's last statement among them | R1 | — |
+| 2 | A promise from a field with no `await` before it, which fails the run | R3 | — |
+| 3 | The `emit` handed to the sink, once its event has ended | R8 | — |
+| 4 | A signal of its own for an event the running one causes | R10 | — |
+| 5 | Options that are not a plain object, such as an `AbortController`, whose signal is inherited | R10; step 2 | — |
+| 6 | A signal for `runRuleTestAsync` | R15 | — |
+| 7 | A key the options of `emit`, `init()` and `evaluateRuleAsync` do not define | § 3.6 | — |
+
+This phase lifted two refusals that earlier releases shipped, each for the async functions alone: an
+`await` in a calculation, refused since 0.1.0, and a thenable from the sink, refused since 0.2.0. A
+guard whose value is a promise, which [Phase 14's § 10.2](phase-14-plan.md#102-p-1-counted) said
+this phase could await, still fails its branch (R1 leaves every field but a calculation's `value`
+synchronous).
+
+### 10.3 How the commits ran
+
+**Four of the five code reviews stopped a commit, each on sentences that a run showed false.**
+`m16-2a`'s two were set right in the code: a run whose signal had aborted could end `'failed'` in a
+browser, and a promise's own members could escape the wait. The other three were set right in the
+words, with no fault found in the code: `m16-3a`'s three, `m16-4a`'s four and `m16-5a`'s two. The
+release commit's review did not stop it, as Phase 15's did not: before each of the two, Claude had
+read every line of the CHANGELOG's section against its paths, and this time ran most of them, by a
+script the pack brought. Each re-cut had no second review. `m16-4b` was stopped by the agent before
+its probes, on a clause its correction had added, and `m16-4c` corrected that clause.
+
+**The commits were split by what they needed**, as in Phases 13 to 15. Every one was Claude's exact
+patch, written and measured in the reviewing chat's sandbox and applied through the index with the
+tree compared. Claude Code ran each pack that needed a new case, a probe sweep or the
+`code-reviewer`, and the demo page, which the maintainer read before it was committed
+([SR49](../standing-rules.md#sr49)); Antigravity ran the plan's commit, step 1's, 6b, step 8's and
+this one.
+
+### 10.4 Predictions that missed, and process traps
+
+- **§ 3.3's order let a cancelled chain run without end.** The plan read the signal before the loop
+  guard. A chain whose `onRun` emits for each report would then never reach the guard once
+  cancelled. Step 4 reads the guard first.
+- **D8's cost was put with a set of rules, and a sequence costs more.** § 1.3 timed 50 rules of one
+  event, at 1.2 to 1.4; step 3 measured 1.45 to 1.57 for a sequence of 50, in the sandbox. The
+  maintainer accepted it at step 4, and the CHANGELOG states it. A cost is measured on each shape
+  the package runs.
+- **A sentence named a state the reader cannot see.** "Nothing left to run", "had settled" and
+  "idle" each had a path on which the engine's state was not what the words suggest (steps 4 and 5).
+  What the engine reads, or what the host can see, is named in their place.
+- **A list of the places a rule holds is a claim that it holds nowhere else** (steps 3 and 5). The
+  rule is stated, and then "for example".
+- **A false sentence passed its step's review, and was caught before the publish.** Step 3's
+  CHANGELOG line on what starts a chain left out a call the loop guard's refusal makes throw; its
+  own review did not find it, and the release's check of each line did (step 7).
+- **A review's suggested wording was false too** (step 5), and was measured before it was used.
+- **A correction adds sentences, and they need the same paths** (`m16-4b`): here, a batch with no
+  effects.
+- **An abort the browser dispatches is not one a script does.** Microtasks run between a timeout
+  signal's listeners, so a host's rejection can be heard first (step 2). A spec sees only the second
+  kind, and uses a signal, by shape, that is marked aborted before it is heard.
+- **What a record says ran is a claim as well.** Step 7's commit message and Outcome said that a
+  script ran every line, and it ran most; step 8 corrected the Outcome, and the message was amended
+  before the push.
+- **Step 7's text expected three unions to widen, and two did.**
+- **Probe predictions** ([SR16](../standing-rules.md#sr16)): every probe on the maintainer's machine
+  turned red the rows predicted for it. Step 2's first 31 had no prediction by hand before the
+  sandbox's, a lapse of Claude's; the hand counts of steps 3, 4 and 5 missed in four probes, each
+  recorded in its Outcome or its re-cut.
+
+What held: every decision of § 2, none of which was changed; step 1's rows, none of whose results
+moved; the published cases of `createRuleEngine` and `/signals`, unedited but for the one message
+the maintainer allowed; the synchronous engine, alike but for the messages that changed, over 20,000
+random sets of rules on 0.4.0's bundle and on step 3's and step 4's, in the sandbox and not pinned;
+`/signals`, byte for byte npm's 0.4.0 in the release commit's build; and the CHANGELOG's date, which
+was chosen with the publish's hour.
+
+### 10.5 Rules weighed
+
+The rule of § 0, the rule the reviews applied, the candidate the last three retrospects declined,
+and the agreements of 2026-11-25 were weighed against the steps they governed. The rule texts are in
+`docs/standing-rules.md`, each with its *Origin* and *Red*.
+
+| Candidate | Decision | Reason | *Origin* in this plan |
+| :--- | :--- | :--- | :--- |
+| P-1, where the design leaves a reading open, the release ships the stricter one | **Stands as [SR51](../standing-rules.md#sr51)**, unchanged | Marked at each use (§ 10.2) | § 0; § 10.2 |
+| [SR45](../standing-rules.md#sr45), a shipped sentence claims no more than its witnesses run | **Stands**, unchanged | Four reviews stopped on it before a commit, and its sentence on the release step left the release's review nothing to stop on (§ 10.3) | § 10.3; § 10.4 |
+| A step that changes a flow re-reads every shipped sentence about that flow, not only its new ones, and measures a review's suggested wording before shipping it | **Not put again**, after three declines | The agreement below asks for what it was after, by a script and not a reading | § 10.4 |
+| Before a pack with new README, CHANGELOG or JSDoc text goes to its review, Claude runs a script with checks for its sentences, on the paths their words reach; the pack brings the script and its output, and names each sentence it has no check for | **Added to the working agreements**, not promoted, the maintainer's decision at this step, as recommended | The two release commits whose lines were checked first passed their reviews, and the first cut of each of the other seven reviewed in Phases 15 and 16 did not. It is used for a phase before it is weighed as a rule | § 10.3; § 10.4 |
+| The working agreements of 2026-11-25 | **Kept as agreements**, with the one above | They held: no commit had a second review (§ 10.3) | § 10.3 |
+
+At this phase boundary the maintainer chose the backlog batch ([SR48](../standing-rules.md#sr48)):
+[F17](../backlog.md#f17), an unhandled rejection that no spec sees, and [F33](../backlog.md#f33),
+two collector cases that have failed and passed on one tree, each a test gap, so no package
+releases. Claude had recommended no batch, as none of the live entries is past the fix bar; the
+other alternative put was [A67](../backlog.md#a67). F17's fix is a decision not yet made, and comes
+first. The phase after the batch is Phase 20, documentation in two sets, as recommended; the
+alternatives put were Phase 7, an async `/signals` engine in `eval-rules` 0.6.0, and
+[E13](../backlog.md#e13)'s two minors. It has no design session and no plan, and its session reopens
+[Phase 11's § 3.1](../documentation/phase-11-plan.md) D1 first.
