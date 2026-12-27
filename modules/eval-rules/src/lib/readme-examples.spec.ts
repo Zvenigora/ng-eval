@@ -7,10 +7,12 @@ import { TestBed } from '@angular/core/testing';
 // `@nx/enforce-module-boundaries` error (substitution 1 below).
 import {
   compileRule,
+  createAsyncRuleEngine,
   createRuleEngine,
   defineRule,
   evaluateInit,
   evaluateRule,
+  evaluateRuleAsync,
   RuleRegistry,
   runRuleTest,
   type RuleEngineErrorPhase,
@@ -21,7 +23,7 @@ import {
 import { createSignalRuleEngine } from '../../signals/src/public-api';
 
 /** The ` ```ts ` fences in `modules/eval-rules/README.md`. */
-const README_TS_BLOCKS = 10;
+const README_TS_BLOCKS = 12;
 
 /** The ` ```sh ` fences in the same file. */
 const README_SH_BLOCKS = 1;
@@ -53,7 +55,11 @@ const README_SH_BLOCKS = 1;
  *    block: one case.
  * 8. `### Workflows`, under the same section, its one block: one case.
  * 9. `### Failures`, under the same section, its one block: one case.
- * 10. `## Signals — createSignalRuleEngine`, its one block: one case.
+ * 10. `## The async engine — createAsyncRuleEngine`, the block it opens with:
+ *     one case.
+ * 11. `### Without an engine — evaluateRuleAsync`, under the same section, its
+ *     one block: one case.
+ * 12. `## Signals — createSignalRuleEngine`, its one block: one case.
  *
  * Not executed: the `sh` block, `npm install`.
  *
@@ -61,13 +67,17 @@ const README_SH_BLOCKS = 1;
  * witness the sentences of theirs that no other row runs: a label is a finite
  * number; a `match`'s scalar or object never matches an array, and its object
  * never matches a function; and the result's `calc` and `labels` are frozen,
- * its `trace` there and its `error` on a failed run alone, on every status.
+ * its `trace` there and its `error` on a failed run alone, on every status
+ * `evaluateRule` gives; `evaluate-rule-async.spec.ts` holds a cancelled run's.
  *
  * The engine's other subsections have no block: `rule-engine.spec.ts`,
  * `engine-batch.spec.ts` and `workflow.spec.ts` witness their sentences, and,
- * with `workflow-run.spec.ts`, a workflow's and the engine's limits. Those of
- * `## Signals` have none either: `signals/src/lib/signal-rule-engine.spec.ts`
- * witnesses their sentences, and that engine's limits.
+ * with `workflow-run.spec.ts`, a workflow's and the engine's limits. The async
+ * engine's others have none either: `rule-engine-async.spec.ts` and
+ * `evaluate-rule-async.spec.ts` witness their sentences, and that engine's
+ * limits. Nor have those of `## Signals`:
+ * `signals/src/lib/signal-rule-engine.spec.ts` witnesses their sentences, and
+ * that engine's limits.
  *
  * `## Limits` has no block either. Its cases witness the limits no other row
  * runs: a name the facts do not hold, and a member of `undefined` or `null`,
@@ -88,8 +98,11 @@ const README_SH_BLOCKS = 1;
  *    keys and values. The engine's blocks print `runs`, `batches`, `phases`
  *    and the first report's `outcome` and `conflicts`, and the workflow's
  *    `order.discount`, `notices` and `trees`, each asserted; the batches are
- *    frozen, which the comments do not print. The signals' block prints
- *    `ok`, `discount()` and `events`, each asserted.
+ *    frozen, which the comments do not print. The async engine's prints
+ *    `saved`, `ended`, `saved.length` and `ended[2]`, and that of
+ *    `evaluateRuleAsync` each run's `status`, the first's `calc` and the
+ *    second's `error`, each asserted. The signals' block prints `ok`,
+ *    `discount()` and `events`, each asserted.
  * 3. **The injection context and the run of the effects** of the signals'
  *    block: `TestBed.runInInjectionContext`, and `TestBed.tick()` where the
  *    block says Angular has run its effects.
@@ -469,6 +482,86 @@ describe('documented examples', () => {
           { name: 'log', args: ['bulk', 'commit'] },
         ],
       ]);
+    });
+  });
+
+  describe('The async engine — createAsyncRuleEngine', () => {
+    it('waits for the rule and the sink, runs the event the sink emits one level deeper, and cancels the last', async () => {
+      const saved: unknown[] = [];
+      const api = {
+        score: async (id: string) => (id === 'A7' ? 82 : 40),
+        save: async (effects: unknown) => {
+          saved.push(effects);
+        },
+      };
+      const ended: unknown[] = [];
+
+      const engine = createAsyncRuleEngine({
+        facts: () => ({ order: { id: 'A7' } }),
+        functions: { score: (id: string) => api.score(id) },
+        effects: { setLimit: {} },
+        sink: async (effects, { emit }) => {
+          await api.save(effects);
+          emit('limit-saved');
+        },
+        onRun: ({ event, depth, outcome, cancelled }) => {
+          ended.push([event?.name, depth, cancelled ? 'cancelled' : outcome]);
+        },
+      });
+      expect(
+        engine.load([
+          {
+            id: 'limit',
+            triggers: [{ event: 'order-changed' }],
+            calculations: [{ name: 'score', value: 'await score(order.id)' }],
+            decisions: [{ name: 'risk', cases: [{ if: 'calc.score >= 80', value: 'low' }, { value: 'high' }] }],
+            outputs: [{ on: { decision: 'risk', is: 'low' }, items: ['setLimit(order.id, 5000)'] }],
+          },
+        ]).ok
+      ).toBe(true);
+
+      await engine.emit('order-changed');
+      expect(saved).toEqual([[{ name: 'setLimit', args: ['A7', 5000] }]]);
+      expect(ended).toEqual([
+        ['order-changed', 0, 'committed'],
+        ['limit-saved', 1, 'none'],
+      ]);
+
+      const controller = new AbortController();
+      const done = engine.emit('order-changed', undefined, { signal: controller.signal });
+      controller.abort();
+      await done;
+      expect(saved).toHaveLength(1);
+      expect(ended).toHaveLength(3);
+      expect(ended[2]).toEqual(['order-changed', 0, 'cancelled']);
+    });
+
+    it('Without an engine — evaluateRuleAsync: waits for the score, and is cancelled by an aborted signal', async () => {
+      const compiled = compileRule(
+        {
+          id: 'limit',
+          calculations: [
+            { name: 'score', value: 'await score(order.id)' },
+            { name: 'limit', value: 'calc.score >= 80 ? 5000 : 500' },
+          ],
+        },
+        { functions: ['score'], asyncCalculations: true },
+      );
+      if (!compiled.ok) {
+        throw new Error(compiled.problems.map((problem) => problem.message).join('\n'));
+      }
+
+      const input = {
+        facts: { order: { id: 'A7' } },
+        functions: { score: async (id: string) => (id === 'A7' ? 82 : 40) },
+      };
+      const result = await evaluateRuleAsync(compiled.rule, input);
+      expect(result.status).toBe('completed');
+      expect(result.calc).toEqual({ score: 82, limit: 5000 });
+
+      const cancelled = await evaluateRuleAsync(compiled.rule, input, { signal: AbortSignal.abort('closed') });
+      expect(cancelled.status).toBe('cancelled');
+      expect(cancelled.error).toBe('closed');
     });
   });
 

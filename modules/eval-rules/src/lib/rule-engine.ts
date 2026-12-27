@@ -316,9 +316,12 @@ export interface AsyncRuleEngine {
    * from `onRun` or `onError` is not waited for.
    *
    * Events run one at a time, first in first out, each to its end, its waits
-   * included, before the next starts. When the engine is idle, the event
-   * starts before `emit` returns. A wait that never ends holds the queue for
-   * good, unless the signal of the event that waits aborts.
+   * included, before the next starts. The first event starts before its `emit`
+   * returns, and so does one emitted once the promise of every earlier call
+   * that started a chain has settled. One emitted sooner is queued, and starts
+   * after its `emit` has returned, though the event before it waited for
+   * nothing. A wait that never ends holds the queue for good, unless the
+   * signal of the event that waits aborts.
    *
    * An event is caused by the running one, and is one level deeper in its
    * chain, when its `emit` is the one the sink was handed, or when this
@@ -347,8 +350,9 @@ export interface AsyncRuleEngine {
    * for no longer: its batch is `'failed'`, as what it committed is unknown,
    * and it goes on working while the next event runs, if it does not heed the
    * signal it was handed. An event that is still queued when its signal aborts
-   * is reported, and its promise settles, when its turn comes; one the loop
-   * guard refuses is reported as refused, its signal unread. An event
+   * is reported when its turn comes, and the promise of its chain settles no
+   * sooner; one the loop guard refuses is reported as refused, its signal
+   * unread. An event
    * whose signal aborts after the last place it is read there, in its `onRun`
    * for example, is not cancelled. For a timeout, `AbortSignal.timeout(ms)`.
    *
@@ -390,8 +394,8 @@ const OPTION_KEYS: readonly string[] = [
 ];
 const MAX_DEPTH = 16;
 const THENABLE =
-  'The sink returned a thenable, which this release does not await: a batch is committed synchronously, so ' +
-  'what this one committed is unknown. Async commit is planned for a later release.';
+  'The sink returned a thenable, which this engine does not wait for: a batch is committed synchronously, so ' +
+  'what this one committed is unknown. An engine of createAsyncRuleEngine waits for one.';
 
 /** The options, checked and copied. Internal. */
 interface EngineSettings {

@@ -1,6 +1,6 @@
 # Phase 16 Plan — `@zvenigora/ng-eval-rules` 0.5.0, the async engine
 
-**Status: Revision 1, active: steps 1 to 4 done, step 5 next.** Step 1 ran
+**Status: Revision 1, active: steps 1 to 5 done, step 6 next.** Step 1 ran
 [§ 1.3](#13-mechanism-questions-measured)'s measurements again on the maintainer's machine and made
 the plan active.
 
@@ -322,7 +322,7 @@ until step 5.
 | 2 | An `await` compiled, and run without an engine | `compile-rule.ts`, `run-steps.ts` (new), `evaluate-rule.ts`, `rule-test.ts`, `rule-result.ts`, `rule-trace.ts`, `evaluate-rule-async.spec.ts` (new), the compile, evaluate and registry specs, whose messages change, `public-api.ts`, the export-list spec, `CHANGELOG.md` | `eval-rules` 0.5.0 |
 | 3 | The engine: the queue, the awaited sink, the linked `emit` | `rule-engine.ts`, `workflow-run.ts`, `engine-report.ts`, `run-steps.ts`, `evaluate-rule.ts`, `compile-rule.ts` and its spec, for one message, `rule.ts`' JSDoc, `rule-engine-async.spec.ts` (new), `public-api.ts`, the export-list spec, `CHANGELOG.md` | `eval-rules` 0.5.0 |
 | 4 | Cancellation in the engine | Of step 3's files, `rule-engine.ts`, `workflow-run.ts`, `engine-report.ts`, `evaluate-rule.ts`, `rule.ts`' JSDoc, `rule-engine-async.spec.ts` and `CHANGELOG.md`; and `rule-result.ts`' JSDoc | `eval-rules` 0.5.0 |
-| 5 | The README | `modules/eval-rules/README.md`, its examples' spec, `rule-engine.ts` and `rule-engine.spec.ts`, for the message of a thenable and the one case that pins it, `src/export-list.spec.ts` (`UNDOCUMENTED` emptied), `CHANGELOG.md`, `tools/published-links.txt` if a link into the repository is added | `eval-rules` 0.5.0 |
+| 5 | The README | `modules/eval-rules/README.md`, its examples' spec, `rule-engine.ts` and `rule-engine.spec.ts`, for the message of a thenable and the one case that pins it, `rule-engine-async.spec.ts`, for the rows its limits and some sentences lacked, the JSDoc of `AsyncRuleEngine.emit` and of `rule-trace.ts` for the sentences the step's review corrected, `src/export-list.spec.ts` (`UNDOCUMENTED` emptied), `CHANGELOG.md`, `tools/published-links.txt` if a link into the repository is added | `eval-rules` 0.5.0 |
 | 6 | The demo page | Under `apps/demo/src/app/features/rules/`: one page and its spec, `registry.ts`, and the files Phase 15's step 5 changed | No package: the demo ships in none |
 | 7 | The release commit | The previous release commit's list (`eval-rules` 0.4.0's, 0f42666), adapted | The release, `eval-rules` 0.5.0 |
 | 8 | The post-publish record | As Phase 15's step 7 | No package |
@@ -603,6 +603,91 @@ the async versions, and the limits: findings 4 and 5, facts changed in place (R5
 corrected where they are. Every sentence has its claim → witness row
 ([SR21](../standing-rules.md#sr21), [SR45](../standing-rules.md#sr45)), and every `ts` block a case.
 `ROADMAP.md`'s package table and `CLAUDE.md` name the engine.
+
+**Claim → witness** ([SR21](../standing-rules.md#sr21)). Each row is a paragraph, or a sentence, of
+the README's new or changed text, and the rows that run it; a quoted title with no file before it is
+a row of `rule-engine-async.spec.ts`.
+
+| README sentence | Witness |
+| :--- | :--- |
+| The opening's sentence, the section's opening, the first `ts` block and the paragraph after it | `readme-examples.spec.ts`, "waits for the rule and the sink, runs the event the sink emits one level deeper, and cancels the last"; that what the section does not say is as `createRuleEngine` has it, the rows of "makes the same calls, with the same reports, for %s" |
+| The options, the sink's second argument, what throws, the engine frozen | "throws what createRuleEngine throws, by its own name, and defines no asyncCalculations"; "hands the sink the signal of the chain, undefined when it has none"; "lets the handed emit queue until its event has ended, its onRun included, and throw from then on", which reads the argument frozen; "returns a frozen engine whose members are load, emit and init"; the options are read by one function for both factories |
+| Where an `await` is taken, and where it is `async-expression`; that row of Problem codes | `evaluate-rule-async.spec.ts`, "takes %s under asyncCalculations, and not without it", "refuses %s, with the option as without it", "takes the option through a RuleRegistry"; "loads a rule with an await, which createRuleEngine's load refuses", "refuses an await in another field, and nodes that are not an array"; "is no await: a parse-error where a name cannot stand, and a name where one can", for a guard's and for a function that is not async |
+| What a calculation's `await` gives, its rejection, a refused value, its trace entry | `evaluate-rule-async.spec.ts`, "waits, then runs the fields after the await, which read its value", "fails the run with what the operand was rejected with, or threw, as it is", "gives an object as it is, not a copy, and leaves a promise in it", "writes one entry for an awaited field, when its wait has ended, under debug too"; an operand that is no promise, in the sandbox, not pinned; the same file's "refuses %s in a promise as eval-core refuses it as a result, and keeps it out of calc" |
+| What an event waits for | "runs the rules one after another, each waited for, then hands the sink one batch", "waits for a thenable the sink returns, and for no other value", "fails the batch of a sink that rejects, and waits for the batch of its onError sections"; an object whose `then` throws, in `m16-5a`'s review, not pinned; "reads the facts of a workflow's next node, and of a branch's guard, once the sink has settled" |
+| What stays synchronous | "ends the part for a facts that returns a promise, phase facts", "does not wait for a promise from onRun or onError (R14)"; that such a promise's rejection is the host's, M14 |
+| The queue, an idle engine, a set loaded during a wait | "runs an event to its end, its waits included, before the next, and a caused one after those in the queue", "starts an event before emit returns when it is idle, and again once a promise has settled", "queues an event emitted before an earlier promise has settled, though the event before it waited for nothing", "ends an event with the set it started with, and runs the next with the set loaded since" |
+| The promise, and what throws at the call | "rejects with the first of the values the callbacks threw for the chain", "rejects the promise of a chain's first emit, and no other, for an onRun that throws for a caused event"; that it resolves after a failed rule, a failed batch, a refused event and a cancellation, every other row that awaits one; "throws at the call for a wrong name and for an argument it does not take, and runs nothing", "throws at the call for what is not a signal, and for a signal given for an event the running one causes" |
+| What an event causes | "counts the handed emit, and its own made before a call returns, one level deeper, and any other at depth 0", "links a call made wherever the event runs, and none made in the then of a thenable it waits for", "links an init() call made while the event runs, whose promise is already resolved", "resolves the promise of an emit made before an await at once, so a sink can wait for it", "lets the handed emit queue until its event has ended, its onRun included, and throw from then on" |
+| Cancellation: the signal, who keeps it, who is handed it | "keeps the signal for an event a linked emit causes, and cancels nothing with nothing left to run", "hands the sink the signal of the chain, undefined when it has none", "throws at the call for what is not a signal, and for a signal given for an event the running one causes"; `AbortSignal.timeout`, in the sandbox under Node, not pinned |
+| Where the signal is read, and that it interrupts nothing | the rows of "cancellation (D3, D6, R10 to R13)", one for each place, "cancels an event whose last calculation aborts the signal, with nothing left to run" and "does not cancel an event whose last sink aborts the signal, a child that would not run left" among them |
+| What a cancelled event runs, what `onError` and `onRun` hear, the rule's status | "ends a run that waits, and runs no later calculation, rule, section or sink"; "keeps a batch that was committed, and runs no later node of a sequence, under continue too", for `node`; "hands the sink no onError batch once a section has aborted the signal, and thrown or not: %s", for the `rule` of a section; "runs no workflow after the top-level rules' sink has aborted the signal", for an `outcome` that was `'committed'` |
+| A sink that is waited for, an event still queued, one the loop guard refuses | "stops waiting for a sink, which goes on while the next event runs", "reports an event cancelled in the queue when its turn comes (D10)", "refuses a cancelled event at maxDepth, so that a chain onRun goes on with ends" |
+| `evaluateRuleAsync`: the second `ts` block, and the text after it | `readme-examples.spec.ts`, "Without an engine — evaluateRuleAsync: waits for the score, and is cancelled by an aborted signal"; `evaluate-rule-async.spec.ts`, "runs a rule with no await as evaluateRule does, one compiled without the option too", "throws at the call for a rule, an input and options it does not take", "runs its onInit items by evaluateInit", and the rows of "evaluateRuleAsync and its signal (R10 to R12, for one rule)" |
+| `runRuleTestAsync` | `evaluate-rule-async.spec.ts`, the rows of "runRuleTestAsync (R15)" |
+| What `evaluateRule` and `runRuleTest` throw for a rule with an `await`; the status `'cancelled'`, a cancelled run's `error` and trace | `evaluate-rule-async.spec.ts`, "throws from evaluateRule, names the async version, and calls nothing", "throws from runRuleTest, names the async version, and calls nothing", "ends a wait when the signal aborts, though what it waits for never settles" |
+| Limits: a promise with no `await`; the sink of the other two engines | `evaluate-rule-async.spec.ts`, "fails a run whose field gives a Promise with no await, and names the way to wait"; `rule-engine.spec.ts`, "fails the batch when the sink returns a thenable, with D1's message, and does not call its then (R10)"; `createSignalRuleEngine`'s engine is `createRuleEngine`'s |
+| Limits: a wait that never ends | "ends a sink that awaits an earlier event, and not one that awaits an emit it makes after an await", "ends a run that waits, and runs no later calculation, rule, section or sink" |
+| Limits: the engine's own `emit` after an `await` | "starts a chain for each emit() and init() it is called for after an await, which maxDepth does not stop"; "ends a sink that awaits an earlier event, and not one that awaits an emit it makes after an await", "ends an event whose sink awaits an emit it makes after an await, when its signal aborts"; "does not end a function that awaits an emit it makes after an await, until the signal of its event aborts"; "refuses an event at maxDepth, with its chain: %s", for the handed one |
+| Limits: the facts | "calls facts once for its rules, and a rule after a wait reads what the host has changed in them" |
+| Limits: what a cancellation does not undo or stop | "stops waiting for a sink, which goes on while the next event runs", "keeps a batch that was committed, and runs no later node of a sequence, under continue too" |
+| The names of the exports | `src/export-list.spec.ts`, "names every export in a code span of the package README, or allowlists it", with `UNDOCUMENTED` empty |
+
+- **Outcome** (written 2026-12-26, `m16-5b`, `m16-5a` re-cut after its code review). The README
+  gains `## The async engine`, between the engine and `## Signals`: the factory and its options, an
+  `await` in a calculation, what an event waits for, the queue and the promise, what an event
+  causes, cancellation, and `evaluateRuleAsync` and `runRuleTestAsync`; two `ts` blocks, each with
+  its case in `readme-examples.spec.ts`; and four entries in Limits: a wait with no end, which holds
+  the queue; the engine's own `emit` made after an `await` (findings 4 and 5); facts changed in
+  place (R5); and a deaf sink (R13). § 3.7's sentences are corrected where they are, and so are
+  those on the statuses, the trace, `evaluateRule` and `runRuleTest`, which 0.5.0 makes false or
+  short. No link into the repository is added, so `tools/published-links.txt` does not change.
+  `UNDOCUMENTED` is emptied, and its `pending-readme` reason removed.
+
+  Finding 4 is wider than a sink: a function a calculation awaits, that awaits an `emit` of the
+  engine's own made after an `await`, does not end either. The README says so, and a row holds it.
+  The loop of finding 5, measured on the prototype (M10), had no row on the engine, and has one now,
+  with a bound of its own; and one reads the `signal` the sink is handed, with a signal and with
+  none.
+
+  The message of a thenable in `createRuleEngine` no longer says that async commit is planned: it
+  names `createAsyncRuleEngine`. The one case that pins it is edited, as the maintainer allowed on
+  2026-12-26, and no other case of `createRuleEngine` or `/signals` is. No other code changes; JSDoc
+  does (below), and both of `/signals`' built files are byte-equal to the parent's.
+
+  `m16-5a` ran its probes as predicted and stopped at its code review, with nothing committed
+  (`../m16-5a/review.md`, `44c2a905…`): nothing Critical, no fault in the code, and two sentences of
+  the README shown false by runs. An `await` anywhere else is not always `async-expression` (F1):
+  inside a function that is not async it is no `await` but a name, so
+  `ids.map((id) => await score(id))` does not parse, and, as the reviewing chat measured,
+  `ids.map((id) => await (score(id)))` compiles, a call of a function named `await`. And an event
+  emitted "while the engine is idle" starts before `emit` returns only once the earlier promises
+  have settled (F2): the engine leaves its queue a turn after an event that waited for nothing. Both
+  are reworded, each with a row; step 2's CHANGELOG line had the first, and step 3's JSDoc of `emit`
+  the second, and are corrected here. The code is not changed for F2: R7's idle engine is one with
+  no chain unsettled. Of the Minors, the first four are taken, in the README, and the second and
+  third in the JSDoc too: the heading of the Limits entry on promises, the trace entry of an awaited
+  `value`, the promise of an event cancelled in the queue, and an object whose `then` throws. The
+  fifth is F2's new row, and of the sixth a guard's `await` has one. It had no second review.
+
+  The probes, P1 to P11, each alone on `readme-examples.spec.ts`, `src/export-list.spec.ts`,
+  `rule-engine.spec.ts` and `rule-engine-async.spec.ts`, 216 cases: the README's block not counted;
+  the README naming no `AsyncRuleSinkContext`; the old message; a chain started during a wait
+  counted one level deep; its promise resolved at once; no signal handed to the sink; a chain's
+  promise that does not wait for what its event causes; `evaluateRuleAsync`'s signal not read; a
+  report that does not say `cancelled`; an `await` that does not parse given the other code; and an
+  engine that starts an event at once after one that waited for nothing. Every new case is red under
+  at least one. Each red set was predicted by hand before the sandbox mirror ran it, and one was
+  missed, by one case: P7 leaves the README's first example green, since no rule runs for the event
+  it causes. P9 was added for that case, and P10 and P11 for `m16-5b`'s two. The CHANGELOG's
+  `[Unreleased]` gains, under Changed, the line on the README, and its line on messages names the
+  fourth ([SR11](../standing-rules.md#sr11)). `ROADMAP.md`'s package table and `CLAUDE.md` name the
+  engine. Ships in `eval-rules` 0.5.0.
+
+  The gate on the final tree: `eval-rules` 1105, from 1098, the seven cases added; `eval-core` 3688,
+  `eval-signals` 478, `eval-forms` 589, `demo` 37 and `eval-template` 1151, unchanged; doc-links 530
+  files, 4559 links, 29 published, 0 dangling; release-tags 67 rows, 77 tags, all annotated, 0
+  failing.
 
 ### Step 6 — The demo page
 

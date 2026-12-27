@@ -155,6 +155,20 @@ describe('createAsyncRuleEngine: the options and load (D1, R1)', () => {
   });
 });
 
+describe('an await inside a function that is not async', () => {
+  it('is no await: a parse-error where a name cannot stand, and a name where one can', () => {
+    const { load } = createAsyncRuleEngine({ facts: () => ({}), sink: () => undefined, functions: { score: () => 1 } });
+    const text = 'ids.map((id) => await score(id))';
+    const branch = (guard: string) => ({ kind: 'branch', id: 'b', triggers: [{ event: 'e' }], cases: [{ if: guard, node: { id: 'a' } }] });
+    const codes = (node: unknown) => load([node]).problems.map(({ code, path }) => [code, path]);
+    expect(codes({ id: 'a', ...calc(text) })).toEqual([['parse-error', '[0].calculations[0].value']]);
+    expect(codes({ id: 'a', filter: { when: text } })).toEqual([['parse-error', '[0].filter.when']]);
+    expect(codes(branch(text))).toEqual([['parse-error', '[0].cases[0].if']]);
+    expect(codes(branch('await score(1)'))).toEqual([['async-expression', '[0].cases[0].if']]);
+    expect(codes({ id: 'a', ...calc('ids.map((id) => await)') })).toEqual([]);
+  });
+});
+
 describe('an async engine that waits for nothing, beside createRuleEngine', () => {
   interface Fixture {
     readonly nodes: readonly unknown[];
@@ -446,6 +460,17 @@ describe('AsyncRuleEngine: the queue and the promises (R6, R7)', () => {
     const again = engine.emit('save');
     expect(facts).toHaveBeenCalledTimes(2);
     await again;
+  });
+
+  it('queues an event emitted before an earlier promise has settled, though the event before it waited for nothing', async () => {
+    const facts = jest.fn(() => ({}));
+    const { emit, log } = setup([on('a')], { facts });
+    const one = emit('a');
+    expect(log).toEqual(['sink a', 'run a']);
+    const two = emit('a');
+    expect(facts).toHaveBeenCalledTimes(1);
+    await Promise.all([one, two]);
+    expect(facts).toHaveBeenCalledTimes(2);
   });
 
   it('runs an event to its end, its waits included, before the next, and a caused one after those in the queue', async () => {
@@ -754,6 +779,55 @@ describe('AsyncRuleEngine: what an event causes, and the loop guard (D2, R8, R9)
     await flush();
     await flush();
     expect(log).toEqual(['sink stuck']);
+  });
+
+  it('starts a chain for each emit() and init() it is called for after an await, which maxDepth does not stop', async () => {
+    const box: { engine?: AsyncRuleEngine } = {};
+    let calls = 0;
+    const { engine, emit, errors, depths } = setup([on('save', 'save', { onInit: ['log("start")'] })], {
+      maxDepth: 2,
+      sink: async () => {
+        await flush();
+        // Bounded, as nothing else ends the loop.
+        calls++;
+        if (calls < 5) {
+          void box.engine?.emit('save');
+        } else if (calls === 5) {
+          void box.engine?.init();
+        }
+      },
+    });
+    box.engine = engine;
+    await emit('save');
+    for (let turn = 0; turn < 10; turn++) {
+      await flush();
+    }
+    expect(depths()).toEqual([...Array.from({ length: 5 }, () => ['save', 0]), ['init', 0]]);
+    expect(errors).toEqual([]);
+  });
+
+  it('does not end a function that awaits an emit it makes after an await, until the signal of its event aborts', async () => {
+    const controller = new AbortController();
+    const box: { engine?: AsyncRuleEngine } = {};
+    const { engine, emit, log } = setup([on('stuck', 'stuck', calc('await load()')), on('b')], {
+      functions: {
+        load: async () => {
+          await flush();
+          await box.engine?.emit('b');
+          log.push('the function resumed');
+        },
+      },
+    });
+    box.engine = engine;
+    const done = emit('stuck', undefined, controller.signal);
+    await flush();
+    await flush();
+    await flush();
+    expect(log).toEqual([]);
+    controller.abort();
+    await done;
+    await flush();
+    expect(log.filter((line) => line !== 'stuck settled')).toEqual(['run stuck', 'sink b', 'run b', 'the function resumed']);
   });
 
   it('lets the handed emit queue until its event has ended, its onRun included, and throw from then on', async () => {
@@ -1183,6 +1257,23 @@ describe('AsyncRuleEngine: cancellation (D3, D6, R10 to R13)', () => {
     expect(errors.map(([, info]) => info.phase)).toEqual(['evaluate', 'cancel']);
     expect([reports[0].onError.outcome, reports[0].onError.error]).toEqual(['failed', REASON]);
     expect(said(reports[0])).toEqual([true, 'none', REASON, ['a failed']]);
+  });
+
+  it('hands the sink the signal of the chain, undefined when it has none', async () => {
+    const { signal } = watched();
+    const signals: unknown[] = [];
+    const { engine, emit } = setup([on('a', 'a', { onInit: ['log("start")'] }), on('a2')], {
+      sink: (effects, context) => {
+        signals.push(['signal' in context, context.signal]);
+        if (first(effects) === 'a') {
+          context.emit('a2');
+        }
+      },
+    });
+    await emit('a');
+    await emit('a', undefined, signal);
+    await engine.init({ signal });
+    expect(signals).toEqual([[true, undefined], [true, undefined], [true, signal], [true, signal], [true, signal]]);
   });
 
   it('reports an event cancelled in the queue when its turn comes (D10)', async () => {

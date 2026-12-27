@@ -662,8 +662,8 @@ describe('RuleEngine.emit (§ 3.4, R4 to R7, R10, D9)', () => {
     const error = reports[0].error as Error;
     expect(error).toBeInstanceOf(TypeError);
     expect(error.message).toBe(
-      'The sink returned a thenable, which this release does not await: a batch is committed synchronously, so ' +
-      'what this one committed is unknown. Async commit is planned for a later release.'
+      'The sink returned a thenable, which this engine does not wait for: a batch is committed synchronously, so ' +
+      'what this one committed is unknown. An engine of createAsyncRuleEngine waits for one.'
     );
     expect(errors).toEqual([[error, { phase: 'commit', event: reports[0].event }]]);
   });

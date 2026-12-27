@@ -25,8 +25,8 @@ export interface RuleTrace {
  *
  * - `'field'`: a field the run evaluated. `value` is what it gave, and is
  *   absent when it threw; `error` is what it threw, and is absent when it gave
- *   a value. A calculation that is an `await` has one entry, written when the
- *   wait has ended: its `value` is what the operand settled to, and its
+ *   a value. The `value` of a calculation that is an `await` has one entry,
+ *   written when the wait has ended: its `value` is what the operand settled to, and its
  *   `error` what it was rejected with, what `eval-core` threw as it refused the
  *   value, or, for a wait the run's signal ended, the signal's `reason`. `at` is the time from the run's start to the field's start, in
  *   milliseconds, by `performance.now()`. Under the rule's `debug`, and only

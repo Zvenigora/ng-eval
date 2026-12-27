@@ -11,9 +11,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Added
 - **An `await` in a calculation.** Under `compileRule`'s new option `asyncCalculations`, off by
   default, a calculation's `value` can be an `await` of one expression, `await load(id)`. It is
-  taken as the whole `value`, parentheses aside; an `await` anywhere else in a rule stays the
-  problem `async-expression`. `RuleRegistry` takes the option in its `compile`; no engine
-  factory defines it, and `createAsyncRuleEngine` turns it on for the rules it loads.
+  taken as the whole `value`, parentheses aside, and nowhere else: `(await load(id)) + 1`, for
+  example, stays the problem `async-expression`. `RuleRegistry` takes the option in its `compile`;
+  no engine factory defines it, and `createAsyncRuleEngine` turns it on for the rules it loads.
 - **`evaluateRuleAsync(rule, input, { signal }?)`** runs a rule as `evaluateRule` does, waits for
   each such calculation, one after another, and returns a promise of the `RuleResult`. A rejection
   fails the run, with what it was rejected with as the result's `error`, and so does a value
@@ -58,9 +58,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   example, is not cancelled.
 
 ### Changed
-- Three messages. That of `async-expression`, for an `await`, an async function and a `for await`;
-  that of a run a `Promise` failed, which says how a run can wait; and that of an option
-  `compileRule` does not define, which lists `asyncCalculations`.
+- Four messages. That of `async-expression`, for an `await`, an async function and a `for await`;
+  that of a run a `Promise` failed, which says how a run can wait; that of an option `compileRule`
+  does not define, which lists `asyncCalculations`; and that of a sink that returns a thenable to an
+  engine which does not wait for it, which names `createAsyncRuleEngine`.
+- **The README documents the async engine**: a section on `createAsyncRuleEngine`, with an example
+  that waits, causes an event and cancels one; an `await` in a calculation; what an event waits for
+  and causes; cancellation; `evaluateRuleAsync` and `runRuleTestAsync`; and, under Limits, a wait
+  that never ends, an `emit` made after an `await`, facts changed during a wait, and what a
+  cancellation does not stop.
 
 ---
 

@@ -278,18 +278,14 @@ export const unresolvedAcrossSpecifiers = (
 
 /**
  * Why an export its package's README does not name may stay unnamed
- * (`docs/backlog.md` F10). The `eval-core` copy defines each reason but
- * `pending-readme`, which only this copy has: an export a step of the active
- * plan adds before the plan's README step names it. The Phase 16 plan's step 5
- * empties its entries and removes it.
+ * (`docs/backlog.md` F10). The `eval-core` copy defines each reason.
  */
 export type UndocumentedReason =
   | 'signature-type'
   | 'function-form'
   | 'example-only'
   | 'building-block'
-  | 'unused'
-  | 'pending-readme';
+  | 'unused';
 
 /**
  * Every identifier a markdown text names inside a code span, outside fenced
@@ -490,20 +486,10 @@ describe('every @zvenigora import resolves against its own specifier (F11, eval-
  * The exports `modules/eval-rules/README.md` names in no code span, each
  * with its reason (`docs/backlog.md` F10).
  */
-// Empty from the Phase 15 plan's step 4, the README naming every export of both
-// entry points in a code span, to the Phase 16 plan's step 2, which exports the
-// async run's names, and its step 3, which exports the async engine's; its
-// step 5 documents them in the README, which then empties this list: once the
-// README names them, the case below that allowlists no name the README names is
-// red until it does.
-const UNDOCUMENTED: Readonly<Record<string, UndocumentedReason>> = {
-  AsyncRuleEngine: 'pending-readme',
-  AsyncRuleEngineOptions: 'pending-readme',
-  AsyncRuleSinkContext: 'pending-readme',
-  createAsyncRuleEngine: 'pending-readme',
-  evaluateRuleAsync: 'pending-readme',
-  runRuleTestAsync: 'pending-readme',
-};
+// Empty: the README names every export of both entry points in a code span, as
+// it did from the Phase 15 plan's step 4 until the Phase 16 plan's steps 2 and
+// 3 exported the names of the async run and engine, which its step 5 documents.
+const UNDOCUMENTED: Readonly<Record<string, UndocumentedReason>> = {};
 
 describe('every export is documented or allowlisted (F10, eval-rules copy)', () => {
   const README = 'modules/eval-rules/README.md';

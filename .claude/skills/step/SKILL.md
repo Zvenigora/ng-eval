@@ -21,7 +21,7 @@ a calculation, an awaited sink and cancellation. Step 1 reached documents only. 
 `modules/eval-template`**, and none changes the code of the `/signals` entry point,
 `modules/eval-rules/signals`: one changing is a stop. An existing case of `createRuleEngine` or
 `/signals` that has to be edited is a stop too, but for the one that pins the message of a thenable,
-which step 5 changes, as the maintainer decided on 2026-12-26. The gate's counts its steps start
+which step 5 changed, as the maintainer decided on 2026-12-26. The gate's counts its steps start
 from, read by step 1, are `eval-core` 3688, `eval-signals` 478, `eval-forms` 589, `eval-rules` 975,
 `demo` 37 and `eval-template` 1151. `eval-rules`' count moves in steps 2 to 5 and `demo`'s in step 6; the others
 move in no step ([SR10](../../../docs/standing-rules.md#sr10)), and each step's Outcome records the

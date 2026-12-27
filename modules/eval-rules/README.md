@@ -3,7 +3,8 @@
 Rules for
 [`@zvenigora/ng-eval-core`](https://github.com/zvenigora/ng-eval/tree/master/modules/eval-core#readme)
 expressions: a rule compiled once and evaluated to a result, and an engine that runs a set of rules
-and workflows for the events a host emits and hands their effects to the host. A second entry point,
+and workflows for the events a host emits and hands their effects to the host. An async engine waits
+for a rule's calculation that is an `await`, and for the host to commit. A second entry point,
 `/signals`, emits an event when an Angular signal changes.
 
 The [demo site](https://zvenigora.github.io/ng-eval/) runs examples from this README in the browser,
@@ -227,7 +228,7 @@ The list of codes is open: a later release may add one, so a host handles a code
 | `not-one-expression` | With statements off, a field is not one expression |
 | `statement-not-allowed` | With statements off, a statement sits inside the expression |
 | `unsupported-statement` | With statements on, a statement `eval-core` does not evaluate |
-| `async-expression` | An `await`, an async function or an `import(…)` |
+| `async-expression` | An `await`, but one that is the whole `value` of a calculation compiled under [`asyncCalculations`](#an-await-in-a-calculation); an async function, a `for await` or an `import(…)` |
 | `this-expression` | A `this` |
 | `reserved-name` | A reserved name used as the format does not allow |
 | `reserved-prefix` | With `colonIdentifiers`, a name whose first segment is a reserved name |
@@ -257,7 +258,9 @@ declared function with no implementation, an implementation with no declaration 
 function, and a `run` that is not a plain object (absent is none), and passes on what the facts
 throw as their prototype is read, as they are checked, or as the filter's `match` reads them, and
 what `run` throws as it is read; either throws for a rule `compileRule` did not return, active or
-not; an inactive rule runs nothing else and checks nothing else. A function a field gives, such as
+not; an inactive rule runs nothing else and checks nothing else. `evaluateRule` also throws for an
+active rule with a calculation that is an `await`, which
+[`evaluateRuleAsync`](#without-an-engine--evaluateruleasync) runs. A function a field gives, such as
 an arrow among the calculations, runs later against the facts alone: called after the run, its
 `calc`, `event`, `run` and declared functions name the facts' own
 ([E10](https://github.com/zvenigora/ng-eval/blob/master/docs/backlog.md#e10)); [Limits](#limits)
@@ -293,17 +296,18 @@ evaluateRule(compiled.rule, input).calc;    // { text: 'Hello, Ann' }
 ### The result
 
 A `RuleResult`'s `status`, a `RuleStatus`, is `'inactive'` when the rule's `active` is `false`,
-`'skipped'` when the filter does not match, `'completed'` when the run reaches its end, and
-`'failed'` when the run stops at a failure, such as a field that throws or a strict decision that
-matches no case. The list is open: a later release may add a status, so a host handles one it
-does not know. `calc` and `labels` hold, by name, the values and the labels the run reached, and
-are frozen; `trace` is there on every status; and `error`, on a failed run alone, is what the run
-threw.
+`'skipped'` when the filter does not match, `'completed'` when the run reaches its end, `'failed'`
+when the run stops at a failure, such as a field that throws or a strict decision that matches no
+case, and `'cancelled'` when a signal ended it, which `evaluateRule` and `evaluateInit`, as they
+take none, do not give ([Cancellation](#cancellation)). The list is open: a later release may add a
+status, so a host handles one it does not know. `calc` and `labels` hold, by name, the values and
+the labels the run reached, and are frozen; `trace` is there on every status; and `error`, on a
+failed or a cancelled run alone, is what the run threw, or the signal's `reason`.
 
 ### The trace
 
 `trace` is a `RuleTrace`, `{ rule, entries }`: the rule's `id`, and the run's `RuleTraceEntry`
-values, in the order the run reached them, a failed run's up to the failure. Each entry
+values, in the order the run reached them, a failed or a cancelled run's up to its end. Each entry
 has a `kind`, and a `path` written as a problem's is, such as `decisions[0].cases[1]`:
 
 - `'field'`: a field the run evaluated, with the `value` it gave or the `error` it threw, and
@@ -350,7 +354,8 @@ does not match, so its second, which has no `if`, does.
 `runRuleTest(rule, test, functions?)` runs a `RuleTest`, `{ ruleId, given, expect }`, through
 `evaluateRule`, with `functions` as the input's, and returns a `RuleTestResult`: whether the test
 passed, the run's `RuleResult`, and the first difference, a `RuleTestDifference`, when it did not.
-It throws for a rule `compileRule` did not return; for a test of another rule; for a test, a
+It throws for a rule `compileRule` did not return; for an active one with a calculation that is an
+`await`, which `runRuleTestAsync` runs; for a test of another rule; for a test, a
 `given` or an `expect` that is `null`, an array or not an object, holds an own key `RuleTest` does
 not define, a symbol or a non-enumerable one included, or inherits a field; and for an `expect`
 whose `calc` or `labels` is not such an object, whose `effects` is not an array or whose `skipped`
@@ -484,8 +489,9 @@ those facts, the engine's functions and the event, which it reads as `event`: a 
 The top-level rules' batch is the effects of every completed run, in the set's order, each rule's in
 its own order. The engine checks it for conflicts, and hands it to `sink` once, frozen, unless it is
 empty or the engine refuses it; the engine performs no effect. A sink that throws, or that returns a
-thenable, fails the batch, and what it committed is unknown: the sink is synchronous in this
-release, and the engine neither awaits a promise nor calls a `then`.
+thenable, fails the batch, and what it committed is unknown: this engine's sink is synchronous, and
+the engine neither awaits a promise nor calls a `then`.
+[An async engine](#the-async-engine--createasyncruleengine) waits for one.
 
 Then each active top-level workflow, a sequence or a branch, one of whose `triggers` matches the
 event runs, as a rule's does, in the set's order. [Workflows](#workflows) says how each runs. A
@@ -719,7 +725,8 @@ or of the branch whose facts or guard failed; and `chain`, for the phase `'loop'
 - `'guard'`: a branch's guard threw, or gave a `Promise`, and `node` names the branch, which has
   failed: no later case's guard is evaluated, and no case's node runs.
 
-The list is open: a later release may add a phase, so a host handles one it does not know.
+[An async engine](#the-async-engine--createasyncruleengine) adds one, `'cancel'`. The list is open:
+a later release may add a phase, so a host handles one it does not know.
 
 After a batch, the top-level rules' or a workflow child's, the engine runs its `onError` batch: the
 `onError` items of each rule whose run failed, which read `error.phase` as `'evaluate'`, and, when
@@ -844,7 +851,217 @@ fields:
   `conflicts`, `outcome`, `onError` and `error`, as the report's own are for the top-level rules.
 
 The list of outcomes and the list of a node report's kinds are open: a later release may add to
-either, so a host handles an outcome or a kind it does not know.
+either, so a host handles an outcome or a kind it does not know. In the reports of
+[an async engine](#the-async-engine--createasyncruleengine), a thenable the sink returned gives
+`'committed'` or `'failed'` by how the engine's wait for it ended, and that of an event its signal
+cancelled has one more field, `cancelled`.
+
+## The async engine — `createAsyncRuleEngine`
+
+`createAsyncRuleEngine(options)` returns an `AsyncRuleEngine`, an engine that waits where that of
+[`createRuleEngine`](#the-engine--createruleengine) does not: for a calculation that is an `await`,
+and for a thenable its sink returns, a promise for example. What this section does not say is as
+that engine has it: loading, triggers, workflows, conflicts, failures and the report.
+
+```ts
+import { createAsyncRuleEngine } from '@zvenigora/ng-eval-rules';
+
+// Requests to a server, for example.
+const saved: unknown[] = [];
+const api = {
+  score: async (id: string) => (id === 'A7' ? 82 : 40),
+  save: async (effects: unknown) => {
+    saved.push(effects);
+  },
+};
+const ended: unknown[] = [];
+
+const engine = createAsyncRuleEngine({
+  facts: () => ({ order: { id: 'A7' } }),
+  functions: { score: (id: string) => api.score(id) },
+  effects: { setLimit: {} },
+  sink: async (effects, { emit }) => {
+    await api.save(effects);
+    emit('limit-saved');
+  },
+  onRun: ({ event, depth, outcome, cancelled }) => {
+    ended.push([event?.name, depth, cancelled ? 'cancelled' : outcome]);
+  },
+});
+engine.load([
+  {
+    id: 'limit',
+    triggers: [{ event: 'order-changed' }],
+    calculations: [{ name: 'score', value: 'await score(order.id)' }],
+    decisions: [{ name: 'risk', cases: [{ if: 'calc.score >= 80', value: 'low' }, { value: 'high' }] }],
+    outputs: [{ on: { decision: 'risk', is: 'low' }, items: ['setLimit(order.id, 5000)'] }],
+  },
+]).ok; // true
+
+await engine.emit('order-changed');
+saved; // [[{ name: 'setLimit', args: ['A7', 5000] }]]
+ended; // [['order-changed', 0, 'committed'], ['limit-saved', 1, 'none']]
+
+const controller = new AbortController();
+const done = engine.emit('order-changed', undefined, { signal: controller.signal });
+controller.abort();
+await done;
+saved.length; // 1
+ended[2];     // ['order-changed', 0, 'cancelled']
+```
+
+The first event's rule waits for the score, and the sink for the save. The sink then emits an event
+of its own, caused by the first and so one level deeper, for which no rule runs. The last event is
+cancelled while its rule waits for the score: its batch never reaches the sink, and the promise
+resolves.
+
+Its options, an `AsyncRuleEngineOptions`, are `createRuleEngine`'s, but that the sink may return a
+thenable, and is called as `sink(effects, { emit, signal })`. The second argument, an
+`AsyncRuleSinkContext`, is frozen: [What an event causes](#what-an-event-causes) says what `emit`
+does, and [Cancellation](#cancellation) what `signal` is. `createAsyncRuleEngine` throws for the
+options `createRuleEngine` throws for. The engine is frozen.
+
+### An `await` in a calculation
+
+`compileRule` takes an `await` under its option `asyncCalculations`, `false` by default, as the
+whole `value` of a calculation, parentheses aside: `await score(order.id)`. It is taken nowhere
+else: `(await score(order.id)) + 1`, and `await score(order.id)` as a `when`, a case's `if` or a
+guard, are each the problem `async-expression`. Inside a function that is not async, `await` is a
+name to JavaScript, so `ids.map((id) => await score(id))` is a `parse-error`. An async engine
+compiles its rules with the option on; no engine factory defines it as an option of its own, and a
+`RuleRegistry` takes it in its `compile`.
+
+The rule's later fields run once the wait has ended, and read what the operand settled to as
+`calc.<name>`: the value itself, not a copy, in which a promise is not looked for. An operand that
+is no promise and no thenable gives its value. A rejection fails the run, unless the run is
+[cancelled](#cancellation), and what it was rejected with is the result's `error`; a value
+`eval-core` refuses as the result of a call, `eval` for one, fails it too. The trace entry of the
+`value` is written when its wait has ended.
+
+### What an event waits for
+
+The rules that run for an event, or in an array of rules, run one after another, in the set's order:
+one that waits holds those after it. Their batch is handed to the sink when the last has ended. The
+engine waits for a thenable the sink returns before it runs the `onError` batch, a workflow's next
+node, or the next event, so a node's `facts` are called for once the sink has settled. A thenable
+that rejects, or an object whose `then` throws as it is read, fails its batch, as a sink that throws
+does. A value that is no thenable is ignored. [Cancellation](#cancellation) says what ends a wait
+early.
+
+`facts`, `onRun` and `onError` stay synchronous. A promise `facts` returns is refused as facts that
+are not a plain object, phase `'facts'`. One `onRun` or `onError` returns is not waited for, and its
+rejection is the host's to handle.
+
+### The queue and the promise
+
+Events run one at a time, first in first out, each to its end, its waits included, before the next
+starts. The engine's first event starts before its `emit` returns, and so does one emitted once the
+promise of every earlier call that started a chain has settled. One emitted sooner is queued, and
+starts after its `emit` has returned, though the event before it waited for nothing. A set loaded
+while an event waits is the next event's.
+
+`emit` and `init()` return a promise. That of a call that starts a chain settles once its event and
+every event of the chain have ended. It rejects when `onRun` or `onError` threw for one of them,
+with the first value thrown, and resolves otherwise: a rule or a batch that fails, an event the loop
+guard refuses and a cancellation do not reject it. What `emit` or `init()` does not take, a wrong
+`name` or option for example, it throws for at the call.
+
+### What an event causes
+
+An event is caused by the running one, and is one level deeper in its chain, when it is emitted by:
+
+- the `emit(name, payload?)` the sink was handed, before an `await` of the sink's or after one. It
+  returns nothing to wait for, works until the event whose batch it came with has ended, once
+  `onRun` has returned for it, and then throws a `RangeError`;
+- the engine's own `emit` or `init()`, called while the event's code runs and does not wait: in a
+  callback, or in a function or a sink before its first `await`, for example. The promise it returns
+  is already resolved, and does not wait for the event it queued.
+
+Any other call of the engine's `emit` or `init()` starts a chain of its own, at depth 0, one made
+after an `await` in the sink or in a function included, and one made in the `then` of a thenable the
+engine waits for. [Limits](#limits) says what follows from that: after an `await`, a sink emits what
+it causes with the `emit` it was handed.
+
+### Cancellation
+
+`emit(name, payload, { signal })` and `init({ signal })` take an `AbortSignal` that cancels the
+event; for a timeout, `AbortSignal.timeout(ms)`. Every event of the chain keeps the signal, and the
+sink is handed it as `signal`, `undefined` when the chain has none, to pass on to what it calls. A
+`signal` given for an event the running one causes throws a `TypeError`.
+
+The engine reads the signal before a rule, a call of the sink or a workflow's node, among other
+places; after each calculation whose `value` ran, the last one included; while it waits for an
+`await` or for the sink; and where it would report what the host threw, or rejected with, as a
+failure, so that an error the abort caused is a cancellation. It does not interrupt code that is
+running, and an event whose signal aborts after the last of these places, in its `onRun` for
+example, is not cancelled.
+
+Once an event is cancelled:
+
+- no later rule, workflow node or `onError` section of it runs, and no batch is handed to the sink;
+- `onError` hears of it once, phase `'cancel'`, with the signal's `reason`, `rule` naming the rule
+  whose run it ended, or whose `onError` section failed once the signal had aborted, if there is
+  one, and `node` the sequence or branch the event was in, if it was in one;
+- `onRun` is called last, as for any event, and the report's `cancelled` is `true`, where every
+  other report has no such field. Its `error` is the `reason`, and its `outcome` still says what
+  became of the top-level rules' batch;
+- a rule whose run it ended has the status `'cancelled'`, the `reason` as its `error`, and no
+  effect.
+
+The engine undoes nothing the sink has committed. A sink the engine is waiting for is waited for no
+longer: its batch is `'failed'`, as what it committed is unknown, and if it does not heed the signal
+it goes on working while the next event runs.
+
+An event that is still queued when its signal aborts is reported when its turn comes, and the
+promise of its chain settles no sooner. So a timeout does not bound the wait behind an earlier
+event. One the loop guard refuses is reported as refused, its signal unread.
+
+### Without an engine — `evaluateRuleAsync`
+
+`evaluateRuleAsync(rule, input, { signal }?)` runs a rule, one with an `await` or none, as
+`evaluateRule` does, waits for each calculation that is an `await`, and returns a promise of the
+`RuleResult`:
+
+```ts
+import { compileRule, evaluateRuleAsync } from '@zvenigora/ng-eval-rules';
+
+const compiled = compileRule(
+  {
+    id: 'limit',
+    calculations: [
+      { name: 'score', value: 'await score(order.id)' },
+      { name: 'limit', value: 'calc.score >= 80 ? 5000 : 500' },
+    ],
+  },
+  { functions: ['score'], asyncCalculations: true },
+);
+if (!compiled.ok) {
+  throw new Error(compiled.problems.map((problem) => problem.message).join('\n'));
+}
+
+const input = {
+  facts: { order: { id: 'A7' } },
+  functions: { score: async (id: string) => (id === 'A7' ? 82 : 40) },
+};
+const result = await evaluateRuleAsync(compiled.rule, input);
+result.status; // 'completed'
+result.calc;   // { score: 82, limit: 5000 }
+
+const cancelled = await evaluateRuleAsync(compiled.rule, input, { signal: AbortSignal.abort('closed') });
+cancelled.status; // 'cancelled'
+cancelled.error;  // 'closed'
+```
+
+The run starts before the call returns, and a run that fails or is cancelled resolves the promise.
+What `evaluateRule` throws for its rule and its input is thrown at the call, but for a rule with an
+`await`, and so is a `TypeError` for options it does not take. The signal is read before the run,
+after each calculation whose `value` ran, while an `await` is waited for, and where the run would
+fail. `evaluateInit` runs the `onInit` items of a rule with an `await`, which hold none.
+
+`runRuleTestAsync(rule, test, functions?)` runs a test through `evaluateRuleAsync`, compares as
+[`runRuleTest`](#testing--runruletest) does, and returns a promise of the `RuleTestResult`. It takes
+no signal. What `runRuleTest` throws for the rule, the test and the input it throws at the call, but
+for a rule with an `await`, and what the comparison throws rejects the promise.
 
 ## Signals — `createSignalRuleEngine`
 
@@ -998,10 +1215,12 @@ component, or until `engine.destroy()` is called. From then on it looks no more,
   has run once, and `fact` is unchanged.
 - **An effect's argument is the host's own object.** An effect records its arguments by reference:
   an object among them is the object the rule passed, a fact's included.
-- **A promise is not awaited.** A field whose value is an instance of this realm's `Promise`, an
-  async function's result included, fails the run, the promise its error's `cause`; a branch's guard
-  whose value is one fails the branch, in the same way. A thenable that is not one, and a promise of
-  another realm, are values. An effect's argument is recorded as given, a promise included.
+- **A promise a field gives is waited for only by an `await`.** A field that is not
+  [a calculation's `await`](#an-await-in-a-calculation), and whose value is an instance of this
+  realm's `Promise`, an async function's result included, fails the run, the promise its error's
+  `cause`; a branch's guard whose value is one fails the branch, in the same way. There a thenable
+  that is not one, and a promise of another realm, are values. An effect's argument is recorded as
+  given, a promise included.
 - **Names are compared as written.** `compileRule` throws for a `caseInsensitive` option, which this
   release does not support, and `createRuleEngine` throws for one, as for any option it does not
   define.
@@ -1012,9 +1231,9 @@ component, or until `engine.destroy()` is called. From then on it looks no more,
 - **A `version` is the caller's promise.** `registry.compile` reuses the entry stored with the same
   `version` without comparing the text.
 - **`emit` runs a top-level rule only by its triggers.** A top-level rule with no `triggers` never
-  runs for an event: `evaluateRule` runs it, and `init()` runs its `onInit` items. This release has
-  no engine method that runs it. A rule inside a workflow has no `triggers`, and runs when its
-  workflow reaches it.
+  runs for an event: `evaluateRule` or `evaluateRuleAsync` runs it, and `init()` runs its `onInit`
+  items. This release has no engine method that runs it. A rule inside a workflow has no `triggers`,
+  and runs when its workflow reaches it.
 - **A trigger's `match` needs a payload that is an object.** A trigger's `match` is an object, even
   an empty one, and matches only an object that is not an array or a function: an event with no
   payload, or with one that is not such an object, runs no rule and no workflow by a trigger that
@@ -1032,11 +1251,13 @@ component, or until `engine.destroy()` is called. From then on it looks no more,
   rules, has its own batch, and the engine undoes none: when a later child fails, what the sink
   committed for the earlier ones stands.
 - **A workflow runs through an engine alone.** `compileRule` compiles no sequence and no branch.
-  `evaluateRule` runs one rule of a workflow, with the `run` its input gives; `runRuleTest` throws
-  for a `run` in `given`, so a rule it runs reads a `run` that holds no member.
-- **The sink is synchronous.** A sink that returns a thenable, a promise included, fails its batch:
-  the engine calls no `then`, and what the sink committed is unknown. The error's message says that
-  async commit is planned for a later release.
+  `evaluateRule` or `evaluateRuleAsync` runs one rule of a workflow, with the `run` its input gives;
+  `runRuleTest` and `runRuleTestAsync` throw for a `run` in `given`, so a rule they run reads a
+  `run` that holds no member.
+- **The sink of `createRuleEngine` and `createSignalRuleEngine` is synchronous.** One that returns a
+  thenable, a promise included, fails its batch: the engine calls no `then`, and what the sink
+  committed is unknown. [An async engine](#the-async-engine--createasyncruleengine) waits for it,
+  and there is no async `/signals` engine in this release.
 - **An effect's arguments reach the sink as the run recorded them.** Each is handed by reference, in
   a frozen array: an object among them is the object the rule passed, a fact's included, and a
   function among them that the rule made, called by the sink after the run, names the facts' own
@@ -1045,6 +1266,20 @@ component, or until `engine.destroy()` is called. From then on it looks no more,
 - **`maxDepth` bounds a chain, and not how many events one `emit` runs.** When each event emits two
   more, one `emit` runs `2 ** maxDepth - 1` events, and the loop guard refuses `2 ** maxDepth`: at
   the default, 65,535 and 65,536.
+- **A wait that never ends holds an async engine's queue.** The engine sets no limit of its own on a
+  wait, and no later event starts until it ends. The signal of an event that waits ends its wait:
+  `AbortSignal.timeout(ms)` bounds it.
+- **An async engine's own `emit`, called after an `await`, starts a chain.** So `maxDepth` does not
+  stop a loop made that way. And a sink, or a function a calculation awaits, that makes such a call
+  and awaits its promise waits for an event that waits for it: neither ends unless the signal of the
+  event it runs for aborts. The events of the `emit` a sink is handed are counted, and it returns
+  nothing to await.
+- **The facts are not copied for a wait.** The rules that share one call of `facts` read the object
+  it gave, and a field that runs after a wait reads what the host has changed in it since. A host
+  that wants one view of them for the whole batch returns a copy it does not change.
+- **A cancellation does not undo or stop the host's work.** What a function or the sink started goes
+  on unless it heeds the signal, and a sink no longer waited for can still commit after the next
+  event has begun.
 - **Not every write to a signal is an event.** An engine of `createSignalRuleEngine` compares
   values, by `Object.is`, and only when it looks: a signal set and set back between two looks has
   not changed, by two nodes of one workflow included, and neither has one whose object was changed
