@@ -85,6 +85,13 @@ describe('EvalService - Memory Leak Prevention', () => {
 
     const GC_ROUNDS = 5;
 
+    // For each case that collects, in place of Jest's 5 s. A `gc()` takes longer
+    // the more the heap holds, and the control (2.3) pays for every round, since
+    // its target is never collected: in a full gate it has timed out at 5 s. A
+    // case that finds a leak runs every round too, and a timeout would not say
+    // what was kept (`docs/backlog-retired.md` F33).
+    const COLLECT_TIMEOUT = 30_000;
+
     const collect = async (ref: WeakRef<object>): Promise<object | undefined> => {
       // A `WeakRef` keeps its target alive until the job that created or
       // read it ends, so each collection has to happen in a later job than
@@ -232,7 +239,7 @@ describe('EvalService - Memory Leak Prevention', () => {
 
       it('should not retain a registry passed to createState (2.1)', async () => {
         expect(await collect(createStateRef())).toBeUndefined();
-      });
+      }, COLLECT_TIMEOUT);
 
       it('should not retain a registry passed to simpleEval', async () => {
         const ref = (() => {
@@ -245,7 +252,7 @@ describe('EvalService - Memory Leak Prevention', () => {
 
         // `docs/a8/plan.md`'s 1.1.
         expect(await collect(ref)).toBeUndefined();
-      });
+      }, COLLECT_TIMEOUT);
 
       it('should not retain a registry nested under a context key (2.2)', async () => {
         const ref = (() => {
@@ -255,7 +262,7 @@ describe('EvalService - Memory Leak Prevention', () => {
         })();
 
         expect(await collect(ref)).toBeUndefined();
-      });
+      }, COLLECT_TIMEOUT);
 
       it('should not retain an EvalContext passed to simpleEval', async () => {
         const ref = (() => {
@@ -266,7 +273,7 @@ describe('EvalService - Memory Leak Prevention', () => {
 
         // `docs/a8/plan.md`'s 1.2.
         expect(await collect(ref)).toBeUndefined();
-      });
+      }, COLLECT_TIMEOUT);
 
       /**
        * The case where A20's fix was observable while A8 stood. Under
@@ -283,7 +290,7 @@ describe('EvalService - Memory Leak Prevention', () => {
         })();
 
         expect(await collect(ref)).toBeUndefined();
-      });
+      }, COLLECT_TIMEOUT);
 
       it('should still see a context whose state the caller holds (2.3)', async () => {
         // The instrument's only guard. A `collect` that reports everything
@@ -306,7 +313,7 @@ describe('EvalService - Memory Leak Prevention', () => {
 
         expect(await collect(ref)).toBeDefined();
         expect(held?.context).toBeDefined();
-      });
+      }, COLLECT_TIMEOUT);
     });
 
     /**
@@ -348,7 +355,7 @@ describe('EvalService - Memory Leak Prevention', () => {
         })();
 
         expect(await collect(ref)).toBeUndefined();
-      });
+      }, COLLECT_TIMEOUT);
 
       it('should not retain a state simpleEvalAsync built (1.4)', async () => {
         const ref = await (async () => {
@@ -358,7 +365,7 @@ describe('EvalService - Memory Leak Prevention', () => {
         })();
 
         expect(await collect(ref)).toBeUndefined();
-      });
+      }, COLLECT_TIMEOUT);
 
       it('should not retain a state whose simpleEvalAsync promise rejected (1.5)', async () => {
         // 1.3's form, for 1.3's reason: the rejection is an error created by
@@ -377,7 +384,7 @@ describe('EvalService - Memory Leak Prevention', () => {
         })();
 
         expect(await collect(ref)).toBeUndefined();
-      });
+      }, COLLECT_TIMEOUT);
 
       it('should not clear a registry that only simpleEval states adopted (1.7)', () => {
         const hooks = new EvalHooks();

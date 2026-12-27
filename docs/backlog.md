@@ -325,7 +325,7 @@ and `v0.2.3`: lightweight tags from before the `<project>@<version>` names, whic
 | [F30](backlog-retired.md#f30) | `eval-signals` 0.8.0's `await` claims — the sync signal's throw on a refused `await` and its operand by identity, the async signal resolving an accepted one, a rejection as raised — are measured through the package once, and witnessed by no row of it | signals | test gap | **Retired — fixed 2026-10-31**, in no package: five rows, `eval-signals` 444 → 449, committed after the release commit 67486ab and before the publish. Opened the same day by the A24 plan's step 7a code review |
 | [F31](backlog-retired.md#f31) | `eval-core` 0.16.0's A55 at `eval-forms`' `/signals` — a rule over a getter that throws now sees its throw under `'throw'` or a function policy — was witnessed by no row; `/reactive`'s three rows witness it there | forms | test gap | **Retired — fixed 2026-12-09** by f31a, the third and last commit of the backlog batch F34, F35 and F31, an exception to [SR48](standing-rules.md#sr48); ships in no package: `rules.spec.ts` at `/signals` holds `/reactive`'s three rows. Opened 2026-11-08 by the [A48 plan](a48/plan.md)'s step 9, from step 8's code review |
 | [F32](backlog-retired.md#f32) | `eval-core`'s barrels re-export 26 types without `export type`, so its source does not compile under `isolatedModules` (`TS1205`); an application that compiles the source, as the demo does, turns the option off | core | fix | **Retired — fixed 2026-12-23** by mf32b (1b15a00), mf32a amended, the third fix commit of `eval-core`'s backlog batch, in no package: each of the 26 is exported as a type, and the demo's build sets the option, so it refuses the next one. Opened 2026-11-15 by the [Phase 19 plan](demo/plan.md)'s step 1, from its M2; the backlog batch chosen at the Phase 14 plan's boundary ([SR48](standing-rules.md#sr48)), with [A54](backlog-retired.md#a54) and [A68](backlog-retired.md#a68) |
-| [F33](#f33) | Two of `eval.service.memory-leaks.spec.ts`' collector cases have failed in a full gate, (1.5) once and the positive control (2.3) twice, and each passed on the next, with no edit | core | test gap | Open — opened 2026-11-18 by the [Phase 19 plan](demo/plan.md)'s step 8, from the reviewing chat's gates; the backlog batch chosen at the Phase 16 plan's boundary ([SR48](standing-rules.md#sr48)), with [F17](backlog-retired.md#f17) |
+| [F33](backlog-retired.md#f33) | Two of `eval.service.memory-leaks.spec.ts`' collector cases have failed in a full gate, (1.5) once and the positive control (2.3) three times, and each passed on the next, with no edit | core | test gap | **Retired — fixed 2026-12-27**, in no package: the cases that collect have 30 s, where Jest's 5 s could end before the control's five collections did |
 | [F34](backlog-retired.md#f34) | `tools/doc-links.mjs` exited with an unhandled `ENOENT` on a tracked file deleted from the working tree and not staged, where it reports a dangling link once the deletion is staged | repo | fix | **Retired — fixed 2026-12-08** by f34a, the first commit of the backlog batch F34, F35 and F31, an exception to [SR48](standing-rules.md#sr48); ships in no package: the file is not read, and each link to it dangles, as once the deletion is staged. Opened 2026-11-18 by the [Phase 19 plan](demo/plan.md)'s step 8, noticed at its step 3 |
 | [F35](backlog-retired.md#f35) | `eval-rules`' and `eval-signals`' `test-setup.ts` did not type-check under their spec configs: `tsc` reported `TS2353` for `errorOnUnknownElements`, which ts-jest never sees | rules, signals | fix | **Retired — fixed 2026-12-08** by f35a, the second commit of the backlog batch F34, F35 and F31, an exception to [SR48](standing-rules.md#sr48); ships in no package: both spec configs resolve modules as `bundler`, as `eval-forms`' does. Opened 2026-11-20 by the [Phase 12 plan](eval-rules/plan.md)'s step 4; noticed at its step 3 |
 | [F36](backlog-retired.md#f36) | A case of the demo's `dependencies.example.spec.ts` reached Jest's 5 s timeout under a full gate's load and passed on the next run | demo | test gap | **Retired — fixed 2026-12-01**: the case's timeout was made 20 s, with its reason beside it, and is the demo's default since [F37](backlog-retired.md#f37)'s fix; ships in no package. Opened 2026-11-22 by 0.16.1's post-publish commit, from two step 4 reports |
@@ -2202,52 +2202,3 @@ and on `glob`, and `npm view` for each one's versions. After the update: `packag
 audit 37 (5 high, 32 moderate); a clean `npm ci` left the lockfile as written; every project's build
 green. On the maintainer's machine: a clean `npm ci` left the lockfile as written, and the gate was
 green.
-
-<a id="f33"></a>
-## F33 — One collector case has failed once and another twice, and each passed on the next gate
-
-**Package** core · **Kind** test gap · **Status** Open. Opened 2026-11-18 by the
-[Phase 19 plan](demo/plan.md)'s step 8, from the reviewing chat's gates; the backlog batch chosen at
-the Phase 16 plan's boundary ([SR48](standing-rules.md#sr48)), with [F17](backlog-retired.md#f17)
-
-`eval.service.memory-leaks.spec.ts` asks the collector whether a context is still reachable: its
-`collect` runs `gc()` in up to five macrotasks and reads a `WeakRef`. One of its cases has failed
-once in a full gate ([SR8](standing-rules.md#sr8)) and another twice, and each passed on the next,
-with no edit. All three runs were in the reviewing chat's Linux sandbox, on trees that changed no
-`eval-core` file:
-
-| Case | When | Next gate |
-| :--- | :--- | :--- |
-| `should not retain a state whose simpleEvalAsync promise rejected (1.5)` | The measurements for the Phase 19 plan's step 2 | Green |
-| `should still see a context whose state the caller holds (2.3)`, the positive control | The first gate of the fix-up 72585db, 2026-11-18 | Green |
-| `should still see a context whose state the caller holds (2.3)`, the positive control | The full gate's first run on the Phase 12 plan's step 4 pin 12.4n, 2026-11-22, Node 26.4.0, run alone with nothing else running; the step changed no `eval-core` file | Green, run alone on the same tree |
-
-The failure messages were not kept. `collect`'s own comment records an earlier one: a single round
-lost to a short-lived reference once on CI under Node 24, which is why it now runs five.
-
-The 2026-11-22 run's message was kept, in `m4n/gate-first-crlf-timeout.log` in the 12.4n pack,
-outside the repository:
-
-```text
-● EvalService - Memory Leak Prevention › Context and State Cleanup › contexts passed in are not retained (A20) › should still see a context whose state the caller holds (2.3)
-    thrown: "Exceeded timeout of 5000 ms for a test.
-```
-
-It is the failure message the fix below asks to record, so that half of the fix is done. What
-reopens the entry, red on two gates of one tree or red in CI, is not met: (2.3) is red twice now,
-but on two trees, and each red was followed by green on the same tree. On 2026-11-21 an earlier sandbox gate, on pin 12.4f, timed out "an eval-core
-memory-retention case" while a probe sweep ran beside it; the case was not recorded by name, so it
-is not a row.
-
-**Scheduled** on 2026-12-27, with [F17](backlog-retired.md#f17), as the backlog batch the maintainer chose at the
-[Phase 16 plan](eval-rules/phase-16-plan.md)'s boundary ([SR48](standing-rules.md#sr48)), in no
-package. Until then it was not scheduled, by SR48: it is a test's reliability, and no consumer meets
-it. Meanwhile a prompt that runs the gate says that one of these cases red once is read by its `●`
-line and the gate run again, with no edit, and red twice is a stop.
-
-**What reopens it**: either case red on two gates of one tree, or red in CI.
-
-**The fix** is test-only; [F31](backlog-retired.md#f31), which it would have fitted with, ran
-without it. Record the failure message the next time, then decide whether `collect` waits
-differently or the positive control holds its
-reference differently. No row's subject changes.

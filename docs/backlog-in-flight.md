@@ -7,17 +7,20 @@ This was the "Work in flight" section of `backlog.md` until 2026-11-15. It moved
 that the register's preamble and its entries are read without it. Only its links to the live
 entries changed, from `#a56` to `backlog.md#a56`.
 
-**The backlog batch [F17](backlog-retired.md#f17) and [F33](backlog.md#f33)**, each a test gap,
-chosen at the Phase 16 plan's boundary ([SR48](standing-rules.md#sr48)), runs without a plan and
-ships in no package. mf17b, its first commit, opened no entry and fixed F17:
-`tools/unhandled-rejections.ts`, which each library's `jest.config.ts` lists, throws from Jest's
-hooks the promise rejections zone.js reports as unhandled.
+**The backlog batch [F17](backlog-retired.md#f17) and [F33](backlog-retired.md#f33)**, each a test
+gap, chosen at the Phase 16 plan's boundary ([SR48](standing-rules.md#sr48)), ran without a plan,
+shipped in no package, and is complete. mf17b (5cb4cd6), its first commit, opened no entry and fixed
+F17: `tools/unhandled-rejections.ts`, which each library's `jest.config.ts` lists, throws from
+Jest's hooks the promise rejections zone.js reports as unhandled. Its first cut, mf17a, was not
+committed: its code review measured sentences of its text to be false. mf33a, its second and last,
+opened no entry and fixed F33: the cases of `eval.service.memory-leaks.spec.ts` that ask the
+collector have 30 s, where Jest's 5 s could end before the control's five collections did.
 
 **The [Phase 16 plan](eval-rules/phase-16-plan.md) is complete**, at Revision 1, steps 1 to 9:
 `@zvenigora/ng-eval-rules` 0.5.0, the async engine, published 2026-12-27. No step fixed an entry or
 opened one, and no entry in the register sent work to this phase. At the plan's boundary, step 9
 records the batch the maintainer chose ([SR48](standing-rules.md#sr48)):
-[F17](backlog-retired.md#f17) and [F33](backlog.md#f33), each a test gap, in no package.
+[F17](backlog-retired.md#f17) and [F33](backlog-retired.md#f33), each a test gap, in no package.
 
 **The backlog batch for `eval-core` 0.16.5**, chosen at the Phase 15 plan's boundary
 ([SR48](standing-rules.md#sr48)), ran without a plan and is complete. ma60b (b1555ad), its first fix
@@ -244,7 +247,7 @@ chosen.
 application at `apps/demo`, which ships in no package, and its site at
 `https://zvenigora.github.io/ng-eval/`, first deployed 2026-11-18. It fixed no entry. Step 1 opened
 [F32](backlog-retired.md#f32), `eval-core`'s barrels under `isolatedModules`, and step 8 opened
-[F33](backlog.md#f33), two collector cases that each failed once, and [F34](backlog-retired.md#f34),
+[F33](backlog-retired.md#f33), two collector cases that each failed once, and [F34](backlog-retired.md#f34),
 doc-links' `ENOENT` on an unstaged deletion; all three are not scheduled
 ([SR48](standing-rules.md#sr48)). Its retrospect, § 10, promotes § 0's D-1 and D-2 as
 [SR49](standing-rules.md#sr49) and [SR50](standing-rules.md#sr50), and amends

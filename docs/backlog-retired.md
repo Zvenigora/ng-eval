@@ -8404,7 +8404,7 @@ F12's measurement, not reproduced here.
 
 **Package** repo · **Kind** test gap · **Status** **Retired — fixed 2026-12-27**; ships in no
 package. Opened 2026-10-08 by Phase 5 step 2; the backlog batch chosen at the Phase 16 plan's
-boundary ([SR48](standing-rules.md#sr48)), with [F33](backlog.md#f33)
+boundary ([SR48](standing-rules.md#sr48)), with [F33](#f33)
 
 Each library's `test-setup.ts` loads zone.js (`setupZoneTestEnv`), and its `tsconfig.spec.json`
 compiles at `target: es2016`, so `async` functions are down-levelled and a promise in a spec is a
@@ -8424,7 +8424,7 @@ handler, recorded by identity, so its cases cannot go silently vacuous
 `rule-engine-async.spec.ts` read `eval-rules`' async functions through the hook too, each beside a
 control.
 
-**Scheduled** on 2026-12-27, with [F33](backlog.md#f33), as the backlog batch the maintainer chose
+**Scheduled** on 2026-12-27, with [F33](#f33), as the backlog batch the maintainer chose
 at the [Phase 16 plan](eval-rules/phase-16-plan.md)'s boundary ([SR48](standing-rules.md#sr48)), in
 no package. Until then it had no schedule.
 
@@ -9525,6 +9525,65 @@ says the packages that set `isolatedModules` never print TS151001 because they s
 29.4.9's source looks at `module` and `esModuleInterop`.
 
 *Recorded*: this entry. *Verified*: by the measurements above.
+
+<a id="f33"></a>
+## F33 — Two collector cases have failed in a full gate, and each passed on the next
+
+**Package** core · **Kind** test gap · **Status** **Retired — fixed 2026-12-27**; ships in no
+package. Opened 2026-11-18 by the [Phase 19 plan](demo/plan.md)'s step 8, from the reviewing chat's
+gates; the backlog batch chosen at the Phase 16 plan's boundary ([SR48](standing-rules.md#sr48)),
+with [F17](#f17)
+
+`eval.service.memory-leaks.spec.ts` asks the collector whether a context is still reachable: its
+`collect` runs `gc()` in up to five macrotasks and reads a `WeakRef`. One of its cases failed once
+in a full gate ([SR8](standing-rules.md#sr8)) and another three times, and each passed on the next,
+with no edit. The first three runs were in the reviewing chat's Linux sandbox, and the fourth on the
+maintainer's machine, each on a tree that changed no source file of `eval-core`:
+
+| Case | When | Next gate |
+| :--- | :--- | :--- |
+| `should not retain a state whose simpleEvalAsync promise rejected (1.5)` | The measurements for the Phase 19 plan's step 2 | Green |
+| `should still see a context whose state the caller holds (2.3)`, the positive control | The first gate of the fix-up 72585db, 2026-11-18 | Green |
+| The same | The full gate's first run on the Phase 12 plan's step 4 pin 12.4n, 2026-11-22, Node 26.4.0, run alone with nothing else running | Green, run alone on the same tree |
+| The same | The first gate of mf17b, 2026-12-27, [F17](#f17)'s fix | Green, on the same tree |
+
+The messages of the first two were not kept. The last two were a timeout, "Exceeded timeout of 5000
+ms for a test". On 2026-11-21 an earlier sandbox gate, on pin 12.4f, timed out "an eval-core
+memory-retention case" while a probe sweep ran beside it; the case was not recorded by name, so it
+is not a row.
+
+**Scheduled** on 2026-12-27, with [F17](#f17), as the backlog batch the maintainer chose at the
+[Phase 16 plan](eval-rules/phase-16-plan.md)'s boundary ([SR48](standing-rules.md#sr48)), in no
+package. Until then it was not scheduled, by SR48: it is a test's reliability, and no consumer meets
+it.
+
+**The cause** of (2.3)'s timeouts is the price of a collection, not a reference kept. The control
+holds its context, so `collect` runs all five rounds for it, where a case whose context is collected
+in the first round stops there. On the maintainer's machine the control took about 250 ms, and the
+whole file under 1 s, in a run of 14 files; the file took 8.9 s in mf17b's second gate, and 23.7 s
+in its first, where the control timed out. A collection that takes more than 1.25 s puts the fifth
+round past Jest's 5 s. A `gc()` takes longer the more the heap holds, which is taken to be why a
+gate's are slow; a worker's heap in a gate was not measured. What failed (1.5) is not known, since
+its message was not kept.
+
+**The decision**, the maintainer's on 2026-12-27, as recommended, via the question card: a longer
+timeout. The alternatives put were one round for the control alone, both, and to leave the entry
+open with its cause recorded. The card's wording was Claude's.
+
+**Fixed** by `COLLECT_TIMEOUT`, 30 s, on each case of the file that calls `collect`. `collect` and
+its five rounds are as they were, and no case's subject changes. The timeout is on the retention
+cases too, because one that finds a leak also runs every round: at 5 s it could time out, and not
+say what was kept. With one round for the control, those cases would have kept that defect. The
+specs of `eval-signals` and `eval-forms` that ask the collector run one round a call, and are not
+changed.
+
+*Recorded*: this entry; the packs `m4n` (12.4n), `mf17b` and `mf33a`. *Verified*: the messages in
+`m4n/gate-first-crlf-timeout.log` and `mf17b/gate.log`; the control's time in `mf17a/probe-P5.json`
+and `probe-P6.json`; and by the probes of `mf33a`, under Jest: with each collection made to take 1.5
+s more, the control alone is red without the fix, by the timeout, and green with it; a service made
+to keep every state then turns seven cases red with the fix, each by its assertion, where without it
+those seven and the control are timeouts; and a `collect` that always answers "collected" turns the
+control alone red. `gc.txt` there times a `gc()` on heaps of three sizes.
 
 <a id="f34"></a>
 ## F34 — doc-links exited with `ENOENT` on a tracked file deleted and not staged
