@@ -309,7 +309,7 @@ and `v0.2.3`: lightweight tags from before the `<project>@<version>` names, whic
 | [F14](backlog-retired.md#f14) | Six sites cite the retired `^0.3.0` range, two of them in published READMEs | signals, forms | fix (comments, docs) | **Retired — fixed, Phase 2 step 8**; filed as four sites, was six |
 | [F15](backlog-retired.md#f15) | The downstream peer ranges exclude `eval-core` 0.6.0 — **latent until the bump, then both downstream `lint` targets fail** | signals, forms | fix (release coordination) | **Retired — fixed and released 2026-09-26**; both ranges widened to `>=0.3.0 <0.7.0`, and both packages released: `eval-signals` 0.1.3 and `eval-forms` 0.2.3, tagged f26f987 |
 | [F16](#f16) | Workspace dependency advisories — 9 moderate on the workspace's Angular 22.0.8, and a **temporary override under `nx`**, now `undici`'s; beside it, the **`qs` override**, whose floor `^6.14.2` excludes GHSA-w7fw-mjwx-w883 since 2026-10-29; and **`deepmerge`** 4.3.1, under `jest-config`, GHSA-gcqx-w48m-w2h4 with no patched release | repo | fix | Open — **part 2's `brace-expansion`, `smol-toml` and `axios` overrides retired 2026-10-23** with `nx` 23.3.0 ([F21](backlog-retired.md#f21)); part 2 now holds `overrides.nx.undici` only, until a stable `nx` no longer pins `undici` below 7.30.1. **Part 1 retired 2026-09-27**: `nx` 23.2.1, Angular 22.1.8 / 22.1.9, `npm audit` 0 at every severity. Part 2, the override, was then live until a stable `nx` depended on `smol-toml >= 1.7.1`. **Re-audited 2026-09-30: 22 (14 high, 8 moderate)**, none reaching a published package; **fixed the same day**: Angular 22.2.1 / 22.2.0, two more `overrides.nx` entries, `verdaccio` removed, `npm audit` 0. **`qs` recorded 2026-10-14**: the override was added for GHSA-6rw7-vpxm-498p, not prototype pollution; raising its floor is held here. **Re-audited 2026-10-20 at 7741395**: `qs` resolves 6.16.0, past both advisories, and audit reports nothing for it. **Re-audited 2026-10-26 at f78fca2: 2 (1 high, 1 moderate)**, seven `undici` and `fast-uri` advisories, dev-only; **fixed the same day** in range: `undici` 8.12.3, `fast-uri` 3.1.9, and `overrides.nx.undici`'s floor raised to `^7.30.1`, `npm audit` 0. **2026-10-29**: the `qs` floor raised to `^6.14.2`, the lockfile unchanged; `deepmerge` recorded, 11 low, dev-only, open until a release past 4.3.1 or a `jest-config` without it. **Re-audited 2026-10-31 at cc40f9e: 50 (1 high, 48 moderate, 1 low)**, four advisories, dev-only; `follow-redirects` **lifted the same day** in range to 1.16.2, the lockfile alone; `minimatch` and `glob` recorded, no patched release in their dependents' ranges, open beside `deepmerge`. **Re-audited 2026-11-22 at 252f618: 33 moderate**, from `glob` and `minimatch`; held open by them and by part 2's `undici` override, `deepmerge` no longer reported and no longer holding it. **Re-audited 2026-12-22 at 47dfd55: 39 (7 high, 32 moderate)**, dev-only: `probe-image-size`, `domutils` and `parse5` 8.x **lifted** in range, the lockfile alone; `parse5` 7.3.0, under Jest's `jsdom`, recorded, no patched release in range, and holding it open too |
-| [F17](#f17) | An unhandled rejection reaches no channel a spec would normally watch — only zone.js's `unhandledPromiseRejectionHandler` hook sees it | repo | test gap | Open — opened 2026-10-08 by Phase 5 step 2; the backlog batch chosen at the Phase 16 plan's boundary ([SR48](standing-rules.md#sr48)), with [F33](#f33) |
+| [F17](backlog-retired.md#f17) | An unhandled rejection reaches no channel a spec would normally watch — only zone.js's `unhandledPromiseRejectionHandler` hook sees it | repo | test gap | **Retired — fixed 2026-12-27**, in no package: `tools/unhandled-rejections.ts`, which each library's `jest.config.ts` lists, sets that hook, and throws what it is called with from Jest's own |
 | [F18](backlog-retired.md#f18) | `eval-signal.ts` line citations in `eval-forms` comments and completed plans are stale | forms, repo | docs | **Retired — fixed 2026-10-10** in live source; completed records kept as written, per `CLAUDE.md`. The three `eval-forms` comments cite symbols; `applyErrorPolicy`'s ships in the core `.d.ts` |
 | [F19](backlog-retired.md#f19) | `CLAUDE.md` cites the resolved-key re-check as `member-expression.ts:188`; it was at `:211`, and is at `:244` | repo | docs | **Retired — fixed 2026-10-21** by Phase 10 step 6: `CLAUDE.md` cites `isDangerousProperty(foundKey)` in `member-expression.ts` by symbol, as the entry's fix recorded |
 | [F20](backlog-retired.md#f20) | `CODE_OF_CONDUCT.md`'s enforcement contact is an address of the upstream `jse-eval` author, not this repository's maintainer | repo | docs | **Retired — fixed 2026-10-22**, in no package: reports go to the maintainer's GitHub account, or privately through GitHub's abuse reporting; no address |
@@ -325,7 +325,7 @@ and `v0.2.3`: lightweight tags from before the `<project>@<version>` names, whic
 | [F30](backlog-retired.md#f30) | `eval-signals` 0.8.0's `await` claims — the sync signal's throw on a refused `await` and its operand by identity, the async signal resolving an accepted one, a rejection as raised — are measured through the package once, and witnessed by no row of it | signals | test gap | **Retired — fixed 2026-10-31**, in no package: five rows, `eval-signals` 444 → 449, committed after the release commit 67486ab and before the publish. Opened the same day by the A24 plan's step 7a code review |
 | [F31](backlog-retired.md#f31) | `eval-core` 0.16.0's A55 at `eval-forms`' `/signals` — a rule over a getter that throws now sees its throw under `'throw'` or a function policy — was witnessed by no row; `/reactive`'s three rows witness it there | forms | test gap | **Retired — fixed 2026-12-09** by f31a, the third and last commit of the backlog batch F34, F35 and F31, an exception to [SR48](standing-rules.md#sr48); ships in no package: `rules.spec.ts` at `/signals` holds `/reactive`'s three rows. Opened 2026-11-08 by the [A48 plan](a48/plan.md)'s step 9, from step 8's code review |
 | [F32](backlog-retired.md#f32) | `eval-core`'s barrels re-export 26 types without `export type`, so its source does not compile under `isolatedModules` (`TS1205`); an application that compiles the source, as the demo does, turns the option off | core | fix | **Retired — fixed 2026-12-23** by mf32b (1b15a00), mf32a amended, the third fix commit of `eval-core`'s backlog batch, in no package: each of the 26 is exported as a type, and the demo's build sets the option, so it refuses the next one. Opened 2026-11-15 by the [Phase 19 plan](demo/plan.md)'s step 1, from its M2; the backlog batch chosen at the Phase 14 plan's boundary ([SR48](standing-rules.md#sr48)), with [A54](backlog-retired.md#a54) and [A68](backlog-retired.md#a68) |
-| [F33](#f33) | Two of `eval.service.memory-leaks.spec.ts`' collector cases have failed in a full gate, (1.5) once and the positive control (2.3) twice, and each passed on the next, with no edit | core | test gap | Open — opened 2026-11-18 by the [Phase 19 plan](demo/plan.md)'s step 8, from the reviewing chat's gates; the backlog batch chosen at the Phase 16 plan's boundary ([SR48](standing-rules.md#sr48)), with [F17](#f17) |
+| [F33](#f33) | Two of `eval.service.memory-leaks.spec.ts`' collector cases have failed in a full gate, (1.5) once and the positive control (2.3) twice, and each passed on the next, with no edit | core | test gap | Open — opened 2026-11-18 by the [Phase 19 plan](demo/plan.md)'s step 8, from the reviewing chat's gates; the backlog batch chosen at the Phase 16 plan's boundary ([SR48](standing-rules.md#sr48)), with [F17](backlog-retired.md#f17) |
 | [F34](backlog-retired.md#f34) | `tools/doc-links.mjs` exited with an unhandled `ENOENT` on a tracked file deleted from the working tree and not staged, where it reports a dangling link once the deletion is staged | repo | fix | **Retired — fixed 2026-12-08** by f34a, the first commit of the backlog batch F34, F35 and F31, an exception to [SR48](standing-rules.md#sr48); ships in no package: the file is not read, and each link to it dangles, as once the deletion is staged. Opened 2026-11-18 by the [Phase 19 plan](demo/plan.md)'s step 8, noticed at its step 3 |
 | [F35](backlog-retired.md#f35) | `eval-rules`' and `eval-signals`' `test-setup.ts` did not type-check under their spec configs: `tsc` reported `TS2353` for `errorOnUnknownElements`, which ts-jest never sees | rules, signals | fix | **Retired — fixed 2026-12-08** by f35a, the second commit of the backlog batch F34, F35 and F31, an exception to [SR48](standing-rules.md#sr48); ships in no package: both spec configs resolve modules as `bundler`, as `eval-forms`' does. Opened 2026-11-20 by the [Phase 12 plan](eval-rules/plan.md)'s step 4; noticed at its step 3 |
 | [F36](backlog-retired.md#f36) | A case of the demo's `dependencies.example.spec.ts` reached Jest's 5 s timeout under a full gate's load and passed on the next run | demo | test gap | **Retired — fixed 2026-12-01**: the case's timeout was made 20 s, with its reason beside it, and is the demo's default since [F37](backlog-retired.md#f37)'s fix; ships in no package. Opened 2026-11-22 by 0.16.1's post-publish commit, from two step 4 reports |
@@ -2203,48 +2203,12 @@ audit 37 (5 high, 32 moderate); a clean `npm ci` left the lockfile as written; e
 green. On the maintainer's machine: a clean `npm ci` left the lockfile as written, and the gate was
 green.
 
-<a id="f17"></a>
-## F17 — An unhandled rejection reaches no channel a spec would normally watch
-
-**Package** repo · **Kind** test gap · **Status** Open. Opened 2026-10-08 by Phase 5 step 2; the
-backlog batch chosen at the Phase 16 plan's boundary ([SR48](standing-rules.md#sr48)), with
-[F33](#f33)
-
-**Scheduled** on 2026-12-27, with [F33](#f33), as the backlog batch the maintainer chose at the
-[Phase 16 plan](eval-rules/phase-16-plan.md)'s boundary ([SR48](standing-rules.md#sr48)), in no
-package. Until then it had no schedule. Its fix is not decided, and comes first.
-
-Every project's `test-setup.ts` loads zone.js (`setupZoneTestEnv`), and every `tsconfig.spec.json`
-compiles at `target: es2016`, so `async` functions are down-levelled and a promise in a spec is a
-`ZoneAwarePromise`. For one rejected with no handler, the window's `unhandledrejection`, Node's
-`process` `unhandledRejection` and zone.js's console report all stay silent: the zone.js handler that
-would forward to the window is not installed, and `ignoreConsoleErrorUncaughtError` is `true`. zone.js
-still collects the rejection, and after the microtask drain calls the function under
-`Zone.__symbol__('unhandledPromiseRejectionHandler')` if one is set. Nothing else sees it.
-
-So **any spec that relies on an unhandled rejection failing the run is vacuous**: the run never
-fails. Phase 3's comment in `eval-signal.spec.ts`, in "should not route a rejection through onError"
-(`:1029`), awaits a rejection "rather than leaving the runtime to report it", which assumes such a
-report. Phase 5's criterion 5 observes through the hook, beside a permanent control — a plain promise
-rejected with no handler must be recorded, by identity — so its cases cannot go silently vacuous
-([`signals/phase-5-plan.md`](signals/phase-5-plan.md) § 6.1).
-
-Measured in `eval-signals` only. `eval-core` and `eval-forms` load the same setup at the same target,
-so it holds there by construction, not by measurement.
-
-*Recorded*: this entry; that plan's § 6.1.
-*Verified*: measured 2026-10-08 in Phase 5 step 2, by throwaway specs in `eval-signals`, since deleted:
-a plain `new Promise` rejected with no handler reached none of the three channels; zone.js's
-`uncaughtPromiseErrors` queue held it until the macrotask, and a function set under the hook was
-called with it. Then by criterion 5's own cases: a wrong implementation that left superseded runs'
-rejections unhandled turned both red through the hook, with the control green.
-
 <a id="f33"></a>
 ## F33 — One collector case has failed once and another twice, and each passed on the next gate
 
 **Package** core · **Kind** test gap · **Status** Open. Opened 2026-11-18 by the
 [Phase 19 plan](demo/plan.md)'s step 8, from the reviewing chat's gates; the backlog batch chosen at
-the Phase 16 plan's boundary ([SR48](standing-rules.md#sr48)), with [F17](#f17)
+the Phase 16 plan's boundary ([SR48](standing-rules.md#sr48)), with [F17](backlog-retired.md#f17)
 
 `eval.service.memory-leaks.spec.ts` asks the collector whether a context is still reachable: its
 `collect` runs `gc()` in up to five macrotasks and reads a `WeakRef`. One of its cases has failed
@@ -2275,7 +2239,7 @@ but on two trees, and each red was followed by green on the same tree. On 2026-1
 memory-retention case" while a probe sweep ran beside it; the case was not recorded by name, so it
 is not a row.
 
-**Scheduled** on 2026-12-27, with [F17](#f17), as the backlog batch the maintainer chose at the
+**Scheduled** on 2026-12-27, with [F17](backlog-retired.md#f17), as the backlog batch the maintainer chose at the
 [Phase 16 plan](eval-rules/phase-16-plan.md)'s boundary ([SR48](standing-rules.md#sr48)), in no
 package. Until then it was not scheduled, by SR48: it is a test's reliability, and no consumer meets
 it. Meanwhile a prompt that runs the gate says that one of these cases red once is read by its `●`

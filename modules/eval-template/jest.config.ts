@@ -1,7 +1,10 @@
 module.exports = {
   displayName: 'eval-template',
   preset: '../../jest.preset.js',
-  setupFilesAfterEnv: ['<rootDir>/src/test-setup.ts'],
+  setupFilesAfterEnv: [
+    '<rootDir>/src/test-setup.ts',
+    '<rootDir>/../../tools/unhandled-rejections.ts',
+  ],
   coverageDirectory: '../../coverage/modules/eval-template',
   transform: {
     '^.+\\.(ts|mjs|js|html)$': [

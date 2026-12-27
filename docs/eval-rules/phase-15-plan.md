@@ -886,7 +886,7 @@ At this phase boundary the maintainer chose the backlog batch ([SR48](../standin
 and [A61](../backlog-retired.md#a61), a native function that writes an `EvalScope` held as a value, in one
 `eval-core` patch, which releases no downstream package ([SR42](../standing-rules.md#sr42)). Claude
 had recommended no batch, as neither is past the fix bar and `eval-core` had one at the last
-boundary; the other alternative put was [F17](../backlog.md#f17) and [F33](../backlog.md#f33). Each
+boundary; the other alternative put was [F17](../backlog-retired.md#f17) and [F33](../backlog.md#f33). Each
 entry's fix is a decision not yet made, and comes first. The phase after the batch is Phase 16,
 `eval-rules` 0.5.0, the async engine, as recommended; the alternatives put were Phase 7, Phase 20
 and [E13](../backlog.md#e13)'s two minors. It has a design and no plan.

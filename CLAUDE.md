@@ -54,7 +54,7 @@ package. It compiles the libraries' source through the path aliases of `tsconfig
 their built packages. Its `tsconfig.json` sets `isolatedModules: true`, so its build refuses a type
 an `eval-core` barrel re-exports without the `type` keyword, which `eval-core`'s own build accepts
 (`docs/backlog-retired.md` F32). Its `tsconfig.spec.json` turns the option off, so that ts-jest
-type-checks the demo's specs. It runs without zone.js, and its Jest settings are `eval-core`'s. Its
+type-checks the demo's specs. It runs without zone.js, and its Jest settings are its own. Its
 process is [SR49](docs/standing-rules.md#sr49), not the libraries', and its site is
 `https://zvenigora.github.io/ng-eval/`, deployed by hand
 ([CONTRIBUTING's Releasing](CONTRIBUTING.md#releasing), step 7).
@@ -125,6 +125,12 @@ and a lightweight one fails; the `v*` tags are not checked.
 
 **A green `test` run is not a type-check** ([SR9](docs/standing-rules.md#sr9), which names
 the tsconfig each target compiles through).
+
+**A library's case can fail on a promise rejection that it, or an earlier case, left unhandled**, by
+`tools/unhandled-rejections.ts`, which each library's `jest.config.ts` lists after its
+`test-setup.ts` (`docs/backlog-retired.md` F17). Its header says where a rejection is thrown, and
+names some that are not seen. It works through zone.js, so the demo, which runs without it, does not
+list it.
 
 `lint` and `test` targets are *inferred* by the `@nx/eslint` / `@nx/jest` plugins
 (`nx.json` `plugins`); only `build` and target-level overrides live in each project's

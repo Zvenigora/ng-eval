@@ -322,7 +322,11 @@ describe('createEvalSignalAsync', () => {
   });
 
   /**
-   * Observed through zone.js's own hook, because nothing else reports here.
+   * Observed through zone.js's own hook, because nothing outside it reports
+   * here. `tools/unhandled-rejections.ts` sets it for each spec, to throw the
+   * rejection from a hook of Jest's. These cases set their own, to read what
+   * it is called with, and restore the other.
+   *
    * Every promise in these specs is a `ZoneAwarePromise` - zone.js is loaded
    * by `test-setup.ts` and the specs compile at `target: es2016` - and for one
    * rejected with no handler, the window's `unhandledrejection`, Node's

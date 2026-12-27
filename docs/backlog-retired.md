@@ -8399,6 +8399,74 @@ noted first and where a release would not look.
 `nx.json`'s `lint` inputs include `"^production"`. The lint failure itself is inferred from
 F12's measurement, not reproduced here.
 
+<a id="f17"></a>
+## F17 — An unhandled rejection reaches no channel a spec would normally watch
+
+**Package** repo · **Kind** test gap · **Status** **Retired — fixed 2026-12-27**; ships in no
+package. Opened 2026-10-08 by Phase 5 step 2; the backlog batch chosen at the Phase 16 plan's
+boundary ([SR48](standing-rules.md#sr48)), with [F33](backlog.md#f33)
+
+Each library's `test-setup.ts` loads zone.js (`setupZoneTestEnv`), and its `tsconfig.spec.json`
+compiles at `target: es2016`, so `async` functions are down-levelled and a promise in a spec is a
+`ZoneAwarePromise`. For a plain one rejected with no handler, the window's `unhandledrejection`,
+Node's `process` `unhandledRejection` and zone.js's console report all stay silent: the zone.js
+handler that would forward to the window is not installed, and `ignoreConsoleErrorUncaughtError` is
+`true`. zone.js still collects the rejection, and after the microtask drain calls the function under
+`Zone.__symbol__('unhandledPromiseRejectionHandler')` if one is set. (One rejected inside Angular's
+`NgZone` goes to `NgZone.onError` instead.)
+
+So a spec that relied on such a rejection failing the run was vacuous: the run did not fail. Phase
+3's comment in `eval-signal.spec.ts`, in "should not route a rejection through onError", awaits a
+rejection "rather than leaving the runtime to report it", which assumes such a report. Phase 5's
+criterion 5 observes through the hook, beside a permanent control, a plain promise rejected with no
+handler, recorded by identity, so its cases cannot go silently vacuous
+([`signals/phase-5-plan.md`](signals/phase-5-plan.md) § 6.1). `evaluate-rule-async.spec.ts` and
+`rule-engine-async.spec.ts` read `eval-rules`' async functions through the hook too, each beside a
+control.
+
+**Scheduled** on 2026-12-27, with [F33](backlog.md#f33), as the backlog batch the maintainer chose
+at the [Phase 16 plan](eval-rules/phase-16-plan.md)'s boundary ([SR48](standing-rules.md#sr48)), in
+no package. Until then it had no schedule.
+
+**The decision**, the maintainer's on 2026-12-27, as recommended, via the question card: a guard
+over every library's specs. The alternatives put were to forward the hook to a native rejection and
+turn on Jest's `waitForUnhandledRejections`, to share one helper among the specs that need it, and
+to document the gap. The card's wording was Claude's.
+
+**Fixed** by `tools/unhandled-rejections.ts`, which each library's `jest.config.ts` lists in
+`setupFilesAfterEnv` after its `test-setup.ts`. zone.js swallows what the hook throws, so the file
+keeps each rejection the hook is called with, and throws it from an `afterEach`, or from an
+`afterAll` that first waits one macrotask. What follows from that:
+
+- a rejection fails the case whose `afterEach` comes next, which can be a later one than its own;
+  one that comes after the last `afterEach` fails the file if it comes before the `afterAll` has
+  waited its macrotask, and one that comes after that is not seen;
+- a rejection that is handled only in a later macrotask is thrown too;
+- one inside `NgZone` is not seen, since the hook is not called for it. No spec of a library uses
+  `NgZone`, `fakeAsync` or `waitForAsync` by name;
+- one that comes while a spec has set the hook for itself, as the three above do, is that spec's.
+  Their hooks stay: each reads the hook's calls, and their controls turn red if zone.js stops
+  calling it, which this file alone would not show;
+- a spec that ended with Jest's fake timers still on would time out in the `afterAll`. None uses
+  them.
+
+With it, the case of `eval-signal.spec.ts` fails if the rejection is not awaited, as its comment
+assumes. The demo does not list the file. It runs without zone.js, so its promises are native, and
+it is not part of this entry.
+
+*Recorded*: this entry; that plan's § 6.1; the packs `mf17a`, which its review stopped for claiming
+that the file sees every unhandled rejection, and `mf17b`.
+*Verified*: measured 2026-10-08 in Phase 5 step 2, by throwaway specs in `eval-signals`, since
+deleted: a plain `new Promise` rejected with no handler reached none of the three channels;
+zone.js's `uncaughtPromiseErrors` queue held it until the macrotask, and a function set under the
+hook was called with it. Then by criterion 5's own cases: a wrong implementation that left
+superseded runs' rejections unhandled turned both red through the hook, with the control green. The
+fix by the packs' probes, under Jest: throwaway cases that leave a rejection unhandled turn red, or
+turn the next case or their file red where they have already ended, and none does with the file
+taken out of the configuration; and `evaluateAsync` changed to start a second wait it does not await
+turns 23 cases of `eval-core` red, and none with the file taken out. By the gate: no library's count
+moves. The `NgZone` and fake timer limits by mf17a's review, and the first again by mf17b's probe.
+
 <a id="f18"></a>
 ## F18 — `eval-signal.ts` line citations in `eval-forms` comments and completed plans are stale
 

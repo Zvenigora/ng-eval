@@ -7,11 +7,17 @@ This was the "Work in flight" section of `backlog.md` until 2026-11-15. It moved
 that the register's preamble and its entries are read without it. Only its links to the live
 entries changed, from `#a56` to `backlog.md#a56`.
 
+**The backlog batch [F17](backlog-retired.md#f17) and [F33](backlog.md#f33)**, each a test gap,
+chosen at the Phase 16 plan's boundary ([SR48](standing-rules.md#sr48)), runs without a plan and
+ships in no package. mf17b, its first commit, opened no entry and fixed F17:
+`tools/unhandled-rejections.ts`, which each library's `jest.config.ts` lists, throws from Jest's
+hooks the promise rejections zone.js reports as unhandled.
+
 **The [Phase 16 plan](eval-rules/phase-16-plan.md) is complete**, at Revision 1, steps 1 to 9:
 `@zvenigora/ng-eval-rules` 0.5.0, the async engine, published 2026-12-27. No step fixed an entry or
 opened one, and no entry in the register sent work to this phase. At the plan's boundary, step 9
-records the batch the maintainer chose ([SR48](standing-rules.md#sr48)): [F17](backlog.md#f17) and
-[F33](backlog.md#f33), each a test gap, in no package.
+records the batch the maintainer chose ([SR48](standing-rules.md#sr48)):
+[F17](backlog-retired.md#f17) and [F33](backlog.md#f33), each a test gap, in no package.
 
 **The backlog batch for `eval-core` 0.16.5**, chosen at the Phase 15 plan's boundary
 ([SR48](standing-rules.md#sr48)), ran without a plan and is complete. ma60b (b1555ad), its first fix

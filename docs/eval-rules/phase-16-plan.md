@@ -832,7 +832,7 @@ the `Pages` workflow from `master` and reads the footer.
   retrospect.
 
   At this boundary the maintainer chose, via the question card, whose wording was Claude's, the
-  backlog batch, [F17](../backlog.md#f17) and [F33](../backlog.md#f33), each a test gap that ships
+  backlog batch, [F17](../backlog-retired.md#f17) and [F33](../backlog.md#f33), each a test gap that ships
   in no package, where Claude had recommended none; no rule promoted, and one working agreement
   added, as recommended; and Phase 20 as the phase after the batch, as recommended
   ([§ 10.5](#105-rules-weighed)). `CLAUDE.md`, the skill and `docs/README.md` name no active plan;
@@ -878,7 +878,7 @@ green `test` is not a type-check ([SR9](../standing-rules.md#sr9)).
 | A batch is committed after the cancellation | Step 4's rows, one for each place R11 names, and their probes |
 | The engine stops for good | Step 3's row on the linked `emit`; finding 4's plain one is a limit the README states |
 | A function `eval-core` refuses reaches a result | Step 2's rows on M6 |
-| An unhandled rejection of the engine's own | Step 4's rows. [F17](../backlog.md#f17): a spec sees one only through zone.js's hook, so each such row has a control that must be seen |
+| An unhandled rejection of the engine's own | Step 4's rows. [F17](../backlog-retired.md#f17): a spec sees one only through zone.js's hook, so each such row has a control that must be seen |
 | A spec that waits on the clock is flaky | The rows wait on promises the spec resolves, and no row asserts a duration |
 
 ## 8. Questions
@@ -1059,7 +1059,7 @@ and the agreements of 2026-11-25 were weighed against the steps they governed. T
 | The working agreements of 2026-11-25 | **Kept as agreements**, with the one above | They held: no commit had a second review (§ 10.3) | § 10.3 |
 
 At this phase boundary the maintainer chose the backlog batch ([SR48](../standing-rules.md#sr48)):
-[F17](../backlog.md#f17), an unhandled rejection that no spec sees, and [F33](../backlog.md#f33),
+[F17](../backlog-retired.md#f17), an unhandled rejection that no spec sees, and [F33](../backlog.md#f33),
 two collector cases that have failed and passed on one tree, each a test gap, so no package
 releases. Claude had recommended no batch, as none of the live entries is past the fix bar; the
 other alternative put was [A67](../backlog.md#a67). F17's fix is a decision not yet made, and comes
