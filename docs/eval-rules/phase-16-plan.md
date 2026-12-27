@@ -1,7 +1,7 @@
 # Phase 16 Plan — `@zvenigora/ng-eval-rules` 0.5.0, the async engine
 
-**Status: Revision 1, active: steps 1 to 7 done, `eval-rules` 0.5.0 released, pending publish; step
-8 next.** Step 1 ran [§ 1.3](#13-mechanism-questions-measured)'s measurements again on the
+**Status: Revision 1, active: steps 1 to 8 done, `eval-rules` 0.5.0 published 2026-12-27; step 9
+next.** Step 1 ran [§ 1.3](#13-mechanism-questions-measured)'s measurements again on the
 maintainer's machine and made the plan active.
 
 The design is [`design-session.md`](design-session.md)'s
@@ -752,19 +752,20 @@ As [CONTRIBUTING's Releasing](../../CONTRIBUTING.md#releasing) and Phase 15's st
   or `'failed'` (R13). `/signals`' `.mjs` and `.d.ts` are byte-equal after line ends, as expected.
 
   Each line under the heading was read against its paths before the patch was cut
-  ([SR45](../standing-rules.md#sr45)), and `lines.mjs`, which the pack brings, runs them, 89 checks,
-  on the build and, where a line contrasts, on 0.4.0. One was false on a path: step 3's, that any
-  call of the engine's own `emit` which the running event does not cause starts a chain at depth 0.
-  A call made in `onRun` or `onError` for an event the loop guard refused throws a `RangeError`, as
-  the README and the JSDoc have it, and the line says so now. Two were missing, and are added under
-  Changed. The two unions' says which TypeScript can stop compiling, as 0.3.0's did for `'guard'`;
-  `typecheck.py` compiles a host written for 0.4.0's lists against both, with no error and with six.
-  And the synchronous run's cost, which the maintainer had accepted (step 4), is stated, with no
-  figure, as he chose on 2026-12-27, as recommended, via the question card, whose wording was
-  Claude's; the alternatives were to give the figures, and to leave it out. On the built bundles, in
-  the reviewing chat's sandbox and not pinned, the medians were 1.07 to 1.09 times 0.4.0's for
-  `evaluateRule`, 1.28 to 1.33 for `emit` over 50 rules and 1.55 to 1.56 for a sequence of 50 rules
-  of one calculation, near what steps 2 and 3 read.
+  ([SR45](../standing-rules.md#sr45)), and `lines.mjs`, which the pack brings, runs 89 checks of
+  them, on the build and, where a line contrasts, on 0.4.0. It has none for the line on time, the
+  README's, the peers, and what the engines of `createSignalRuleEngine` give. One line was false on
+  a path: step 3's, that any call of the engine's own `emit` which the running event does not cause
+  starts a chain at depth 0. A call made in `onRun` or `onError` for an event the loop guard refused
+  throws a `RangeError`, as the README and the JSDoc have it, and the line says so now. Two were
+  missing, and are added under Changed. The two unions' says which TypeScript can stop compiling, as
+  0.3.0's did for `'guard'`; `typecheck.py` compiles a host written for 0.4.0's lists against both,
+  with no error and with six. And the synchronous run's cost, which the maintainer had accepted
+  (step 4), is stated, with no figure, as he chose on 2026-12-27, as recommended, via the question
+  card, whose wording was Claude's; the alternatives were to give the figures, and to leave it out.
+  On the built bundles, in the reviewing chat's sandbox and not pinned, the medians were 1.07 to
+  1.09 times 0.4.0's for `evaluateRule`, 1.28 to 1.33 for `emit` over 50 rules and 1.55 to 1.56 for
+  a sequence of 50 rules of one calculation, near what steps 2 and 3 read.
 
   Of what earlier phases left for a release of this package, nothing is taken. The comment in
   `evaluateGuard` ([Phase 14's § 9](phase-14-plan.md#9-contract-after-this-lands)) and the wording
@@ -787,6 +788,31 @@ As Phase 15's step 7: after the publish and the annotated `eval-rules@0.5.0` tag
 status row, first, with its tag, the tag paragraph's counts, the register history's *Unreleased* row
 made the release's, `CLAUDE.md`'s "Published at", and the progress sweep. Then the maintainer starts
 the `Pages` workflow from `master` and reads the footer.
+
+- **Outcome** (written 2026-12-27, `m16-8a`). One commit: Claude's exact patch, applied, gated and
+  committed by Antigravity; docs only, no review. The release: 5f8247e pushed; `eval-rules` 0.5.0
+  published from the `dist/` of `m16-7a`'s gate, at 2026-12-27 15:10 UTC by npm, so the CHANGELOG's
+  date holds; `latest` is 0.5.0 and access public; the annotated tag `eval-rules@0.5.0` is on
+  5f8247e and on the remote. The published tarball's ten files are those of a build of 5f8247e's
+  tree in the reviewing chat's sandbox, file for file, after line ends.
+
+  Step 7's code review, once (`../m16-7a/review.md`, `55099389…`), stopped nothing: no Critical, one
+  Minor and three notes. M1: the commit message, and step 7's Outcome, said that `lines.mjs` ran
+  each line under the heading, and it has no check for four. The reviewer ran or read those, and
+  each held. The message was amended before the push, by the maintainer, with Claude's text
+  (`m16-7a2`), on the same tree, so the gate and its `dist/` stood; the Outcome is corrected here.
+  N1: the line on time names `evaluateRule` and `emit`, and the reviewer measured `evaluateInit` and
+  `runRuleTest` slower too, in runs not pinned; the line is true, and kept. N2: a cancelled event
+  the loop guard refuses is reported as refused, as the README has it. N3, that the async engine's
+  message for the facts names `RuleEngine`, is step 3's reading, which a row pins.
+
+  The Publication status row is first, with its tag; the tag paragraph counts it; the register
+  history's *Unreleased* row is 0.5.0's, with a new empty one. `CLAUDE.md`'s "Published at" is
+  0.5.0, and its package line says that Phase 16 added the async engine. No register entry was
+  opened or fixed. The gate on the commit: `eval-core` 3688, `eval-signals` 478, `eval-forms` 589,
+  `eval-rules` 1105, `demo` 38 and `eval-template` 1151; doc-links 532 files, 4564 links, 29
+  published, 0 dangling; release-tags 68 rows, 78 tags, all annotated, 0 failing. The `Pages` deploy
+  from `master` and the footer read follow this commit; step 9 records them.
 
 ### Step 9 — The retrospect
 
