@@ -1,6 +1,6 @@
 # Phase 16 Plan — `@zvenigora/ng-eval-rules` 0.5.0, the async engine
 
-**Status: Revision 1, active: steps 1 to 5 done, step 6 next.** Step 1 ran
+**Status: Revision 1, active: steps 1 to 6 done, step 7 next.** Step 1 ran
 [§ 1.3](#13-mechanism-questions-measured)'s measurements again on the maintainer's machine and made
 the plan active.
 
@@ -694,6 +694,43 @@ a row of `rule-engine-async.spec.ts`.
 One page under `features/rules/`: a rule that waits for a slow function, a sink that waits, a cancel
 button and a timeout, with the queue and each event's outcome shown. Claude Code writes it and stops
 for the maintainer's reading ([SR49](../standing-rules.md#sr49)).
+
+- **Outcome** (written 2026-12-26). Two commits. **6a**, 2891acf (pack `m16-6a`): the page
+  `features/rules/async-engine`, "The async engine: waits and cancellation", its example
+  `async-engine.example.ts`, one registry entry, after the signals page's, and its smoke case. It
+  runs the README's rule, `limit`, on an engine of `createAsyncRuleEngine`: its calculation awaits
+  `score`, the sink waits for a save, and then emits `limit-saved`, for which no rule runs. Both
+  waits are timers, set in the data. A table has a line for each event, with its depth and its
+  state, and the page links the README's section. The page was an exact patch of Claude's, and not
+  written by Claude Code as the step has it, as in Phase 15's step 5.
+
+  The maintainer chose the page's shape before it was written, on 2026-12-26, each as recommended,
+  via the question card, whose wording was Claude's: one table, in the order the events were
+  emitted, where the alternative was two lists, the queue and the ended; a Cancel button for each
+  event, where it was one for the running event, or one for all; the timeout a box in milliseconds,
+  empty for none, where it was a second button with a fixed timeout, or a field in the data; and one
+  event emitted as the page opens, where it was nothing until the button.
+
+  Claude's own, and not put: the line of an event that waits in the queue says that its signal has
+  aborted as soon as it has, since the engine reports the event only in its turn (D10); the line of
+  a `limit-saved` that is queued has a Cancel button too, as it keeps its chain's signal (R10); and
+  closing the page, or editing its data, aborts what is left.
+
+  The values were read first from the built page, in a headless browser in the reviewing chat's
+  sandbox. At the page's own waits, 1500 ms each: an event left alone is `committed`, and its
+  `limit-saved` ends at depth 1; with a timeout of 1000 it is cancelled with a `TimeoutError`,
+  outcome `none`, and with one of 2000, outcome `failed`, as its sink was waiting; an event whose
+  timeout passes in the queue is cancelled in its turn; and so is a `limit-saved` held there past
+  the timeout of its chain. The smoke case asserts no duration: a wait it needs to last is a minute
+  long, and a cancellation ends it. No other plumbing. The maintainer read the page before the
+  commit, as it opens, at 1000 and at 2000, and with a cancellation in the queue, and asked for no
+  change (its pack's `reading.md`, in words Claude had suggested). The gate on 6a's tree:
+  `eval-core` 3688, `eval-signals` 478, `eval-forms` 589, `eval-rules` 1105, `demo` 38, from 37, and
+  `eval-template` 1151; doc-links 532 files, 4559 links, 29 published, 0 dangling; release-tags 67
+  rows, 77 tags, all annotated, 0 failing.
+
+  **6b**, this commit: the Outcome and the progress sweep. No register entry was opened or fixed.
+  Ships in no package.
 
 ### Step 7 — The release commit
 
