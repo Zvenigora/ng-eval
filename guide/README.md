@@ -1,0 +1,20 @@
+# ng-eval guide
+
+This guide is for a developer who has installed an ng-eval package and has a task to do with it.
+
+It shows how a task is done. The reference is each package's README, which says what the package
+does, what it refuses and which versions it needs; the [root README](../README.md#packages) links
+each one. Before you evaluate text that a user wrote, read [`SECURITY.md`](../SECURITY.md).
+
+## Worked examples
+
+Both build the same checkout form with `@zvenigora/ng-eval-forms`. The rules of its fields are
+strings that arrive at runtime, from a server for example.
+
+- [With Reactive Forms](../docs/forms/worked-example.md). Its reference starts at
+  [Quick start — Reactive Forms](../modules/eval-forms/README.md#quick-start--reactive-forms-reactive).
+- [With Signal Forms](../docs/forms/worked-example-signals.md). Its reference starts at
+  [Signal Forms](../modules/eval-forms/README.md#signal-forms--signals).
+
+The [demo site](https://zvenigora.github.io/ng-eval/) runs examples of each package in the browser,
+each with its source.

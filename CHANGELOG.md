@@ -22,6 +22,11 @@ which gained "(not published to npm)". This file now holds only changes that shi
 Workspace tooling: nothing here reaches a consumer, so nothing here is versioned.
 
 ### Added
+- **The guide's index, and a check of it**, 2026-12-27. [`guide/README.md`](guide/README.md) says
+  whom the guide is for and lists the two worked examples, and the root README links it.
+  `tools/doc-links.mjs` fails on a scanned file under `guide/`, other than this index, that the
+  index does not link by a relative link, as it does for `docs/` and `docs/README.md`.
+  `docs/documentation/phase-20-plan.md`, Phase 20 step 2.
 - **The `eval-template` project, empty**, 2026-12-01. `modules/eval-template` is an Nx library,
   project `eval-template`, tag `scope:template`, which the root lint configuration lets depend on
   `scope:core` alone, with a path in `tsconfig.base.json` for `@zvenigora/ng-eval-template`. Its

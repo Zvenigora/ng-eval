@@ -16,7 +16,7 @@ and one for maintainers.
 
 | Set | Documents | Its entry |
 | :--- | :--- | :--- |
-| Customers | The root README, `guide/` (not there yet: step 2 of the [active plan](#active-plan) adds it), each package's README and CHANGELOG, [`SECURITY.md`](../SECURITY.md), the two [worked examples](#consumer-documents-kept-here), and the [demo site](https://zvenigora.github.io/ng-eval/) | The [root README](../README.md), and each package's page on npm |
+| Customers | The root README, [`guide/`](../guide/README.md), each package's README and CHANGELOG, [`SECURITY.md`](../SECURITY.md), the two [worked examples](#consumer-documents-kept-here), and the [demo site](https://zvenigora.github.io/ng-eval/) | The [root README](../README.md), and each package's page on npm |
 | Maintainers | `docs/` but for the worked examples, [`CLAUDE.md`](../CLAUDE.md), [`CONTRIBUTING.md`](../CONTRIBUTING.md) and [`ROADMAP.md`](../ROADMAP.md) | This page |
 
 The root [`CHANGELOG.md`](../CHANGELOG.md) is for both.
@@ -51,7 +51,7 @@ that anchor, `<a id="…"></a>` in the first cell.
 ## Active plan
 
 [`documentation/phase-20-plan.md`](documentation/phase-20-plan.md), Phase 20, documentation in two
-sets, which ships no release: step 1 is done and step 2 is next. Phase 16's plan,
+sets, which ships no release: steps 1 and 2 are done and step 3 is next. Phase 16's plan,
 [`eval-rules/phase-16-plan.md`](eval-rules/phase-16-plan.md), is complete, in the table of phases
 below.
 
@@ -119,8 +119,9 @@ checks:
   read, as once its deletion is staged. So does every absolute link into the tree at `master`, and
   every
   link a published README prints, listed in [`tools/published-links.txt`](../tools/published-links.txt),
-  which a package README's links must be in. And this page links every file under `docs/`
-  ([F25](backlog-retired.md#f25)).
+  which a package README's links must be in. And every scanned file under `docs/`,
+  other than this page, has a relative link to it here ([F25](backlog-retired.md#f25)), and every
+  one under `guide/`, other than [`guide/README.md`](../guide/README.md), has one there.
 - [`tools/release-tags.mjs`](../tools/release-tags.mjs) — every row of the register's Publication
   status table has its `<project>@<version>` tag, at the commit the row names.
 - The `readme-examples.spec.ts` files — each documented block runs, and the blocks a README holds are
@@ -142,8 +143,8 @@ checks:
 ## Consumer documents kept here
 
 These two are for consumers, not maintainers: they belong to the customers' set, in
-[the two sets](#the-two-sets) above. The root README and `eval-forms`' README link them, and
-published READMEs link them by absolute URL, which is why they stay under `docs/`.
+[the two sets](#the-two-sets) above. The root README, the guide's index and `eval-forms`' README
+link them, and published READMEs link them by absolute URL, which is why they stay under `docs/`.
 
 - [`forms/worked-example.md`](forms/worked-example.md) — `eval-forms` with Reactive Forms.
 - [`forms/worked-example-signals.md`](forms/worked-example-signals.md) — `eval-forms` with Signal Forms.

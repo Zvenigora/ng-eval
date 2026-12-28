@@ -79,7 +79,7 @@ summary of every phase.
 | 17 | `@zvenigora/ng-eval-template`, a new module: the pure template compiler | `@zvenigora/ng-eval-template` 0.1.0, published 2026-12-06 | [`eval-template/plan.md`](docs/eval-template/plan.md) | [Its § 10](docs/eval-template/plan.md#10-retrospect) |
 | 18 | The template, `class` and `style` properties at both `eval-forms` adapters | `@zvenigora/ng-eval-forms` 0.10.0, published 2026-12-13 | [`forms/phase-18-plan.md`](docs/forms/phase-18-plan.md) | [Its § 10](docs/forms/phase-18-plan.md#10-retrospect) |
 | 19 | A demo application at `apps/demo` | Ships in no package: an application at `apps/demo` and the site at [`zvenigora.github.io/ng-eval`](https://zvenigora.github.io/ng-eval/) | [`demo/plan.md`](docs/demo/plan.md) | [Its § 10](docs/demo/plan.md#10-retrospect) |
-| 20 | Documentation in two sets, for customers and for maintainers, with a guide at `guide/` | Ships no release: its edits to each package's README wait for that package's next release | [`documentation/phase-20-plan.md`](docs/documentation/phase-20-plan.md), step 1 done | — |
+| 20 | Documentation in two sets, for customers and for maintainers, with a guide at `guide/` | Ships no release: its edits to each package's README wait for that package's next release | [`documentation/phase-20-plan.md`](docs/documentation/phase-20-plan.md), steps 1 and 2 done | — |
 
 Phases 1 to 6 and 9 to 19 are complete, Phase 16 the last of them. Phase 11 shipped as `eval-forms`
 0.7.1 and retired [F28](docs/backlog-retired.md#f28). Phase 12 shipped as `eval-rules` 0.1.0,
@@ -153,8 +153,8 @@ refuses until an `eval-template` minor admits it, is [E13](docs/backlog.md#e13),
 ### Phase 19 and Phase 20 — a demo application, and documentation in two sets
 
 Reserved on 2026-11-14, at the maintainer's request. Phase 19 was designed on 2026-11-15, and
-Phase 20 on 2026-12-27; Phase 20's [plan](docs/documentation/phase-20-plan.md) is active: step 1
-done, step 2 next.
+Phase 20 on 2026-12-27; Phase 20's [plan](docs/documentation/phase-20-plan.md) is active: steps 1
+and 2 done, step 3 next.
 
 - **Phase 19 — a demo application**: complete, its site live at
   [`zvenigora.github.io/ng-eval`](https://zvenigora.github.io/ng-eval/) since 2026-11-18, and its
@@ -168,11 +168,11 @@ done, step 2 next.
 - **Phase 20 — documentation in two sets**, one for customers and one for maintainers.
   [`docs/README.md`](docs/README.md#the-two-sets) says which document belongs to which. Its
   [plan](docs/documentation/phase-20-plan.md#2-decisions--recorded-not-reopened) adds a guide,
-  `guide/`, and amends [Phase 11's § 3.1](docs/documentation/phase-11-plan.md) D1, one README per
-  package and no guide files ([F28](docs/backlog-retired.md#f28)): each README stays its package's
-  only contract, and the guide states no limit. Phase 19's session fixed two points for it: the demo
-  is a plain Angular application, not a documentation generator, and the site leaves room for a
-  guide section.
+  [`guide/`](guide/README.md), and amends [Phase 11's § 3.1](docs/documentation/phase-11-plan.md)
+  D1, one README per package and no guide files ([F28](docs/backlog-retired.md#f28)): each README
+  stays its package's only contract, and the guide states no limit. Phase 19's session fixed two
+  points for it: the demo is a plain Angular application, not a documentation generator, and the
+  site leaves room for a guide section.
 
 A phase becomes real when it gets a plan document, as above.
 

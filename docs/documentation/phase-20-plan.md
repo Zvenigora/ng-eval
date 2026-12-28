@@ -1,7 +1,8 @@
 # Phase 20 Plan — documentation in two sets
 
-**Status: Revision 1, active: step 1 done, step 2 next.** Step 1 made the plan active and put
-[§ 3.1](#31-the-two-sets)'s table in `docs/README.md`.
+**Status: Revision 1, active: steps 1 and 2 done, step 3 next.** Step 1 made the plan active and put
+[§ 3.1](#31-the-two-sets)'s table in `docs/README.md`. Step 2 added the guide's index,
+[`guide/README.md`](../../guide/README.md), and its check.
 
 The phase is reserved in [`ROADMAP.md`](../../ROADMAP.md): one set of documents for customers and
 one for maintainers. The maintainer set exists, with [`docs/README.md`](../README.md) as its index.
@@ -198,7 +199,7 @@ lines that say which step is next, in `CLAUDE.md`, `ROADMAP.md`, `docs/README.md
 | Step | Subject | Files, beside the state lines | How it runs |
 | :--- | :--- | :--- | :--- |
 | 1 | The plan active, and the boundary | `docs/README.md`, the root `README.md`, `phase-11-plan.md` (R9) | Exact patch, Antigravity |
-| 2 | The guide's index, and its gate | `guide/README.md`, `tools/doc-links.mjs`, the root `README.md` | Exact patch, Claude Code, the reviewer |
+| 2 | The guide's index, and its gate | `guide/README.md`, `tools/doc-links.mjs`, the root `README.md` and `CHANGELOG.md` | Exact patch, Claude Code, the reviewer |
 | 3 | The two combined examples | Two examples and their specs under `use-cases/`, `registry.ts` | Claude Code, the maintainer's reading |
 | 4 | Rules and a form together | The page, `guide.spec.ts`, `registry.ts`, its spec, `page.ts`, the index | Claude Code, the maintainer's reading |
 | 5 | Choose a package | The page, the index | Claude Code, the maintainer's reading |
@@ -251,6 +252,36 @@ listed one passes; `docs/`' rule still fails for an unlisted file; the script's 
 
 **Probes**: the rule for `guide/` left out; the rule for `docs/` left out; a listed page read as
 unlisted.
+
+- **Outcome** (2026-12-27, Revision 1). [`guide/README.md`](../../guide/README.md) says whom the
+  guide is for, sends the reader to each package's README for the contract, and lists the two worked
+  examples, each with the README section its reference starts at. The root README's "Worked
+  examples" links it, and `docs/README.md`'s table no longer marks `guide/` as missing.
+
+  `tools/doc-links.mjs` runs its index rule for `docs/README.md` and `guide/README.md`, and its
+  summary line counts the files of each. Its comment and `docs/README.md`'s Gates list describe
+  both. `checks.py`, in the pack `m20-2a`, ran six checks on a clone of the workspace: the tree as
+  it is; a page under `guide/` that is not listed, which fails by name; the same page listed, which
+  passes; a file under `docs/` that is not listed, which fails by name; no `guide/README.md`, for
+  which the script exits with `ENOENT`; and a `guide/` page that only `docs/README.md` links, which
+  fails. It ran them again under four probes, the three above and one set of links shared by the two
+  indexes, which the last check alone tells from the script.
+
+  The code review, on `m20-2a`, found no fault in the code, and stopped that pack on one sentence,
+  made in `CLAUDE.md`, the root `CHANGELOG.md` and the commit message, which left out that an index
+  need not link itself. It is corrected in `m20-2b`, whose script is the one reviewed. Two Minors
+  are kept, both older than this step: a link inside an HTML comment or indented code, or an image,
+  counts as listing a file; and a scanned file whose name `git ls-files` quotes, a non-ASCII one for
+  example, stops the script with `ENOENT`, though no tracked file it scans has such a name.
+
+  The root `CHANGELOG.md`, which records workspace changes that ship in no package, gains a line, so
+  step 2's row in § 4 names it ([SR4](../standing-rules.md#sr4)). The step fixes no register entry
+  and opens none.
+
+  The gate on the final tree: `eval-core` 3688, `eval-signals` 478, `eval-forms` 589, `eval-rules`
+  1105, `demo` 38 and `eval-template` 1151, unchanged; doc-links 535 files, 4676 links, 29
+  published, 0 dangling; release-tags 68 rows, 78 tags, all annotated, 0 failing. Ships in no
+  package.
 
 ### Step 3 — The two combined examples
 

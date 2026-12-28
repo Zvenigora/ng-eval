@@ -9,9 +9,9 @@
 // --exclude-standard`), so a new document is checked before it is added. The summary line names each
 // untracked file; being untracked fails nothing. An ignored file is never scanned. A tracked file
 // deleted from the working tree and not staged (`git ls-files --deleted`) is not read, as it is not
-// once the deletion is staged: each link to it dangles. The summary line names it too. The two files
-// read by name, `tools/published-links.txt` and `docs/README.md`, are not skipped: without either,
-// staged or not, the script exits with Node's `ENOENT`.
+// once the deletion is staged: each link to it dangles. The summary line names it too. The files
+// read by name, `tools/published-links.txt`, `docs/README.md` and `guide/README.md`, are not skipped:
+// without one of them, staged or not, the script exits with Node's `ENOENT`.
 //
 // A .ts comment line is one whose first non-space characters are `*`, `/**` or `//`. Every other
 // .ts line is code and is never parsed, since `fns[i](x)` has a link's shape.
@@ -25,8 +25,9 @@
 // that any version on npm prints, and each is resolved as above, so a move or a retirement that would
 // break one fails here. A link of that form in a `modules/*/README.md` must be in the list.
 //
-// `docs/README.md` is the index of `docs/` (F25 Part 1): every file under `docs/` but itself must be
-// the target of one of its relative links, anchor dropped.
+// `docs/README.md` is the index of `docs/` (F25 Part 1), and `guide/README.md` that of `guide/`:
+// every file of those above that is under one of the two directories, but its index, must be the
+// target of one of that index's own relative links, anchor dropped.
 //
 // Skipped: links inside fenced code blocks and inline code, links with any other scheme (http,
 // mailto, …), and reference-style definitions. Not seen: whether a `#L…` line anchor into a source
@@ -244,19 +245,24 @@ for (const file of files) {
   }
 }
 
-const index = 'docs/README.md';
-const indexAbs = join(root, index);
-const indexed = new Set();
-for (const { target } of linksIn(unfencedLines(readFileSync(indexAbs, 'utf8')))) {
-  if (hasScheme(target)) continue;
-  const hash = target.indexOf('#');
-  const pathPart = decodeURI(hash === -1 ? target : target.slice(0, hash));
-  const targetAbs = pathPart.startsWith('/') ? join(root, pathPart) : resolve(dirname(indexAbs), pathPart);
-  indexed.add(relative(root, targetAbs).split(sep).join('/'));
-}
-const documents = files.filter((f) => f.startsWith('docs/') && f !== index);
-for (const document of documents) {
-  if (!indexed.has(document)) errors.push(`${index}: ${document} — not linked from the index`);
+const indexes = ['docs/README.md', 'guide/README.md'];
+const indexedCounts = [];
+for (const index of indexes) {
+  const indexAbs = join(root, index);
+  const indexed = new Set();
+  for (const { target } of linksIn(unfencedLines(readFileSync(indexAbs, 'utf8')))) {
+    if (hasScheme(target)) continue;
+    const hash = target.indexOf('#');
+    const pathPart = decodeURI(hash === -1 ? target : target.slice(0, hash));
+    const targetAbs = pathPart.startsWith('/') ? join(root, pathPart) : resolve(dirname(indexAbs), pathPart);
+    indexed.add(relative(root, targetAbs).split(sep).join('/'));
+  }
+  const directory = index.slice(0, index.lastIndexOf('/') + 1);
+  const documents = files.filter((f) => f.startsWith(directory) && f !== index);
+  for (const document of documents) {
+    if (!indexed.has(document)) errors.push(`${index}: ${document} — not linked from the index`);
+  }
+  indexedCounts.push(`${documents.length} ${directory}`);
 }
 
 const ms = Number(process.hrtime.bigint() - started) / 1e6;
@@ -266,6 +272,6 @@ const deletedNote = deleted.size ? `; ${deleted.size} deleted and not staged: ${
 const filesNote = `${untrackedNote}${deletedNote}`;
 console.log(`doc-links: ${files.length} files (${filesNote}), ${checked} links (${checkedTs} in .ts comments, `
   + `${checkedAbsolute} absolute into the tree), ${skippedRepo} other repository URLs skipped, `
-  + `${published.size} published links, ${documents.length} docs/ files checked against the index, `
+  + `${published.size} published links, ${indexedCounts.join(' and ')} files checked against their index, `
   + `${errors.length} dangling (${Math.round(ms)} ms)`);
 process.exitCode = errors.length ? 1 : 0;

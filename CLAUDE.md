@@ -62,8 +62,8 @@ process is [SR49](docs/standing-rules.md#sr49), not the libraries', and its site
 Phases 1 to 6 and 9 to 19 are complete, and so is every track `docs/README.md` lists with a release;
 their plan documents are design records rather than active work. **Phase 20's plan is active**
 (`docs/documentation/phase-20-plan.md`): documentation in two sets, for customers and for
-maintainers, which ships no release. Its step 1 is done and step 2 is next. `ROADMAP.md` has the
-phases, and says which of them are reserved without a specification.
+maintainers, which ships no release. Its steps 1 and 2 are done and step 3 is next. `ROADMAP.md` has
+the phases, and says which of them are reserved without a specification.
 
 Which release each completed phase and track shipped as, and what each plan is the reference for,
 is [`docs/release-history.md`](docs/release-history.md). It is not imported here: open it when
@@ -118,8 +118,9 @@ deletion is staged. A `.ts` line counts as a comment only if it starts with `*`,
 lines are never parsed. Since F25 it also resolves an absolute link into the repository's tree at
 `master` against the tree; fails on any link a published README prints, listed in
 `tools/published-links.txt`, that stops resolving, and on a package README link of that form the
-list lacks; and fails on a file under `docs/` that `docs/README.md` does not link. The second is the release tag check
-(`docs/backlog.md` F8): every row of the register's Publication status table needs its
+list lacks; and fails on a scanned file under `docs/` or `guide/`, other than that directory's
+`README.md`, that this `README.md` does not link by a relative link. The second is the release tag
+check (`docs/backlog.md` F8): every row of the register's Publication status table needs its
 `<project>@<version>` tag, at the commit the row names, so it fails in a checkout with no tags
 (`git fetch --tags`) and on a row written before its tag. Since F26 every release tag — any
 `eval-core@`, `eval-signals@`, `eval-forms@`, `eval-rules@` or `eval-template@` tag, with or without a row — must also be annotated,
@@ -146,9 +147,9 @@ than one commit ([SR1](docs/standing-rules.md#sr1)) — as in `docs/a8/`, `docs/
 [SR2](docs/standing-rules.md#sr2)–[SR4](docs/standing-rules.md#sr4),
 [SR8](docs/standing-rules.md#sr8) and [SR33](docs/standing-rules.md#sr33)–[SR35](docs/standing-rules.md#sr35).
 
-- The active plan is Phase 20's, `docs/documentation/phase-20-plan.md`: step 1 is done and step 2 is
-  next. `.claude/skills/step/SKILL.md` is retargeted with each new plan and names this one; while
-  none is active it names none, and stops at its § 1 if invoked.
+- The active plan is Phase 20's, `docs/documentation/phase-20-plan.md`: steps 1 and 2 are done and
+  step 3 is next. `.claude/skills/step/SKILL.md` is retargeted with each new plan and names this
+  one; while none is active it names none, and stops at its § 1 if invoked.
 - The completed plans are design records, not work in progress, and each remains the
   reference for its library — they record findings about this codebase that are not
   obvious from reading files in isolation. [`docs/release-history.md`](docs/release-history.md)

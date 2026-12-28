@@ -51,7 +51,9 @@ npm install --save @zvenigora/ng-eval-template @zvenigora/ng-eval-core
 
 ## Worked examples
 
-Two worked examples build the same server-supplied checkout form with `@zvenigora/ng-eval-forms`:
+The [guide](guide/README.md) is for a developer who has installed a package and has a task to do. It
+lists these two worked examples, which build the same server-supplied checkout form with
+`@zvenigora/ng-eval-forms`:
 
 - [With Reactive Forms](docs/forms/worked-example.md), through `@zvenigora/ng-eval-forms/reactive`.
 - [With Signal Forms](docs/forms/worked-example-signals.md), through `@zvenigora/ng-eval-forms/signals`.
