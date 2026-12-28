@@ -179,6 +179,7 @@ export const REGISTRY: readonly RegistryEntry[] = [
     expression: 'constructor',
     data: '{ "country": "CA" }',
     readme: { file: 'modules/eval-forms/README.md', anchor: 'it-is-validated-when-you-bind' },
+    guide: 'guide/check-text-before-storing.md',
   },
   {
     path: 'features/forms-reactive/template-class-style',
@@ -479,6 +480,36 @@ export const REGISTRY: readonly RegistryEntry[] = [
 ]`,
     readme: { file: 'modules/eval-core/README.md', anchor: 'compilation--compilerservice' },
     guide: 'guide/choose-a-package.md',
+  },
+  {
+    path: 'use-cases/check-text',
+    title: 'Check text before storing it',
+    summary: 'Takes a text of each kind from the data, an expression, a rule and a template, and tests '
+      + 'each in two steps. The check reads the text alone, with its package\'s own call: '
+      + '`findUnsupportedStatement` over what `ParserService.parse` gives, `compileRule` or '
+      + '`compileTemplate`. If it finds nothing, the text is run over the data\'s `sample`, and what '
+      + 'it gives is compared with `expect`. As the page opens, the expression is right. The rule '
+      + 'misspells `order.total` as `order.totl`: the check finds nothing, as it does not know the '
+      + 'data, and the run gives a wrong discount. The template has a tag that is not closed, which '
+      + 'the check finds.',
+    file: 'use-cases/check-text.example.ts',
+    load: () => import('./use-cases/check-text.example').then((m) => m.CheckTextExample),
+    expression: null,
+    data: `{
+  "expression": "order.total >= 100",
+  "rule": {
+    "id": "discount",
+    "calculations": [{ "name": "discount", "value": "order.totl >= 100 ? 10 : 0" }]
+  },
+  "template": "Thank you, {{ order.name }.",
+  "sample": { "order": { "name": "Ann", "total": 120 } },
+  "expect": {
+    "expression": true, "rule": { "calc": { "discount": 10 } },
+    "template": "Thank you, Ann."
+  }
+}`,
+    readme: { file: 'modules/eval-core/README.md', anchor: 'how-statements-differ-from-javascript' },
+    guide: 'guide/check-text-before-storing.md',
   },
   {
     path: 'use-cases/survey-rule',

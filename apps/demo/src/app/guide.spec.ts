@@ -144,6 +144,16 @@ describe('the guide', () => {
     expect(packages.length).toBeGreaterThan(0);
     expect(packages).toEqual(packages.map(({ name }) => ({ name, row: true, section: true })));
   });
+
+  it('shows the call of each check on the page about checking text', () => {
+    const { fences } = readPage(pageAt('check-text-before-storing.md'));
+    const code = fences.filter((fence) => fence.language === 'ts').map((fence) => fence.text).join('\n');
+    const calls = [
+      'this.parser.parse(', 'findUnsupportedStatement(', 'compileRule(', 'runRuleTest(', 'compileTemplate(',
+      'renderTemplate(', 'bindFieldProperties(',
+    ];
+    expect(calls.filter((call) => !code.includes(call))).toEqual([]);
+  });
 });
 
 describe('the excerpt check', () => {

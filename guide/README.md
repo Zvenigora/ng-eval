@@ -12,6 +12,8 @@ each one. Before you evaluate text that a user wrote, read [`SECURITY.md`](../SE
   short use of each.
 - [Rules and a form together](rules-and-a-form.md): field expressions that say how a field looks,
   and stored rules that say what to do when a value changes, on one form.
+- [Check text before storing it](check-text-before-storing.md): the check of the package that will
+  run a text, and a run over sample data.
 
 ## Worked examples
 

@@ -1,10 +1,10 @@
 # Phase 20 Plan — documentation in two sets
 
-**Status: Revision 1, active: steps 1 to 5 done, step 6 next.** Step 1 made the plan active and put
+**Status: Revision 1, active: steps 1 to 6 done, step 7 next.** Step 1 made the plan active and put
 [§ 3.1](#31-the-two-sets)'s table in `docs/README.md`. Step 2 added the guide's index,
 [`guide/README.md`](../../guide/README.md), and its check. Step 3 added the two examples that
 combine rules and a form, and step 4 the guide page that shows them. Step 5 added the page that
-chooses a package.
+chooses a package, and step 6 the page on checking a text before it is stored, with its example.
 
 The phase is reserved in [`ROADMAP.md`](../../ROADMAP.md): one set of documents for customers and
 one for maintainers. The maintainer set exists, with [`docs/README.md`](../README.md) as its index.
@@ -205,7 +205,7 @@ lines that say which step is next, in `CLAUDE.md`, `ROADMAP.md`, `docs/README.md
 | 3 | The two combined examples | Two examples and their specs under `use-cases/`, `registry.ts` | Claude Code, the maintainer's reading |
 | 4 | Rules and a form together | The page, `guide.spec.ts`, `registry.ts`, its spec, `page.ts`, `page.spec.ts`, the index | Claude Code, the maintainer's reading |
 | 5 | Choose a package | The page, `guide.spec.ts`, `registry.ts`, the index | Claude Code, the maintainer's reading |
-| 6 | Check text before storing it | An example and its spec, `registry.ts`, the page, the index | Claude Code, the maintainer's reading |
+| 6 | Check text before storing it | An example and its spec, `registry.ts`, `guide.spec.ts`, the page, the index | Claude Code, the maintainer's reading |
 | 7 | The site's Guide group, and the deploy | `app.ts`, `app.spec.ts`, the guide's pages | Claude Code, the maintainer's reading |
 | 8 | The package READMEs | Each package's `README.md` and `CHANGELOG.md`, `tools/published-links.txt`, and a package's spec where a limit has no case | Exact patch, Claude Code, the reviewer |
 | 9 | The retrospect | § 9 and § 10 of this plan, `docs/standing-rules.md` if G-1 is promoted | Exact patch, Antigravity |
@@ -392,6 +392,33 @@ package's check says. The expression is parsed with `{ extractExpressions: false
 **Exit criteria**: the smoke case shows a text each check refuses, and one that passes the check and
 fails over the sample data; the page says which call belongs to which package and links each
 README's section.
+
+- **Outcome** (written 2026-12-28, Revision 1). `use-cases/check-text`, "Check text before storing
+  it", takes an expression, a rule and a template from its data box, and shows for each what its
+  package's check found and, when it found nothing, what the text gives over a sample against the
+  value expected. It opens with one of each answer: the expression is right, the rule misspells a
+  name, which the run finds and the check does not, and the template has a tag that is not closed.
+
+  [`guide/check-text-before-storing.md`](../../guide/check-text-before-storing.md) says which call
+  belongs to which package, shows each, and links the README section of each. A form's field is
+  checked by binding it, so the page also shows `features/forms-reactive/validation`, an example the
+  demo already had. Both entries name the page (R5), and the index lists it.
+
+  Four smoke cases: the page as it opens; a text each check refuses, a statement among them, which
+  `{ extractExpressions: false }` lets the check see (finding 7), and then all three right; a
+  misspelled name and a call of a function that is not there, which each check passes and the run
+  does not; and a name the check of a template refuses and the check of an expression passes
+  (finding 6). A case of `guide.spec.ts` names the calls the page shows, and step 6's row in § 4
+  names that file ([SR4](../standing-rules.md#sr4)).
+
+  The maintainer read the guide page, the index and the two site pages before the commit
+  ([G-1](#g-1), [SR49](../standing-rules.md#sr49)), which is an exact patch of Claude's. He asked
+  why the check marked the misspelled name "no problem", so `m20-6b` says that the check found
+  nothing, shows the expected value beside a wrong one, and gives the reason on both pages. The step
+  fixes no register entry and opens none. The gate on the final tree: `demo` 58, from 53, and
+  `eval-core` 3688, `eval-signals` 478, `eval-forms` 589, `eval-rules` 1105 and `eval-template`
+  1151, unchanged; doc-links 546 files, 4744 links, 29 published, 0 dangling; release-tags 68 rows,
+  78 tags, all annotated, 0 failing. Ships in no package.
 
 ### Step 7 — The site's Guide group, and the deploy
 

@@ -158,7 +158,7 @@ unrelated subjects.
 
 ## Plans written and not released
 
-Phase 20's is active, steps 1 to 5 done.
+Phase 20's is active, steps 1 to 6 done.
 
 - [`documentation/phase-20-plan.md`](documentation/phase-20-plan.md) — Phase 20, documentation in
   two sets: active. It ships no release, and its edits to each package's README wait for that
