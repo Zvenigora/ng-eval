@@ -4,7 +4,9 @@ import { REGISTRY } from './registry';
 
 // Paths from this spec's location, not from the working directory: it is `apps/demo/src/app`.
 const APP = __dirname;
-const GUIDE = join(__dirname, '..', '..', '..', '..', 'guide');
+const ROOT = join(__dirname, '..', '..', '..', '..');
+const GUIDE = join(ROOT, 'guide');
+const MODULES = join(ROOT, 'modules');
 
 /** The page that lists the others. It links no example of its own. */
 const INDEX = 'README.md';
@@ -75,6 +77,11 @@ function examplesOf(prose: string): string[] {
   return Array.from(prose.matchAll(/\]\(\.\.\/apps\/demo\/src\/app\/([^)#]+\.example\.ts)\)/g), (link) => link[1]);
 }
 
+/** The text of the page by its headings of the second level, what stands above the first left out. */
+function sectionsOf(page: string): string[] {
+  return page.split(/^## /m).slice(1);
+}
+
 /** What is wrong with the page: nothing, for one whose every block is an excerpt. */
 function problemsOf(page: string): string[] {
   const { fences, prose } = readPage(page);
@@ -120,6 +127,22 @@ describe('the guide', () => {
   it('shows the rules, the template and the code on the page about rules and a form', () => {
     const languages = readPage(pageAt('rules-and-a-form.md')).fences.map((fence) => fence.language);
     expect(Array.from(new Set(languages)).sort()).toEqual(['html', 'json', 'ts']);
+  });
+
+  it('names each package on the page that chooses one, in the table and in a section with its README and code', () => {
+    const page = pageAt('choose-a-package.md');
+    const shown = (directory: string) => {
+      const { name } = JSON.parse(readFileSync(join(MODULES, directory, 'package.json'), 'utf8')) as { name: string };
+      return {
+        name,
+        row: page.split(/\r?\n/).some((line) => line.startsWith('|') && line.includes(`[\`${name}\`](#`)),
+        section: sectionsOf(page).some((section) => section.includes(`[\`${name}\`](../modules/${directory}/README.md)`)
+          && readPage(section).fences.some((fence) => fence.language === 'ts')),
+      };
+    };
+    const packages = readdirSync(MODULES).map(shown);
+    expect(packages.length).toBeGreaterThan(0);
+    expect(packages).toEqual(packages.map(({ name }) => ({ name, row: true, section: true })));
   });
 });
 

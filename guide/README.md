@@ -8,6 +8,8 @@ each one. Before you evaluate text that a user wrote, read [`SECURITY.md`](../SE
 
 ## Pages
 
+- [Choose a package](choose-a-package.md): from what your application has to do to a package, with a
+  short use of each.
 - [Rules and a form together](rules-and-a-form.md): field expressions that say how a field looks,
   and stored rules that say what to do when a value changes, on one form.
 

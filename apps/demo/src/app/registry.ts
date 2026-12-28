@@ -116,6 +116,7 @@ export const REGISTRY: readonly RegistryEntry[] = [
     expression: 'price * quantity',
     data: '{ "price": 10, "quantity": 3, "shipping": 5 }',
     readme: { file: 'modules/eval-signals/README.md', anchor: 'quick-start' },
+    guide: 'guide/choose-a-package.md',
   },
   {
     path: 'features/signals/dependencies',
@@ -151,6 +152,7 @@ export const REGISTRY: readonly RegistryEntry[] = [
     expression: "country === 'US'",
     data: '{ "country": "CA", "state": "" }',
     readme: { file: 'modules/eval-forms/README.md', anchor: 'quick-start--reactive-forms-reactive' },
+    guide: 'guide/choose-a-package.md',
   },
   {
     path: 'features/forms-reactive/rule-fails',
@@ -259,6 +261,7 @@ export const REGISTRY: readonly RegistryEntry[] = [
     expression: null,
     data: '{ "order": { "id": 7, "status": "open", "total": 600 } }',
     readme: { file: 'modules/eval-rules/README.md', anchor: 'quick-start' },
+    guide: 'guide/choose-a-package.md',
   },
   {
     path: 'features/rules/trace',
@@ -357,6 +360,7 @@ export const REGISTRY: readonly RegistryEntry[] = [
     expression: null,
     data: '{ "user": { "name": "Ann", "unread": 3 } }',
     readme: { file: 'modules/eval-template/README.md', anchor: 'quick-start' },
+    guide: 'guide/choose-a-package.md',
   },
   {
     path: 'features/template/problems',
@@ -474,6 +478,7 @@ export const REGISTRY: readonly RegistryEntry[] = [
   { "title": "Mug", "category": "home", "price": 12 }
 ]`,
     readme: { file: 'modules/eval-core/README.md', anchor: 'compilation--compilerservice' },
+    guide: 'guide/choose-a-package.md',
   },
   {
     path: 'use-cases/survey-rule',

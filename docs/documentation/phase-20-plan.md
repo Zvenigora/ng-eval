@@ -1,9 +1,10 @@
 # Phase 20 Plan — documentation in two sets
 
-**Status: Revision 1, active: steps 1 to 4 done, step 5 next.** Step 1 made the plan active and put
+**Status: Revision 1, active: steps 1 to 5 done, step 6 next.** Step 1 made the plan active and put
 [§ 3.1](#31-the-two-sets)'s table in `docs/README.md`. Step 2 added the guide's index,
 [`guide/README.md`](../../guide/README.md), and its check. Step 3 added the two examples that
-combine rules and a form, and step 4 the guide page that shows them.
+combine rules and a form, and step 4 the guide page that shows them. Step 5 added the page that
+chooses a package.
 
 The phase is reserved in [`ROADMAP.md`](../../ROADMAP.md): one set of documents for customers and
 one for maintainers. The maintainer set exists, with [`docs/README.md`](../README.md) as its index.
@@ -203,7 +204,7 @@ lines that say which step is next, in `CLAUDE.md`, `ROADMAP.md`, `docs/README.md
 | 2 | The guide's index, and its gate | `guide/README.md`, `tools/doc-links.mjs`, the root `README.md` and `CHANGELOG.md` | Exact patch, Claude Code, the reviewer |
 | 3 | The two combined examples | Two examples and their specs under `use-cases/`, `registry.ts` | Claude Code, the maintainer's reading |
 | 4 | Rules and a form together | The page, `guide.spec.ts`, `registry.ts`, its spec, `page.ts`, `page.spec.ts`, the index | Claude Code, the maintainer's reading |
-| 5 | Choose a package | The page, the index | Claude Code, the maintainer's reading |
+| 5 | Choose a package | The page, `guide.spec.ts`, `registry.ts`, the index | Claude Code, the maintainer's reading |
 | 6 | Check text before storing it | An example and its spec, `registry.ts`, the page, the index | Claude Code, the maintainer's reading |
 | 7 | The site's Guide group, and the deploy | `app.ts`, `app.spec.ts`, the guide's pages | Claude Code, the maintainer's reading |
 | 8 | The package READMEs | Each package's `README.md` and `CHANGELOG.md`, `tools/published-links.txt`, and a package's spec where a limit has no case | Exact patch, Claude Code, the reviewer |
@@ -363,6 +364,25 @@ found no block. The spec asserts that the page has one of each kind it is meant 
 
 **Exit criteria**: every package has a row, a link to its README and an excerpt; no sentence states
 a limit; no sentence counts the packages ([SR52](../standing-rules.md#sr52)).
+
+- **Outcome** (written 2026-12-28, Revision 1).
+  [`guide/choose-a-package.md`](../../guide/choose-a-package.md) starts from what an application has
+  to do: a table leads to a section for each package, with its README, an excerpt of an example the
+  demo already had, and the README section to read next. A last row leads to the page on rules and a
+  form. It counts no package. It says that a condition known as the application is written belongs
+  in TypeScript, and links what `eval-forms`' README says of that for a form.
+
+  A case of `guide.spec.ts` reads the packages from `modules/`, and is red for one with no row, or
+  with no section that holds its README link and a `ts` block. The five entries whose examples the
+  page shows name it in `guide` (R5), so their site pages link it. Step 5's row in § 4 names both
+  files ([SR4](../standing-rules.md#sr4)).
+
+  The maintainer read the page, the index and a site page that links it before the commit
+  ([G-1](#g-1), [SR49](../standing-rules.md#sr49)), which is an exact patch of Claude's. The step
+  fixes no register entry and opens none. The gate on the final tree: `demo` 53, from 52, and
+  `eval-core` 3688, `eval-signals` 478, `eval-forms` 589, `eval-rules` 1105 and `eval-template`
+  1151, unchanged; doc-links 543 files, 4724 links, 29 published, 0 dangling; release-tags 68 rows,
+  78 tags, all annotated, 0 failing. Ships in no package.
 
 ### Step 6 — Check text before storing it
 
