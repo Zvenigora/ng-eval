@@ -1,6 +1,7 @@
 # Phase 20 Plan — documentation in two sets
 
-**Status: Revision 1, no step run.** Step 1 makes the plan active.
+**Status: Revision 1, active: step 1 done, step 2 next.** Step 1 made the plan active and put
+[§ 3.1](#31-the-two-sets)'s table in `docs/README.md`.
 
 The phase is reserved in [`ROADMAP.md`](../../ROADMAP.md): one set of documents for customers and
 one for maintainers. The maintainer set exists, with [`docs/README.md`](../README.md) as its index.
@@ -186,7 +187,8 @@ One step per session and per commit ([SR2](../standing-rules.md#sr2),
 that changes a file under `tools/` or `modules/` goes to the `code-reviewer`
 ([SR33](../standing-rules.md#sr33)). The files under `apps/demo` follow
 [SR49](../standing-rules.md#sr49), and `guide/` follows [G-1](#g-1). `demo`'s count moves in steps 3
-to 7, and no other project's does ([SR10](../standing-rules.md#sr10)).
+to 7. A library's moves in step 8 alone, by a row that step adds for a limit no case witnesses
+([SR10](../standing-rules.md#sr10)).
 
 The `step` skill reads a plan's state from this table and from the last step with a recorded
 **Outcome**, written in the step's own commit. Every step's list holds this plan, the skill, and the
@@ -202,7 +204,7 @@ lines that say which step is next, in `CLAUDE.md`, `ROADMAP.md`, `docs/README.md
 | 5 | Choose a package | The page, the index | Claude Code, the maintainer's reading |
 | 6 | Check text before storing it | An example and its spec, `registry.ts`, the page, the index | Claude Code, the maintainer's reading |
 | 7 | The site's Guide group, and the deploy | `app.ts`, `app.spec.ts` | Claude Code, the maintainer's reading |
-| 8 | The package READMEs | Each package's `README.md` and `CHANGELOG.md`, `tools/published-links.txt` | Exact patch, Claude Code, the reviewer |
+| 8 | The package READMEs | Each package's `README.md` and `CHANGELOG.md`, `tools/published-links.txt`, and a package's spec where a limit has no case | Exact patch, Claude Code, the reviewer |
 | 9 | The retrospect | § 9 and § 10 of this plan, `docs/standing-rules.md` if G-1 is promoted | Exact patch, Antigravity |
 
 ### Step 1 — The plan active, and the boundary
@@ -215,6 +217,28 @@ lines that say which step is next, in `CLAUDE.md`, `ROADMAP.md`, `docs/README.md
 
 **Exit criteria**: doc-links and release-tags are green; the gate is green with every count
 unchanged; every document § 3.1 names exists, but for `guide/`, which the table marks as step 2's.
+
+- **Outcome** (2026-12-27, Revision 1). `docs/README.md` holds § 3.1's table, under "The two sets",
+  and its row on Phase 11 says what D1 amends. Every document the table names exists but `guide/`,
+  which it marks as step 2's. `docs/release-history.md`'s line on Phase 11 said, as that row did,
+  that no guide file exists, and is corrected with it. The root README's `eval-rules` row names the
+  workflows, the engine, the async engine and `/signals`, each clause read against that package's
+  README (R8). Phase 11's § 9 has its note (R9).
+
+  No entry in the register, live or retired, names Phase 20 or sends work to it.
+  [F28](../backlog-retired.md#f28), retired, records the decision D1 amends, and stays as written.
+  The step fixes no entry and opens none.
+
+  One correction to this plan ([SR4](../standing-rules.md#sr4)): § 4 said that no project's count
+  but `demo`'s moves, while step 8's exit criteria let that step add a row that witnesses a limit.
+  § 4 now says so, and step 8's row in its table names the spec.
+
+  `CLAUDE.md`, the skill, `ROADMAP.md`, whose table of phases gains Phase 20's row,
+  `docs/README.md`, `docs/release-history.md` and `docs/backlog-in-flight.md` name this plan active,
+  step 1 done and step 2 next. The gate on the final tree, the counts the next steps start from:
+  `eval-core` 3688, `eval-signals` 478, `eval-forms` 589, `eval-rules` 1105, `demo` 38 and
+  `eval-template` 1151, unchanged; doc-links 534 files, 4663 links, 29 published, 0 dangling;
+  release-tags 68 rows, 78 tags, all annotated, 0 failing. Ships in no package.
 
 ### Step 2 — The guide's index, and its gate
 

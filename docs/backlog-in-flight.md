@@ -7,6 +7,11 @@ This was the "Work in flight" section of `backlog.md` until 2026-11-15. It moved
 that the register's preamble and its entries are read without it. Only its links to the live
 entries changed, from `#a56` to `backlog.md#a56`.
 
+**The [Phase 20 plan](documentation/phase-20-plan.md) is active**, at Revision 1: documentation in
+two sets, for customers and for maintainers, with no release. Step 1 is done and step 2 is next.
+Step 1 fixed no entry and opened none, and no entry in the register sends work to this phase. Its D1
+amends what [F28](backlog-retired.md#f28), retired, decided; that entry stays as written.
+
 **The backlog batch [F17](backlog-retired.md#f17) and [F33](backlog-retired.md#f33)**, each a test
 gap, chosen at the Phase 16 plan's boundary ([SR48](standing-rules.md#sr48)), ran without a plan,
 shipped in no package, and is complete. mf17b (5cb4cd6), its first commit, opened no entry and fixed

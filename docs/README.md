@@ -9,6 +9,18 @@ most of those mentions are plain text that no check can follow ([Phase 10 plan](
 published README links ([`tools/published-links.txt`](../tools/published-links.txt)), leaves a stub at
 its old path that links the new one ([F25](backlog-retired.md#f25) Part 4).
 
+## The two sets
+
+The repository's documentation is two sets: one for customers, the developers who use the packages,
+and one for maintainers.
+
+| Set | Documents | Its entry |
+| :--- | :--- | :--- |
+| Customers | The root README, `guide/` (not there yet: step 2 of the [active plan](#active-plan) adds it), each package's README and CHANGELOG, [`SECURITY.md`](../SECURITY.md), the two [worked examples](#consumer-documents-kept-here), and the [demo site](https://zvenigora.github.io/ng-eval/) | The [root README](../README.md), and each package's page on npm |
+| Maintainers | `docs/` but for the worked examples, [`CLAUDE.md`](../CLAUDE.md), [`CONTRIBUTING.md`](../CONTRIBUTING.md) and [`ROADMAP.md`](../ROADMAP.md) | This page |
+
+The root [`CHANGELOG.md`](../CHANGELOG.md) is for both.
+
 ## Standing rules
 
 [`standing-rules.md`](standing-rules.md) — the process and verification rules for every
@@ -38,8 +50,8 @@ that anchor, `<a id="…"></a>` in the first cell.
 
 ## Active plan
 
-None. Phase 20's plan, [`documentation/phase-20-plan.md`](documentation/phase-20-plan.md), is at
-Revision 1 and no step has run: its step 1 makes it active. Phase 16's plan,
+[`documentation/phase-20-plan.md`](documentation/phase-20-plan.md), Phase 20, documentation in two
+sets, which ships no release: step 1 is done and step 2 is next. Phase 16's plan,
 [`eval-rules/phase-16-plan.md`](eval-rules/phase-16-plan.md), is complete, in the table of phases
 below.
 
@@ -65,7 +77,7 @@ summaries, refer to the code at the commit that wrote them.
 | 6, `eval-forms`' `/signals` | [`forms/phase-6-plan.md`](forms/phase-6-plan.md) | [step 2](forms/phase-6-step-2-summary.md), [step 3](forms/phase-6-step-3-summary.md), [step 4](forms/phase-6-step-4-summary.md), [step 5](forms/phase-6-step-5-summary.md), [step 6](forms/phase-6-step-6-summary.md), [step 7](forms/phase-6-step-7-summary.md) | The Signal Forms adapter, and the choke point that discharges Phase 4's § 9.1 |
 | 9, colon-joined identifiers | [`colon-identifiers/phase-9-plan.md`](colon-identifiers/phase-9-plan.md) | [retrospect](colon-identifiers/phase-9-summary.md) | Its § 3.4, the grammar, § 3.5, the acorn plugin and the internals it relies on, and § 9, the downstream contract. Its § 8 q1, q2 and q4 are open |
 | 10, the documentation restructure | [`documentation/phase-10-plan.md`](documentation/phase-10-plan.md) | [retrospect](documentation/phase-10-summary.md) | Its § 3.2, why nothing under `docs/` moves; § 3.5, the package READMEs' one opening and their gated peer ranges; § 3.10, `SECURITY.md`'s identifier check; § 6.1, the spec discipline for documentation; and § 9, the contract after it landed. Its § 8 q3 was decided after the phase, as [F25](backlog-retired.md#f25) Part 4 |
-| 11, `eval-forms`' README by entry point | [`documentation/phase-11-plan.md`](documentation/phase-11-plan.md) | [retrospect](documentation/phase-11-plan.md#10-retrospect), its § 10 | Its § 3.1, D1–D6: why each package keeps one README and no guide file exists ([F28](backlog-retired.md#f28)); § 3.2, the README's order by entry point; § 3.5, its contents list; and § 9, the contract after it landed |
+| 11, `eval-forms`' README by entry point | [`documentation/phase-11-plan.md`](documentation/phase-11-plan.md) | [retrospect](documentation/phase-11-plan.md#10-retrospect), its § 10 | Its § 3.1, D1–D6: why each package keeps one README, and why the phase wrote no guide file ([F28](backlog-retired.md#f28)), which [Phase 20's D1](documentation/phase-20-plan.md#2-decisions--recorded-not-reopened) amends; § 3.2, the README's order by entry point; § 3.5, its contents list; and § 9, the contract after it landed |
 | 12, `@zvenigora/ng-eval-rules` | [`eval-rules/plan.md`](eval-rules/plan.md); [design sessions 1 to 3](eval-rules/design-session.md) | [retrospect](eval-rules/plan.md#10-retrospect), its § 10 | Its § 9: what Phase 13 starts from, and what a release of `eval-rules` keeps; § 3, the design of 0.1.0, and § 3.8, what Phases 13 to 16 need from its shapes; § 1.3, the measurements on `eval-core` 0.16.0; § 2 and § 8, its decisions. Its § 0's P-1 is now [SR51](standing-rules.md#sr51). Its step 1 opened [A62](backlog.md#a62), [A63](backlog.md#a63), [E7](backlog.md#e7) and [E8](backlog.md#e8); step 3 [E9](backlog.md#e9); step 4 [A64](backlog.md#a64), [E10](backlog.md#e10) and [F35](backlog-retired.md#f35), F35 fixed by f35a; A64's first commit [A67](backlog.md#a67); step 5 [A68](backlog-retired.md#a68); step 6 [A69](backlog-retired.md#a69), fixed by 12.6e; and step 11 [A70](backlog-retired.md#a70). The design sessions: the questionnaire (Q1–Q61), the agreed design, and what the next session should challenge |
 | 13, `eval-rules`' engine | [`eval-rules/phase-13-plan.md`](eval-rules/phase-13-plan.md); [design sessions 1 to 3](eval-rules/design-session.md) | [retrospect](eval-rules/phase-13-plan.md#10-retrospect), its § 10 | Its § 9: what Phase 14 starts from, and what a release of `eval-rules` keeps; § 3, the design of 0.2.0, and § 3.12, what Phase 14 needs from its shapes; § 1.3, the measurements, which step 1 ran again on the maintainer's machine; § 2 and § 8, its decisions, D1–D19, and the readings R1–R16. A commit of its own opened [A76](backlog-retired.md#a76), its step 4 opened [A77](backlog-retired.md#a77), and its step 6 fixed both |
 | 14, `eval-rules`' workflows | [`eval-rules/phase-14-plan.md`](eval-rules/phase-14-plan.md); [design sessions 1 to 3](eval-rules/design-session.md) | [retrospect](eval-rules/phase-14-plan.md#10-retrospect), its § 10 | Its § 9: what Phases 15 and 16 start from, and what a release of `eval-rules` keeps; § 3, the design of 0.3.0, and § 3.9, what Phases 15 and 16 need from its shapes; § 1.3, the measurements, which step 1 ran again on the maintainer's machine; § 2 and § 8, its decisions, D1–D14, and the readings R1–R16; § 10.2, what 0.3.0 refuses and a later minor can admit. It opened no register entry |
@@ -129,7 +141,8 @@ checks:
 
 ## Consumer documents kept here
 
-These two are for consumers, not maintainers. The root README and `eval-forms`' README link them, and
+These two are for consumers, not maintainers: they belong to the customers' set, in
+[the two sets](#the-two-sets) above. The root README and `eval-forms`' README link them, and
 published READMEs link them by absolute URL, which is why they stay under `docs/`.
 
 - [`forms/worked-example.md`](forms/worked-example.md) — `eval-forms` with Reactive Forms.

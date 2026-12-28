@@ -60,8 +60,10 @@ process is [SR49](docs/standing-rules.md#sr49), not the libraries', and its site
 ([CONTRIBUTING's Releasing](CONTRIBUTING.md#releasing), step 7).
 
 Phases 1 to 6 and 9 to 19 are complete, and so is every track `docs/README.md` lists with a release;
-their plan documents are design records rather than active work. **No plan is active.** `ROADMAP.md`
-has the phases, and says which of them are reserved without a specification.
+their plan documents are design records rather than active work. **Phase 20's plan is active**
+(`docs/documentation/phase-20-plan.md`): documentation in two sets, for customers and for
+maintainers, which ships no release. Its step 1 is done and step 2 is next. `ROADMAP.md` has the
+phases, and says which of them are reserved without a specification.
 
 Which release each completed phase and track shipped as, and what each plan is the reference for,
 is [`docs/release-history.md`](docs/release-history.md). It is not imported here: open it when
@@ -144,8 +146,9 @@ than one commit ([SR1](docs/standing-rules.md#sr1)) — as in `docs/a8/`, `docs/
 [SR2](docs/standing-rules.md#sr2)–[SR4](docs/standing-rules.md#sr4),
 [SR8](docs/standing-rules.md#sr8) and [SR33](docs/standing-rules.md#sr33)–[SR35](docs/standing-rules.md#sr35).
 
-- No plan is active. `.claude/skills/step/SKILL.md` is retargeted with each new plan; while none is
-  active it names none, and stops at its § 1 if invoked.
+- The active plan is Phase 20's, `docs/documentation/phase-20-plan.md`: step 1 is done and step 2 is
+  next. `.claude/skills/step/SKILL.md` is retargeted with each new plan and names this one; while
+  none is active it names none, and stops at its § 1 if invoked.
 - The completed plans are design records, not work in progress, and each remains the
   reference for its library — they record findings about this codebase that are not
   obvious from reading files in isolation. [`docs/release-history.md`](docs/release-history.md)

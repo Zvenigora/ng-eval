@@ -90,9 +90,9 @@ isolation.
   A50 and A51 in its steps 2 to 4, and decided A49 a documented limit in step 5.
 - [`documentation/phase-11-plan.md`](documentation/phase-11-plan.md) — Phase 11, `eval-forms`'
   README by entry point, shipped as `eval-forms` 0.7.1, docs-only; its § 3.1 is D1–D6, why each
-  package keeps one README and no guide file exists, § 3.2 the README's order, § 3.5 its contents
-  list, § 9 the contract after it landed — its headings are 0.7.0's word for word — and § 10 the
-  retrospect.
+  package keeps one README, and why the phase wrote no guide file, which Phase 20's D1 amends, § 3.2
+  the README's order, § 3.5 its contents list, § 9 the contract after it landed — its headings are
+  0.7.0's word for word — and § 10 the retrospect.
 - [`a24/plan.md`](a24/plan.md) — the A24 track, the await track: A25, A24 and D13, shipped as
   `eval-core` 0.15.0, `eval-signals` 0.8.0 and `eval-forms` 0.8.0. Its § 3.2 is the
   accepted-position design: the accepted `await` is read off each walk's root and carried in that
@@ -158,6 +158,10 @@ unrelated subjects.
 
 ## Plans written and not released
 
-None: every plan written has released.
+Phase 20's is active, step 1 done.
+
+- [`documentation/phase-20-plan.md`](documentation/phase-20-plan.md) — Phase 20, documentation in
+  two sets: active. It ships no release, and its edits to each package's README wait for that
+  package's next release.
 
 Each plan's first lines give its revision and what is open in it.

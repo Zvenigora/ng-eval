@@ -661,6 +661,12 @@ None open.
 6. **Not provided**: contents lists in `eval-core`'s and `eval-signals`' READMEs; any split; any move
    under `docs/`.
 
+> **Amended on 2026-12-27**, by
+> [Phase 20's D1](phase-20-plan.md#2-decisions--recorded-not-reopened): item 1's "No guide file
+> exists" holds until that phase's step 2, which adds a guide at the repository's root, `guide/`.
+> Each package's README stays its complete reference and the only contract, and the guide states no
+> limit.
+
 ---
 
 ## 10. Retrospect
