@@ -38,8 +38,10 @@ that anchor, `<a id="…"></a>` in the first cell.
 
 ## Active plan
 
-None. Phase 16's plan, [`eval-rules/phase-16-plan.md`](eval-rules/phase-16-plan.md), is complete, in
-the table of phases below.
+None. Phase 20's plan, [`documentation/phase-20-plan.md`](documentation/phase-20-plan.md), is at
+Revision 1 and no step has run: its step 1 makes it active. Phase 16's plan,
+[`eval-rules/phase-16-plan.md`](eval-rules/phase-16-plan.md), is complete, in the table of phases
+below.
 
 ## Release history
 

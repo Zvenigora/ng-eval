@@ -1,0 +1,321 @@
+# Phase 20 Plan — documentation in two sets
+
+**Status: Revision 1, no step run.** Step 1 makes the plan active.
+
+The phase is reserved in [`ROADMAP.md`](../../ROADMAP.md): one set of documents for customers and
+one for maintainers. The maintainer set exists, with [`docs/README.md`](../README.md) as its index.
+This phase adds a guide to the customer set, takes the maintainer documents out of the package
+READMEs' links, and says which document belongs to which set. It starts from
+[Phase 11's § 9](phase-11-plan.md#9-contract-after-this-lands), whose first item it amends, and from
+the two points
+[the demo's design session](../demo/design-session.md#3-what-this-session-fixed-for-phase-20) fixed
+for it.
+
+This plan's questions, D1 to D11, were decided by the maintainer on 2026-12-27, each as recommended,
+via three question cards, whose wording was Claude's. [§ 2](#2-decisions--recorded-not-reopened)
+holds them, and the readings that follow from them, which are Claude's and were not put as
+questions.
+
+A statement here about how a package or a tool behaves is a row of
+[§ 1.3](#13-mechanism-questions-measured), or it says it is a prediction.
+
+**No question is open.** This phase **ships no release**. Its README edits wait under each package's
+`[Unreleased]` for that package's next ordinary release (D3, D8, D10).
+
+## 0. Rules the plan adds
+
+- <a id="g-1"></a>**G-1 — A guide page states no limit.** A page under `guide/` states what its
+  example does and links the README section that holds the contract. It states no limit and no
+  guarantee of its own, and the maintainer reads it before its commit (D11). It is
+  [SR49](../standing-rules.md#sr49)'s exchange, for files SR49 does not cover. *Red*: a page's code,
+  by step 4's spec; its prose, nothing, held by review and by the maintainer's reading. The
+  retrospect weighs it for promotion.
+
+## 1. Current state
+
+### 1.1 What exists today
+
+- **The customer set**: the root README, a README and a CHANGELOG for each package, `SECURITY.md`,
+  the two worked examples under `docs/forms/`, and the demo site.
+- **The maintainer set**: `docs/`, `CLAUDE.md`, `CONTRIBUTING.md` and `ROADMAP.md`.
+- Each package's README is its package's whole documentation and the copy npm shows. In lines:
+  `eval-core` 711, `eval-signals` 655, `eval-forms` 1284, `eval-rules` 1298, `eval-template` 352.
+  Only `eval-forms`' has a contents list.
+- Each of the demo's example files imports one package, so none shows two used together.
+- [Phase 11's § 3.1](phase-11-plan.md#31-the-decisions--fixed-by-the-request-not-reopened) D1 allows
+  no guide file.
+
+### 1.2 Findings that shape the plan
+
+1. **D1's two grounds of Phase 11 still hold, and the second weighs less for a guide.** A tarball
+   carries only the assets its `ng-package.json` names, and a published link resolves at `master`
+   and not at the installed version. A page that states no contract has little to get wrong for an
+   older version, so D1 is amended and not reversed.
+2. **The package READMEs link maintainer documents sixteen times**, for a reader who has only
+   installed the package: `eval-signals` `:128`, `:272`, `:320`, `:396`, `:447`; `eval-forms`
+   `:134`, `:370`, `:384`; `eval-rules` `:266`, `:1197`, `:1230`, `:1265`; `eval-template` `:268`,
+   `:296`, `:324`, `:339`. `eval-core`'s has none. Two of them end the sentence "The register keeps
+   the known routes" (`eval-signals` `:319-320`, `eval-forms` `:369-370`): there the sentence goes,
+   not only its link.
+3. **One set of stored rules serves both kinds of form** (M1). With `createSignalRuleEngine`, a
+   Signal Form's model gives the signals by `computed`, and a reactive control gives one by
+   `toSignal`. The rules, the declared effects and the calls of the engine are the same text; the
+   signals and the body of the sink differ.
+4. **The plain engine on a reactive form needs more care than a first guide should ask for** (M2).
+   Three natural ways of writing it are wrong: the facts read from `form.value`, a rule with no
+   `match`, and a sink that writes with `emitEvent: false`. The signal engine meets neither of the
+   first two. So the page shows one engine (D9), and says nothing against the other.
+5. **An excerpt a reader can use needs no line of the demo's own** (M4). An example reads
+   `inject(DATA)` once, into a field, and then names what it holds, `order` and `rules`. Two lines
+   carry a demo token, that field and its import, and no excerpt needs either.
+6. **The packages' checks at save time differ, so "check the text" is not one call** (M5). The same
+   text can pass one package's check and be refused by another's, and a misspelled name passes every
+   one of them. The page therefore says two things: check with the package that will run the text,
+   and then run it once over sample data.
+7. **`ParserService.parse(text)` gives `undefined` for a statement**, so the obvious pairing with
+   `findUnsupportedStatement` finds nothing (M6). The example parses with
+   `{ extractExpressions: false }`.
+8. **A registry entry holds one README link**, and the combined page needs a second place to send
+   the reader. That place is the guide page, which links both READMEs (R5).
+9. **`doc-links` already reads the links of every `*.md`**, `guide/` included. Only its index rule
+   reads `docs/` alone (M7).
+
+### 1.3 Mechanism questions, measured
+
+Run in the reviewing chat's sandbox on the source at dc3dfe6, whose packages and demo are those of
+this plan's parent, under Node v22, jsdom and a zoneless `TestBed`. The scripts were not pinned
+([SR47](../standing-rules.md#sr47)). No shipped sentence is to rest on a row alone: what a guide
+page says of its example is witnessed by the example's case, in the gate.
+
+| Row | Question | Result |
+| :--- | :--- | :--- |
+| M1 | Two examples, one Signal Form and one reactive form, over the same stored rules and `createSignalRuleEngine`: as they open, after an edit of the total, after a change of the country, and after two edits in one turn | The same values and the same shown text in all four. The rule that clears the state runs with the field expression that hides it. Two edits in one turn are one event. Both type-check under the demo's options, lint, and build for production |
+| M2 | `createRuleEngine` over a reactive form, each control's `valueChanges` emitting the event | Right with `form.getRawValue()` as the facts. With `form.value` the rule reads the value from before the edit. A rule with no `match` runs sixteen times, and the loop guard ends it, since `setValue` emits for an equal value too. A sink that writes with `emitEvent: false` leaves the bound text stale. A listener added later to the group's `valueChanges` is last handed the old value when the engine listens to the group |
+| M3 | A stored rule that calls an effect the engine does not declare | `load` refuses it, `invalid-effect-item`, with its path. So the example declares one effect for each thing a rule may do, and not one `setField` for all |
+| M4 | A checker that finds a block in a file as consecutive lines, dedented: four right blocks, on LF and on CRLF; and five wrong ones, a changed word, a skipped line, a changed inner indent, an empty block and one of blank lines | All four found, both ways; none of the five |
+| M5 | Fourteen texts through each package's check | `total >=` is refused by all. An empty text passes `eval-core`'s parse and both form adapters, and not `eval-rules` or `eval-template`. `constructor` is refused by both form adapters and `eval-template`, and compiles in `eval-core` and `eval-rules`, where the run refuses it. `let x = 1; x` passes in `eval-core` and both adapters, and not in the other two. A misspelled name and a call of a function that is not there pass everywhere. `runRuleTest` fails for the misspelled name |
+| M6 | `findUnsupportedStatement(parser.parse(text))` for `while (true) {}`, with `parser` the `ParserService` | `undefined`, as `parse` gave `undefined`; with `{ extractExpressions: false }`, the statement |
+| M7 | `doc-links` with its index rule run for `guide/` as for `docs/` | An unlisted `guide/` page is named and fails; listed, it passes. Without `guide/README.md` the script exits with `ENOENT`, as it does without `docs/README.md` |
+
+## 2. Decisions — recorded, not reopened
+
+| # | Question | Decided | Alternatives put |
+| :--- | :--- | :--- | :--- |
+| D1 | Phase 11's D1, one README per package and no guide files | Amended: each README stays its package's complete reference and the only contract; a guide covers choosing, combining and tasks, and states no limit | Keep it as it is; reverse it and split the READMEs |
+| D2 | Whom the customer set is written for first | A developer who has installed a package and has a task to do | One deciding to adopt, who is the demo's reader; an author of expressions and rules |
+| D3 | The package READMEs' sixteen links into maintainer documents | Removed, the limit stated in place; each ships with its package's next ordinary release. The lines in `tools/published-links.txt` stay | Removed, with docs-only patches now; kept |
+| D4 | How much of the maintainer set changes | Only the boundary: which document belongs to which set | Also an architecture page for a human maintainer; reorganise the set |
+| D5 | Where the guide lives | `guide/` at the repository's root, Markdown read on GitHub; the site's navigation gets a Guide group of links | `docs/guide/`; Markdown shown inside the site |
+| D6 | How a guide page's code is kept true | Excerpts of demo examples: each `ts` block appears in an example file the demo runs and smoke-tests, and a spec in `apps/demo` checks it | A spec that runs each block; no code in the guide |
+| D7 | The first version's pages | Three: Choose a package; Rules and a form together; Check text before storing it | Also "When an expression fails", put as not recommended |
+| D8 | A contents list | `eval-rules`' README only, with its next ordinary release | `eval-rules`, `eval-core` and `eval-signals`; none |
+| D9 | Which kind of form the combined page shows | Both, with one engine: two examples and one page, `createSignalRuleEngine` in both | Signal Forms only; Reactive Forms only |
+| D10 | Which READMEs link the guide | The root README in this phase; each package README one line, with its next ordinary release | The root README only; the root and `eval-rules` only |
+| D11 | Where the rule for a guide page lives | This plan's [§ 0](#0-rules-the-plan-adds), weighed at the retrospect | Widen SR49 now; no rule |
+
+**Readings that follow**, Claude's:
+
+- **R1.** The two worked examples keep their `docs/forms/` paths, which published READMEs bind. The
+  guide's index lists them.
+- **R2.** A guide page describes published versions only. Where a page needs a version, it links the
+  README that says so.
+- **R3. An excerpt** is a run of consecutive lines of one file, with the common indent and trailing
+  spaces taken off and CRLF read as LF. No line is skipped, so a page shows a long passage as
+  several blocks. A `ts` or `html` block is an excerpt of an example file the page links; a `json`
+  block, of the `data` of that example's registry entry. A fence of any other language fails the
+  check, so no code on a page goes unchecked.
+- **R4.** The combined examples declare one effect for each thing a rule may do (M3), and hold the
+  rules in the data box, as a server would send them.
+- **R5.** A registry entry gains one optional field, `guide`, the page's file. The page shows it
+  beside the README link, and the registry's spec checks that the file exists. `readme` stays one
+  link.
+- **R6.** Only `guide/README.md` is bound by a published link (D10), so a page can still be renamed.
+  The site's links are deployed from the tree that holds their targets.
+- **R7.** `SECURITY.md`'s links into the register stay. There they are evidence, and that document
+  ships in no package.
+- **R8.** The root README's `eval-rules` row describes 0.1.0. It gains the engines, the workflows
+  and `/signals`.
+- **R9.** Phase 11's plan stays as written ([SR6](../standing-rules.md#sr6)), but for a note under
+  its § 9 that names this plan's D1.
+
+## 3. Design
+
+### 3.1 The two sets
+
+| Set | Documents | Its entry |
+| :--- | :--- | :--- |
+| Customers | The root README, `guide/`, each package's README and CHANGELOG, `SECURITY.md`, the two worked examples, the demo site | The root README, and each package's page on npm |
+| Maintainers | `docs/` but for the worked examples, `CLAUDE.md`, `CONTRIBUTING.md`, `ROADMAP.md` | `docs/README.md` |
+
+`docs/README.md` holds this table. The root `CHANGELOG.md` is for both.
+
+### 3.2 The guide
+
+- **`guide/README.md`**, the index: whom it is for, one line for each page, the two worked examples,
+  and that the package READMEs hold the contract.
+- **`guide/choose-a-package.md`**: from a task to a package, with one excerpt for each from the
+  examples the demo already has, and a link to that package's README and its demo page.
+- **`guide/rules-and-a-form.md`**: a field expression says how a field looks for the values there
+  are, and a rule says what to do when one changes. It shows the stored rules, the form with its
+  expressions, the engine with its signals, effects and sink, and loading; then what differs for
+  Reactive Forms, which is the signals and the sink.
+- **`guide/check-text-before-storing.md`**: the check of the package that will run the text, a call
+  for each, and then a run over sample data, by `runRuleTest` for a rule.
+
+### 3.3 What keeps it honest
+
+- **`apps/demo/src/app/guide.spec.ts`** reads each page under `guide/` and checks every block by R3.
+  It fails for a page with no linked example, but for the index, and for a fence it does not know.
+  Its own checker has cases for M4's wrong blocks.
+- **`tools/doc-links.mjs`** reads `guide/README.md` as the index of `guide/`, as it reads `docs/`'s.
+- **The registry's spec** checks each entry's `guide`, and **`app.spec.ts`** the Guide group's links
+  against the files of `guide/`.
+
+### 3.4 Out of scope, and where it goes
+
+- A page on failures ("When an expression fails"): not in the first version (D7).
+- An architecture page, and any move under `docs/` (D4).
+- The guide shown inside the site (D5), and a search.
+- The demo's navigation at phone width, open in
+  [its § 9](../demo/plan.md#9-contract-after-this-lands). The Guide group adds to it.
+
+## 4. Work breakdown
+
+One step per session and per commit ([SR2](../standing-rules.md#sr2),
+[SR34](../standing-rules.md#sr34)); the gate after each ([SR8](../standing-rules.md#sr8)). A step
+that changes a file under `tools/` or `modules/` goes to the `code-reviewer`
+([SR33](../standing-rules.md#sr33)). The files under `apps/demo` follow
+[SR49](../standing-rules.md#sr49), and `guide/` follows [G-1](#g-1). `demo`'s count moves in steps 3
+to 7, and no other project's does ([SR10](../standing-rules.md#sr10)).
+
+The `step` skill reads a plan's state from this table and from the last step with a recorded
+**Outcome**, written in the step's own commit. Every step's list holds this plan, the skill, and the
+lines that say which step is next, in `CLAUDE.md`, `ROADMAP.md`, `docs/README.md`,
+`docs/backlog-in-flight.md` and `docs/release-history.md`.
+
+| Step | Subject | Files, beside the state lines | How it runs |
+| :--- | :--- | :--- | :--- |
+| 1 | The plan active, and the boundary | `docs/README.md`, the root `README.md`, `phase-11-plan.md` (R9) | Exact patch, Antigravity |
+| 2 | The guide's index, and its gate | `guide/README.md`, `tools/doc-links.mjs`, the root `README.md` | Exact patch, Claude Code, the reviewer |
+| 3 | The two combined examples | Two examples and their specs under `use-cases/`, `registry.ts` | Claude Code, the maintainer's reading |
+| 4 | Rules and a form together | The page, `guide.spec.ts`, `registry.ts`, its spec, `page.ts`, the index | Claude Code, the maintainer's reading |
+| 5 | Choose a package | The page, the index | Claude Code, the maintainer's reading |
+| 6 | Check text before storing it | An example and its spec, `registry.ts`, the page, the index | Claude Code, the maintainer's reading |
+| 7 | The site's Guide group, and the deploy | `app.ts`, `app.spec.ts` | Claude Code, the maintainer's reading |
+| 8 | The package READMEs | Each package's `README.md` and `CHANGELOG.md`, `tools/published-links.txt` | Exact patch, Claude Code, the reviewer |
+| 9 | The retrospect | § 9 and § 10 of this plan, `docs/standing-rules.md` if G-1 is promoted | Exact patch, Antigravity |
+
+### Step 1 — The plan active, and the boundary
+
+- `docs/README.md` gains § 3.1's table, its "Consumer documents kept here" links it, and its row on
+  Phase 11 no longer says that no guide file may exist.
+- The root README's `eval-rules` row is corrected (R8), each word of it read against that package's
+  README.
+- Grep the register for entries that send work to Phase 20.
+
+**Exit criteria**: doc-links and release-tags are green; the gate is green with every count
+unchanged; every document § 3.1 names exists, but for `guide/`, which the table marks as step 2's.
+
+### Step 2 — The guide's index, and its gate
+
+The index lists the two worked examples and no page that does not exist yet. The root README's
+"Worked examples" section links it, and says what it is for.
+
+**Exit criteria**: M7's rows, on the workspace: an unlisted file under `guide/` fails by name, and a
+listed one passes; `docs/`' rule still fails for an unlisted file; the script's comment and
+`docs/README.md`'s Gates list describe both indexes.
+
+**Probes**: the rule for `guide/` left out; the rule for `docs/` left out; a listed page read as
+unlisted.
+
+### Step 3 — The two combined examples
+
+`order-rules-signals.example.ts` and `order-rules-reactive.example.ts`, from the prototype M1 ran,
+one data box with the order and the rules. No line but the `inject(DATA)` field and its import names
+a demo token (finding 5).
+
+**Exit criteria**: one smoke case for each, with M1's four scenarios and the same expected values in
+both; a stored rule that calls an undeclared effect shows `load`'s message; the demo builds from a
+deleted `.angular` ([SR50](../standing-rules.md#sr50)).
+
+### Step 4 — Rules and a form together
+
+The page, the excerpt check (R3) and the entry's `guide` field (R5).
+
+**Exit criteria**: every block of the page is an excerpt; M4's five wrong blocks are refused, each
+by a case; a page with an unknown fence and one that links no example fail; each entry's `guide`
+exists.
+
+**The wrong implementation** ([SR20](../standing-rules.md#sr20)): a check that passes because it
+found no block. The spec asserts that the page has one of each kind it is meant to have.
+
+### Step 5 — Choose a package
+
+**Exit criteria**: every package has a row, a link to its README and an excerpt; no sentence states
+a limit; no sentence counts the packages ([SR52](../standing-rules.md#sr52)).
+
+### Step 6 — Check text before storing it
+
+The example takes one text of each kind, an expression, a rule and a template, and lists what each
+package's check says. The expression is parsed with `{ extractExpressions: false }` (finding 7).
+
+**Exit criteria**: the smoke case shows a text each check refuses, and one that passes the check and
+fails over the sample data; the page says which call belongs to which package and links each
+README's section.
+
+### Step 7 — The site's Guide group, and the deploy
+
+The navigation gains a Guide group, whose links are the pages' addresses on GitHub at `master`. The
+commits up to this one are on origin before the maintainer starts the `Pages` workflow, so that no
+link of the site is dead. The footer and one Guide link are the check.
+
+**Exit criteria**: `app.spec.ts` fails for a file of `guide/` the group does not link, and for a
+link with no file; the maintainer has read the site.
+
+### Step 8 — The package READMEs
+
+The sixteen links of finding 2 go, and each place states its limit in full without them (D3). Each
+README gains one line that links the guide (D10), and `eval-rules`' a contents list (D8). Each
+change has its line under the CHANGELOG's `[Unreleased]` ([SR11](../standing-rules.md#sr11)). If one
+patch is too long for one review, it is two: the links first.
+
+**Exit criteria**: no package README links a path under `docs/` but the worked examples; no sentence
+names the register; each heading keeps its text; `published-links.txt` gains `guide/README.md` and
+loses no line; each limit's sentence has a row that witnesses it, an existing case or a new one
+([SR45](../standing-rules.md#sr45)).
+
+### Step 9 — The retrospect
+
+[§ 9](#9-contract-after-this-lands) and [§ 10](#10-retrospect), one retrospect for the phase
+([SR7](../standing-rules.md#sr7)), G-1 weighed, and the state lines.
+
+## 5. Public API surface added
+
+None.
+
+## 6. Verification gates
+
+The gate of [SR8](../standing-rules.md#sr8), unfiltered, after every step, over every project.
+
+## 7. Risks
+
+| Risk | What goes red |
+| :--- | :--- |
+| A page's code no longer matches its example | Step 4's excerpt check |
+| A page states a limit, and a later release makes it false | Nothing in the gate: G-1, the review and the maintainer's reading |
+| A page is added and not listed, or listed and removed | `doc-links`, step 2 |
+| A README loses a limit with its link | Step 8's witness rows, and its review |
+| The site links a page that is not on origin | Nothing: step 7's order |
+| `demo`'s smoke cases time out under a gate's load | The gate; the demo's timeout is 20 s ([F37](../backlog-retired.md#f37)) |
+
+## 8. Questions
+
+None is open.
+
+## 9. Contract after this lands
+
+Written by step 9.
+
+## 10. Retrospect
+
+Written by step 9.

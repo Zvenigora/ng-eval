@@ -151,9 +151,9 @@ refuses until an `eval-template` minor admits it, is [E13](docs/backlog.md#e13),
 
 ### Phase 19 and Phase 20 — a demo application, and documentation in two sets
 
-Reserved on 2026-11-14, at the maintainer's request. Phase 19 was designed on 2026-11-15; Phase 20
-is the next phase, after the backlog batch chosen at Phase 16's boundary, and has no design session
-and no plan.
+Reserved on 2026-11-14, at the maintainer's request. Phase 19 was designed on 2026-11-15, and
+Phase 20 on 2026-12-27; Phase 20's [plan](docs/documentation/phase-20-plan.md) is at Revision 1, no
+step run.
 
 - **Phase 19 — a demo application**: complete, its site live at
   [`zvenigora.github.io/ng-eval`](https://zvenigora.github.io/ng-eval/) since 2026-11-18, and its
@@ -167,9 +167,10 @@ and no plan.
 - **Phase 20 — documentation in two sets**, one for customers and one for maintainers. The
   maintainer set exists: [`docs/`](docs/README.md), `CLAUDE.md` and `CONTRIBUTING.md`. The
   customer set is today the root README, the package READMEs, their CHANGELOGs and `SECURITY.md`.
-  A guide outside the READMEs reverses [Phase 11's § 3.1](docs/documentation/phase-11-plan.md) D1,
-  one README per package and no guide files ([F28](docs/backlog-retired.md#f28)), so its design
-  session reopens that decision before anything else. Phase 19's session fixed two points for it:
+  Its [plan](docs/documentation/phase-20-plan.md#2-decisions--recorded-not-reopened) adds a guide,
+  `guide/`, and amends [Phase 11's § 3.1](docs/documentation/phase-11-plan.md) D1, one README per
+  package and no guide files ([F28](docs/backlog-retired.md#f28)): each README stays its package's
+  only contract, and the guide states no limit. Phase 19's session fixed two points for it:
   the demo is a plain Angular application, not a documentation generator, and the site leaves
   room for a guide section.
 
