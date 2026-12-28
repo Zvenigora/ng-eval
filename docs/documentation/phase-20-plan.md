@@ -1,8 +1,9 @@
 # Phase 20 Plan — documentation in two sets
 
-**Status: Revision 1, active: steps 1 and 2 done, step 3 next.** Step 1 made the plan active and put
+**Status: Revision 1, active: steps 1 to 3 done, step 4 next.** Step 1 made the plan active and put
 [§ 3.1](#31-the-two-sets)'s table in `docs/README.md`. Step 2 added the guide's index,
-[`guide/README.md`](../../guide/README.md), and its check.
+[`guide/README.md`](../../guide/README.md), and its check. Step 3 added the two examples that
+combine rules and a form.
 
 The phase is reserved in [`ROADMAP.md`](../../ROADMAP.md): one set of documents for customers and
 one for maintainers. The maintainer set exists, with [`docs/README.md`](../README.md) as its index.
@@ -292,6 +293,35 @@ a demo token (finding 5).
 **Exit criteria**: one smoke case for each, with M1's four scenarios and the same expected values in
 both; a stored rule that calls an undeclared effect shows `load`'s message; the demo builds from a
 deleted `.angular` ([SR50](../standing-rules.md#sr50)).
+
+- **Outcome** (written 2026-12-28, Revision 1). Two pages, among the use cases and after "A form
+  driven by configuration": `use-cases/order-rules-signals`, "Rules and Signal Forms together", and
+  `use-cases/order-rules-reactive`, "Rules and Reactive Forms together". Both show one data box,
+  `ORDER_RULES` in `registry.ts`, which holds the order and two stored rules: one sets the shipping,
+  as the page opens and when the country or the total changes, and the other clears the state when
+  the country changes to one that is not US. Both link `eval-rules`' README, at its section on
+  `createSignalRuleEngine`.
+
+  The examples are M1's prototypes but for two things. The labels and the controls are laid out by
+  the site's own form grid, and the order opens with a total of 80 and a shipping of 0, so that the
+  first text shown, "Shipping: 15", is a rule's. In each file the import and the one field that
+  reads the data box are the only lines that name a demo token (finding 5).
+
+  The two smoke cases are the same steps and the same expected values: as the page opens, after an
+  edit of the total, after a change of the country, after two edits in one turn, and with a rule
+  that calls an undeclared effect, where the page shows `load`'s message. A case sends a control
+  both `input` and `change`, as a browser does: with Signal Forms the drop-down takes its value on
+  the first, and with Reactive Forms on the second. The same steps were run first in the reviewing
+  chat's sandbox, on the built pages in a headless Chrome, also with the drop-down used as a visitor
+  does.
+
+  The maintainer read both pages before the commit ([SR49](../standing-rules.md#sr49)), which is an
+  exact patch of Claude's, and not written by Claude Code as § 4 has it. He asked why the two titles
+  differed in their capitals, and they were made alike, in the names the READMEs use (`m20-3b`). The
+  step fixes no register entry and opens none. The gate on the final tree: `demo` 40, from 38, and
+  `eval-core` 3688, `eval-signals` 478, `eval-forms` 589, `eval-rules` 1105 and `eval-template`
+  1151, unchanged; doc-links 539 files, 4677 links, 29 published, 0 dangling; release-tags 68 rows,
+  78 tags, all annotated, 0 failing. Ships in no package.
 
 ### Step 4 — Rules and a form together
 

@@ -23,6 +23,38 @@ export interface RegistryEntry {
   readonly readme: { readonly file: string; readonly anchor: string };
 }
 
+/** The data box of both order-rules pages: one order, and one set of stored rules. */
+const ORDER_RULES = `{
+  "order": { "country": "US", "state": "NY", "total": 80, "shipping": 0 },
+  "rules": [
+    {
+      "id": "shipping",
+      "triggers": [
+        { "event": "opened" },
+        { "event": "valueChanged", "match": { "keys": ["country", "total"] } }
+      ],
+      "decisions": [
+        {
+          "name": "free",
+          "cases": [{ "if": "country === 'US' && total >= 100", "value": true }, { "value": false }]
+        }
+      ],
+      "outputs": [
+        { "on": { "decision": "free", "is": true }, "items": ["setShipping(0)"] },
+        { "on": { "decision": "free", "is": false }, "items": ["setShipping(15)"] }
+      ]
+    },
+    {
+      "id": "clear-state",
+      "triggers": [{ "event": "valueChanged", "match": { "keys": ["country"] } }],
+      "decisions": [
+        { "name": "clear", "cases": [{ "if": "country !== 'US'", "value": true }] }
+      ],
+      "outputs": [{ "on": { "decision": "clear", "is": true }, "items": ["clearState()"] }]
+    }
+  ]
+}`;
+
 export const REGISTRY: readonly RegistryEntry[] = [
   {
     path: 'try',
@@ -366,6 +398,36 @@ export const REGISTRY: readonly RegistryEntry[] = [
   { "name": "zip", "text": "country === 'US' ? 'ZIP code' : 'Postal code'" }
 ]`,
     readme: { file: 'modules/eval-forms/README.md', anchor: 'the-field-schema' },
+  },
+  {
+    path: 'use-cases/order-rules-signals',
+    title: 'Rules and Signal Forms together',
+    summary: 'Builds a Signal Form from the data\'s `order`. Two expressions, registered with '
+      + '`createExpressionRules`, say how a field looks: the state is shown while the country is US, '
+      + 'and the shipping has a text. The data\'s `rules` say what to do when a value changes: they '
+      + 'run on an engine of `createSignalRuleEngine`, which watches the country and the total, and '
+      + 'whose sink writes to the form\'s model. One rule sets the shipping, as the page opens and '
+      + 'when the country or the total changes; the other clears the state when the country changes '
+      + 'to one that is not US.',
+    file: 'use-cases/order-rules-signals.example.ts',
+    load: () => import('./use-cases/order-rules-signals.example').then((m) => m.OrderRulesSignalsExample),
+    expression: null,
+    data: ORDER_RULES,
+    readme: { file: 'modules/eval-rules/README.md', anchor: 'signals--createsignalruleengine' },
+  },
+  {
+    path: 'use-cases/order-rules-reactive',
+    title: 'Rules and Reactive Forms together',
+    summary: 'Runs the order and the rules of the Signal Forms page over a `FormGroup`. The two '
+      + 'expressions are a schema bound with `bindFieldProperties`. The engine of '
+      + '`createSignalRuleEngine` watches the country and the total by a `toSignal` of each control\'s '
+      + '`valueChanges`, and its sink calls `setValue` on the control of the shipping or of the '
+      + 'state.',
+    file: 'use-cases/order-rules-reactive.example.ts',
+    load: () => import('./use-cases/order-rules-reactive.example').then((m) => m.OrderRulesReactiveExample),
+    expression: null,
+    data: ORDER_RULES,
+    readme: { file: 'modules/eval-rules/README.md', anchor: 'signals--createsignalruleengine' },
   },
   {
     path: 'use-cases/formula-fields',
