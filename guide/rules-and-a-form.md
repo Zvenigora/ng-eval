@@ -16,7 +16,9 @@ code.
 The code is taken from two examples of the demo application:
 
 - [`order-rules-signals.example.ts`](../apps/demo/src/app/use-cases/order-rules-signals.example.ts)
+  ([run it](https://zvenigora.github.io/ng-eval/#/use-cases/order-rules-signals))
 - [`order-rules-reactive.example.ts`](../apps/demo/src/app/use-cases/order-rules-reactive.example.ts)
+  ([run it](https://zvenigora.github.io/ng-eval/#/use-cases/order-rules-reactive))
 
 To install the packages, see [`eval-forms`' Install](../modules/eval-forms/README.md#install) and
 [`eval-rules`' Install](../modules/eval-rules/README.md#install).

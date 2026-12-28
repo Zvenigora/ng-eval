@@ -1,10 +1,11 @@
 # Phase 20 Plan — documentation in two sets
 
-**Status: Revision 1, active: steps 1 to 6 done, step 7 next.** Step 1 made the plan active and put
+**Status: Revision 1, active: steps 1 to 7 done, step 8 next.** Step 1 made the plan active and put
 [§ 3.1](#31-the-two-sets)'s table in `docs/README.md`. Step 2 added the guide's index,
 [`guide/README.md`](../../guide/README.md), and its check. Step 3 added the two examples that
 combine rules and a form, and step 4 the guide page that shows them. Step 5 added the page that
 chooses a package, and step 6 the page on checking a text before it is stored, with its example.
+Step 7 linked the guide from the demo site's navigation, and the site from the guide's pages.
 
 The phase is reserved in [`ROADMAP.md`](../../ROADMAP.md): one set of documents for customers and
 one for maintainers. The maintainer set exists, with [`docs/README.md`](../README.md) as its index.
@@ -206,7 +207,7 @@ lines that say which step is next, in `CLAUDE.md`, `ROADMAP.md`, `docs/README.md
 | 4 | Rules and a form together | The page, `guide.spec.ts`, `registry.ts`, its spec, `page.ts`, `page.spec.ts`, the index | Claude Code, the maintainer's reading |
 | 5 | Choose a package | The page, `guide.spec.ts`, `registry.ts`, the index | Claude Code, the maintainer's reading |
 | 6 | Check text before storing it | An example and its spec, `registry.ts`, `guide.spec.ts`, the page, the index | Claude Code, the maintainer's reading |
-| 7 | The site's Guide group, and the deploy | `app.ts`, `app.spec.ts`, the guide's pages | Claude Code, the maintainer's reading |
+| 7 | The site's Guide group, and the deploy | `app.ts`, `app.spec.ts`, `guide.spec.ts`, the guide's pages | Claude Code, the maintainer's reading |
 | 8 | The package READMEs | Each package's `README.md` and `CHANGELOG.md`, `tools/published-links.txt`, and a package's spec where a limit has no case | Exact patch, Claude Code, the reviewer |
 | 9 | The retrospect | § 9 and § 10 of this plan, `docs/standing-rules.md` if G-1 is promoted | Exact patch, Antigravity |
 
@@ -429,6 +430,26 @@ link of the site is dead. The footer and one Guide link are the check.
 
 **Exit criteria**: `app.spec.ts` fails for a file of `guide/` the group does not link, and for a
 link with no file; the maintainer has read the site.
+
+- **Outcome** (written 2026-12-28, Revision 1). The navigation has a group "Guide, on GitHub",
+  between the free-form page and the features: the guide's index, as "Overview", and each page by
+  its title. The heading says where the links go, since a page of the guide and a page of the site
+  can have the same title, as "Check text before storing it" has.
+
+  Each guide page links, beside each example it shows, the example's page on the site. A case of
+  `app.spec.ts` compares the group with the files of `guide/` and their titles, and is red for a
+  file with no link, a link with no file and a title that differs. A case of `guide.spec.ts`
+  compares the site links of each page with the registry's routes for the examples the page links.
+  Step 7's row in § 4 names that file ([SR4](../standing-rules.md#sr4)), and `docs/README.md`'s
+  Gates list names both checks.
+
+  The maintainer read the navigation and the guide's pages before the commit ([G-1](#g-1),
+  [SR49](../standing-rules.md#sr49)), which is an exact patch of Claude's. The `Pages` deploy and
+  the reading of the site follow this commit's push, and step 8's commit records them. The step
+  fixes no register entry and opens none. The gate on the final tree: `demo` 60, from 58, and
+  `eval-core` 3688, `eval-signals` 478, `eval-forms` 589, `eval-rules` 1105 and `eval-template`
+  1151, unchanged; doc-links 546 files, 4748 links, 29 published, 0 dangling; release-tags 68 rows,
+  78 tags, all annotated, 0 failing. Ships in no package.
 
 ### Step 8 — The package READMEs
 

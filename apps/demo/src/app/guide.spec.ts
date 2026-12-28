@@ -77,6 +77,11 @@ function examplesOf(prose: string): string[] {
   return Array.from(prose.matchAll(/\]\(\.\.\/apps\/demo\/src\/app\/([^)#]+\.example\.ts)\)/g), (link) => link[1]);
 }
 
+/** The site's pages the page's prose links, by their routes. */
+function sitePagesOf(prose: string): string[] {
+  return Array.from(prose.matchAll(/\]\(https:\/\/zvenigora\.github\.io\/ng-eval\/#\/([^)]+)\)/g), (link) => link[1]);
+}
+
 /** The text of the page by its headings of the second level, what stands above the first left out. */
 function sectionsOf(page: string): string[] {
   return page.split(/^## /m).slice(1);
@@ -121,6 +126,15 @@ describe('the guide', () => {
     expect(pages.map((file) => ({ file, problems: problemsOf(pageAt(file)) })))
       .toEqual(pages.map((file) => ({ file, problems: [] })));
     expect(readPage(pageAt(INDEX)).fences).toEqual([]);
+  });
+
+  it('links, on each page, the site\'s page of each example the page links, and no other', () => {
+    for (const file of filesUnder(GUIDE).filter((path) => path.endsWith('.md'))) {
+      const { prose } = readPage(pageAt(file));
+      const examples = examplesOf(prose);
+      const routes = REGISTRY.filter((entry) => examples.includes(entry.file)).map((entry) => entry.path);
+      expect({ file, linked: sitePagesOf(prose).sort() }).toEqual({ file, linked: routes.sort() });
+    }
   });
 
   // A check that finds no block passes, so each page's kinds of block are named here.

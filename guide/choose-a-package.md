@@ -1,7 +1,7 @@
 # Choose a package
 
 Start from what your application has to do. A package's row leads to a section with a short use of
-it, taken from an example of the demo application.
+it, taken from an example you can run on the [demo site](https://zvenigora.github.io/ng-eval/).
 
 | You want to | Package |
 | :--- | :--- |
@@ -23,7 +23,8 @@ If you know a condition as you write the application, write it in TypeScript. Fo
 ## The value of an expression
 
 Package: [`@zvenigora/ng-eval-core`](../modules/eval-core/README.md). Example:
-[`use-cases/row-filter.example.ts`](../apps/demo/src/app/use-cases/row-filter.example.ts).
+[`use-cases/row-filter.example.ts`](../apps/demo/src/app/use-cases/row-filter.example.ts)
+([run it](https://zvenigora.github.io/ng-eval/#/use-cases/row-filter)).
 
 ```ts
 private readonly fn = this.service.compile(this.expression);
@@ -37,7 +38,8 @@ readonly matches = this.rows.filter((row) => this.service.simpleCall(this.fn, ro
 ## A value that follows signals
 
 Package: [`@zvenigora/ng-eval-signals`](../modules/eval-signals/README.md). Example:
-[`features/signals/signal.example.ts`](../apps/demo/src/app/features/signals/signal.example.ts).
+[`features/signals/signal.example.ts`](../apps/demo/src/app/features/signals/signal.example.ts)
+([run it](https://zvenigora.github.io/ng-eval/#/features/signals/signal)).
 
 ```ts
 readonly total = createEvalSignal(this.expression, {
@@ -54,7 +56,8 @@ value is computed again when `quantity` changes. See
 ## The look of a form's fields
 
 Package: [`@zvenigora/ng-eval-forms`](../modules/eval-forms/README.md). Example:
-[`features/forms-reactive/quick-start.example.ts`](../apps/demo/src/app/features/forms-reactive/quick-start.example.ts).
+[`features/forms-reactive/quick-start.example.ts`](../apps/demo/src/app/features/forms-reactive/quick-start.example.ts)
+([run it](https://zvenigora.github.io/ng-eval/#/features/forms-reactive/quick-start)).
 
 ```ts
 readonly binding = bindFieldProperties(
@@ -81,7 +84,8 @@ Forms, see [Signal Forms](../modules/eval-forms/README.md#signal-forms--signals)
 ## A decision from data
 
 Package: [`@zvenigora/ng-eval-rules`](../modules/eval-rules/README.md). Example:
-[`features/rules/quick-start.example.ts`](../apps/demo/src/app/features/rules/quick-start.example.ts).
+[`features/rules/quick-start.example.ts`](../apps/demo/src/app/features/rules/quick-start.example.ts)
+([run it](https://zvenigora.github.io/ng-eval/#/features/rules/quick-start)).
 
 ```ts
 const compiled = compileRule(
@@ -119,7 +123,8 @@ To run a set of rules as events happen, see
 ## A text with values in it
 
 Package: [`@zvenigora/ng-eval-template`](../modules/eval-template/README.md). Example:
-[`features/template/quick-start.example.ts`](../apps/demo/src/app/features/template/quick-start.example.ts).
+[`features/template/quick-start.example.ts`](../apps/demo/src/app/features/template/quick-start.example.ts)
+([run it](https://zvenigora.github.io/ng-eval/#/features/template/quick-start)).
 
 ```ts
 const compiled = compileTemplate(

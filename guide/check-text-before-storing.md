@@ -11,11 +11,13 @@ two steps:
 
 Read [`SECURITY.md`](../SECURITY.md) first: the second step runs what the author wrote.
 
-The code is taken from
-[`use-cases/check-text.example.ts`](../apps/demo/src/app/use-cases/check-text.example.ts), and the
-code for a form's field from
-[`features/forms-reactive/validation.example.ts`](../apps/demo/src/app/features/forms-reactive/validation.example.ts),
-two examples of the demo application.
+The code is taken from two examples of the demo application:
+
+- [`use-cases/check-text.example.ts`](../apps/demo/src/app/use-cases/check-text.example.ts)
+  ([run it](https://zvenigora.github.io/ng-eval/#/use-cases/check-text))
+- for a form's field,
+  [`features/forms-reactive/validation.example.ts`](../apps/demo/src/app/features/forms-reactive/validation.example.ts)
+  ([run it](https://zvenigora.github.io/ng-eval/#/features/forms-reactive/validation))
 
 ## A check for each package
 

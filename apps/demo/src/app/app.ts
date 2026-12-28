@@ -13,6 +13,16 @@ const FEATURE_GROUPS: Readonly<Record<string, string>> = {
   'features/template': 'template',
 };
 
+const GUIDE_URL = 'https://github.com/Zvenigora/ng-eval/blob/master/guide/';
+
+/** The guide's pages, on GitHub: its index first, then the others under their own titles. */
+const GUIDE: readonly { readonly title: string; readonly file: string }[] = [
+  { title: 'Overview', file: 'README.md' },
+  { title: 'Choose a package', file: 'choose-a-package.md' },
+  { title: 'Rules and a form together', file: 'rules-and-a-form.md' },
+  { title: 'Check text before storing it', file: 'check-text-before-storing.md' },
+];
+
 interface NavGroup {
   readonly title: string;
   readonly entries: readonly RegistryEntry[];
@@ -40,6 +50,10 @@ function featureGroups(): NavGroup[] {
       @for (entry of top; track entry.path) {
         <a [routerLink]="'/' + entry.path">{{ entry.title }}</a>
       }
+      <h2>Guide, on GitHub</h2>
+      @for (page of guide; track page.url) {
+        <a [href]="page.url">{{ page.title }}</a>
+      }
       <h2>Features</h2>
       @for (group of features; track group.title) {
         <h3>{{ group.title }}</h3>
@@ -61,6 +75,7 @@ function featureGroups(): NavGroup[] {
 export class App {
   /** The entries outside any folder: the free-form page. */
   readonly top = REGISTRY.filter((entry) => folderOf(entry) === '');
+  readonly guide = GUIDE.map(({ title, file }) => ({ title, url: GUIDE_URL + file }));
   readonly features = featureGroups();
   readonly useCases = REGISTRY.filter((entry) => entry.path.startsWith('use-cases/'));
 }

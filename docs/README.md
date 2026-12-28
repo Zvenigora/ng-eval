@@ -51,7 +51,7 @@ that anchor, `<a id="…"></a>` in the first cell.
 ## Active plan
 
 [`documentation/phase-20-plan.md`](documentation/phase-20-plan.md), Phase 20, documentation in two
-sets, which ships no release: steps 1 to 6 are done and step 7 is next. Phase 16's plan,
+sets, which ships no release: steps 1 to 7 are done and step 8 is next. Phase 16's plan,
 [`eval-rules/phase-16-plan.md`](eval-rules/phase-16-plan.md), is complete, in the table of phases
 below.
 
@@ -125,7 +125,10 @@ checks:
 - [`tools/release-tags.mjs`](../tools/release-tags.mjs) — every row of the register's Publication
   status table has its `<project>@<version>` tag, at the commit the row names.
 - [`apps/demo/src/app/guide.spec.ts`](../apps/demo/src/app/guide.spec.ts) — each code block of a
-  guide page is an excerpt of a demo example that the page links, or of that example's data.
+  guide page is an excerpt of a demo example that the page links, or of that example's data, and
+  the page links each such example's page on the site.
+- [`apps/demo/src/app/app.spec.ts`](../apps/demo/src/app/app.spec.ts) — the site's navigation links
+  every file of `guide/`, each page by its title.
 - The `readme-examples.spec.ts` files — each documented block runs, and the blocks a README holds are
   counted against the cases that run them ([F13](backlog-retired.md#f13)):
   [`eval-core`](../modules/eval-core/src/lib/readme-examples.spec.ts),
