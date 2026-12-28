@@ -102,4 +102,14 @@ describe('the registry', () => {
         .toEqual({ entry: entry.path, anchor: entry.readme.anchor, found: true });
     }
   });
+
+  it('names, for an entry with a guide page, a file that exists and links the example', () => {
+    const guided = REGISTRY.filter((entry) => entry.guide !== undefined);
+    expect(guided.length).toBeGreaterThan(0);
+    for (const entry of guided) {
+      const page = readFileSync(join(ROOT, entry.guide as string), 'utf8');
+      expect({ entry: entry.path, linked: page.includes(`](../apps/demo/src/app/${entry.file})`) })
+        .toEqual({ entry: entry.path, linked: true });
+    }
+  });
 });

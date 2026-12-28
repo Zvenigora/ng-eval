@@ -8,7 +8,7 @@ that the register's preamble and its entries are read without it. Only its links
 entries changed, from `#a56` to `backlog.md#a56`.
 
 **The [Phase 20 plan](documentation/phase-20-plan.md) is active**, at Revision 1: documentation in
-two sets, for customers and for maintainers, with no release. Steps 1 to 3 are done and step 4 is
+two sets, for customers and for maintainers, with no release. Steps 1 to 4 are done and step 5 is
 next. None fixed an entry or opened one, and no entry in the register sends work to this phase.
 Its D1 amends what [F28](backlog-retired.md#f28), retired, decided; that entry stays as written.
 

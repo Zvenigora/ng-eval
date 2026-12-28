@@ -6,6 +6,11 @@ It shows how a task is done. The reference is each package's README, which says 
 does, what it refuses and which versions it needs; the [root README](../README.md#packages) links
 each one. Before you evaluate text that a user wrote, read [`SECURITY.md`](../SECURITY.md).
 
+## Pages
+
+- [Rules and a form together](rules-and-a-form.md): field expressions that say how a field looks,
+  and stored rules that say what to do when a value changes, on one form.
+
 ## Worked examples
 
 Both build the same checkout form with `@zvenigora/ng-eval-forms`. The rules of its fields are

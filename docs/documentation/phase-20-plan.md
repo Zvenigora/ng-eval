@@ -1,9 +1,9 @@
 # Phase 20 Plan — documentation in two sets
 
-**Status: Revision 1, active: steps 1 to 3 done, step 4 next.** Step 1 made the plan active and put
+**Status: Revision 1, active: steps 1 to 4 done, step 5 next.** Step 1 made the plan active and put
 [§ 3.1](#31-the-two-sets)'s table in `docs/README.md`. Step 2 added the guide's index,
 [`guide/README.md`](../../guide/README.md), and its check. Step 3 added the two examples that
-combine rules and a form.
+combine rules and a form, and step 4 the guide page that shows them.
 
 The phase is reserved in [`ROADMAP.md`](../../ROADMAP.md): one set of documents for customers and
 one for maintainers. The maintainer set exists, with [`docs/README.md`](../README.md) as its index.
@@ -202,10 +202,10 @@ lines that say which step is next, in `CLAUDE.md`, `ROADMAP.md`, `docs/README.md
 | 1 | The plan active, and the boundary | `docs/README.md`, the root `README.md`, `phase-11-plan.md` (R9) | Exact patch, Antigravity |
 | 2 | The guide's index, and its gate | `guide/README.md`, `tools/doc-links.mjs`, the root `README.md` and `CHANGELOG.md` | Exact patch, Claude Code, the reviewer |
 | 3 | The two combined examples | Two examples and their specs under `use-cases/`, `registry.ts` | Claude Code, the maintainer's reading |
-| 4 | Rules and a form together | The page, `guide.spec.ts`, `registry.ts`, its spec, `page.ts`, the index | Claude Code, the maintainer's reading |
+| 4 | Rules and a form together | The page, `guide.spec.ts`, `registry.ts`, its spec, `page.ts`, `page.spec.ts`, the index | Claude Code, the maintainer's reading |
 | 5 | Choose a package | The page, the index | Claude Code, the maintainer's reading |
 | 6 | Check text before storing it | An example and its spec, `registry.ts`, the page, the index | Claude Code, the maintainer's reading |
-| 7 | The site's Guide group, and the deploy | `app.ts`, `app.spec.ts` | Claude Code, the maintainer's reading |
+| 7 | The site's Guide group, and the deploy | `app.ts`, `app.spec.ts`, the guide's pages | Claude Code, the maintainer's reading |
 | 8 | The package READMEs | Each package's `README.md` and `CHANGELOG.md`, `tools/published-links.txt`, and a package's spec where a limit has no case | Exact patch, Claude Code, the reviewer |
 | 9 | The retrospect | § 9 and § 10 of this plan, `docs/standing-rules.md` if G-1 is promoted | Exact patch, Antigravity |
 
@@ -334,6 +334,31 @@ exists.
 **The wrong implementation** ([SR20](../standing-rules.md#sr20)): a check that passes because it
 found no block. The spec asserts that the page has one of each kind it is meant to have.
 
+- **Outcome** (written 2026-12-28, Revision 1).
+  [`guide/rules-and-a-form.md`](../../guide/rules-and-a-form.md) shows the stored order and rules,
+  then the form with its expressions, the engine and the loading with Signal Forms, and then what
+  differs with Reactive Forms. Each part links the README section that holds its contract, and the
+  index lists the page.
+
+  `guide.spec.ts` reads every page under `guide/`. A page other than the index fails if it links no
+  example, if a fence is not `ts`, `html` or `json`, or if a block is not an excerpt by R3; the
+  index holds no block. A second case names the kinds of block this page has, so that a check that
+  finds none is red, and M4's five wrong blocks have a case each. A registry entry has the optional
+  `guide` (R5): both order-rules entries name the page, their site pages show it beside the README
+  link, which `page.spec.ts` checks, and `registry.spec.ts` checks that the file exists and links
+  the example. `docs/README.md`'s Gates list names the new check.
+
+  Two corrections to this plan ([SR4](../standing-rules.md#sr4)). Step 4's row in § 4 names
+  `page.spec.ts`. The page links the examples' files and not their pages on the site, which shows
+  them only once it is deployed, so step 7 adds those links, and its row names the guide's pages.
+
+  The maintainer read the guide page and the two site pages before the commit ([G-1](#g-1),
+  [SR49](../standing-rules.md#sr49)), which is an exact patch of Claude's. The step fixes no
+  register entry and opens none. The gate on the final tree: `demo` 52, from 40, and `eval-core`
+  3688, `eval-signals` 478, `eval-forms` 589, `eval-rules` 1105 and `eval-template` 1151, unchanged;
+  doc-links 542 files, 4695 links, 29 published, 0 dangling; release-tags 68 rows, 78 tags, all
+  annotated, 0 failing. Ships in no package.
+
 ### Step 5 — Choose a package
 
 **Exit criteria**: every package has a row, a link to its README and an excerpt; no sentence states
@@ -350,7 +375,8 @@ README's section.
 
 ### Step 7 — The site's Guide group, and the deploy
 
-The navigation gains a Guide group, whose links are the pages' addresses on GitHub at `master`. The
+The navigation gains a Guide group, whose links are the pages' addresses on GitHub at `master`, and
+each guide page links the site's pages of the examples it shows. The
 commits up to this one are on origin before the maintainer starts the `Pages` workflow, so that no
 link of the site is dead. The footer and one Guide link are the check.
 

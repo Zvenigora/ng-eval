@@ -21,6 +21,8 @@ export interface RegistryEntry {
   readonly data: string;
   /** The README section the page links, as a path from the repository's root and a heading slug. */
   readonly readme: { readonly file: string; readonly anchor: string };
+  /** The guide page that shows the example, if one does, as a path from the repository's root. */
+  readonly guide?: string;
 }
 
 /** The data box of both order-rules pages: one order, and one set of stored rules. */
@@ -414,6 +416,7 @@ export const REGISTRY: readonly RegistryEntry[] = [
     expression: null,
     data: ORDER_RULES,
     readme: { file: 'modules/eval-rules/README.md', anchor: 'signals--createsignalruleengine' },
+    guide: 'guide/rules-and-a-form.md',
   },
   {
     path: 'use-cases/order-rules-reactive',
@@ -428,6 +431,7 @@ export const REGISTRY: readonly RegistryEntry[] = [
     expression: null,
     data: ORDER_RULES,
     readme: { file: 'modules/eval-rules/README.md', anchor: 'signals--createsignalruleengine' },
+    guide: 'guide/rules-and-a-form.md',
   },
   {
     path: 'use-cases/formula-fields',
@@ -515,4 +519,9 @@ export const ENTRY = new InjectionToken<RegistryEntry>('ENTRY');
 /** The entry's README section on GitHub. */
 export function readmeUrl(entry: RegistryEntry): string {
   return `https://github.com/Zvenigora/ng-eval/blob/master/${entry.readme.file}#${entry.readme.anchor}`;
+}
+
+/** The entry's guide page on GitHub, or `null` for an entry with none. */
+export function guideUrl(entry: RegistryEntry): string | null {
+  return entry.guide === undefined ? null : `https://github.com/Zvenigora/ng-eval/blob/master/${entry.guide}`;
 }
