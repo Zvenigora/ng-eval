@@ -19,8 +19,8 @@ version each package is published at, and which plan is active.
 
 ## What shipped, in order
 
-Phases 1, 2, 3, 4, 5, 6, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18 and 19 are complete, and their plan
-documents are design records rather than active work. So are the tracks below.
+Phases 1, 2, 3, 4, 5, 6, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19 and 20 are complete, and their
+plan documents are design records rather than active work. So are the tracks below.
 
 | Phase or track | Subject | Shipped as | Plan |
 | :--- | :--- | :--- | :--- |
@@ -45,6 +45,7 @@ documents are design records rather than active work. So are the tracks below.
 | Phase 14 | `@zvenigora/ng-eval-rules`' workflows: `sequence`, `branch`, `run` exports and labels | `eval-rules` 0.3.0, published 2026-12-22 | [`eval-rules/phase-14-plan.md`](eval-rules/phase-14-plan.md) |
 | Phase 15 | `@zvenigora/ng-eval-rules`' `/signals` entry point: an engine that runs an event when a watched signal changes | `eval-rules` 0.4.0, published 2026-12-25 | [`eval-rules/phase-15-plan.md`](eval-rules/phase-15-plan.md) |
 | Phase 16 | `@zvenigora/ng-eval-rules`' async engine: `await` in a calculation, async commit and cancellation | `eval-rules` 0.5.0, published 2026-12-27 | [`eval-rules/phase-16-plan.md`](eval-rules/phase-16-plan.md) |
+| Phase 20 | Documentation in two sets, for customers and for maintainers, with a guide at `guide/` | No package: the guide, and the site deployed 2026-12-28; its edits to the package READMEs wait for each package's next release | [`documentation/phase-20-plan.md`](documentation/phase-20-plan.md) |
 
 Phases 1 and 4 have no row: `CLAUDE.md` did not record their versions. Phases 1, 3, 4 and 6
 shipped before the Publication status table began, and each one's release is the entry that opens
@@ -149,6 +150,11 @@ isolation.
   async `/signals` engine needs from its shapes, § 1.3 the measurements, which step 1 ran again on
   the maintainer's machine, and § 10 the retrospect, which counted § 0's P-1, SR51, and promoted no
   rule.
+- [`documentation/phase-20-plan.md`](documentation/phase-20-plan.md) — Phase 20, documentation in
+  two sets, shipped in no package: its edits to each package's README wait for that package's next
+  release. Its § 9 says how a guide page is added and what a package README may link; § 2 is D1–D11,
+  D1 amending Phase 11's, § 3 the design, § 1.3 the measurements, and § 10 the retrospect, which
+  promoted § 0's G-1 as SR53.
 
 Their open questions are settled unless the document says otherwise. They stay as written, and
 their line citations, and those in their summaries, refer to the code at the commits that wrote
@@ -158,10 +164,7 @@ unrelated subjects.
 
 ## Plans written and not released
 
-Phase 20's is active, steps 1 to 8 done.
-
-- [`documentation/phase-20-plan.md`](documentation/phase-20-plan.md) — Phase 20, documentation in
-  two sets: active. It ships no release, and its edits to each package's README wait for that
-  package's next release.
+None: every plan written is complete. Phase 20's edits to the package READMEs wait for each
+package's next release.
 
 Each plan's first lines give its revision and what is open in it.

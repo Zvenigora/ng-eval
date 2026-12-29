@@ -243,7 +243,7 @@ and `v0.2.3`: lightweight tags from before the `<project>@<version>` names, whic
 | [A64](#a64) | `eval-core` asks a write policy only at an expression's own assignments and updates and its own calls of the built-ins in its table of writers, so three kinds of route write: a table built-in that native code calls (`[1].forEach(t.push, t)`), a built-in outside the table that changes what it is handed (`getOrInsert` on a `Map` or a `WeakMap`, a regex's `lastIndex`, `RegExp#compile`, a `DataView`'s setters, `ArrayBuffer#transfer` and `resize`, an array iterator's `next`), and a function the host supplies (`Reflect.set`, `Atomics.store`); each writes what an expression was given under `eval-signals`', `eval-forms`' and `eval-rules`' contexts | core, signals, forms, rules, template | fix | Open — Not scheduled (SR48). Opened 2026-11-20 by the [Phase 12 plan](eval-rules/plan.md)'s step 4, from its second code review (I-A); its first commit, 2026-11-25, corrected the published packages' sentences false on 0.16.1 ([SR31](standing-rules.md#sr31)) and opened [A67](#a67); the fix's code commit, the same day, asks about a table built-in handed as an argument to a function the walk did not create: the direct-argument case is closed; the rest of the first kind and the other two kinds are open |
 | [A65](backlog-retired.md#a65) | A computed member key that is not a string, number or symbol passed the dangerous-name blocklist unconverted and was converted at the access: `o[["constructor"]]` read `Object`. Up to 0.12.0 a route to code execution, and from 0.12.1 to writes into `Object.prototype` | core | fix, security | **Retired — fixed 2026-11-21**; released 2026-11-22 in `eval-core` 0.16.1, tagged 188c0d9. Opened and retired by its post-publish commit |
 | [A66](backlog-retired.md#a66) | `eval-core` 0.16.1's CHANGELOG left out two consequences of its key conversion: an object literal's computed key that is not a string, number or symbol creates the property, where 0.16.0 dropped it; and a read hook and a write policy receive the converted key, where they received the array | core | docs | **Retired — fixed 2026-12-13** by ma75b (a6db56a), the fix commit of `eval-core`'s backlog batch; released in `eval-core` 0.16.3, published 2026-12-14, tagged at 0962d26: its CHANGELOG's Unreleased section names both, and a row witnesses each. Opened 2026-11-22 by 0.16.1's post-publish commit, from 188c0d9's code review |
-| [A67](#a67) | A write of a name on `eval-core`'s blocklist of dangerous names is refused with `eval-core`'s own `Error` before the context is asked, for a bare name and for a member key on an object or array, so `eval-signals`' and `eval-forms`' write bypass, which matches `SignalContextWriteError` by class, routes it through `onError` like a runtime failure: under `'undefined'`, `eval-forms`' default, `o.constructor = 1` renders a blank. Nothing is written | core, signals, forms | fix | Open — not scheduled ([SR48](standing-rules.md#sr48)): a refused write, nothing written, and the READMEs say so. Opened 2026-11-25 by [A64](#a64)'s first commit, from its sweep |
+| [A67](#a67) | A write of a name on `eval-core`'s blocklist of dangerous names is refused with `eval-core`'s own `Error` before the context is asked, for a bare name and for a member key on an object or array, so `eval-signals`' and `eval-forms`' write bypass, which matches `SignalContextWriteError` by class, routes it through `onError` like a runtime failure: under `'undefined'`, `eval-forms`' default, `o.constructor = 1` renders a blank. Nothing is written | core, signals, forms | fix | Open — a refused write, nothing written, and the READMEs say so. Opened 2026-11-25 by [A64](#a64)'s first commit, from its sweep; the backlog batch chosen at the Phase 20 plan's boundary ([SR48](standing-rules.md#sr48)) |
 | [A68](backlog-retired.md#a68) | With a read hook installed, a fact's getter read by bare name runs twice per read: `fact + 1` calls it twice and `fact + fact` four times, against once and twice without the hook; a member read, `obj.fact + 1`, calls it once either way | core | fix | **Retired — fixed 2026-12-23** by ma68c (44b3ba1), a re-cut of ma68a and ma68b, the second fix commit of `eval-core`'s backlog batch; released in `eval-core` 0.16.4, published 2026-12-23, tagged at 7ebcd4c: on an `EvalContext` that overrides neither `get` nor `getKey`, the value of a name and the key a read hook is given come from one resolution. Opened 2026-11-26 by the [Phase 12 plan](eval-rules/plan.md)'s step 5, from its second commit's review (M-2); the backlog batch chosen at the Phase 14 plan's boundary ([SR48](standing-rules.md#sr48)), with [A54](backlog-retired.md#a54) and [F32](backlog-retired.md#f32) |
 | [A70](backlog-retired.md#a70) | `eval-rules`' README did not say what the `{}` in `effects: { notify: {} }` is: an effect's declaration, which takes no key in 0.1.0 | rules | docs | **Retired — fixed 2026-12-06** by r011a (6c54a6e), the fix commit of `eval-rules`' backlog batch; released in `eval-rules` 0.1.1, published 2026-12-07, tagged at a65a5ef: the Quick start says that the `{}` is the effect's declaration and takes no key. Opened 2026-11-30 by the [Phase 12 plan](eval-rules/plan.md)'s step 11, from a reader's question on the Quick start |
 | [A71](backlog-retired.md#a71) | `compileRule` read `null` as an absent `functions` or `effects` option, and so did `RuleRegistry` for its `compile` options, where `eval-rules`' 0.1.0 CHANGELOG says it throws for an option of the wrong type | rules | fix | **Retired — fixed 2026-12-06** by r011a (6c54a6e), the fix commit of `eval-rules`' backlog batch; released in `eval-rules` 0.1.1, published 2026-12-07, tagged at a65a5ef: `null` throws each option's `TypeError`. Opened 2026-12-03 by its own docs commit, from the [Phase 17 plan](eval-template/plan.md)'s step 4 review (I1, reported out of scope) |
@@ -1211,7 +1211,9 @@ Then patch releases of
 <a id="a67"></a>
 ## A67 — A blocklisted name's write is routed through `onError`, so `'undefined'` renders a blank
 
-**Package** core, signals, forms · **Kind** fix · **Status** Open, not scheduled ([SR48](standing-rules.md#sr48)): the write is refused and nothing is written, and the READMEs say so. Opened 2026-11-25 by [A64](#a64)'s first commit, from its sweep
+**Package** core, signals, forms · **Kind** fix · **Status** Open: the write is refused and nothing
+is written, and the READMEs say so. Opened 2026-11-25 by [A64](#a64)'s first commit, from its sweep;
+the backlog batch chosen at the Phase 20 plan's boundary ([SR48](standing-rules.md#sr48))
 
 `eval-core` refuses an assignment or update of a name on its blocklist of dangerous names
 (`prototype` and `Object.prototype`'s twelve own names) with its own `Error`, before a
@@ -1243,14 +1245,16 @@ counts), and pinned as today's behaviour by its rows: `eval-signals`' "a write o
 (A67)" and the 0.16.1 row for `o[["__proto__"]] = 1`; `/reactive`'s blank row and its contrast;
 `/signals`' "should route a write eval-core's blocklist refuses through the policy (A67)".
 
-**Not scheduled**: nothing is written, so it is not a route past a guard; the sentences that said
-otherwise were A64's first commit. A blank for a static error is what the bypass exists to
-prevent, so the fix is the bypass's, not the README's.
+**Scheduled** on 2026-12-28, as the backlog batch the maintainer chose at the
+[Phase 20 plan](documentation/phase-20-plan.md)'s boundary ([SR48](standing-rules.md#sr48)). Until
+then it was not scheduled, by SR48: nothing is written, so it is not a route past a guard, and the
+sentences that said otherwise were A64's first commit. A blank for a static error is what the bypass
+exists to prevent, so the fix is the bypass's, not the README's.
 
-**The fix**, when scheduled: give the refusal a class the bypass can match, from `eval-core` (a
-subclass of `Error` with the same message, which a consumer matching on `Error` still catches), or
-check the name in the adapters' contexts first. Either changes what `onError` receives, so it is a
-minor for `eval-signals` and `eval-forms`, and their rows above flip.
+**The fix**, one of two, still to be chosen: give the refusal a class the bypass can match, from
+`eval-core` (a subclass of `Error` with the same message, which a consumer matching on `Error` still
+catches), or check the name in the adapters' contexts first. Either changes what `onError` receives,
+so it is a minor for `eval-signals` and `eval-forms`, and their rows above flip.
 
 <a id="a73"></a>
 ## A73 — `caseInsensitive` is read in places that can disagree

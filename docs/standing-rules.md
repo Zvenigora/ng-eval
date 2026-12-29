@@ -375,6 +375,14 @@ imports this file, so every session loads it; the `code-reviewer`, which does no
   weighed in its [§ 10.5](demo/plan.md#105-rules-weighed). *Red*: the registry's coverage case, on an
   `*.example.ts` with no entry, and its README case, on an entry whose section is no heading of its
   README; a page's prose — nothing, held by review.
+- <a id="sr53"></a>**SR53 — A guide page states no limit.** A page under `guide/` states what its
+  example does and links the README section that holds the contract. It states no limit and no
+  guarantee of its own, and the maintainer reads it before the commit that adds or changes it. It is
+  [SR49](#sr49)'s exchange, for files SR49 does not cover. *Origin*: the
+  [Phase 20 plan's § 0](documentation/phase-20-plan.md#0-rules-the-plan-adds), G-1, from its D11;
+  weighed in its [§ 10.5](documentation/phase-20-plan.md#105-rules-weighed). *Red*: a page's code,
+  by `apps/demo`'s `guide.spec.ts`; its prose, nothing, held by review and by the maintainer's
+  reading.
 
 ## Old numberings
 
@@ -395,3 +403,4 @@ Design records keep their own numbering ([SR6](#sr6)); this resolves it.
 | [Phase 19 plan § 0](demo/plan.md#0-rules-the-plan-adds): D-1; D-2 | SR49; SR50 |
 | [Phase 12 plan § 0](eval-rules/plan.md#0-rules-the-plan-adds): P-1 | SR51 |
 | [Phase 17 plan § 0](eval-template/plan.md#0-rules-the-plan-adds): P-1 | SR51 |
+| [Phase 20 plan § 0](documentation/phase-20-plan.md#0-rules-the-plan-adds): G-1 | SR53 |

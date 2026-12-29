@@ -1,12 +1,13 @@
 # Phase 20 Plan — documentation in two sets
 
-**Status: Revision 1, active: steps 1 to 8 done, step 9 next.** Step 1 made the plan active and put
+**Status: Revision 1, complete: steps 1 to 9 done.** Step 1 made the plan active and put
 [§ 3.1](#31-the-two-sets)'s table in `docs/README.md`. Step 2 added the guide's index,
 [`guide/README.md`](../../guide/README.md), and its check. Step 3 added the two examples that
 combine rules and a form, and step 4 the guide page that shows them. Step 5 added the page that
 chooses a package, and step 6 the page on checking a text before it is stored, with its example.
-Step 7 linked the guide from the demo site's navigation, and the site from the guide's pages.
-Step 8 took the links to the maintainers' records out of the package READMEs.
+Step 7 linked the guide from the demo site's navigation, and the site from the guide's pages. Step 8
+took the links to the maintainers' records out of the package READMEs. Step 9 is the retrospect,
+[§ 10](#10-retrospect).
 
 The phase is reserved in [`ROADMAP.md`](../../ROADMAP.md): one set of documents for customers and
 one for maintainers. The maintainer set exists, with [`docs/README.md`](../README.md) as its index.
@@ -35,7 +36,7 @@ A statement here about how a package or a tool behaves is a row of
   guarantee of its own, and the maintainer reads it before its commit (D11). It is
   [SR49](../standing-rules.md#sr49)'s exchange, for files SR49 does not cover. *Red*: a page's code,
   by step 4's spec; its prose, nothing, held by review and by the maintainer's reading. The
-  retrospect weighs it for promotion.
+  retrospect promoted it as [SR53](../standing-rules.md#sr53).
 
 ## 1. Current state
 
@@ -210,7 +211,7 @@ lines that say which step is next, in `CLAUDE.md`, `ROADMAP.md`, `docs/README.md
 | 6 | Check text before storing it | An example and its spec, `registry.ts`, `guide.spec.ts`, the page, the index | Claude Code, the maintainer's reading |
 | 7 | The site's Guide group, and the deploy | `app.ts`, `app.spec.ts`, `guide.spec.ts`, the guide's pages | Claude Code, the maintainer's reading |
 | 8 | The package READMEs | Each package's `README.md` and `CHANGELOG.md`, `tools/published-links.txt`, a package's spec where a limit has no case, and `docs/backlog.md` where an entry says which rows there are | Exact patch, Claude Code, the reviewer |
-| 9 | The retrospect | § 9 and § 10 of this plan, `docs/standing-rules.md` if G-1 is promoted | Exact patch, Antigravity |
+| 9 | The retrospect | § 9 and § 10 of this plan, `docs/standing-rules.md` if G-1 is promoted, and `docs/backlog.md` for the batch chosen | Exact patch, Antigravity |
 
 ### Step 1 — The plan active, and the boundary
 
@@ -517,6 +518,21 @@ loses no line; each limit's sentence has a row that witnesses it, an existing ca
 [§ 9](#9-contract-after-this-lands) and [§ 10](#10-retrospect), one retrospect for the phase
 ([SR7](../standing-rules.md#sr7)), G-1 weighed, and the state lines.
 
+- **Outcome** (written 2026-12-28, Revision 1). [§ 9](#9-contract-after-this-lands) and
+  [§ 10](#10-retrospect) are written, and G-1 is [SR53](../standing-rules.md#sr53). No plan is
+  active: `CLAUDE.md` and the skill name none, and `ROADMAP.md`, `docs/README.md`,
+  `docs/release-history.md` and `docs/backlog-in-flight.md` list this phase as complete.
+
+  At this phase boundary the maintainer chose the backlog batch ([SR48](../standing-rules.md#sr48)),
+  [A67](../backlog.md#a67), and the phase after it, Phase 7. A67's status and index row name the
+  batch, and step 9's row in § 4 names `docs/backlog.md` ([SR4](../standing-rules.md#sr4)). The step
+  fixes no entry and opens none.
+
+  The gate on the final tree: `eval-core` 3688, `eval-signals` 482, `eval-forms` 591, `eval-rules`
+  1106, `demo` 60 and `eval-template` 1152, unchanged; doc-links 546 files, 4819 links, 30
+  published, 0 dangling; release-tags 68 rows, 78 tags, all annotated, 0 failing. Ships in no
+  package.
+
 ## 5. Public API surface added
 
 None.
@@ -542,8 +558,133 @@ None is open.
 
 ## 9. Contract after this lands
 
-Written by step 9.
+Written by step 9, from the tree at `2602c0e`. The site runs `e207727`, which differs from it in no
+file of the demo or the guide.
+
+**What there is.** The two sets of [§ 3.1](#31-the-two-sets), whose table `docs/README.md` holds.
+The guide: its index and three pages, "Choose a package", "Rules and a form together" and "Check
+text before storing it". Three demo pages it needed, `use-cases/order-rules-signals`,
+`use-cases/order-rules-reactive` and `use-cases/check-text`. The group "Guide, on GitHub" in the
+site's navigation. And in each package's README a line that links the guide, and no link under
+`docs/` but the two worked examples; these wait for each package's next release.
+
+**Each package's README is its package's only contract.** A limit is stated there in full, with no
+link into the maintainer set (D3). The guide states no limit ([SR53](../standing-rules.md#sr53)).
+`guide/README.md` is bound by a published link once a package that links it is released, so it keeps
+its path; the guide's other pages are bound by none (R6).
+
+**A guide page is added** with:
+
+- its file under `guide/`, whose every `ts` and `html` block is an excerpt of an example the page
+  links, and every `json` block one of that example's data, by R3; beside each example, the link to
+  its page on the site (`guide.spec.ts`);
+- its line in `guide/README.md` (`doc-links`), and its entry in the `GUIDE` list of `app.ts`, by its
+  title (`app.spec.ts`);
+- if an example's site page is to show it, that entry's `guide` in `registry.ts`
+  (`registry.spec.ts`), which holds one page;
+- the maintainer's reading before the commit, and a `Pages` deploy after its push, from the tree
+  that holds every page the site links.
+
+A package added under `modules/` needs its row, its README's link and its code on "Choose a
+package": a case of `guide.spec.ts` reads the packages from the directory.
+
+**Left open.** This phase opened no register entry and fixed none. Nothing in the gate reads the
+prose of a guide page (§ 7). A page on failures was not in the first version (D7). Step 2's two
+Minors stay: a link in an HTML comment or in indented code, or an image, counts as listing a file,
+and a scanned file with a non-ASCII name stops `doc-links`. Of step 8's Minors one is a gap in the
+cases and not in the words: no case calls a declared function's name from a function that a rule
+made, after the run; the review measured it as `eval-rules`' README has it. The demo's navigation at
+phone width, open since Phase 19, is longer by this phase's links.
 
 ## 10. Retrospect
 
-Written by step 9.
+Written in step 9, 2026-12-28 ([SR7](../standing-rules.md#sr7)). It keeps what a later plan can
+reuse; each step's Outcome in § 4 says what that step did.
+
+### 10.1 What landed
+
+Eight steps in eight commits on 2026-12-27 and 2026-12-28, and this record; Revision 1 was a commit
+of its own, `0bd9938`, on 2026-12-27. Nothing was published. The site was deployed once, from
+`e207727`, step 7's.
+
+| Step | Commits | Trailer | `demo` cases |
+| :--- | :--- | :--- | ---: |
+| 1 | m20-1a, `6515ed5` | Claude Opus 5.6 and Gemini 4 Neon | 38 |
+| 2 | m20-2b, `305913a`, the re-cut of m20-2a | Claude Opus 5.6 and Gemini 4 Neon | 38 |
+| 3 | m20-3b, `cf627da`, the re-cut of m20-3a | Claude Opus 5.6 | 40 |
+| 4 | m20-4a, `3ebfa7c` | Claude Opus 5.6 | 52 |
+| 5 | m20-5a, `4f6062a` | Claude Opus 5.6 | 53 |
+| 6 | m20-6b, `a830e39`, the re-cut of m20-6a | Claude Opus 5.6 | 58 |
+| 7 | m20-7a, `e207727` | Claude Opus 5.6 | 60 |
+| 8 | m20-8a, amended by m20-8b, `2602c0e` | Claude Opus 5.6 | 60 |
+| 9 | This commit | This commit's | 60 |
+
+The libraries' counts moved in step 8 alone ([SR10](../standing-rules.md#sr10)): `eval-signals` 478
+to 482, `eval-forms` 589 to 591, `eval-rules` 1105 to 1106 and `eval-template` 1151 to 1152, each by
+a case for a limit none witnessed. `eval-core`'s stayed at 3688. No package's code changed.
+
+### 10.2 G-1, used
+
+[§ 0](#0-rules-the-plan-adds)'s rule governed the three pages, in steps 4 to 7. Each has its code
+from an example and its limits behind a link. The maintainer read every page before its commit, and
+his questions changed two steps that every check had passed: in step 3, under
+[SR49](../standing-rules.md#sr49), two titles that differed in their capitals; and in step 6, a page
+that said "no problem" of a text that gives the wrong answer. The second was the page's subject, and
+only a reader could see that its words said the opposite.
+
+### 10.3 How the commits ran
+
+**Of the two code reviews, one stopped a commit**, `m20-2a`, on a sentence of Claude's that left out
+an exception, with no fault in the script it described. Step 8's found no Critical, and nine Minors
+in the step's own records, folded in by an amend before the push
+([SR33](../standing-rules.md#sr33)). Neither re-cut had a second review. The other steps change no
+file that asks for one ([SR33](../standing-rules.md#sr33), [SR49](../standing-rules.md#sr49)).
+
+**Every commit was Claude's exact patch**, measured in the reviewing chat's sandbox and applied
+through the index with the tree compared, also where § 4 had given the page to Claude Code. The
+demo's pages were built and driven there in a headless Chrome; its cases ran first on the
+maintainer's machine, before each gate. No gate was red.
+
+### 10.4 Predictions that missed, and process traps
+
+- **A shorter statement of a check drops its exception** (`m20-2a`): "fails on a file its index does
+  not link" is false of the index. When one text states a check in full, each summary of it is
+  compared with that text.
+- **A quotation is a claim about the document it quotes** (`m20-8a`). A spec's comment quoted a
+  README passage that A64's first commit had removed; it was copied from the CHANGELOG and the
+  register, where it is history. A quotation is searched for in the document it names.
+- **A label for "nothing found" is not a label for "right"** (step 6). The table said "no problem",
+  and now says what was found.
+- **A witness is named by its case**, not by its file (step 8). "Their A64 cases" pointed at a file
+  that names none.
+- **An exit criterion with "each" needs its exception sought first** (step 8): a limit that promises
+  nothing has nothing to witness.
+- **§ 4's rows named too few files.** Steps 2 and 4 to 9 each widened their own
+  ([SR4](../standing-rules.md#sr4)), most by a spec that checks the new page. A row lists the checks
+  a page needs, not the page alone.
+- **A control hears its own event** (step 3): with Signal Forms a drop-down takes its value on
+  `input`, and with Reactive Forms on `change`, so a case that sends one passes for one kind of
+  form.
+
+What held: every decision of [§ 2](#2-decisions--recorded-not-reopened) and every reading, none of
+which was changed; and M1 to M7's results, wherever a step used them.
+
+### 10.5 Rules weighed
+
+The rule of § 0, the agreement Phase 16 added and those of 2026-11-25 were weighed against the steps
+they governed. The rule texts are in `docs/standing-rules.md`, each with its *Origin* and *Red*.
+
+| Candidate | Decision | Reason | *Origin* in this plan |
+| :--- | :--- | :--- | :--- |
+| G-1, a guide page states no limit, and the maintainer reads it before its commit | **Promoted as [SR53](../standing-rules.md#sr53)**, the maintainer's decision at this step, as recommended. The alternatives put were to widen [SR49](../standing-rules.md#sr49) and not to promote it | `guide/` stays, and no active plan holds the rule (§ 10.2) | § 0; D11 |
+| Before a pack with new README, CHANGELOG or JSDoc text goes to its review, Claude runs a script with checks for its sentences | **Kept as an agreement**, as recommended; the alternatives put were to make it a rule and to drop it | This phase shipped little new text, and Claude brought no such script with step 8's pack, so it was not tried. It is weighed again after a phase that ships new text | § 10.3 |
+| The working agreements of 2026-11-25 | **Kept as agreements** | They held: no commit had a second review (§ 10.3) | § 10.3 |
+
+At this phase boundary the maintainer chose the backlog batch ([SR48](../standing-rules.md#sr48)):
+[A67](../backlog.md#a67), alone, whose fix is a minor of `eval-signals` and one of `eval-forms`.
+Claude had recommended no batch, as it knew of no live entry past the fix bar. The entry gives two
+ways to fix it, one of which needs a patch of `eval-core` first, and one is chosen before any
+commit. The phase after the batch is Phase 7, form-state keys at both adapters
+([E1](../backlog.md#e1)), as recommended; the alternatives put were an async `/signals` engine in
+`eval-rules` 0.6.0, arrays in `eval-forms` ([E2](../backlog.md#e2)), and [E13](../backlog.md#e13)'s
+two minors. It has no design session and no plan.
