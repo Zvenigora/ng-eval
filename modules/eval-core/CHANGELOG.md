@@ -12,6 +12,15 @@ Versions 0.1.104–0.1.107 are on npm without entries here.
 
 ## [Unreleased]
 
+---
+
+## [0.16.6] - 2026-12-29
+
+**A patch that gives a refused write a class of its own**, `BlockedWriteError`, the first of the
+changes for [A67](../../docs/backlog.md#a67). What is refused, and when, is 0.16.5's. The class is
+one new export, and no exported symbol changes shape. `eval-signals`, `eval-forms`, `eval-rules` and
+`eval-template` take it through their `eval-core` ranges and do not release with it.
+
 ### Added
 - **`BlockedWriteError`, for a write refused by its name.** When evaluation refuses the target of an
   assignment or an update because its name is on the prototype-pollution blocklist, as for
@@ -20,12 +29,11 @@ Versions 0.1.104–0.1.107 are on npm without entries here.
   Up to 0.16.5 each was a plain `Error`. The class extends `Error` and the message is the same; its
   `name` is `BlockedWriteError`, so code that prints or compares `name` sees the new one. A refused
   read of such a name, `o.constructor`, is still a plain `Error`. `eval-signals` 0.9.0 and
-  `eval-forms` 0.10.0 do not match the class, and route it as they did the plain `Error`. The first
-  of the changes for [A67](../../docs/backlog.md#a67).
+  `eval-forms` 0.10.0 do not match the class, and route it as they did the plain `Error`.
 
 ### Changed
 - **Documentation: the README links the [guide](../../guide/README.md).** The guide starts from a
-  task and states no contract: the README stays the reference. No code changes.
+  task and states no contract: the README stays the reference.
 
 ---
 

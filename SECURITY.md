@@ -99,6 +99,10 @@ write, an update or a binding the message is
 it is `'Object creation blocked: Cannot create object with dangerous property "<name>"'`, and on a
 spread `'Spread operation blocked: Object contains dangerous property "<name>" that could lead to prototype pollution'`.
 
+**From 0.16.6**, where the target of an assignment or an update is refused because its name is on
+the blocklist, that `Error` is a `BlockedWriteError`, a subclass with the same message. **Up to
+0.16.5** it was a plain `Error`.
+
 ### Call sandboxing
 
 Implemented in
