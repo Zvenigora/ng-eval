@@ -79,7 +79,7 @@ summary of every phase.
 | 17 | `@zvenigora/ng-eval-template`, a new module: the pure template compiler | `@zvenigora/ng-eval-template` 0.1.0, published 2026-12-06 | [`eval-template/plan.md`](docs/eval-template/plan.md) | [Its § 10](docs/eval-template/plan.md#10-retrospect) |
 | 18 | The template, `class` and `style` properties at both `eval-forms` adapters | `@zvenigora/ng-eval-forms` 0.10.0, published 2026-12-13 | [`forms/phase-18-plan.md`](docs/forms/phase-18-plan.md) | [Its § 10](docs/forms/phase-18-plan.md#10-retrospect) |
 | 19 | A demo application at `apps/demo` | Ships in no package: an application at `apps/demo` and the site at [`zvenigora.github.io/ng-eval`](https://zvenigora.github.io/ng-eval/) | [`demo/plan.md`](docs/demo/plan.md) | [Its § 10](docs/demo/plan.md#10-retrospect) |
-| 20 | Documentation in two sets, for customers and for maintainers, with a guide at `guide/` | Ships no release: its edits to each package's README wait for that package's next release | [`documentation/phase-20-plan.md`](docs/documentation/phase-20-plan.md), steps 1 to 7 done | — |
+| 20 | Documentation in two sets, for customers and for maintainers, with a guide at `guide/` | Ships no release: its edits to each package's README wait for that package's next release | [`documentation/phase-20-plan.md`](docs/documentation/phase-20-plan.md), steps 1 to 8 done | — |
 
 Phases 1 to 6 and 9 to 19 are complete, Phase 16 the last of them. Phase 11 shipped as `eval-forms`
 0.7.1 and retired [F28](docs/backlog-retired.md#f28). Phase 12 shipped as `eval-rules` 0.1.0,
@@ -154,7 +154,7 @@ refuses until an `eval-template` minor admits it, is [E13](docs/backlog.md#e13),
 
 Reserved on 2026-11-14, at the maintainer's request. Phase 19 was designed on 2026-11-15, and
 Phase 20 on 2026-12-27; Phase 20's [plan](docs/documentation/phase-20-plan.md) is active: steps 1
-to 7 done, step 8 next.
+to 8 done, step 9 next.
 
 - **Phase 19 — a demo application**: complete, its site live at
   [`zvenigora.github.io/ng-eval`](https://zvenigora.github.io/ng-eval/) since 2026-11-18, and its

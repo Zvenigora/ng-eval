@@ -774,3 +774,25 @@ describe('renderTemplate: what it throws for, whatever onError says', () => {
     expect(reads).toBe(1);
   });
 });
+
+// ---------------------------------------------------------------------------
+// What does not bound a render (A62)
+// ---------------------------------------------------------------------------
+
+describe('renderTemplate: what does not bound a render', () => {
+  // The README's Limits say so (Phase 20 step 8). Eight more characters multiply the work by about
+  // 256. The short text's time is the least of five, so a pause during one run does not count.
+  it('takes time exponential in the length of a text that /^(a+)+$/ backtracks over: nothing bounds it (A62)', () => {
+    const template = tpl('{{ (/^(a+)+$/).test(text) }}');
+    const timeOf = (length: number): number => {
+      const text = 'a'.repeat(length) + '!';
+      const start = performance.now();
+      const result = renderTemplate(template, { text }, THROW);
+      const time = performance.now() - start;
+      expect(result).toBe('false');
+      return time;
+    };
+    const short = Math.min(...[1, 2, 3, 4, 5].map(() => timeOf(15)));
+    expect(timeOf(23)).toBeGreaterThan(8 * short);
+  });
+});

@@ -6,6 +6,9 @@ expressions.
 Evaluate a JavaScript expression over a context of signals and get back a `Signal` that
 recomputes **exactly** when a key the expression actually read has changed.
 
+The [guide](https://github.com/zvenigora/ng-eval/blob/master/guide/README.md)
+starts from a task, such as choosing a package or using two together.
+
 ## Install
 
 ```sh
@@ -125,7 +128,7 @@ a parse error, which throws from `createEvalSignal` itself because the expressio
 eagerly, and a `SignalContextWriteError`, which bypasses `onError` in every mode because an
 illegal assignment is a bug in the expression rather than a runtime failure to render around. A
 write that `eval-core` refuses itself is not a `SignalContextWriteError`, and goes through
-`onError` like any other error ([A67](https://github.com/zvenigora/ng-eval/blob/master/docs/backlog.md#a67)).
+`onError` like any other error.
 
 **`equal`** matters more than it looks for expressions producing objects or arrays: a fresh
 literal per recompute is never `Object.is`-equal to the last one, so every downstream consumer
@@ -269,7 +272,7 @@ the message names the cause rather than surfacing an Angular error code from ins
 
 **An assignment or update of a name on `eval-core`'s blocklist of dangerous names** — `prototype`
 and `Object.prototype`'s own names — is refused where it is made, bare or as a member key, and
-which error it throws is not promised ([A67](https://github.com/zvenigora/ng-eval/blob/master/docs/backlog.md#a67)).
+which error it throws is not promised.
 
 **Over a signal context, an expression's own assignment may write into what it created — object,
 array and regex literals, rest values, arrow functions — and not into anything it was given or got
@@ -316,8 +319,7 @@ not asked about; among the known ones:
 - **A method you wrote is your own code**, and runs as written, whatever it is called; a function
   your context supplies, such as `Reflect.set`, is not asked about either.
 - **A built-in outside `eval-core`'s table is not asked about**, such as `getOrInsert` on a `Map`
-  or a `WeakMap`, or a `DataView`'s setters. The register keeps the known routes
-  ([A64](https://github.com/zvenigora/ng-eval/blob/master/docs/backlog.md#a64)).
+  or a `WeakMap`, or a `DataView`'s setters.
 
 **The cost** is a record of each object an expression creates, kept only for a signal context,
 and a lookup of each function called in a table of the built-ins above. `eval-core` does both for
@@ -393,8 +395,7 @@ holding the application ([Stability](#stability)) and, with `abortSignalKey` set
 afterwards is a no-op.
 
 Tested at Angular 19.2, 20.3, 21.2 and 22.2: the async signal's own specs pass at each, with the
-library unmodified ([Phase 5 plan](https://github.com/zvenigora/ng-eval/blob/master/docs/signals/phase-5-plan.md),
-§ 8 q1).
+library unmodified.
 
 ### Two signals instead of `await`
 
@@ -443,8 +444,7 @@ the promise `loadUser(id)` returned, which the async signal resolves. Anywhere e
 operand as two signals, as above: the first resolves `loadUser(id)`, and the second reads `.name`
 off it. No `await` is bounded in time. Up to 0.7.0, with `eval-core` 0.14, an `await` handed the
 walk a promise racing its operand against a 30-second timer, wherever it sat, so the expression
-above was `undefined` and `(async () => (await p) * 10)()` was `NaN`. This was `eval-core`'s
-[A24](https://github.com/zvenigora/ng-eval/blob/master/docs/backlog-retired.md#a24).
+above was `undefined` and `(async () => (await p) * 10)()` was `NaN`.
 
 ### What is resolved
 

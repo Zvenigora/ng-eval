@@ -51,7 +51,7 @@ that anchor, `<a id="…"></a>` in the first cell.
 ## Active plan
 
 [`documentation/phase-20-plan.md`](documentation/phase-20-plan.md), Phase 20, documentation in two
-sets, which ships no release: steps 1 to 7 are done and step 8 is next. Phase 16's plan,
+sets, which ships no release: steps 1 to 8 are done and step 9 is next. Phase 16's plan,
 [`eval-rules/phase-16-plan.md`](eval-rules/phase-16-plan.md), is complete, in the table of phases
 below.
 

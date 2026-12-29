@@ -15,6 +15,9 @@ because nothing about it is compiled in.
 The [demo site](https://zvenigora.github.io/ng-eval/) runs examples of this package in the browser,
 each page with a link to the README section that documents it.
 
+The [guide](https://github.com/zvenigora/ng-eval/blob/master/guide/README.md)
+starts from a task, such as choosing a package or using two together.
+
 **Contents**, by entry point — the package's own sections, then what both adapters share, then
 each adapter's:
 
@@ -129,9 +132,7 @@ resolution. It is not a sandbox: see [Security](#security).
 | `@zvenigora/ng-eval-forms/signals` | The Angular **[Signal Forms](https://angular.dev/guide/forms/signals)** adapter — `schema()` / `form()`. `visible`, `text`, `template`, `class`, `style` and `disabled`. | **Angular 22+** |
 
 **Pick the adapter that matches the forms API you already use.** The two are independent — the
-same expression string means the same thing at both — and neither imports the other. The design
-and the measurements behind `/signals` are in
-[the Phase 6 plan](https://github.com/zvenigora/ng-eval/blob/master/docs/forms/phase-6-plan.md).
+same expression string means the same thing at both — and neither imports the other.
 
 ## Versions
 
@@ -366,8 +367,7 @@ Two things are **not** routed through `options.onError`, in either adapter:
   does each one reached through `call`, `apply` or `bind`. Up to 0.3.x the call went through and
   mutated the form's data. On a copy the rule made they still work: `[...tags].sort()`. Only the
   rule's own writes and calls are asked about; a write by any other route is not, such as a
-  method you wrote. The register keeps the known routes
-  ([A64](https://github.com/zvenigora/ng-eval/blob/master/docs/backlog.md#a64)).
+  method you wrote.
 
   **It holds through a call too.** An assignment **nested inside a call**,
   `[1].map(x => (country = 'CA'))`, reaches the bypass as `SignalContextWriteError` and is
@@ -380,8 +380,7 @@ Two things are **not** routed through `options.onError`, in either adapter:
   **`eval-core` may refuse any of these writes itself first**, with its own error, which is not a
   `SignalContextWriteError`: the policy routes it like any runtime failure, and under the default
   it renders a blank. An assignment or update of a name on `eval-core`'s blocklist of dangerous
-  names is refused where it is made, and which error it throws is not promised
-  ([A67](https://github.com/zvenigora/ng-eval/blob/master/docs/backlog.md#a67)).
+  names is refused where it is made, and which error it throws is not promised.
 
 ### At a template
 

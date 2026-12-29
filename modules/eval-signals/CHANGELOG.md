@@ -27,6 +27,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   `(() => ({}))().x = 1` writes, as it has since 0.3.0. Both now say so.
   [A64](../../docs/backlog.md#a64). No code changes.
 
+### Changed
+- **Documentation: the README links the [guide](../../guide/README.md), and no longer links the
+  backlog or a plan.** No limit it states changes. The guide starts from a task and states no
+  contract: the README stays the reference. No code changes.
+
 ---
 
 ## [0.9.0] - 2026-11-08

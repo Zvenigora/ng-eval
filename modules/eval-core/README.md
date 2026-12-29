@@ -4,6 +4,8 @@ An expression evaluator for Angular: JavaScript expression parsing and evaluatio
 
 The [demo site](https://zvenigora.github.io/ng-eval/) runs examples from this README in the browser, each page with a link to the section it comes from.
 
+The [guide](https://github.com/zvenigora/ng-eval/blob/master/guide/README.md) starts from a task, such as choosing a package or using two together.
+
 ## Install
 
 ```sh

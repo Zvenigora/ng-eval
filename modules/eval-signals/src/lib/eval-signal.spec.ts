@@ -1316,4 +1316,60 @@ describe('createEvalSignal', () => {
     });
   });
 
+  // The README names routes of these kinds, among those by which a write is not
+  // asked about (Phase 20 step 8).
+  describe('a write by a route the context is not asked about (A64)', () => {
+
+    const hasGetOrInsert =
+      typeof (Map.prototype as unknown as Record<string, unknown>)['getOrInsert'] === 'function';
+
+    it('should leave a supplied regex to its lastIndex behaviour, which test moves and match resets', () => {
+      const re = /a/g;
+
+      expect(create('re.test("aa")', { re })()).toBe(true);
+      expect(re.lastIndex).toBe(1);
+
+      const other = /a/g;
+      other.lastIndex = 1;
+
+      expect(create('"aa".match(re).length', { re: other })()).toBe(2);
+      expect(other.lastIndex).toBe(0);
+    });
+
+    it('should run a method the host wrote, and a function the context supplies, as written', () => {
+      const counter = { n: 0, push(by: number): number { this.n += by; return this.n; } };
+
+      expect(create('counter.push(2)', { counter })()).toBe(2);
+      expect(counter.n).toBe(2);
+
+      const user = { name: 'Ann' };
+
+      expect(create('Reflect.set(user, "name", "Bob")', { user, Reflect })()).toBe(true);
+      expect(user.name).toBe('Bob');
+    });
+
+    it('should let a DataView\'s setter write its buffer', () => {
+      const view = new DataView(new ArrayBuffer(1));
+
+      expect(create('view.setUint8(0, 7)', { view })()).toBeUndefined();
+      expect(view.getUint8(0)).toBe(7);
+    });
+
+    it(`should let getOrInsert add to a Map and a WeakMap, where this Node has it (present here: ${hasGetOrInsert})`, () => {
+      if (!hasGetOrInsert) {
+        expect((Map.prototype as unknown as Record<string, unknown>)['getOrInsert']).toBeUndefined();
+        return;
+      }
+
+      const map = new Map<string, number>();
+      const weak = new WeakMap<object, number>();
+      const key = {};
+
+      expect(create('map.getOrInsert("k", 1)', { map })()).toBe(1);
+      expect([...map]).toEqual([['k', 1]]);
+      expect(create('weak.getOrInsert(key, 1)', { weak, key })()).toBe(1);
+      expect(weak.get(key)).toBe(1);
+    });
+  });
+
 });

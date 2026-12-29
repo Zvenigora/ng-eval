@@ -6,6 +6,9 @@ expressions: text with macros, each macro an expression.
 The [demo site](https://zvenigora.github.io/ng-eval/) runs examples of this package in the browser,
 each page with a link to the README section that documents it.
 
+The [guide](https://github.com/zvenigora/ng-eval/blob/master/guide/README.md)
+starts from a task, such as choosing a package or using two together.
+
 ## Install
 
 `npm install @zvenigora/ng-eval-template @zvenigora/ng-eval-core` installs it with the package it
@@ -264,8 +267,7 @@ It throws, whatever `onError` says and before any macro runs, for:
 ## Limits
 
 - **An Angular build is required.** `eval-core`, which a render evaluates on, is an Angular library,
-  and this release promises nothing about plain Node
-  ([A63](https://github.com/zvenigora/ng-eval/blob/master/docs/backlog.md#a63)).
+  and this release promises nothing about plain Node.
 - **Escaping guards against data, not against the author.** Under `output: 'html'` what is escaped
   is the value a value macro prints. The template's own text, `<script>` included, a `#raw` macro's
   value and `onErrorPrint` are printed as written. An escaped value is inert only where those five
@@ -292,13 +294,13 @@ It throws, whatever `onError` says and before any macro runs, for:
   handles, over a plain object, a class instance and a `Registry` alike, in either case mode. A
   caller's `EvalContext` is not rendered at all: `renderTemplate` throws for it, as the list under
   Rendering says.
-- **A write by any other route is not asked about**, and no list of those routes is complete
-  ([A64](https://github.com/zvenigora/ng-eval/blob/master/docs/backlog.md#a64)). A function the
-  host supplied, when `eval-core` calls it, runs as the host wrote it, its writes included: over a
-  context holding `setK: (t) => (t.k = 9)` and `o`, `{{ setK(o) }}` sets the caller's `o.k`, and
-  with `Reflect` given as `R`, so does `{{ R.set(o, 'k', 9) }}`. A built-in outside `eval-core`'s
-  table changes what it is handed: a global regex's `test` moves its `lastIndex`, a `DataView`'s
-  `setUint8` writes its buffer, and an iterator's `next` advances it. And `delete` is not refused.
+- **A write by any other route is not asked about**, and no list of those routes is complete. A
+  function the host supplied, when `eval-core` calls it, runs as the host wrote it, its writes
+  included: over a context holding `setK: (t) => (t.k = 9)` and `o`, `{{ setK(o) }}` sets the
+  caller's `o.k`, and with `Reflect` given as `R`, so does `{{ R.set(o, 'k', 9) }}`. A built-in
+  outside `eval-core`'s table changes what it is handed: a global regex's `test` moves its
+  `lastIndex`, a `DataView`'s `setUint8` writes its buffer, and an iterator's `next` advances it.
+  And `delete` is not refused.
 - **A refused assignment may have run its right side.** `{{ o.k = bump() }}` fails after `bump`
   has run once, and `o.k` is unchanged.
 - **With `contextReadOnly` off, a template writes what the host gives it.** A plain object, a class
@@ -320,8 +322,7 @@ It throws, whatever `onError` says and before any macro runs, for:
   on, and a fixed 100, which is not an option, the possible ends tried in one tag; whatever they
   say, a text with more tags, or a longer expression, takes more work to compile. Nothing bounds a
   regular expression's backtracking or an allocation: `(/^(a+)+$/).test(text)` can take time
-  exponential in the length of `text`
-  ([A62](https://github.com/zvenigora/ng-eval/blob/master/docs/backlog.md#a62)).
+  exponential in the length of `text`.
 - **`${` cannot be a `start`**, by the rule the list under Compilation gives for both delimiters.
 - **A context key named `await` cannot be read by its name.** A macro is parsed so that an `await`
   expression, `{{ await a }}`, is an `async-expression` problem, and a bare `{{ await }}` is a
@@ -335,8 +336,7 @@ It throws, whatever `onError` says and before any macro runs, for:
   among them, and JavaScript's `<!--`, and its `-->` at the start of a line, are line comments.
 - **Under `caseInsensitive` a plain object or a class instance is copied, once per render.** A
   plain object or a class instance as the context is copied into a case-insensitive store when a
-  render starts, by its own enumerable string keys
-  ([A57](https://github.com/zvenigora/ng-eval/blob/master/docs/backlog.md#a57)). A getter among
+  render starts, by its own enumerable string keys. A getter among
   them is read once per render, and every macro reads the value it gave. One that throws makes
   `renderTemplate` throw, whatever `onError` says and before any macro runs, whether a macro reads
   it or not, as the list under Rendering says. A non-enumerable or symbol-keyed property, and a

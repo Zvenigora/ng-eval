@@ -1,11 +1,12 @@
 # Phase 20 Plan — documentation in two sets
 
-**Status: Revision 1, active: steps 1 to 7 done, step 8 next.** Step 1 made the plan active and put
+**Status: Revision 1, active: steps 1 to 8 done, step 9 next.** Step 1 made the plan active and put
 [§ 3.1](#31-the-two-sets)'s table in `docs/README.md`. Step 2 added the guide's index,
 [`guide/README.md`](../../guide/README.md), and its check. Step 3 added the two examples that
 combine rules and a form, and step 4 the guide page that shows them. Step 5 added the page that
 chooses a package, and step 6 the page on checking a text before it is stored, with its example.
 Step 7 linked the guide from the demo site's navigation, and the site from the guide's pages.
+Step 8 took the links to the maintainers' records out of the package READMEs.
 
 The phase is reserved in [`ROADMAP.md`](../../ROADMAP.md): one set of documents for customers and
 one for maintainers. The maintainer set exists, with [`docs/README.md`](../README.md) as its index.
@@ -208,7 +209,7 @@ lines that say which step is next, in `CLAUDE.md`, `ROADMAP.md`, `docs/README.md
 | 5 | Choose a package | The page, `guide.spec.ts`, `registry.ts`, the index | Claude Code, the maintainer's reading |
 | 6 | Check text before storing it | An example and its spec, `registry.ts`, `guide.spec.ts`, the page, the index | Claude Code, the maintainer's reading |
 | 7 | The site's Guide group, and the deploy | `app.ts`, `app.spec.ts`, `guide.spec.ts`, the guide's pages | Claude Code, the maintainer's reading |
-| 8 | The package READMEs | Each package's `README.md` and `CHANGELOG.md`, `tools/published-links.txt`, and a package's spec where a limit has no case | Exact patch, Claude Code, the reviewer |
+| 8 | The package READMEs | Each package's `README.md` and `CHANGELOG.md`, `tools/published-links.txt`, a package's spec where a limit has no case, and `docs/backlog.md` where an entry says which rows there are | Exact patch, Claude Code, the reviewer |
 | 9 | The retrospect | § 9 and § 10 of this plan, `docs/standing-rules.md` if G-1 is promoted | Exact patch, Antigravity |
 
 ### Step 1 — The plan active, and the boundary
@@ -451,6 +452,12 @@ link with no file; the maintainer has read the site.
   1151, unchanged; doc-links 546 files, 4748 links, 29 published, 0 dangling; release-tags 68 rows,
   78 tags, all annotated, 0 failing. Ships in no package.
 
+  **The deploy**, recorded by step 8's commit. The maintainer ran the `Pages` workflow from `master`
+  on 2026-12-28, after the push, and read the site: its footer says "Built from commit e207727." and
+  lists `eval-core` 0.16.5, `eval-signals` 0.9.0, `eval-forms` 0.10.0, `eval-rules` 0.5.0 and
+  `eval-template` 0.1.0, as before it. Asked for the footer, one Guide link and one link back to the
+  site, he answered "Works as expected."
+
 ### Step 8 — The package READMEs
 
 The sixteen links of finding 2 go, and each place states its limit in full without them (D3). Each
@@ -461,7 +468,49 @@ patch is too long for one review, it is two: the links first.
 **Exit criteria**: no package README links a path under `docs/` but the worked examples; no sentence
 names the register; each heading keeps its text; `published-links.txt` gains `guide/README.md` and
 loses no line; each limit's sentence has a row that witnesses it, an existing case or a new one
-([SR45](../standing-rules.md#sr45)).
+([SR45](../standing-rules.md#sr45)), but for one that promises nothing.
+
+- **Outcome** (written 2026-12-28, Revision 1), in one commit. The sixteen links are gone: five in
+  `eval-signals`' README, three in `eval-forms`', four in `eval-rules`' and four in
+  `eval-template`'s. With them go the two sentences that name the register, the one that sends a
+  reader of `eval-forms` to the Phase 6 plan, and the one that names A24. No sentence that states a
+  limit changes, and no heading and no code block does.
+
+  Each package's README links the guide, after its introduction (D10). `eval-rules`' has a contents
+  list of its sections and their subsections, in four groups (D8). `published-links.txt` gains
+  `guide/README.md` and loses no line. Each CHANGELOG has its line under `[Unreleased]`.
+
+  The limits the links stood beside, and what witnesses each ([SR21](../standing-rules.md#sr21)):
+
+  | README | The limit | Witness |
+  | :--- | :--- | :--- |
+  | `eval-signals` | A write `eval-core` refuses itself goes through `onError` | `eval-signal.spec.ts`, "a write of a blocklisted name (A67)" |
+  | `eval-signals`, `eval-forms` | Which error a blocklisted name's write throws is not promised | The same cases, and `field-schema.spec.ts`' on a blocklisted name: at both, either error is seen |
+  | `eval-signals` | A write by any other route is not asked about, with a route of each kind it names | New, four cases of `eval-signal.spec.ts` |
+  | `eval-forms` | The same, and a method you wrote | New, one case for each adapter: `/reactive`'s through `bindFieldProperties`, `/signals`' through its internal `evaluateRule` |
+  | `eval-template` | The same | `render-template.spec.ts`, its A64 cases and the form `delete o.k`; `readme-examples.spec.ts`, its case of `setK` and `R` |
+  | `eval-rules` | A function a rule made, called after the run, names the facts' own | `evaluate-rule.spec.ts`, E10's case, for `calc`, `event` and `run`, and `rule-engine.spec.ts`, R15's, for `calc`. For a declared function's name, the review's measurement and no row |
+  | `eval-rules`, `eval-template` | A regular expression can take time exponential in the text's length | New, one case in each |
+  | `eval-template` | Under `caseInsensitive` a getter is read once, as the copy is made | `readme-examples.spec.ts` |
+  | `eval-rules`, `eval-template` | Nothing is promised about plain Node | None: it makes no claim of behaviour |
+
+  Three links stood beside no limit. The one to the Phase 6 plan went with its sentence. The
+  versions of Angular the async signal was tested at are a record: the Phase 5 plan holds the runs,
+  and the README keeps the sentence. What an `await` gave up to `eval-signals` 0.7.0 is history, and
+  the README keeps it too, without the name A24. [A62](../backlog.md#a62) said that no row pins its
+  limit and [A64](../backlog.md#a64) listed the rows there were, so each names the new ones.
+  Step 8's row in § 4 names `docs/backlog.md`, and its exit criterion now excepts a limit that
+  promises nothing ([SR4](../standing-rules.md#sr4)). Neither entry's status changes.
+
+  The code-reviewer read the step's patch, `m20-8a`, and found no Critical and nine Minors, all on
+  the step's own words outside the READMEs and the CHANGELOGs. They are folded in before the push
+  ([SR33](../standing-rules.md#sr33)), by `m20-8b`.
+
+  The gate on the final tree: `eval-signals` 482, from 478, `eval-forms` 591, from 589, `eval-rules`
+  1106, from 1105, and `eval-template` 1152, from 1151, by the new cases; `eval-core` 3688 and
+  `demo` 60, unchanged; doc-links 546 files, 4781 links, 30 published, from 29, 0 dangling;
+  release-tags 68 rows, 78 tags, all annotated, 0 failing. The READMEs and the CHANGELOG lines ship
+  with each package's next release; the specs, in no package.
 
 ### Step 9 — The retrospect
 

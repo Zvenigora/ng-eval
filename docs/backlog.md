@@ -922,7 +922,10 @@ it meets this.
 [§ 1.3](eval-rules/plan.md#13-mechanism-questions-measured) pins, on the `eval-core` 0.16.0 bundle
 `71936aeb…7f051264`, in both runs. The times are single runs in one process, not timings under
 [SR28](standing-rules.md#sr28); the claim is that they are unbounded, not how long they take. The
-50 s figure is unpinned. No row pins it.
+50 s figure is unpinned. No row pins a time; since the
+[Phase 20 plan](documentation/phase-20-plan.md)'s step 8 a row of `eval-rules`'
+`evaluate-rule.spec.ts` and one of `eval-template`'s `render-template.spec.ts` pin that the time
+grows with the text.
 
 **What is published.** `SECURITY.md` says the budget counts loop iterations, not time or depth, and
 that neither a host function's time nor a built-in's is counted, with this regular expression as
@@ -1065,7 +1068,10 @@ run completes: ten rows over nine outside built-ins (`test`, `exec`, `replace` a
 array iterator's `next`), three callers (`push`, `Map#set` and `Object.freeze` handed to
 `forEach`), and two host functions (`Reflect.set`, `Atomics.store`); the rest are measured only
 in the logs. Probe S45 turns the first group red, S47 the second, and S46 the `Atomics` row; the
-`Reflect.set` row is red only under broad probes, S10, S30 and S31, none aimed at it.
+`Reflect.set` row is red only under broad probes, S10, S30 and S31, none aimed at it. Since the
+[Phase 20 plan](documentation/phase-20-plan.md)'s step 8 `eval-signals`' `eval-signal.spec.ts` pins
+a route of each kind its README names, and `eval-forms`' specs a method the host wrote, for each
+adapter.
 
 Reported by step 4's seventh review and not measured here: `push` handed to `findLastIndex`, a
 `Set`'s `forEach` or a typed array's `forEach`; `replaceAll` resetting a global regex's

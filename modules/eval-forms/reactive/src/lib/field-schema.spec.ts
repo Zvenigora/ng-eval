@@ -372,6 +372,24 @@ describe('bindFieldProperties', () => {
       expect(received).not.toBeInstanceOf(SignalContextWriteError);
     });
 
+    it('should not ask about a write a method the host wrote makes in a control\'s value (A64)', () => {
+      // "When a rule fails" says only the rule's own writes and calls are asked
+      // about, and names such a method (Phase 20 step 8).
+      const address = new FormControl<Record<string, unknown>>({
+        city: 'Rome',
+        move(this: Record<string, unknown>, to: string): string { this['city'] = to; return to; },
+      });
+
+      const bound = bindFields(
+        [{ name: 'country', text: 'address.move("Oslo")' }],
+        group({ country: new FormControl('CA'), address }),
+        { injector }
+      );
+
+      expect(bound['country'].text?.()).toBe('Oslo');
+      expect(address.value?.['city']).toBe('Oslo');
+    });
+
     it('should let a blocklisted name a primitive keeps readable reach the context and throw', () => {
       // The contrast to the row above (A67): on a string, number or boolean
       // receiver `eval-core` lets `toString` and five other names through to

@@ -1476,3 +1476,21 @@ describe('evaluateInit', () => {
     );
   });
 });
+
+describe('evaluateRule: what does not bound a run', () => {
+  // The README's Limits say so (Phase 20 step 8). Eight more characters multiply the work by about
+  // 256. The short text's time is the least of five, so a pause during one run does not count.
+  it('takes time exponential in the length of a text that /^(a+)+$/ backtracks over: nothing bounds it (A62)', () => {
+    const rule = calcRule('/^(a+)+$/.test(text)');
+    const timeOf = (length: number): number => {
+      const text = 'a'.repeat(length) + '!';
+      const start = performance.now();
+      const result = evaluateRule(rule, { facts: { text } });
+      const time = performance.now() - start;
+      expect(result.calc).toEqual({ x: false });
+      return time;
+    };
+    const short = Math.min(...[1, 2, 3, 4, 5].map(() => timeOf(15)));
+    expect(timeOf(23)).toBeGreaterThan(8 * short);
+  });
+});

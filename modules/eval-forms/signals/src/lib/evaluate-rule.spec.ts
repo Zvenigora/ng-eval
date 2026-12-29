@@ -260,4 +260,17 @@ describe('applyErrorPolicy over evaluateRule', () => {
     expect(handler.mock.calls[0][0]).toEqual(
       new Error('Access to dangerous property "constructor" is blocked for security reasons'));
   });
+
+  it('should not ask about a write a method the host wrote makes in the model (A64)', () => {
+    // "When a rule fails" says only the rule's own writes and calls are asked
+    // about, and names such a method (Phase 20 step 8).
+    const address = {
+      city: 'Rome',
+      move(to: string): string { this.city = to; return to; },
+    };
+    const context = createModelSource(signal<Record<string, unknown>>({ address })).createRuleContext();
+
+    expect(runUnderPolicy(context, 'address.move("Oslo")')).toBe('Oslo');
+    expect(address.city).toBe('Oslo');
+  });
 });

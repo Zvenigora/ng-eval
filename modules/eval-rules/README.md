@@ -10,6 +10,48 @@ for a rule's calculation that is an `await`, and for the host to commit. A secon
 The [demo site](https://zvenigora.github.io/ng-eval/) runs examples from this README in the browser,
 each page with a link to the section it comes from.
 
+The [guide](https://github.com/zvenigora/ng-eval/blob/master/guide/README.md)
+starts from a task, such as choosing a package or using two together.
+
+**Contents**, from one rule to a set of them that an engine runs:
+
+- **The package**
+  - [Install](#install)
+  - [Sibling packages](#sibling-packages)
+  - [Security](#security)
+  - [Limits](#limits), at the end of the file
+- **One rule**
+  - [Quick start](#quick-start)
+  - [The rule format](#the-rule-format)
+  - [Compilation — `compileRule`](#compilation--compilerule)
+  - [Problem codes](#problem-codes)
+  - [Evaluation — `evaluateRule` and `evaluateInit`](#evaluation--evaluaterule-and-evaluateinit)
+    - [The result](#the-result)
+    - [The trace](#the-trace)
+  - [Testing — `runRuleTest`](#testing--runruletest)
+  - [Caching — `RuleRegistry`](#caching--ruleregistry)
+- **An engine**
+  - [The engine — `createRuleEngine`](#the-engine--createruleengine)
+    - [Loading — `load`](#loading--load)
+    - [Events — `emit`](#events--emit)
+    - [Workflows](#workflows)
+    - [The queue and the loop guard](#the-queue-and-the-loop-guard)
+    - [Conflicts](#conflicts)
+    - [Failures](#failures)
+    - [Initialization — `init`](#initialization--init)
+    - [The report](#the-report)
+  - [The async engine — `createAsyncRuleEngine`](#the-async-engine--createasyncruleengine)
+    - [An `await` in a calculation](#an-await-in-a-calculation)
+    - [What an event waits for](#what-an-event-waits-for)
+    - [The queue and the promise](#the-queue-and-the-promise)
+    - [What an event causes](#what-an-event-causes)
+    - [Cancellation](#cancellation)
+    - [Without an engine — `evaluateRuleAsync`](#without-an-engine--evaluateruleasync)
+- **`/signals`**
+  - [Signals — `createSignalRuleEngine`](#signals--createsignalruleengine)
+    - [Changes — `valueChanged`](#changes--valuechanged)
+    - [The end of the watch — `destroy`](#the-end-of-the-watch--destroy)
+
 ## Install
 
 ```sh
@@ -262,9 +304,8 @@ not; an inactive rule runs nothing else and checks nothing else. `evaluateRule` 
 active rule with a calculation that is an `await`, which
 [`evaluateRuleAsync`](#without-an-engine--evaluateruleasync) runs. A function a field gives, such as
 an arrow among the calculations, runs later against the facts alone: called after the run, its
-`calc`, `event`, `run` and declared functions name the facts' own
-([E10](https://github.com/zvenigora/ng-eval/blob/master/docs/backlog.md#e10)); [Limits](#limits)
-says which names the run binds.
+`calc`, `event`, `run` and declared functions name the facts' own; [Limits](#limits) says which names
+the run binds.
 
 `compileRule` is told of a function by name, in its `functions` option, and each run's `functions`
 gives its implementation:
@@ -1193,8 +1234,7 @@ component, or until `engine.destroy()` is called. From then on it looks no more,
 - **Time and memory are not bounded.** `eval-core`'s iteration budget bounds the `for` loops of
   one walk, and a run can have many: each field is one. Nothing bounds a regular expression's
   backtracking or an allocation: `/^(a+)+$/.test(text)` can take time exponential in the length of
-  `text`
-  ([A62](https://github.com/zvenigora/ng-eval/blob/master/docs/backlog.md#a62)).
+  `text`.
 - **A copy a built-in makes is not the rule's.** The run takes as a field's own the array and
   object literals its expression wrote, and a spread into one, and not a copy a built-in makes or a
   value an earlier field gave: `list.slice().sort()` and, in a later field, `calc.list.push(4)`
@@ -1226,8 +1266,7 @@ component, or until `engine.destroy()` is called. From then on it looks no more,
   define.
 - **An effect item is one call** of a declared effect, with `statements` on as with it off.
 - **An Angular build is required.** `eval-core`, which a run evaluates on, is an Angular library,
-  and this release promises nothing about plain Node
-  ([A63](https://github.com/zvenigora/ng-eval/blob/master/docs/backlog.md#a63)).
+  and this release promises nothing about plain Node.
 - **A `version` is the caller's promise.** `registry.compile` reuses the entry stored with the same
   `version` without comparing the text.
 - **`emit` runs a top-level rule only by its triggers.** A top-level rule with no `triggers` never
@@ -1261,8 +1300,7 @@ component, or until `engine.destroy()` is called. From then on it looks no more,
 - **An effect's arguments reach the sink as the run recorded them.** Each is handed by reference, in
   a frozen array: an object among them is the object the rule passed, a fact's included, and a
   function among them that the rule made, called by the sink after the run, names the facts' own
-  `calc`, `event`, `run` and declared functions
-  ([E10](https://github.com/zvenigora/ng-eval/blob/master/docs/backlog.md#e10)).
+  `calc`, `event`, `run` and declared functions.
 - **`maxDepth` bounds a chain, and not how many events one `emit` runs.** When each event emits two
   more, one `emit` runs `2 ** maxDepth - 1` events, and the loop guard refuses `2 ** maxDepth`: at
   the default, 65,535 and 65,536.

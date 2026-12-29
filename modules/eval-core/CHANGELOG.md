@@ -12,6 +12,10 @@ Versions 0.1.104–0.1.107 are on npm without entries here.
 
 ## [Unreleased]
 
+### Changed
+- **Documentation: the README links the [guide](../../guide/README.md).** The guide starts from a
+  task and states no contract: the README stays the reference. No code changes.
+
 ---
 
 ## [0.16.5] - 2026-12-25
