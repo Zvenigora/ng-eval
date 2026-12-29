@@ -162,6 +162,12 @@ const nested = service.compileAsync('({ sum: promiseFunc(one, two) })');
 await service.simpleCallAsync(nested, context); // { sum: 3 }
 ```
 
+### A refused write — `BlockedWriteError`
+
+When evaluation refuses the target of an assignment or an update because its name is on the prototype-pollution blocklist, which [`SECURITY.md`](https://github.com/zvenigora/ng-eval/blob/master/SECURITY.md) lists, it throws a `BlockedWriteError`: for `o.constructor = 1`, `o[key] += 1` where `key` is `'constructor'`, or `constructor++`. The refused assignment or update writes nothing. The error is an `Error`, and its `key` is the refused name. A refused read of such a name, `o.constructor`, throws a plain `Error` with the same message, so `error instanceof BlockedWriteError` tells the two refusals apart.
+
+Under `caseInsensitive` it is also thrown for a target that is a bare spelling of `this`, `THIS = 1`. It does not cover every write the evaluator refuses: a parameter or a variable declared with a blocklisted name, an object literal's key, and a write to a `const` are among those that throw a plain `Error`.
+
 ### Discovery — `DiscoveryService`
 
 Finds every node of a given type in an expression.

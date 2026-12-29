@@ -71,7 +71,7 @@ export const assignmentExpressionVisitor = (node: AssignmentExpression, st: Eval
   } else if (plain) {
     [targetObject, targetKey, targetFromContext] = resolveMemberTarget(target, st, callback);
   } else {
-    const [object, , value, fromContext, key] = evaluateMember(target, st, callback);
+    const [object, , value, fromContext, key] = evaluateMember(target, st, callback, true);
     targetObject = object;
     targetKey = key;
     targetFromContext = fromContext === true;

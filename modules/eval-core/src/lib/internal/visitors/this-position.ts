@@ -1,4 +1,5 @@
 import { AnyNode } from 'acorn';
+import { BlockedWriteError } from '../classes/common/blocked-write-error';
 import { unwrapParentheses } from './utils';
 
 /**
@@ -56,10 +57,15 @@ export const isThisPositional = (node: AnyNode): boolean => positionalNodes.has(
 /**
  * Refuses a `this` that is not a member's object: as a value, an argument, an
  * operand, `typeof`'s operand included, or anything else that is not the
- * object of a member access.
+ * object of a member access. An identifier that is an assignment's or an
+ * update's target, `THIS = 1` under `caseInsensitive`, is refused with a
+ * `BlockedWriteError`, as a blocklisted name there is.
  */
-export const refuseThisValue = (node: AnyNode): void => {
+export const refuseThisValue = (node: AnyNode, target = false): void => {
   if (!isThisPositional(node)) {
-    throw new Error('Access to "this" outside a member access is blocked for security reasons');
+    const message = 'Access to "this" outside a member access is blocked for security reasons';
+    throw target && node.type === 'Identifier'
+      ? new BlockedWriteError(message, node.name)
+      : new Error(message);
   }
 };

@@ -4,7 +4,7 @@ import { beforeVisitor } from './before-visitor';
 import { pushVisitorResult, popVisitorResult } from './visitor-result';
 import { EvalScope, EvalState } from '../classes/eval';
 import { afterVisitor } from './after-visitor';
-import { safeGetProperty, safeSetProperty, isDangerousProperty, isDangerousPrimitiveProperty, toPropertyKey } from './prototype-pollution-guard';
+import { dangerousPropertyError, safeGetProperty, safeSetProperty, isDangerousProperty, isDangerousPrimitiveProperty, toPropertyKey } from './prototype-pollution-guard';
 import { Registry } from '../classes/common';
 import { equalIgnoreCase } from './utils';
 import { getCachedCaseInsensitiveProperty } from './property-lookup-cache';
@@ -72,7 +72,17 @@ export const memberExpressionVisitor = (node: MemberExpression, st: EvalState, c
   afterVisitor(node, st);
 }
 
-export const evaluateMember = (node: MemberExpression, st: EvalState, callback: walk.WalkerCallback<EvalState>) => {
+/**
+ * A member access's object, key and value, evaluated once: the member
+ * visitor's read, a call's or a tag's callee, and the read a compound
+ * assignment or an update makes of its target. Those two pass `target`, so that
+ * a key refused here for its name is refused with a `BlockedWriteError`. It
+ * decides the class, not what is refused: on `null`, `nul.constructor += 1` is
+ * not refused here without `caseInsensitive`, and fails at its write. It names
+ * this member's key alone: the object, and a computed key's own expression, are
+ * walked as reads.
+ */
+export const evaluateMember = (node: MemberExpression, st: EvalState, callback: walk.WalkerCallback<EvalState>, target = false) => {
 
   // Get the object. A `this` is evaluated only here, as a member's object, so
   // it is marked before it is visited (`this-position.ts`).
@@ -104,7 +114,7 @@ export const evaluateMember = (node: MemberExpression, st: EvalState, callback: 
     // blocklisted key the lookup matched. Up to 0.10.x neither was checked,
     // and `this.constructor` over a plain object was `Object`.
     if (isDangerousProperty(key)) {
-      throw new Error(`Access to dangerous property "${String(key)}" is blocked for security reasons`);
+      throw dangerousPropertyError(key, target);
     }
 
     // For context objects, preserve case-insensitive behavior. A key no source
@@ -115,7 +125,7 @@ export const evaluateMember = (node: MemberExpression, st: EvalState, callback: 
     if (st.options?.caseInsensitive && typeof key === 'string') {
       contextKey = st.context.getKey(key) ?? key;
       if (isDangerousProperty(contextKey)) {
-        throw new Error(`Access to dangerous property "${String(contextKey)}" is blocked for security reasons`);
+        throw dangerousPropertyError(contextKey, target);
       }
     }
     const value = st.context.get(contextKey);
@@ -148,7 +158,7 @@ export const evaluateMember = (node: MemberExpression, st: EvalState, callback: 
     // A global scope reads its object as the context does, with a bare
     // property access, so a blocklisted key is refused here as it is above.
     if (isDangerousProperty(key)) {
-      throw new Error(`Access to dangerous property "${String(key)}" is blocked for security reasons`);
+      throw dangerousPropertyError(key, target);
     }
 
     // For scope objects, preserve original behavior (no getKey method)
@@ -196,7 +206,7 @@ export const evaluateMember = (node: MemberExpression, st: EvalState, callback: 
       // A primitive is checked by exact key: it is never case-corrected below,
       // so a variant such as `s.CONSTRUCTOR` reads as a missing property
       if (isPrimitive ? isDangerousPrimitiveProperty(key) : isDangerousProperty(key)) {
-        throw new Error(`Access to dangerous property "${key}" is blocked for security reasons`);
+        throw dangerousPropertyError(key, target);
       }
       
       // Try case-insensitive lookup on own properties first
@@ -245,7 +255,7 @@ export const evaluateMember = (node: MemberExpression, st: EvalState, callback: 
         
         // Check if the found key is dangerous (but only for non-primitives)
         if (!isPrimitive && foundKey && isDangerousProperty(foundKey)) {
-          throw new Error(`Access to dangerous property "${foundKey}" is blocked for security reasons`);
+          throw dangerousPropertyError(foundKey, target);
         }
       }
       
@@ -256,7 +266,7 @@ export const evaluateMember = (node: MemberExpression, st: EvalState, callback: 
         value = foundKey ? obj[foundKey] : obj[key];
       } else {
         // For objects, use safe property access
-        value = foundKey ? obj[foundKey] : safeGetProperty(object, key);
+        value = foundKey ? obj[foundKey] : safeGetProperty(object, key, target);
       }
 
       if (foundKey) {
@@ -267,11 +277,11 @@ export const evaluateMember = (node: MemberExpression, st: EvalState, callback: 
       // primitive gets a direct read, after the primitive subset's check
       if (isPrimitive) {
         if (isDangerousPrimitiveProperty(key)) {
-          throw new Error(`Access to dangerous property "${String(key)}" is blocked for security reasons`);
+          throw dangerousPropertyError(key, target);
         }
         value = (object as Record<PropertyKey, unknown>)[key];
       } else {
-        value = safeGetProperty(object, key);
+        value = safeGetProperty(object, key, target);
       }
     }
 
@@ -343,7 +353,7 @@ export const resolveMemberTarget = (node: MemberExpression, st: EvalState, callb
   if (object === st.context) {
     // As the read path's context branch, without its `get`.
     if (isDangerousProperty(key)) {
-      throw new Error(`Access to dangerous property "${String(key)}" is blocked for security reasons`);
+      throw dangerousPropertyError(key, true);
     }
 
     // A key no source holds is kept as written, as above.
@@ -351,13 +361,13 @@ export const resolveMemberTarget = (node: MemberExpression, st: EvalState, callb
     if (st.options?.caseInsensitive && typeof key === 'string') {
       contextKey = st.context.getKey(key) ?? key;
       if (isDangerousProperty(contextKey)) {
-        throw new Error(`Access to dangerous property "${String(contextKey)}" is blocked for security reasons`);
+        throw dangerousPropertyError(contextKey, true);
       }
     }
     return [st.context.getThis(contextKey) ?? object, contextKey, true];
   } else if (object instanceof EvalScope) {
     if (isDangerousProperty(key)) {
-      throw new Error(`Access to dangerous property "${String(key)}" is blocked for security reasons`);
+      throw dangerousPropertyError(key, true);
     }
     return [object, key, false];
   }
@@ -365,7 +375,7 @@ export const resolveMemberTarget = (node: MemberExpression, st: EvalState, callb
   const isPrimitive = (typeof object === 'string' || typeof object === 'number' || typeof object === 'boolean');
 
   if (isPrimitive ? isDangerousPrimitiveProperty(key) : isDangerousProperty(key)) {
-    throw new Error(`Access to dangerous property "${String(key)}" is blocked for security reasons`);
+    throw dangerousPropertyError(key, true);
   }
 
   if (st.options?.caseInsensitive && typeof key === 'string' && object && typeof object === 'object') {
@@ -392,7 +402,7 @@ export const resolveMemberTarget = (node: MemberExpression, st: EvalState, callb
     }
 
     if (foundKey && isDangerousProperty(foundKey)) {
-      throw new Error(`Access to dangerous property "${foundKey}" is blocked for security reasons`);
+      throw dangerousPropertyError(foundKey, true);
     }
     return [object, foundKey || key, false];
   }

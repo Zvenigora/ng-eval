@@ -51,7 +51,7 @@ export const updateExpressionVisitor = (node: UpdateExpression, st: EvalState, c
     pushVisitorResult(node, st, node.prefix ? updated : old);
   } else if (target.type === 'MemberExpression') {
     // The write reaches the key the lookup matched (`docs/backlog.md` A44).
-    const [object, , value, fromContext, property] = evaluateMember(target, st, callback);
+    const [object, , value, fromContext, property] = evaluateMember(target, st, callback, true);
     // As in the identifier branch: one native conversion, before the write.
     let updated = value as number;
     const old = node.operator === '++' ? updated++ : updated--;

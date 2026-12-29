@@ -12,6 +12,17 @@ Versions 0.1.104–0.1.107 are on npm without entries here.
 
 ## [Unreleased]
 
+### Added
+- **`BlockedWriteError`, for a write refused by its name.** When evaluation refuses the target of an
+  assignment or an update because its name is on the prototype-pollution blocklist, as for
+  `o.constructor = 1` or `constructor++`, the error is now a `BlockedWriteError`, whose `key` is the
+  refused name. Under `caseInsensitive` so is the refusal of a bare spelling of `this`, `THIS = 1`.
+  Up to 0.16.5 each was a plain `Error`. The class extends `Error` and the message is the same; its
+  `name` is `BlockedWriteError`, so code that prints or compares `name` sees the new one. A refused
+  read of such a name, `o.constructor`, is still a plain `Error`. `eval-signals` 0.9.0 and
+  `eval-forms` 0.10.0 do not match the class, and route it as they did the plain `Error`. The first
+  of the changes for [A67](../../docs/backlog.md#a67).
+
 ### Changed
 - **Documentation: the README links the [guide](../../guide/README.md).** The guide starts from a
   task and states no contract: the README stays the reference. No code changes.

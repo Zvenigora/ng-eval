@@ -5,7 +5,7 @@ import { EvalState } from '../classes/eval';
 import { readWithKey } from '../classes/eval/eval-context';
 import { afterVisitor } from './after-visitor';
 import { equalIgnoreCase } from './utils';
-import { isDangerousProperty, mayMatchDangerousProperty } from './prototype-pollution-guard';
+import { dangerousPropertyError, isDangerousProperty, mayMatchDangerousProperty } from './prototype-pollution-guard';
 import { refuseThisValue } from './this-position';
 import { literals } from './literal-names';
 
@@ -74,10 +74,13 @@ const emitRead = (
  * of them. Every kind of context is refused alike, including those - a
  * `Registry`, a signal context's source - that hold such a name only as a key
  * of their own.
+ *
+ * `target` says the identifier is an assignment's or an update's target, whose
+ * refusal is a `BlockedWriteError`, here and in {@link refuseDangerousMatch}.
  */
-const refuseDangerousName = (node: Identifier) => {
+const refuseDangerousName = (node: Identifier, target = false) => {
   if (isDangerousProperty(node.name)) {
-    throw new Error(`Access to dangerous property "${node.name}" is blocked for security reasons`);
+    throw dangerousPropertyError(node.name, target);
   }
 }
 
@@ -92,13 +95,13 @@ const refuseDangerousName = (node: Identifier) => {
  * resolution for nothing: the performance spec's read-emission guard asserts
  * that, with no read hook, the context's keys are not searched for its spelling.
  */
-const refuseDangerousMatch = (node: Identifier, st: EvalState) => {
+const refuseDangerousMatch = (node: Identifier, st: EvalState, target = false) => {
   if (!st.context || !mayMatchDangerousProperty(node.name)) {
     return;
   }
   const matched = st.context.getKey(node.name);
   if (isDangerousProperty(matched)) {
-    throw new Error(`Access to dangerous property "${String(matched)}" is blocked for security reasons`);
+    throw dangerousPropertyError(matched, target);
   }
 }
 
@@ -146,18 +149,21 @@ const readName = (node: Identifier, st: EvalState): unknown => {
  * operator's and an update's (`docs/a45/plan.md` D8, D11). Without it,
  * `constructor = 1` would write an own `constructor` onto the context, as
  * `constructor++` did up to 0.13.3.
+ *
+ * Each refusal here is a `BlockedWriteError`, which the visitors' own checks of
+ * a name that is read are not.
  */
 export const refuseIdentifierTarget = (node: Identifier, st: EvalState): void => {
-  refuseDangerousName(node);
+  refuseDangerousName(node, true);
 
   const caseInsensitive = !!st.options?.caseInsensitive;
 
   if (caseInsensitive ? !!equalIgnoreCase(node.name, 'this') : node.name === 'this') {
-    refuseThisValue(node);
+    refuseThisValue(node, true);
   }
 
   if (caseInsensitive) {
-    refuseDangerousMatch(node, st);
+    refuseDangerousMatch(node, st, true);
   }
 }
 

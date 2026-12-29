@@ -13,6 +13,7 @@
 // {@link safeSetProperty} - so the import cycle the barrels already carry
 // (`eval-scope.ts` imports the visitors barrel) is not deepened into an
 // initialisation order.
+import { BlockedWriteError } from '../classes/common/blocked-write-error';
 import { Registry } from '../classes/common/registry';
 import { EvalContext } from '../classes/eval/eval-context';
 import { EvalScope } from '../classes/eval/eval-scope';
@@ -140,6 +141,20 @@ export const isDangerousPrimitiveProperty = (key: unknown): boolean => {
     return DANGEROUS_PRIMITIVE_PROPERTY_NAMES.has(key);
   }
   return false;
+};
+
+/**
+ * The error for a name on the blocklist, with one message for every access. At
+ * an assignment's or an update's target it is a `BlockedWriteError`, so that a
+ * consumer can tell a refused write from a refused read, which is a plain
+ * `Error` (`docs/backlog.md` A67).
+ * @param key The blocklisted name
+ * @param target Whether the access is an assignment's or an update's target
+ * @returns The error, for the caller to throw
+ */
+export const dangerousPropertyError = (key: unknown, target: boolean): Error => {
+  const message = `Access to dangerous property "${String(key)}" is blocked for security reasons`;
+  return target ? new BlockedWriteError(message, String(key)) : new Error(message);
 };
 
 /**
@@ -390,15 +405,17 @@ export const safeSetProperty = (target: unknown, key: unknown, value: unknown): 
  * A getter's or a proxy trap's throw propagates, as in JavaScript.
  * @param target The target object
  * @param key The property key
+ * @param isTarget Whether the read is a compound assignment's or an update's
+ *   read of its target, whose refusal is a `BlockedWriteError`
  * @returns The property value, or undefined for a target that is not an object
  */
-export const safeGetProperty = (target: unknown, key: unknown): unknown => {
+export const safeGetProperty = (target: unknown, key: unknown, isTarget = false): unknown => {
   if (!target || (typeof target !== 'object' && typeof target !== 'function')) {
     return undefined;
   }
 
   if (isDangerousProperty(key)) {
-    throw new Error(`Access to dangerous property "${String(key)}" is blocked for security reasons`);
+    throw dangerousPropertyError(key, isTarget);
   }
 
   // Convert key to PropertyKey for safe operations

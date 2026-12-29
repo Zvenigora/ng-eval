@@ -484,7 +484,7 @@ describe('renderTemplate: what a macro can write, under each value of contextRea
     for (const contextReadOnly of [true, false]) {
       const o = { k: 1 };
       expect(render('{{ o.constructor = 1 }}', { o }, THROW, { contextReadOnly })).toBe(
-        'THREW Error: Access to dangerous property "constructor" is blocked for security reasons'
+        'THREW BlockedWriteError: Access to dangerous property "constructor" is blocked for security reasons'
       );
       expect(Object.keys(o)).toEqual(['k']);
       expect(o.constructor).toBe(Object);
