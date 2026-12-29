@@ -1,6 +1,6 @@
 {
   "name": "@zvenigora/ng-eval-forms",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "description": "Angular form field properties from ng-eval expressions",
   "repository": {
     "type": "git",
@@ -20,7 +20,7 @@
     "rxjs": "^7.8.0",
     "acorn-walk": "^8.3.0",
     "@zvenigora/ng-eval-core": ">=0.16.6 <0.17.0",
-    "@zvenigora/ng-eval-signals": ">=0.9.0 <0.10.0",
+    "@zvenigora/ng-eval-signals": ">=0.10.0 <0.11.0",
     "@zvenigora/ng-eval-template": ">=0.1.0 <0.2.0"
   },
   "publishConfig": {

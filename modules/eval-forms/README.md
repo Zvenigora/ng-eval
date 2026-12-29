@@ -70,7 +70,7 @@ npm install @zvenigora/ng-eval-forms @zvenigora/ng-eval-signals @zvenigora/ng-ev
 
 Peer dependencies: `@angular/core >=19.0.0`, `@angular/forms >=19.0.0`, `rxjs ^7.8.0`,
 `acorn-walk ^8.3.0`, `@zvenigora/ng-eval-core >=0.16.6 <0.17.0`,
-`@zvenigora/ng-eval-signals >=0.9.0 <0.10.0` and `@zvenigora/ng-eval-template >=0.1.0 <0.2.0`.
+`@zvenigora/ng-eval-signals >=0.10.0 <0.11.0` and `@zvenigora/ng-eval-template >=0.1.0 <0.2.0`.
 [Versions](#versions) gives the manifest, the reasons for its Angular, `eval-core`, `eval-signals`,
 `eval-template` and `acorn-walk` entries, and why it cannot say that `/signals` requires
 Angular 22.
@@ -146,7 +146,7 @@ set of ranges covering both adapters:
   "rxjs": "^7.8.0",
   "acorn-walk": "^8.3.0",
   "@zvenigora/ng-eval-core": ">=0.16.6 <0.17.0",
-  "@zvenigora/ng-eval-signals": ">=0.9.0 <0.10.0",
+  "@zvenigora/ng-eval-signals": ">=0.10.0 <0.11.0",
   "@zvenigora/ng-eval-template": ">=0.1.0 <0.2.0"
 }
 ```
@@ -159,22 +159,25 @@ diagnostic for an entry point they do not import. An older consumer importing `/
 anything this library declares.
 
 **The `eval-core` floor is 0.16.6, for its `BlockedWriteError`,** which this package matches and no
-earlier one exports: see [When a rule fails](#when-a-rule-fails). In 0.10.0 the floor was 0.16.2,
-`eval-template`'s own: `eval-template` 0.1.0 requires `eval-core` 0.16.2 or later. In 0.9.0 it was
-0.16.0, for that release of `eval-core`, in which a member read lets a getter's throw reach a rule's
-error policy: at `/reactive` a `text` rule `user.t`, over an inherited getter `t` that throws,
-throws under `'throw'` and hands a function policy its error, where it rendered `''` under every
-policy. The `eval-signals` floor is 0.9.0 for the same release, and that reason is transitive: every
-earlier `eval-signals` requires `eval-core` below 0.16.0, so none can be installed beside it. In
+earlier one exports: see [When a rule fails](#when-a-rule-fails). **The `eval-signals` floor is
+0.10.0, for the same error at `/reactive`**: a field's `visible`, `text`, `class` and `style` are
+signals `eval-signals` makes, and 0.10.0 is its first release that throws that error whatever the
+policy. In this package's 0.10.0 the `eval-core` floor was 0.16.2, `eval-template`'s own:
+`eval-template` 0.1.0 requires `eval-core` 0.16.2 or later. In 0.9.0 it was 0.16.0, for that release
+of `eval-core`, in which a member read lets a getter's throw reach a rule's error policy: at
+`/reactive` a `text` rule `user.t`, over an inherited getter `t` that throws, throws under `'throw'`
+and hands a function policy its error, where it rendered `''` under every policy. In both the
+`eval-signals` floor was 0.9.0, for that same release, 0.16.0, and that reason was transitive: every
+earlier `eval-signals` requires `eval-core` below 0.16.0, so none could be installed beside it. In
 0.8.0 the floors were 0.15.0 and 0.8.0, for that release's `findUnsupportedStatement`, which
 `guardIdentifiers` asks for a statement `eval-core` does not evaluate anywhere in a rule, and which
 no earlier one exports. From 0.7.0 to 0.7.1 the floors were 0.14.0 and 0.7.0, for the release that
 evaluates an assignment's target as JavaScript does: a case-sensitive rule that only assigns to a
 key no longer reads it, so it is not recomputed when that key changes. From 0.6.0 to 0.6.1 they were
 0.13.0 and 0.6.0, for the release that closed a route by which a rule reached its evaluation context
-through `this`. Before 0.6.0 they were 0.12.0 and 0.5.1 — the first set directly by `/signals`'
-`colonIdentifiers` option, which 0.11 would have ignored, and the second transitively, as now.
-`eval-core` 0.16.0 and `eval-signals` 0.9.0 keep what each of these releases brought.
+through `this`. In 0.5.0 they were 0.12.0 and 0.5.1 — the first set directly by `/signals`'
+`colonIdentifiers` option, which 0.11 would have ignored, and the second transitively, as in 0.9.0.
+`eval-core` 0.16.6 and `eval-signals` 0.10.0 keep what each of these releases brought.
 
 **`eval-template` is a required peer, for the `template` property**: `/reactive` compiles and
 renders a field's template with it, and `/signals` a template rule's. Its range stops below

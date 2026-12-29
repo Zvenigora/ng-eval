@@ -4693,13 +4693,13 @@ array held in a name, and "hands a read hook and a write policy the converted ke
 <a id="a67"></a>
 ## A67 — A blocklisted name's write is routed through `onError`, so `'undefined'` renders a blank
 
-**Package** core, signals, forms · **Kind** fix · **Status** **Retired — fixed 2026-12-29** by
-ma67b, the last fix commit of its backlog batch: `eval-signals` and `eval-forms` throw `eval-core`'s
-`BlockedWriteError` under every error policy, for `eval-signals` 0.10.0 and `eval-forms` 0.11.0. Its
-first commit, ma67a (471601f), gave the refusal that class, released in `eval-core` 0.16.6,
-published 2026-12-29, tagged at bb71d8a. Opened 2026-11-25 by [A64](backlog.md#a64)'s first commit,
-from its sweep; the backlog batch chosen at the Phase 20 plan's boundary
-([SR48](standing-rules.md#sr48))
+**Package** core, signals, forms · **Kind** fix · **Status** **Retired — fixed 2026-12-29** by ma67b
+(e57ccc7), the last fix commit of its backlog batch: `eval-signals` and `eval-forms` throw
+`eval-core`'s `BlockedWriteError` under every error policy; released in `eval-signals` 0.10.0 and
+`eval-forms` 0.11.0, pending publish. Its first commit, ma67a (471601f), gave the refusal that
+class, released in `eval-core` 0.16.6, published 2026-12-29, tagged at bb71d8a. Opened 2026-11-25 by
+[A64](backlog.md#a64)'s first commit, from its sweep; the backlog batch chosen at the Phase 20
+plan's boundary ([SR48](standing-rules.md#sr48))
 
 As opened: `eval-core` refuses an assignment or update of a name on its blocklist of dangerous names
 (`prototype` and `Object.prototype`'s twelve own names) with its own `Error`, before a
@@ -4752,7 +4752,7 @@ rise to the version that exports the class. In order:
    the class's name.
 2. mc166a (bb71d8a), the release of `eval-core` 0.16.6 with it, published 2026-12-29, before the
    adapters' commit, since the workspace lint reads each peer range against the workspace version.
-3. ma67b, the adapters: the four places that match `SignalContextWriteError`, in
+3. ma67b (e57ccc7), the adapters: the four places that match `SignalContextWriteError`, in
    `eval-signal.ts`, `eval-signal-async.ts`, `eval-forms`' `error-policy.ts` and `/reactive`'s
    `field-template.ts`, match this class too, and throw it as `eval-core` threw it, so it carries no
    expression. `/signals` takes it from `applyErrorPolicy`. The rows above that read a blank
@@ -4760,7 +4760,8 @@ rise to the version that exports the class. In order:
    the policy. The two `caseInsensitive` rows of `eval-signals`, `THIS = 1` and `o.CONSTRUCTOR = 1`,
    checked the message and that the error is not a `SignalContextWriteError`, which stayed true;
    they check the class now.
-4. The release of `eval-signals` and `eval-forms` with it.
+4. mr067a2, the release of `eval-signals` 0.10.0 and `eval-forms` 0.11.0 with it, in one commit
+   ([SR42](standing-rules.md#sr42)), pending publish.
 
 The alternatives put, each measured on built bundles before the choice:
 

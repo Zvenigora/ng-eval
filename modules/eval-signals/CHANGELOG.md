@@ -8,6 +8,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+---
+
+## [0.10.0] - 2026-12-29
+
+**An assignment refused because its target's name is on `eval-core`'s blocklist throws under every
+`onError`, and the `eval-core` floor is 0.16.6.** A minor that changes behaviour
+([A67](../../docs/backlog-retired.md#a67)): the read throws that refusal, where `onError` handled
+it. No declaration or member in 0.9.0's `.d.ts` changes but for documentation comments. `eval-forms`
+0.11.0 releases with it, since `eval-forms` 0.10.0's range stops below this version.
+
 ### Changed
 - **An assignment refused by its target's name throws under every `onError`.** Where `eval-core`
   refuses an assignment or an update because its target's name is on its blocklist of dangerous
@@ -28,7 +38,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   says the context is asked only at the expression's own writes and calls, and lists a built-in
   outside `eval-core`'s table, such as `getOrInsert` on a `Map` or a `WeakMap`, among the
   known routes, none of them asked about. The context's JSDoc says the same.
-  [A64](../../docs/backlog.md#a64). No code changes.
+  [A64](../../docs/backlog.md#a64).
 - **Documentation: not every refused write is a `SignalContextWriteError`.** The README and the
   JSDoc of `SignalContextWriteError`, `createSignalContext` and `createEvalSignal` said an
   assignment throws it. `eval-core` may refuse a write itself first, with its own error; each now
@@ -38,11 +48,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   it is new, and `SignalContextWriteError.kind`'s JSDoc said `'member'` covers anything got back
   from a call. What the expression made itself stays its own when a call hands it back:
   `(() => ({}))().x = 1` writes, as it has since 0.3.0. Both now say so.
-  [A64](../../docs/backlog.md#a64). No code changes.
+  [A64](../../docs/backlog.md#a64).
 
 ### Documentation
 - **The README links the [guide](../../guide/README.md), and no longer links the backlog or a
   plan.** The guide starts from a task and states no contract: the README stays the reference.
+- **The README links the [demo site](https://zvenigora.github.io/ng-eval/)**, which runs examples of
+  this package in the browser.
 
 ---
 

@@ -18,12 +18,15 @@ tree, byte for byte, and its `.d.ts` adds the class and its export to 0.16.5's a
 mc166a's code review found nothing that stopped the commit and two Minors, both kept: 0.16.6 is the
 first 0.16.x patch whose CHANGELOG has an "Added" section, by the maintainer's choice of the
 version; and SECURITY.md's paragraph on the class does not name the refusal of a bare spelling of
-`this` under `caseInsensitive`, which has it too, as the CHANGELOG and the README say. ma67b, its
-second and last fix commit, opened no entry and fixed A67: `eval-signals` and `eval-forms` match
-that class where they match `SignalContextWriteError`, so an assignment refused by its target's name
-throws under every error policy. Its first cut was not committed: its code review measured a
-sentence of both READMEs to be false of a destructuring assignment, which is refused for its shape
-and still goes through the policy. Their release follows.
+`this` under `caseInsensitive`, which has it too, as the CHANGELOG and the README say. ma67b
+(e57ccc7), its second and last fix commit, opened no entry and fixed A67: `eval-signals` and
+`eval-forms` match that class where they match `SignalContextWriteError`, so an assignment refused
+by its target's name throws under every error policy. Its first cut was not committed: its code
+review measured a sentence of both READMEs to be false of a destructuring assignment, which is
+refused for its shape and still goes through the policy. mr067a2, the release commit, released them
+as `eval-signals` 0.10.0 and `eval-forms` 0.11.0, each a minor, pending publish; the record waits on
+the publish. Its first cut was not committed: its code review measured a sentence of the README of
+`eval-forms`, on the floors before 0.6.0 and there since 0.6.0, to be true of 0.5.0 only.
 
 **The [Phase 20 plan](documentation/phase-20-plan.md) is complete**, at Revision 1, steps 1 to 9:
 documentation in two sets, for customers and for maintainers, with no release. No step fixed an

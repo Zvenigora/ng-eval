@@ -8,6 +8,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+---
+
+## [0.11.0] - 2026-12-29
+
+**A rule's assignment refused because its target's name is on `eval-core`'s blocklist throws under
+every error policy, and the floors are `eval-core` 0.16.6 and `eval-signals` 0.10.0.** A minor that
+changes behaviour, at `/reactive` and at `/signals` ([A67](../../docs/backlog-retired.md#a67)): the
+read throws that refusal, where the policy handled it. No declaration or member in 0.10.0's `.d.ts`
+files changes but for documentation comments.
+
 ### Changed
 - **A rule's assignment refused by its target's name throws under every error policy**, at
   `/reactive` and at `/signals`. Where `eval-core` refuses an assignment or an update because its
@@ -20,6 +30,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   `address.constructor`, still goes through the policy. [A67](../../docs/backlog-retired.md#a67).
 - **The `eval-core` floor is 0.16.6**, the first release that exports `BlockedWriteError`:
   `>=0.16.6 <0.17.0`, where it was `>=0.16.2 <0.17.0`.
+- **The `eval-signals` range is `>=0.10.0 <0.11.0`**, where it was `>=0.9.0 <0.10.0`. At
+  `/reactive`, `visible`, `text`, `class` and `style` are signals `eval-signals` makes, and its
+  0.9.0 still routes that error through `onError`.
 
 ### Documentation
 - **The README links the [guide](../../guide/README.md), and no longer links the backlog or a

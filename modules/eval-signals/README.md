@@ -6,6 +6,9 @@ expressions.
 Evaluate a JavaScript expression over a context of signals and get back a `Signal` that
 recomputes **exactly** when a key the expression actually read has changed.
 
+The [demo site](https://zvenigora.github.io/ng-eval/) runs examples of this package in the browser,
+each page with a link to the README section that documents it.
+
 The [guide](https://github.com/zvenigora/ng-eval/blob/master/guide/README.md)
 starts from a task, such as choosing a package or using two together.
 
@@ -38,7 +41,7 @@ member write — see [Writes are not supported](#writes-are-not-supported).
   — Angular form field properties driven by expressions that arrive as strings at runtime, for
   Reactive Forms and Signal Forms, built on this package.
 
-The sources for all three are in the [@zvenigora/ng-eval](https://github.com/zvenigora/ng-eval)
+The sources for each are in the [@zvenigora/ng-eval](https://github.com/zvenigora/ng-eval)
 repository.
 
 ## Security
