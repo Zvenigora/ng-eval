@@ -6,7 +6,7 @@ import {
 } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { AbstractControl, FormArray, FormControl, FormGroup } from '@angular/forms';
-import { EvalContext, provideColonIdentifiers } from '@zvenigora/ng-eval-core';
+import { BlockedWriteError, EvalContext, provideColonIdentifiers } from '@zvenigora/ng-eval-core';
 import { SignalContextWriteError } from '@zvenigora/ng-eval-signals';
 import { Subject } from 'rxjs';
 import * as fieldContext from '../../../src/lib/field-context';
@@ -341,35 +341,48 @@ describe('bindFieldProperties', () => {
       expect(address.value).toEqual({ city: 'Rome' });
     });
 
-    it('should render a blank, under the default, for a member write eval-core\'s blocklist refuses', () => {
-      // `docs/backlog.md` A67: the bypass is by class, and `eval-core` refuses
-      // a name on its blocklist with its own `Error` before the context is
-      // asked, so the policy routes it like any runtime failure. Nothing is
-      // written: the control's value keeps its own prototype and keys.
+    it.each([
+      ['the default', undefined],
+      ["'undefined'", 'undefined' as const],
+      ["'throw'", 'throw' as const],
+      ['a function', () => 'handled'],
+    ])('should let a member write eval-core\'s blocklist refuses through %s', (_label, policy) => {
+      // `docs/backlog-retired.md` A67: `eval-core` refuses a name on its
+      // blocklist before the context is asked, with its own
+      // `BlockedWriteError`, which bypasses `onError` as the context's error
+      // does. Up to 0.10.0 the default rendered a blank. Nothing is written:
+      // the control's value keeps its own prototype and keys.
       const address = new FormControl<Record<string, unknown>>({ city: 'Rome' });
+      const seen: unknown[] = [];
+      const onError =
+        typeof policy === 'function'
+          ? (error: unknown) => { seen.push(error); return policy(); }
+          : policy;
 
       const bound = bindFields(
         [{ name: 'country', text: 'address.constructor = "x"' }],
+        group({ country: new FormControl('CA'), address }),
+        { injector, onError }
+      );
+
+      expect(() => bound['country'].text?.()).toThrow(BlockedWriteError);
+      expect(seen).toHaveLength(0);
+      expect(address.value).toEqual({ city: 'Rome' });
+      expect(Object.getPrototypeOf(address.value)).toBe(Object.prototype);
+    });
+
+    it('should render a blank, under the default, for a refused read of a blocklisted name', () => {
+      // The contrast to the row above: `eval-core` refuses the read with a
+      // plain `Error`, which the policy routes like any runtime failure.
+      const address = new FormControl<Record<string, unknown>>({ city: 'Rome' });
+
+      const bound = bindFields(
+        [{ name: 'country', text: 'address.constructor' }],
         group({ country: new FormControl('CA'), address }),
         { injector }
       );
 
       expect(bound['country'].text?.()).toBe('');
-      expect(address.value).toEqual({ city: 'Rome' });
-      expect(Object.getPrototypeOf(address.value)).toBe(Object.prototype);
-
-      // What the default swallowed is eval-core's refusal, not the context's.
-      let received: unknown;
-      const handled = bindFields(
-        [{ name: 'country', text: 'address.constructor = "x"' }],
-        group({ country: new FormControl('CA'), address }),
-        { injector, onError: (error: unknown) => { received = error; return 'handled'; } }
-      );
-
-      expect(handled['country'].text?.()).toBe('handled');
-      expect(received).toEqual(
-        new Error('Access to dangerous property "constructor" is blocked for security reasons'));
-      expect(received).not.toBeInstanceOf(SignalContextWriteError);
     });
 
     it('should not ask about a write a method the host wrote makes in a control\'s value (A64)', () => {
@@ -391,11 +404,10 @@ describe('bindFieldProperties', () => {
     });
 
     it('should let a blocklisted name a primitive keeps readable reach the context and throw', () => {
-      // The contrast to the row above (A67): on a string, number or boolean
+      // The contrast to the blocklist's rows above (A67): on a string, number or boolean
       // receiver `eval-core` lets `toString` and five other names through to
       // the context, whose refusal is a `SignalContextWriteError`, which the
-      // default does not swallow. Which error a blocklisted name throws is
-      // not promised; this pins today's.
+      // default does not swallow.
       const bound = bindFields(
         [{ name: 'country', text: 'country.toString = "x"' }],
         group(),
@@ -1507,43 +1519,47 @@ describe('bindFieldProperties', () => {
         expect(seen).toHaveLength(0);
       });
 
-      it('should print onErrorPrint, under the default, for a member write eval-core\'s blocklist refuses', () => {
-        // A67, as `text`'s row above: `eval-core` refuses a name on its
-        // blocklist with its own `Error` before the context is asked, so the
-        // policy handles it like any other failure, and nothing is written.
+      it.each([
+        ['the default', undefined],
+        ["'throw'", 'throw' as const],
+        ['a function', () => 'handled'],
+      ])('should let a member write eval-core\'s blocklist refuses leave the read under %s', (_label, policy) => {
+        // A67, as `text`'s rows above.
         const address = new FormControl<Record<string, unknown>>({ city: 'Rome' });
+        const seen: unknown[] = [];
+        const onError =
+          typeof policy === 'function'
+            ? (error: unknown) => { seen.push(error); return policy(); }
+            : policy;
 
         const bound = bindFields(
           [{ name: 'country', template: '[{{ address.constructor = "x" }}]' }],
+          group({ country: new FormControl('CA'), address }),
+          { injector, onError, template: { onErrorPrint: '?' } }
+        );
+
+        expect(() => bound['country'].template?.()).toThrow(BlockedWriteError);
+        expect(seen).toHaveLength(0);
+        expect(address.value).toEqual({ city: 'Rome' });
+        expect(Object.getPrototypeOf(address.value)).toBe(Object.prototype);
+      });
+
+      it('should print onErrorPrint, under the default, for a refused read of a blocklisted name', () => {
+        // The contrast to the row above: a refused read is a plain `Error`.
+        const address = new FormControl<Record<string, unknown>>({ city: 'Rome' });
+
+        const bound = bindFields(
+          [{ name: 'country', template: '[{{ address.constructor }}]' }],
           group({ country: new FormControl('CA'), address }),
           { injector, template: { onErrorPrint: '?' } }
         );
 
         expect(bound['country'].template?.()).toBe('[?]');
-        expect(address.value).toEqual({ city: 'Rome' });
-        expect(Object.getPrototypeOf(address.value)).toBe(Object.prototype);
-
-        // What a function policy is given is eval-core's refusal, not the context's.
-        let received: unknown;
-        const handled = bindFields(
-          [{ name: 'country', template: '[{{ address.constructor = "x" }}]' }],
-          group({ country: new FormControl('CA'), address }),
-          {
-            injector,
-            onError: (error: unknown) => { received = error; return 'handled'; },
-            template: { onErrorPrint: '?' },
-          }
-        );
-
-        expect(handled['country'].template?.()).toBe('[?]');
-        expect(received).toEqual(
-          new Error('Access to dangerous property "constructor" is blocked for security reasons'));
-        expect(received).not.toBeInstanceOf(SignalContextWriteError);
       });
 
       it('should let a member write the field\'s context refuses leave the read under the default', () => {
-        // The contrast to the row above: the same receiver, a name not on the
-        // blocklist, so the context is asked and refuses.
+        // The same receiver, a name not on the blocklist, so the context is
+        // asked and refuses.
         const address = new FormControl<Record<string, unknown>>({ city: 'Rome' });
 
         const bound = bindFields(

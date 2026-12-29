@@ -7,26 +7,30 @@ This was the "Work in flight" section of `backlog.md` until 2026-11-15. It moved
 that the register's preamble and its entries are read without it. Only its links to the live
 entries changed, from `#a56` to `backlog.md#a56`.
 
-**The backlog batch [A67](backlog.md#a67)**, chosen at the Phase 20 plan's boundary
+**The backlog batch [A67](backlog-retired.md#a67)**, chosen at the Phase 20 plan's boundary
 ([SR48](standing-rules.md#sr48)), runs without a plan. The maintainer chose its fix on 2026-12-28,
-as recommended: a class from `eval-core` that the adapters' write bypass matches. ma67a
-(471601f), its first commit, opened no entry and closed none: it adds `BlockedWriteError` to
-`eval-core`. Its first cut was not committed: its code review measured a sentence of the README to
-be false. mc166a (bb71d8a), the release commit, released it as `eval-core` 0.16.6, a patch,
-published 2026-12-29 and tagged `eval-core@0.16.6`. The published tarball holds the files of the
-gate's build of bb71d8a's tree, byte for byte, and its `.d.ts` adds the class and its export to
-0.16.5's and loses nothing. mc166a's code review found nothing that stopped the commit and two
-Minors, both kept: 0.16.6 is the first 0.16.x patch whose CHANGELOG has an "Added" section, by the
-maintainer's choice of the version; and SECURITY.md's paragraph on the class does not name the
-refusal of a bare spelling of `this` under `caseInsensitive`, which has it too, as the CHANGELOG and
-the README say. The adapters' commit and their release follow.
+as recommended: a class from `eval-core` that the adapters' write bypass matches. ma67a (471601f),
+its first commit, opened no entry and closed none: it adds `BlockedWriteError` to `eval-core`. Its
+first cut was not committed: its code review measured a sentence of the README to be false. mc166a
+(bb71d8a), the release commit, released it as `eval-core` 0.16.6, a patch, published 2026-12-29 and
+tagged `eval-core@0.16.6`. The published tarball holds the files of the gate's build of bb71d8a's
+tree, byte for byte, and its `.d.ts` adds the class and its export to 0.16.5's and loses nothing.
+mc166a's code review found nothing that stopped the commit and two Minors, both kept: 0.16.6 is the
+first 0.16.x patch whose CHANGELOG has an "Added" section, by the maintainer's choice of the
+version; and SECURITY.md's paragraph on the class does not name the refusal of a bare spelling of
+`this` under `caseInsensitive`, which has it too, as the CHANGELOG and the README say. ma67b, its
+second and last fix commit, opened no entry and fixed A67: `eval-signals` and `eval-forms` match
+that class where they match `SignalContextWriteError`, so an assignment refused by its target's name
+throws under every error policy. Its first cut was not committed: its code review measured a
+sentence of both READMEs to be false of a destructuring assignment, which is refused for its shape
+and still goes through the policy. Their release follows.
 
 **The [Phase 20 plan](documentation/phase-20-plan.md) is complete**, at Revision 1, steps 1 to 9:
 documentation in two sets, for customers and for maintainers, with no release. No step fixed an
 entry or opened one, and no entry in the register sent work to this phase. Its D1 amends what
 [F28](backlog-retired.md#f28), retired, decided; that entry stays as written. At the plan's
 boundary, step 9 records the batch the maintainer chose ([SR48](standing-rules.md#sr48)):
-[A67](backlog.md#a67), fixed by a minor of `eval-signals` and one of `eval-forms`, with a patch of
+[A67](backlog-retired.md#a67), fixed by a minor of `eval-signals` and one of `eval-forms`, with a patch of
 `eval-core` before them by one of the entry's two ways.
 
 **The backlog batch [F17](backlog-retired.md#f17) and [F33](backlog-retired.md#f33)**, each a test
@@ -245,7 +249,7 @@ step 5, on its own track, its first commit correcting the published packages' se
 [F35](backlog-retired.md#f35), two `test-setup.ts` files that do not type-check; the last two not
 scheduled. A64's first commit, 2026-11-25, corrected the published packages' sentences false on
 `eval-core` 0.16.1 about where a write policy is asked and which error a refused write throws,
-fixed no entry, and opened one: [A67](backlog.md#a67), a write of a name on `eval-core`'s blocklist
+fixed no entry, and opened one: [A67](backlog-retired.md#a67), a write of a name on `eval-core`'s blocklist
 routed through `onError` like a runtime failure, so `'undefined'` renders a blank, not scheduled.
 Step 5's third commit opened [A68](backlog-retired.md#a68), from its second commit's review: a
 fact's getter read by bare name runs twice under a read hook, not scheduled.

@@ -108,7 +108,7 @@ to a phase" that does not exist. Reserved now so the citations resolve:
   own guard, and [BL-D2](docs/backlog-retired.md#d2) records why no migration was needed. The
   number stays reserved so the citation resolves; it holds no work.
 
-Phase 7 is the next phase, after the backlog batch, [BL-A67](docs/backlog.md#a67), both chosen by
+Phase 7 is the next phase, after the backlog batch, [BL-A67](docs/backlog-retired.md#a67), both chosen by
 the maintainer at Phase 20's boundary. It has no design session and no plan yet. A phase becomes
 real when it gets a plan document, per `CLAUDE.md`.
 

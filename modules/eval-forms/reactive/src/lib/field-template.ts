@@ -1,5 +1,5 @@
 import { computed, signal } from '@angular/core';
-import { EvalContext } from '@zvenigora/ng-eval-core';
+import { BlockedWriteError, EvalContext } from '@zvenigora/ng-eval-core';
 import {
   ExpressionErrorPolicy,
   FieldTemplateOptions,
@@ -156,8 +156,8 @@ export const compileFieldTemplate = (
 /**
  * The render's policy for this package's (§ 3.5, P14). `'throw'` stays
  * `'throw'`. `'undefined'` and a function become a function that rethrows a
- * `SignalContextWriteError`, so it leaves the render under every policy, and
- * otherwise returns nothing, after calling the function if there is one:
+ * `SignalContextWriteError` or a `BlockedWriteError`, so it leaves the render
+ * under every policy, and otherwise returns nothing, after calling the function if there is one:
  * `renderTemplate` prints `onErrorPrint` in the failure's place, and not what
  * the function returned. Anything else is read as `'throw'`, as
  * `createEvalSignal` reads it.
@@ -171,7 +171,7 @@ export const toTemplatePolicy = (
   }
 
   return (error: unknown): void => {
-    if (error instanceof SignalContextWriteError) {
+    if (error instanceof SignalContextWriteError || error instanceof BlockedWriteError) {
       throw error;
     }
 

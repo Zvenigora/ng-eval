@@ -1,12 +1,26 @@
 # Changelog — `@zvenigora/ng-eval-signals`
 
-All notable changes to `@zvenigora/ng-eval-signals` are documented in this file. The other two packages in this repository keep their own, listed in the [root changelog](../../CHANGELOG.md).
+All notable changes to `@zvenigora/ng-eval-signals` are documented in this file. The other packages in this repository keep their own, listed in the [root changelog](../../CHANGELOG.md).
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this package adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ---
 
 ## [Unreleased]
+
+### Changed
+- **An assignment refused by its target's name throws under every `onError`.** Where `eval-core`
+  refuses an assignment or an update because its target's name is on its blocklist of dangerous
+  names, as for `constructor = 1` or `user.constructor = 1`, `createEvalSignal` and
+  `createEvalSignalAsync` now throw its `BlockedWriteError` from the read whatever `onError` is, as
+  they do a `SignalContextWriteError`: it is a bug in the expression, on every recompute with every
+  dataset. Up to 0.9.0 `onError` routed it, so `'undefined'` read `undefined` and a function was
+  called with it. The error is `eval-core`'s, as thrown: its `key` is the name, and it does not
+  carry the expression. Under `caseInsensitive` a bare spelling of `this`, `THIS = 1`, throws the
+  same way, and over an `EvalContext` you built `user.constructor = 1` does too. A refused read,
+  `user.constructor`, still goes through `onError`. [A67](../../docs/backlog-retired.md#a67).
+- **The `eval-core` floor is 0.16.6**, the first release that exports `BlockedWriteError`:
+  `>=0.16.6 <0.17.0`, where it was `>=0.16.0 <0.17.0`.
 
 ### Fixed
 - **Documentation: what the write refusal covers.** The README's "Two things this does not
@@ -17,20 +31,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   [A64](../../docs/backlog.md#a64). No code changes.
 - **Documentation: not every refused write is a `SignalContextWriteError`.** The README and the
   JSDoc of `SignalContextWriteError`, `createSignalContext` and `createEvalSignal` said an
-  assignment throws it. `eval-core` may refuse a write itself first, with its own error, which
-  `onError` routes like any other; each now says so. An assignment or update of a name on
-  `eval-core`'s blocklist is refused where it is made, and which error it throws is not
-  promised. [A67](../../docs/backlog.md#a67). No code changes.
+  assignment throws it. `eval-core` may refuse a write itself first, with its own error; each now
+  says so, and the README and `createEvalSignal`'s JSDoc say which of them bypass `onError`.
+  [A67](../../docs/backlog-retired.md#a67).
 - **Documentation: a call's result.** The README said a call's result counts as given even when
   it is new, and `SignalContextWriteError.kind`'s JSDoc said `'member'` covers anything got back
   from a call. What the expression made itself stays its own when a call hands it back:
   `(() => ({}))().x = 1` writes, as it has since 0.3.0. Both now say so.
   [A64](../../docs/backlog.md#a64). No code changes.
 
-### Changed
-- **Documentation: the README links the [guide](../../guide/README.md), and no longer links the
-  backlog or a plan.** No limit it states changes. The guide starts from a task and states no
-  contract: the README stays the reference. No code changes.
+### Documentation
+- **The README links the [guide](../../guide/README.md), and no longer links the backlog or a
+  plan.** The guide starts from a task and states no contract: the README stays the reference.
 
 ---
 

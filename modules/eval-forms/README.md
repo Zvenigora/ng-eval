@@ -69,7 +69,7 @@ npm install @zvenigora/ng-eval-forms @zvenigora/ng-eval-signals @zvenigora/ng-ev
 ```
 
 Peer dependencies: `@angular/core >=19.0.0`, `@angular/forms >=19.0.0`, `rxjs ^7.8.0`,
-`acorn-walk ^8.3.0`, `@zvenigora/ng-eval-core >=0.16.2 <0.17.0`,
+`acorn-walk ^8.3.0`, `@zvenigora/ng-eval-core >=0.16.6 <0.17.0`,
 `@zvenigora/ng-eval-signals >=0.9.0 <0.10.0` and `@zvenigora/ng-eval-template >=0.1.0 <0.2.0`.
 [Versions](#versions) gives the manifest, the reasons for its Angular, `eval-core`, `eval-signals`,
 `eval-template` and `acorn-walk` entries, and why it cannot say that `/signals` requires
@@ -145,7 +145,7 @@ set of ranges covering both adapters:
   "@angular/forms": ">=19.0.0",
   "rxjs": "^7.8.0",
   "acorn-walk": "^8.3.0",
-  "@zvenigora/ng-eval-core": ">=0.16.2 <0.17.0",
+  "@zvenigora/ng-eval-core": ">=0.16.6 <0.17.0",
   "@zvenigora/ng-eval-signals": ">=0.9.0 <0.10.0",
   "@zvenigora/ng-eval-template": ">=0.1.0 <0.2.0"
 }
@@ -158,22 +158,23 @@ diagnostic for an entry point they do not import. An older consumer importing `/
 `Cannot find module '@angular/forms/signals'` from Angular's own `exports` map rather than
 anything this library declares.
 
-**The `eval-core` floor is 0.16.2, `eval-template`'s own:** `eval-template` 0.1.0 requires
-`eval-core` 0.16.2 or later, so no earlier one can be installed beside it. In 0.9.0 the floor was
-0.16.0, for that release of `eval-core`, in which a member read lets a getter's throw reach a
-rule's error policy: at `/reactive` a `text` rule `user.t`, over an inherited getter
-`t` that throws, throws under `'throw'` and hands a function policy its error, where it rendered
-`''` under every policy. The `eval-signals` floor is 0.9.0 for the same release, and that reason is
-transitive: every earlier `eval-signals` requires `eval-core` below 0.16.0, so none can be installed
-beside it. In 0.8.0 the floors were 0.15.0 and 0.8.0, for that release's `findUnsupportedStatement`,
-which `guardIdentifiers` asks for a statement `eval-core` does not evaluate anywhere in a rule, and
-which no earlier one exports. From 0.7.0 to 0.7.1 the floors were 0.14.0 and 0.7.0, for the release
-that evaluates an assignment's target as JavaScript does: a case-sensitive rule that only assigns to
-a key no longer reads it, so it is not recomputed when that key changes. From 0.6.0 to 0.6.1 they
-were 0.13.0 and 0.6.0, for the release that closed a route by which a rule reached its evaluation
-context through `this`. Before 0.6.0 they were 0.12.0 and 0.5.1 — the first set directly by
-`/signals`' `colonIdentifiers` option, which 0.11 would have ignored, and the second transitively,
-as now. `eval-core` 0.16.0 and `eval-signals` 0.9.0 keep what each of these releases brought.
+**The `eval-core` floor is 0.16.6, for its `BlockedWriteError`,** which this package matches and no
+earlier one exports: see [When a rule fails](#when-a-rule-fails). In 0.10.0 the floor was 0.16.2,
+`eval-template`'s own: `eval-template` 0.1.0 requires `eval-core` 0.16.2 or later. In 0.9.0 it was
+0.16.0, for that release of `eval-core`, in which a member read lets a getter's throw reach a rule's
+error policy: at `/reactive` a `text` rule `user.t`, over an inherited getter `t` that throws,
+throws under `'throw'` and hands a function policy its error, where it rendered `''` under every
+policy. The `eval-signals` floor is 0.9.0 for the same release, and that reason is transitive: every
+earlier `eval-signals` requires `eval-core` below 0.16.0, so none can be installed beside it. In
+0.8.0 the floors were 0.15.0 and 0.8.0, for that release's `findUnsupportedStatement`, which
+`guardIdentifiers` asks for a statement `eval-core` does not evaluate anywhere in a rule, and which
+no earlier one exports. From 0.7.0 to 0.7.1 the floors were 0.14.0 and 0.7.0, for the release that
+evaluates an assignment's target as JavaScript does: a case-sensitive rule that only assigns to a
+key no longer reads it, so it is not recomputed when that key changes. From 0.6.0 to 0.6.1 they were
+0.13.0 and 0.6.0, for the release that closed a route by which a rule reached its evaluation context
+through `this`. Before 0.6.0 they were 0.12.0 and 0.5.1 — the first set directly by `/signals`'
+`colonIdentifiers` option, which 0.11 would have ignored, and the second transitively, as now.
+`eval-core` 0.16.0 and `eval-signals` 0.9.0 keep what each of these releases brought.
 
 **`eval-template` is a required peer, for the `template` property**: `/reactive` compiles and
 renders a field's template with it, and `/signals` a template rule's. Its range stops below
@@ -201,7 +202,7 @@ depends on it directly.
 | `toVisible(value)` / `toText(value)` / `toClassList(value)` / `toStyleMap(value, allowed)` | core | The coercions, exported so an adapter or a test can apply the same rule — see [Coercion](#coercion). |
 | `FieldTemplateOptions` | core | The type of the `template` option at both entry points — see [The `template` option](#the-template-option). |
 | `ExpressionErrorPolicy` | core | `'throw' \| 'undefined' \| ((error) => unknown)`. |
-| `applyErrorPolicy(run, policy?)` | core | Runs `run` under a policy, **new in 0.2.0**. Rethrows a `SignalContextWriteError` whatever the policy says — see [When a rule fails](#when-a-rule-fails). Exported so an adapter applies the rule rather than reimplementing it. |
+| `applyErrorPolicy(run, policy?)` | core | Runs `run` under a policy, **new in 0.2.0**. Rethrows a `SignalContextWriteError`, or `eval-core`'s `BlockedWriteError`, whatever the policy says — see [When a rule fails](#when-a-rule-fails). Exported so an adapter applies the rule rather than reimplementing it. |
 | `guardIdentifiers(expression, node)` | core | Throws if a parsed expression names a member of `Object.prototype` as an identifier, **new in 0.3.0**, or holds a statement `eval-core` does not evaluate anywhere in it — a label at the top level since 0.5.0, and anywhere, with every other such statement, **since 0.8.0** — see [Colon-joined names](#colon-joined-names). Both adapters call it before compiling — see [Prototype-shadowed identifiers are rejected](#prototype-shadowed-identifiers-are-rejected). Exported for the same reason as `applyErrorPolicy`. |
 | `createExpressionRules(model, options?)` | `/signals` | The primary API. Binds one model signal and returns `evalVisible` / `evalText` / `evalTemplate` / `evalClass` / `evalStyle` / `evalDisabled`. |
 | `ExpressionRules` | `/signals` | The registrars, each `(path, expression, options?) => void`, `evalTemplate`'s second argument a template text. |
@@ -377,10 +378,14 @@ Two things are **not** routed through `options.onError`, in either adapter:
   console. The peer range admitted those versions until 0.3.0 raised its `eval-core` floor to
   0.10.0.
 
-  **`eval-core` may refuse any of these writes itself first**, with its own error, which is not a
-  `SignalContextWriteError`: the policy routes it like any runtime failure, and under the default
-  it renders a blank. An assignment or update of a name on `eval-core`'s blocklist of dangerous
-  names is refused where it is made, and which error it throws is not promised.
+  **An assignment or update refused because its target's name is on `eval-core`'s blocklist of
+  dangerous names throws in every mode too, since 0.11.0.** For `address.constructor = 'x'` the
+  error is `eval-core`'s own `BlockedWriteError`, exported from `@zvenigora/ng-eval-core`, which
+  refuses the name before the context is asked. On a string, `eval-core` leaves
+  `country.toString = 'x'` to the context, whose error is a `SignalContextWriteError`. Up to 0.10.0
+  the policy routed the first of the two, and the default rendered a blank. Any other error with
+  which `eval-core` itself refuses a write, such as one to a `const`, is routed by the policy like
+  any runtime failure.
 
 ### At a template
 
@@ -394,9 +399,9 @@ to the property:
 | `(error) => unknown` | Your function is called with the error, and `onErrorPrint` is printed, as under `'undefined'`. **What it returns is not printed**: at a template a function observes. |
 
 An assignment the context refuses throws `SignalContextWriteError` from the read under every policy,
-and reaches no function, as at a rule; a write `eval-core` refuses first, such as one to a name on
-its blocklist, is handled by the policy like any other failure. What counts as a failure, and what a
-block whose condition fails prints, is `@zvenigora/ng-eval-template`'s rule: see its
+and reaches no function, as at a rule; one `eval-core` refuses for a name on its blocklist throws
+its `BlockedWriteError` the same way. What counts as a failure, and what a block whose condition
+fails prints, is `@zvenigora/ng-eval-template`'s rule: see its
 [Rendering](https://github.com/zvenigora/ng-eval/tree/master/modules/eval-template#rendering--rendertemplate).
 
 ## The `template` option
@@ -572,12 +577,12 @@ bindFieldProperties(
 
 Without it, with `@zvenigora/ng-eval-core` up to 0.10.x, the identifier resolved off
 `Object.prototype` to a *function*, a function is truthy, and truthiness means visible: the same
-failure the field-name check above prevents, reached through the expression instead of through
-the name. Since `eval-core` 0.11.0 the evaluator refuses the identifier too, but each time the
-rule runs, where `onError` decides what the error becomes; this check refuses it once, when the
-rule is bound. Up to 0.2.x this bound without complaint
-and rendered the field — against a form with no `city` and no `constructor`, with nothing
-logged — while `/signals` threw on the same string. **Both entry points now refuse it.**
+failure the field-name check above prevents, reached through the expression instead of through the
+name. Since `eval-core` 0.11.0 the evaluator refuses the identifier too, but each time the rule
+runs, where `onError` decides what a refused read becomes; this check refuses it once, when the rule
+is bound. Up to 0.2.x this bound without complaint and rendered the field — against a form with no
+`city` and no `constructor`, with nothing logged — while `/signals` threw on the same string. **Both
+entry points now refuse it.**
 
 No rule it refuses ever produced a value from your data. One that *reads* such a name read the
 prototype's function: for it to read data, a field or a control would have to carry the name,

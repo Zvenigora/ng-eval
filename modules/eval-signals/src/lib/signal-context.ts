@@ -70,8 +70,9 @@ const writeErrorMessage = (key: unknown, expression: string | undefined,
  * `eval-core` asks, a write into a member of an object the expression did not
  * create, or a call the expression makes, directly or through `call`, `apply`
  * or `bind`, of a built-in in `eval-core`'s table of writers that would write
- * into one. `eval-core` may refuse a write itself first, with its own error
- * (`docs/backlog.md` A67). Other routes are not asked about
+ * into one. `eval-core` may refuse a write itself first, with its own error: a
+ * `BlockedWriteError` where the target's name is on its blocklist
+ * (`docs/backlog-retired.md` A67). Other routes are not asked about
  * (`docs/backlog.md` A64).
  *
  * The keys are read-only by design. An `AssignmentExpression` or
@@ -320,7 +321,7 @@ class SignalEvalContext extends EvalContext {
  * The returned context's keys are **read-only**: an assignment or update
  * against one throws {@link SignalContextWriteError} rather than writing,
  * unless `eval-core` refuses it itself first, with its own error
- * (`docs/backlog.md` A67). So does an assignment or update to a member of
+ * (`docs/backlog-retired.md` A67). So does an assignment or update to a member of
  * anything the expression did not create - see
  * {@link SignalContextWriteError.kind}.
  *

@@ -1,6 +1,6 @@
 import { Injector, WritableSignal, computed, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { CompilerService, EvalContext, EvalHooks, EvalScope, EvalState } from '@zvenigora/ng-eval-core';
+import { BlockedWriteError, CompilerService, EvalContext, EvalHooks, EvalScope, EvalState } from '@zvenigora/ng-eval-core';
 import { EvalSignal, EvalSignalOptions, createEvalSignal } from './eval-signal';
 import { SignalContextSource, SignalContextWriteError, createSignalContext } from './signal-context';
 
@@ -1217,22 +1217,21 @@ describe('createEvalSignal', () => {
   // eval-core 0.16.1 converts a computed key before its checks, so a member
   // write through an array key fails as the same write through a string key
   // does. Up to eval-core 0.16.0, `o[["__proto__"]] = 1` reached the signal
-  // context's write check and raised SignalContextWriteError, which bypasses
-  // `onError`, and `o[["a"]] = 1` named the key `["a"]`.
+  // context's write check and raised SignalContextWriteError, and
+  // `o[["a"]] = 1` named the key `["a"]`.
   describe('a member write through an array key (eval-core 0.16.1)', () => {
 
-    it('should refuse o[["__proto__"]] = 1 with eval-core\'s dangerous-name Error, which onError handles', () => {
-      const refused = create('o[["__proto__"]] = 1', { o: {} });
+    it('should refuse o[["__proto__"]] = 1 with eval-core\'s BlockedWriteError, which onError does not handle', () => {
+      const value = create('o[["__proto__"]] = 1', { o: {} }, { onError: 'undefined' });
       let caught: unknown;
       try {
-        refused();
+        value();
       } catch (error) {
         caught = error;
       }
 
-      expect(caught).toEqual(new Error('Access to dangerous property "__proto__" is blocked for security reasons'));
-      expect(caught).not.toBeInstanceOf(SignalContextWriteError);
-      expect(create('o[["__proto__"]] = 1', { o: {} }, { onError: 'undefined' })()).toBeUndefined();
+      expect(caught).toBeInstanceOf(BlockedWriteError);
+      expect((caught as BlockedWriteError).key).toEqual('__proto__');
     });
 
     it('should name the converted key in the SignalContextWriteError for o[["a"]] = 1', () => {
@@ -1250,44 +1249,94 @@ describe('createEvalSignal', () => {
     });
   });
 
-  // `docs/backlog.md` A67: a write of a name on eval-core's blocklist is
-  // refused, and which error it throws is not promised. Today a bare name, and
-  // a member key on an object, throw eval-core's own Error before the context
-  // is asked, which onError routes; on a primitive receiver the six names it
-  // keeps readable reach the context, whose refusal bypasses onError.
+  // `docs/backlog-retired.md` A67: eval-core refuses a write of a name on its
+  // blocklist before the context is asked, with its own BlockedWriteError,
+  // which bypasses onError as the context's SignalContextWriteError does. Up to
+  // 0.9.0 onError routed it, and 'undefined' rendered a blank. On a primitive
+  // receiver the six names it keeps readable reach the context.
   describe('a write of a blocklisted name (A67)', () => {
 
-    it('should throw eval-core\'s Error for constructor = 1, which onError undefined renders blank', () => {
-      let caught: unknown;
+    const caughtFrom = (read: () => unknown): unknown => {
       try {
-        create('constructor = 1', { o: {} })();
+        read();
       } catch (error) {
-        caught = error;
+        return error;
       }
+      return undefined;
+    };
 
-      expect(caught).toEqual(new Error('Access to dangerous property "constructor" is blocked for security reasons'));
-      expect(caught).not.toBeInstanceOf(SignalContextWriteError);
-      expect(create('constructor = 1', { o: {} }, { onError: 'undefined' })()).toBeUndefined();
+    const expectBypass = (source: string, key: string, options: EvalSignalOptions = {}): void => {
+      const mapper = jest.fn(() => 'mapped');
+
+      for (const onError of [undefined, 'throw', 'undefined', mapper] as const) {
+        const o = {};
+        const value = create(source, { o, s: 'str', k: 'constructor' }, { ...options, onError });
+        const error = caughtFrom(value);
+
+        // As eval-core threw it: this package adds no expression to it.
+        expect(error).toBeInstanceOf(BlockedWriteError);
+        expect((error as BlockedWriteError).key).toEqual(key);
+        expect(error).not.toHaveProperty('expression');
+        // The computed holds it: the second read throws the same one.
+        expect(caughtFrom(value)).toBe(error);
+        expect(Object.keys(o)).toEqual([]);
+        expect(Object.getPrototypeOf(o)).toBe(Object.prototype);
+      }
+      expect(mapper).not.toHaveBeenCalled();
+    };
+
+    it.each([
+      ['a bare name', 'constructor = 1', 'constructor'],
+      ['a bare name, compound', 'toString += 1', 'toString'],
+      ['a bare name, updated', 'valueOf++', 'valueOf'],
+      ['a member of this', 'this.constructor = 1', 'constructor'],
+      ['a member', 'o.constructor = 1', 'constructor'],
+      ['a member, compound', 'o.constructor += 1', 'constructor'],
+      ['a member, updated', 'o.constructor++', 'constructor'],
+      ['a computed key', 'o[k] = 1', 'constructor'],
+      ['a member of a string', 's.constructor = 1', 'constructor'],
+      ['a member of an object the expression created', '({}).constructor = 1', 'constructor'],
+      ['a member written inside a call', '[1].map(() => (o.constructor = 1))', 'constructor'],
+    ])('should throw eval-core\'s BlockedWriteError under every onError for %s: %s', (_label, source, key) => {
+      expectBypass(source, key);
     });
 
     it.each([
-      ['a spelling of this, bare', 'THIS = 1', 'Access to "this" outside a member access is blocked for security reasons'],
-      ['a case variant of a blocklisted member key', 'o.CONSTRUCTOR = 1', 'Access to dangerous property "constructor" is blocked for security reasons'],
-    ])('should throw eval-core\'s Error under caseInsensitive for %s', (_label, source, message) => {
-      let caught: unknown;
-      try {
-        create(source, { o: {} }, { eval: { caseInsensitive: true } })();
-      } catch (error) {
-        caught = error;
-      }
+      ['a spelling of this, bare', 'THIS = 1', 'THIS'],
+      ['a case variant of a blocklisted member key', 'o.CONSTRUCTOR = 1', 'constructor'],
+    ])('should throw it under caseInsensitive too, for %s: %s', (_label, source, key) => {
+      expectBypass(source, key, { eval: { caseInsensitive: true } });
+    });
 
-      expect(caught).toEqual(new Error(message));
-      expect(caught).not.toBeInstanceOf(SignalContextWriteError);
+    it('should throw it over a pre-built context, whatever that context lets an expression write', () => {
+      const o: Record<string, unknown> = {};
+      const context = new EvalContext({ o }, {});
+
+      expect(create('o.a = 1', context, { onError: 'undefined' })()).toBe(1);
+      expect(o).toEqual({ a: 1 });
+      expect(caughtFrom(create('o.constructor = 1', context, { onError: 'undefined' })))
+        .toBeInstanceOf(BlockedWriteError);
+    });
+
+    it.each([
+      ['a refused read', 'o.constructor', 'Access to dangerous property "constructor"'],
+      ['a refused read of a bare name', 'constructor', 'Access to dangerous property "constructor"'],
+      ['a refused read on the way to a target', 'o.constructor.x = 1', 'Access to dangerous property "constructor"'],
+      ['a write to a const', '(() => { const c = 1; c = 2 })()', 'Assignment to constant variable "c"'],
+      ['a destructuring assignment, refused for its shape', '[o.constructor] = [1]', 'Unsupported assignment target: ArrayPattern'],
+      ['a parameter with a blocklisted name', '(constructor => 1)(1)', 'Access to dangerous property "constructor"'],
+    ])('should still route eval-core\'s other errors through onError: %s, %s', (_label, source, message) => {
+      const mapper = jest.fn<string, [unknown]>(() => 'mapped');
+
+      expect(create(source, { o: {} }, { onError: 'undefined' })()).toBeUndefined();
+      expect(create(source, { o: {} }, { onError: mapper })()).toBe('mapped');
+      expect(mapper).toHaveBeenCalledTimes(1);
+      expect((mapper.mock.calls[0][0] as Error).message).toContain(message);
     });
 
     it('should let a case variant of a blocklisted key on a primitive reach the context under caseInsensitive', () => {
-      // The contrast to the row above: which error a case variant throws is
-      // not promised, and on a primitive today it is the context's.
+      // The contrast to the rows above: on a primitive a case variant is not
+      // matched to the name, so the error is the context's.
       let caught: unknown;
       try {
         create('s.TOSTRING = 1', { s: 'str' }, { eval: { caseInsensitive: true } })();

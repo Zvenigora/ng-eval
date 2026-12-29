@@ -15,7 +15,9 @@
 // distinct constructors, and `instanceof` is then false for an error the other
 // copy threw. That is what the write-error arm of `evaluate-rule.spec.ts`
 // covers by throwing across the real package boundary rather than
-// constructing the error itself.
+// constructing the error itself. `eval-core`'s `BlockedWriteError` is a value
+// import for the same reason, and its rows throw across the boundary too.
+import { BlockedWriteError } from '@zvenigora/ng-eval-core';
 import { SignalContextWriteError } from '@zvenigora/ng-eval-signals';
 
 /**
@@ -50,9 +52,11 @@ import { SignalContextWriteError } from '@zvenigora/ng-eval-signals';
  * every recompute with every dataset - and swallowing it under a default of
  * `'undefined'` would hand every consumer a silent blank for a bug in the
  * rule's own syntax. `createEvalSignal` already bypasses `onError` for it.
- * The bypass is by class: a write that `eval-core` refuses itself is not a
- * `SignalContextWriteError`, and is routed through the policy like any other
- * failure (`docs/backlog.md` A67).
+ * Nor is `eval-core`'s `BlockedWriteError`, which it throws where it refuses an
+ * assignment or an update because its target's name is on its blocklist
+ * (`docs/backlog-retired.md` A67). The bypass is by these two classes: any other
+ * error `eval-core` refuses a write with, such as one to a `const`, is routed
+ * through the policy like any other failure.
  *
  * **{@link applyErrorPolicy} ships beside this type as of Phase 6** (its
  * S 3.4). Through Phase 4 only the type shipped, because the helper would have
@@ -68,7 +72,7 @@ export type ExpressionErrorPolicy =
   | ((error: unknown) => unknown);
 
 /**
- * Runs one rule under one {@link ExpressionErrorPolicy}, with the one error
+ * Runs one rule under one {@link ExpressionErrorPolicy}, with the two errors
  * that must never be routed through it taken out first.
  *
  * ```ts
@@ -84,10 +88,10 @@ export type ExpressionErrorPolicy =
  * does not exist. An assigning expression is illegal on every recompute with
  * every dataset, so under this module's default of `'undefined'` it would
  * otherwise render as a permanently blank field with nothing in the console.
- * A write that `eval-core` refuses itself is not that class, and does render
- * that way (`docs/backlog.md` A67).
+ * `eval-core`'s `BlockedWriteError`, for `address.constructor = 'x'`, re-throws
+ * the same way (`docs/backlog-retired.md` A67).
  *
- * **The `instanceof` needs the constructor, so the import of that class is a
+ * **The `instanceof` needs the constructor, so the import of each class is a
  * *value* import** - see the note above it, and the plan's revision 13, for
  * why that form is protected by the compiler rather than by this spec.
  * `evaluate-rule.spec.ts`'s write-error arm asserts on the **class** rather
@@ -102,8 +106,7 @@ export type ExpressionErrorPolicy =
  * callback and cannot reach a walk. Publishing it grants a caller nothing they
  * could not write in four lines, and buys the thing duplication would lose -
  * one implementation of the write-error bypass for both adapters, which cannot
- * then drift into disagreeing about the one error that must never be
- * swallowed.
+ * then drift into disagreeing about the errors that must never be swallowed.
  *
  * **It re-throws the error it caught; `/reactive` re-wraps.** `createEvalSignal`
  * throws a *new* `SignalContextWriteError` carrying the offending expression
@@ -111,7 +114,8 @@ export type ExpressionErrorPolicy =
  * callback, not the source text. So the same misuse surfaces a different
  * object at each entry point: wrapped with the expression under `/reactive`,
  * the original here. Stated rather than hidden; it is the one thing a consumer
- * catching this error across both adapters would notice.
+ * catching this error across both adapters would notice. A `BlockedWriteError`
+ * is the original at both.
  *
  * @param run - The rule invocation. On `/signals` this is the choke point,
  *              never a bare walk: containment is inside `run`, so a throw is
@@ -129,7 +133,7 @@ export const applyErrorPolicy = <T>(
   try {
     return run();
   } catch (error) {
-    if (error instanceof SignalContextWriteError) {
+    if (error instanceof SignalContextWriteError || error instanceof BlockedWriteError) {
       throw error;
     }
 

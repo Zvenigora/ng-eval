@@ -56,8 +56,9 @@ export interface ExpressionRuleOptions {
    * What a field property does when its expression throws at runtime.
    * Defaults to `'undefined'` here, the opposite of `eval-signals`' own
    * default - see `ExpressionErrorPolicy` for why. At `evalTemplate` it is
-   * applied to each failed macro or block: a `SignalContextWriteError` leaves
-   * the read under every policy, and any other failure, under `'throw'`,
+   * applied to each failed macro or block: a `SignalContextWriteError` or
+   * `eval-core`'s `BlockedWriteError` leaves the read under every policy, and
+   * any other failure, under `'throw'`,
    * throws from the read, and otherwise prints the `template` option's
    * `onErrorPrint`, a function called with the error and its return not
    * printed.

@@ -2,7 +2,8 @@ import { WritableSignal, computed, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { FieldTree, Schema, form, schema } from '@angular/forms/signals';
 // A spec-only import, as in `rules.spec.ts`: the adapter names no class of its
-// own, but asserting that a write escapes the policy needs this one.
+// own, but asserting that a write escapes the policy needs these two.
+import { BlockedWriteError } from '@zvenigora/ng-eval-core';
 import { SignalContextWriteError } from '@zvenigora/ng-eval-signals';
 import { ExpressionRuleOptions, createExpressionRules } from './rules';
 import { TEMPLATE } from './text-key';
@@ -412,35 +413,41 @@ describe('createExpressionRules - evalTemplate (Phase 18 step 6)', () => {
       expect(seen).toHaveLength(0);
     });
 
-    it('should print onErrorPrint, under the default, for a member write eval-core\'s blocklist refuses', () => {
-      // A67: `eval-core` refuses a name on its blocklist with its own `Error`
-      // before the context is asked, so the policy handles it like any other
-      // failure, and nothing is written.
+    it.each([
+      ['the default', undefined],
+      ["'throw'", 'throw' as const],
+      ['a function', () => 'handled'],
+    ])('should let a member write eval-core\'s blocklist refuses leave the read under %s', (_label, policy) => {
+      // `docs/backlog-retired.md` A67: `eval-core` refuses the name before the
+      // context is asked, with its own `BlockedWriteError`.
       const model = signal<Model>({ city: 'Boston', address: { name: 'Home' } });
+      const seen: unknown[] = [];
+      const onError =
+        typeof policy === 'function'
+          ? (error: unknown) => { seen.push(error); return policy(); }
+          : policy;
+
       const read = render(model, '[{{ address.constructor = "x" }}]', {
+        onError,
         template: { onErrorPrint: '?' },
       });
 
-      expect(read()).toBe('[?]');
+      expect(read).toThrow(BlockedWriteError);
+      expect(seen).toHaveLength(0);
       expect(model().address).toEqual({ name: 'Home' });
       expect(Object.getPrototypeOf(model().address)).toBe(Object.prototype);
+    });
 
-      // What a function policy is given is eval-core's refusal, not the context's.
-      let received: unknown;
-      const handled = render(model, '[{{ address.constructor = "x" }}]', {
-        onError: (error: unknown) => { received = error; return 'handled'; },
-        template: { onErrorPrint: '?' },
-      });
+    it('should print onErrorPrint, under the default, for a refused read of a blocklisted name', () => {
+      // The contrast to the row above: a refused read is a plain `Error`.
+      const model = signal<Model>({ city: 'Boston', address: { name: 'Home' } });
 
-      expect(handled()).toBe('[?]');
-      expect(received).toEqual(
-        new Error('Access to dangerous property "constructor" is blocked for security reasons'));
-      expect(received).not.toBeInstanceOf(SignalContextWriteError);
+      expect(render(model, '[{{ address.constructor }}]', { template: { onErrorPrint: '?' } })()).toBe('[?]');
     });
 
     it('should let a member write the rule\'s context refuses leave the read under the default', () => {
-      // The contrast to the row above: the same receiver, a name not on the
-      // blocklist, so the context is asked and refuses.
+      // The same receiver, a name not on the blocklist, so the context is
+      // asked and refuses.
       const model = signal<Model>({ city: 'Boston', address: { name: 'Home' } });
       const read = render(model, '[{{ address.name = "x" }}]', {
         template: { onErrorPrint: '?' },

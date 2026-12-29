@@ -1,5 +1,7 @@
 import { signal } from '@angular/core';
-import { EvalContext, compile, defaultParserOptions, parse, stateCallback } from '@zvenigora/ng-eval-core';
+import {
+  BlockedWriteError, EvalContext, compile, defaultParserOptions, parse, stateCallback,
+} from '@zvenigora/ng-eval-core';
 import { ExpressionErrorPolicy, applyErrorPolicy } from '@zvenigora/ng-eval-forms';
 // A spec-only import, and the plan says so in as many words: S 5's import
 // list is normative over **non-spec** files, and it puts
@@ -247,18 +249,37 @@ describe('applyErrorPolicy over evaluateRule', () => {
     expect(handler).toHaveBeenCalledTimes(1);
   });
 
-  it('should route a write eval-core\'s blocklist refuses through the policy (A67)', () => {
-    // `docs/backlog.md` A67: the bypass is by class, and `eval-core` refuses
-    // a name on its blocklist with its own `Error`, before the context is
-    // asked, so the default renders it as a blank and a handler receives it.
+  it.each([
+    ['a member', 'country.constructor = 1'],
+    ['a member, compound', 'country.constructor += 1'],
+    ['a member written inside a call', '[1].map(x => (country.constructor = 1))'],
+    ['a bare name, which the guard does not refuse', 'prototype = 1'],
+  ])('should re-throw a write eval-core\'s blocklist refuses through every policy (A67): %s, %s', (_label, source) => {
+    // `docs/backlog-retired.md` A67: `eval-core` refuses the name before the
+    // context is asked, with its own `BlockedWriteError`. It is thrown there
+    // and matched here, so this covers the package boundary for that class.
     const handler = jest.fn((error: unknown) => error);
 
-    expect(runUnderPolicy(fixture(), 'country.constructor = 1')).toBeUndefined();
-    expect(runUnderPolicy(fixture(), 'country.constructor = 1', handler))
-      .not.toBeInstanceOf(SignalContextWriteError);
-    expect(handler).toHaveBeenCalledTimes(1);
-    expect(handler.mock.calls[0][0]).toEqual(
-      new Error('Access to dangerous property "constructor" is blocked for security reasons'));
+    expect(() => runUnderPolicy(fixture(), source)).toThrow(BlockedWriteError);
+    expect(() => runUnderPolicy(fixture(), source, 'throw')).toThrow(BlockedWriteError);
+    expect(() => runUnderPolicy(fixture(), source, handler)).toThrow(BlockedWriteError);
+    expect(handler).toHaveBeenCalledTimes(0);
+  });
+
+  it('should route a refused read of a blocklisted name, and a write refused for another reason, through the policy', () => {
+    // The contrast to the rows above: each is `eval-core`'s plain `Error`.
+    for (const [source, message] of [
+      ['country.constructor', 'Access to dangerous property "constructor"'],
+      ['(() => { const c = 1; c = 2 })()', 'Assignment to constant variable "c"'],
+      ['[country.constructor] = [1]', 'Unsupported assignment target: ArrayPattern'],
+    ]) {
+      const handler = jest.fn<string, [unknown]>(() => 'handled');
+
+      expect(runUnderPolicy(fixture(), source)).toBeUndefined();
+      expect(runUnderPolicy(fixture(), source, handler)).toBe('handled');
+      expect(handler).toHaveBeenCalledTimes(1);
+      expect((handler.mock.calls[0][0] as Error).message).toContain(message);
+    }
   });
 
   it('should not ask about a write a method the host wrote makes in the model (A64)', () => {

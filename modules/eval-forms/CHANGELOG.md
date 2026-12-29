@@ -9,9 +9,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## [Unreleased]
 
 ### Changed
-- **Documentation: the README links the [guide](../../guide/README.md), and no longer links the
-  backlog or a plan.** No limit it states changes. The guide starts from a task and states no
-  contract: the README stays the reference. No code changes.
+- **A rule's assignment refused by its target's name throws under every error policy**, at
+  `/reactive` and at `/signals`. Where `eval-core` refuses an assignment or an update because its
+  target's name is on its blocklist of dangerous names, as for `address.constructor = 'x'`, the read
+  now throws its `BlockedWriteError` whatever `onError` is, as it does a `SignalContextWriteError`,
+  and so does a `template` whose macro makes the write. `applyErrorPolicy` rethrows the class. Up to
+  0.10.0 the policy routed it, so the default rendered a blank, or printed `onErrorPrint` at a
+  template, and a function was called with it. A bare name that `guardIdentifiers` refuses,
+  `constructor = 'x'`, still throws when the rule is registered. A refused read,
+  `address.constructor`, still goes through the policy. [A67](../../docs/backlog-retired.md#a67).
+- **The `eval-core` floor is 0.16.6**, the first release that exports `BlockedWriteError`:
+  `>=0.16.6 <0.17.0`, where it was `>=0.16.2 <0.17.0`.
+
+### Documentation
+- **The README links the [guide](../../guide/README.md), and no longer links the backlog or a
+  plan.** The guide starts from a task and states no contract: the README stays the reference.
 
 ---
 

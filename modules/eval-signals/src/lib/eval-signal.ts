@@ -1,5 +1,5 @@
 import { DestroyRef, Injector, Signal, ValueEqualityFn, computed, inject, signal } from '@angular/core';
-import { CompilerService, EvalContext, EvalOptions,
+import { BlockedWriteError, CompilerService, EvalContext, EvalOptions,
   call, createDependencyTracker } from '@zvenigora/ng-eval-core';
 import type { stateCallback } from '@zvenigora/ng-eval-core';
 import { SignalContextSource, SignalContextWriteError, createSignalContext } from './signal-context';
@@ -112,9 +112,10 @@ export interface EvalSignalOptions {
    * Angular's own behaviour for a `computed()`: the error is cached and
    * re-thrown on each read until a dependency changes.
    *
-   * Two things are **not** routed through this. A
-   * {@link SignalContextWriteError} bypasses it in every mode - see
-   * {@link createEvalSignal}. And a *parse* error does not reach it at all:
+   * Two things are **not** routed through this. A refused write bypasses it in
+   * every mode when its error is a {@link SignalContextWriteError} or
+   * `eval-core`'s `BlockedWriteError` - see {@link createEvalSignal}. And a
+   * *parse* error does not reach it at all:
    * the expression is compiled once, eagerly, so a malformed one throws from
    * `createEvalSignal` itself rather than producing a signal that fails on
    * read.
@@ -192,10 +193,13 @@ export interface EvalSignalOptions {
  * Over a signal context, its keys are read-only: an assignment to one throws
  * {@link SignalContextWriteError}, unless `eval-core` refuses it itself first,
  * as does a write the context refuses into a member of anything the expression
- * did not create, and that error bypasses `onError` in every mode. A write
- * that `eval-core` refuses itself is not a `SignalContextWriteError`, and goes
- * through `onError` like any other error (`docs/backlog.md` A67). A write violation
- * is a *static* property of the expression - illegal on every recompute with
+ * did not create, and that error bypasses `onError` in every mode. So does the
+ * `BlockedWriteError` `eval-core` throws where it refuses an assignment or an
+ * update because its target's name is on its blocklist, `o.constructor = 1`,
+ * over a pre-built context too; it is thrown as it is, with no `expression`
+ * (`docs/backlog-retired.md` A67). Any other error `eval-core` refuses a write
+ * with, such as one to a `const`, goes through `onError`. A write violation is
+ * a *static* property of the expression - illegal on every recompute with
  * every dataset - while `onError` exists so a *runtime* failure can render a
  * blank rather than break. Routing one through the other would hand a consumer
  * who set `'undefined'` for the ordinary reason a silent blank for a bug in
@@ -373,6 +377,9 @@ export function createEvalSignal(
     } catch (error) {
       if (error instanceof SignalContextWriteError) {
         throw new SignalContextWriteError(error.key, expression, error, error.kind);
+      }
+      if (error instanceof BlockedWriteError) {
+        throw error;
       }
       if (onError === 'undefined') {
         return undefined;

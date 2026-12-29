@@ -338,11 +338,13 @@ evaluation's trace can take. Implemented in
   pinned by
   [member-write-policy.spec.ts](modules/eval-core/src/lib/internal/visitors/member-write-policy.spec.ts).
 - **`eval-signals`**: the context refuses an assignment to a bare name that no scope of the run
-  binds, and, where `eval-core` asks it, above, a write into anything the expression did not
-  create, with a `SignalContextWriteError`; nothing is written there. `eval-core` may refuse a write
-  itself first, with its own error. An assignment or update of a name on `eval-core`'s blocklist of
-  dangerous names, above, is refused where it is made, and which error it throws is not promised
-  ([A67](docs/backlog.md#a67)). The context is not asked about a write by any other route
+  binds, and, where `eval-core` asks it, above, a write into anything the expression did not create,
+  with a `SignalContextWriteError`; nothing is written there. `eval-core` may refuse a write itself
+  first, with its own error: a `BlockedWriteError` where it refuses an assignment or an update
+  because its target's name is on its blocklist of dangerous names, above. **From `eval-signals`
+  0.10.0 and `eval-forms` 0.11.0** that error, like the context's, is thrown whatever the error
+  policy; before them the policy handled it, and could render a blank
+  ([A67](docs/backlog-retired.md#a67)). The context is not asked about a write by any other route
   ([A64](docs/backlog.md#a64)).
   Implemented in [signal-context.ts](modules/eval-signals/src/lib/signal-context.ts); pinned by
   [signal-context.spec.ts](modules/eval-signals/src/lib/signal-context.spec.ts).

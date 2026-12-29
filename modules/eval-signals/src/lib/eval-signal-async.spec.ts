@@ -1,6 +1,6 @@
 import { ApplicationRef, WritableSignal, effect, provideZonelessChangeDetection, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { CompilerService, EvalContext, EvalHooks } from '@zvenigora/ng-eval-core';
+import { BlockedWriteError, CompilerService, EvalContext, EvalHooks } from '@zvenigora/ng-eval-core';
 import { EvalSignalOptions } from './eval-signal';
 import { EvalSignalAsync, EvalSignalAsyncOptions, createEvalSignalAsync } from './eval-signal-async';
 import { SignalContextSource, SignalContextWriteError, createSignalContext } from './signal-context';
@@ -436,6 +436,38 @@ describe('createEvalSignalAsync', () => {
         expect((error as SignalContextWriteError).expression).toEqual('count = 5');
       }
       expect(value.status()).toEqual('error');
+    });
+
+    it.each(modes)('should rethrow eval-core\'s refusal of a blocklisted name as it is under %s (A67)', async (_, onError) => {
+      const value = create('o.constructor = 5', { o: {} }, { onError });
+
+      expect(value()).toBeUndefined();
+      await flush();
+
+      const error = caught(value);
+      expect(error).toBeInstanceOf(BlockedWriteError);
+      expect((error as BlockedWriteError).key).toEqual('constructor');
+      expect(caught(value)).toBe(error);
+      expect(value.status()).toEqual('error');
+    });
+
+    it('should not hand eval-core\'s refusal of a blocklisted name to a mapper, and hand it a refused read (A67)', async () => {
+      const mapper = jest.fn(() => 'mapped');
+      const write = create('o.constructor = 5', { o: {} }, { onError: mapper });
+
+      expect(write()).toBeUndefined();
+      await flush();
+
+      expect(() => write()).toThrow(BlockedWriteError);
+      expect(mapper).not.toHaveBeenCalled();
+
+      const read = create('o.constructor', { o: {} }, { onError: mapper });
+
+      expect(read()).toBeUndefined();
+      await flush();
+
+      expect(read()).toEqual('mapped');
+      expect(mapper).toHaveBeenCalledTimes(1);
     });
 
     it('should not hand a write violation to a mapper', async () => {

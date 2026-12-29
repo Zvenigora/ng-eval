@@ -15,18 +15,19 @@ starts from a task, such as choosing a package or using two together.
 npm install @zvenigora/ng-eval-signals @zvenigora/ng-eval-core
 ```
 
-Peer dependencies: `@angular/core >=19.0.0` and `@zvenigora/ng-eval-core >=0.16.0 <0.17.0`. The
-floor is 0.16.0 since 0.9.0: a member read lets a getter's throw reach the signal, so over an object
-whose inherited getter `t` throws, a signal over `x.t` throws the getter's error on read under the
-default `onError`, in both case modes, where it read `undefined`; and under `caseInsensitive` a
-signal over `c.g + 1` calls an inherited getter `g` once, where it called it twice. That behaviour
-exists only there, and `eval-core`'s CHANGELOG gives the other paths. The `await` positions, which
-raised the floor to 0.15.0 in 0.8.0 — see
-[Two signals instead of `await`](#two-signals-instead-of-await) — the reads an assignment records,
-which raised it to 0.14.0 in 0.7.0, and the guarded receiver a source function's `this` is, which
-raised it to 0.13.0 in 0.6.0, hold in 0.16.0 as well. This version also carries the write guard,
-which needs `eval-core` 0.11.0 to ask about a built-in method's write as well as a member write —
-see [Writes are not supported](#writes-are-not-supported).
+Peer dependencies: `@angular/core >=19.0.0` and `@zvenigora/ng-eval-core >=0.16.6 <0.17.0`. The
+floor is 0.16.6 since 0.10.0, for its `BlockedWriteError`, which this package matches and no earlier
+one exports — see [Writes are not supported](#writes-are-not-supported). In 0.9.0 it was 0.16.0, for
+the release in which a member read lets a getter's throw reach the signal: over an object whose
+inherited getter `t` throws, a signal over `x.t` throws the getter's error on read under the default
+`onError`, in both case modes, where it read `undefined`; and under `caseInsensitive` a signal over
+`c.g + 1` calls an inherited getter `g` once, where it called it twice. `eval-core`'s CHANGELOG
+gives the other paths. That behaviour, the `await` positions, which raised the floor to 0.15.0 in
+0.8.0 — see [Two signals instead of `await`](#two-signals-instead-of-await) — the reads an
+assignment records, which raised it to 0.14.0 in 0.7.0, and the guarded receiver a source function's
+`this` is, which raised it to 0.13.0 in 0.6.0, hold in 0.16.6 as well. This version also carries the
+write guard, which needs `eval-core` 0.11.0 to ask about a built-in method's write as well as a
+member write — see [Writes are not supported](#writes-are-not-supported).
 
 ## Sibling packages
 
@@ -125,10 +126,11 @@ createEvalSignal('user.name', { user }, {
 cached and rethrown on every read until a dependency changes. `'undefined'` renders a blank
 instead, and a function maps the error to a value. Two things are **not** routed through it —
 a parse error, which throws from `createEvalSignal` itself because the expression is compiled
-eagerly, and a `SignalContextWriteError`, which bypasses `onError` in every mode because an
-illegal assignment is a bug in the expression rather than a runtime failure to render around. A
-write that `eval-core` refuses itself is not a `SignalContextWriteError`, and goes through
-`onError` like any other error.
+eagerly, and a refused write whose error is a `SignalContextWriteError` or `eval-core`'s
+`BlockedWriteError`, which bypasses `onError` in every mode because an illegal assignment is a bug
+in the expression rather than a runtime failure to render around. Any other error `eval-core`
+refuses a write with, such as one to a `const`, goes through `onError`. See
+[Writes are not supported](#writes-are-not-supported).
 
 **`equal`** matters more than it looks for expressions producing objects or arrays: a fresh
 literal per recompute is never `Object.is`-equal to the last one, so every downstream consumer
@@ -270,9 +272,13 @@ value that mutates its own inputs has no stable value. The error is raised by th
 the message names the cause rather than surfacing an Angular error code from inside a
 `TypeError`.
 
-**An assignment or update of a name on `eval-core`'s blocklist of dangerous names** — `prototype`
-and `Object.prototype`'s own names — is refused where it is made, bare or as a member key, and
-which error it throws is not promised.
+**An assignment or update refused because its target's name is on `eval-core`'s blocklist of
+dangerous names** — `prototype` and `Object.prototype`'s own names — bypasses `onError` in every
+mode too. For `constructor = 1` or `user.constructor = 1` the error is `eval-core`'s own
+`BlockedWriteError`, exported from `@zvenigora/ng-eval-core`, whose `key` is the name; it does not
+carry the expression. On a string, `eval-core` leaves `s.toString = 1` to the signal context, whose
+error is a `SignalContextWriteError`. Up to 0.9.0 `onError` routed the first of the two, so under
+`'undefined'` it rendered a blank.
 
 **Over a signal context, an expression's own assignment may write into what it created — object,
 array and regex literals, rest values, arrow functions — and not into anything it was given or got
@@ -386,8 +392,8 @@ promise that rejects with something other than an `Error` arrives wrapped in one
 `eval-core`'s `evaluateAsync` wraps it. `status()` reads `'error'` in every mode, which is how
 you tell a rejection from a pending run under `'undefined'`. A throw during the walk itself is
 not thrown from the read: it rejects the run with what was thrown, unwrapped, and arrives once
-the run settles. `SignalContextWriteError` still bypasses `onError` in every mode, and is
-rethrown on every read once its run has settled.
+the run settles. `SignalContextWriteError` and `eval-core`'s `BlockedWriteError` still bypass
+`onError` in every mode, and are rethrown on every read once their run has settled.
 
 **`destroy()`** reads `undefined` and `'idle'` from that moment. A run still pending stops
 holding the application ([Stability](#stability)) and, with `abortSignalKey` set, is aborted

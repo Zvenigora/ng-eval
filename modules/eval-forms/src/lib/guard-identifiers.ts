@@ -15,8 +15,8 @@ import { simple } from 'acorn-walk';
  * **What it changes is when such a rule fails.** Since `eval-core` 0.11.0,
  * the floor of this package's peer range, the evaluator refuses every one of
  * these names as an identifier, before any lookup, and throws `Access to
- * dangerous property` on every evaluation, where `onError` decides what the
- * error becomes - under the default, a blank. This guard refuses the rule
+ * dangerous property` on every evaluation, where `onError` decides what a
+ * refused read becomes - under the default, a blank. This guard refuses the rule
  * once, at registration, naming the expression and the identifier. Up to
  * `eval-core` 0.10.x the failure was silent and truthy: `createSignalContext`
  * builds its context on an empty `original` object, which `EvalContext.get`

@@ -1,5 +1,5 @@
 import { DestroyRef, PendingTasks, Signal, computed, inject, signal, untracked } from '@angular/core';
-import { CompilerService, EvalContext, EvalState, call, callAsync, compile,
+import { BlockedWriteError, CompilerService, EvalContext, EvalState, call, callAsync, compile,
   createDependencyTracker, defaultParserOptions, parse } from '@zvenigora/ng-eval-core';
 import type { stateCallbackAsync } from '@zvenigora/ng-eval-core';
 import { EvalSignal, EvalSignalOptions } from './eval-signal';
@@ -179,8 +179,8 @@ const assertReadableKey = (key: string, caseInsensitive: boolean): void => {
  * rethrows it on every read until a new run starts, `'undefined'` reads
  * `undefined`, and a mapper is called once per rejected run. A failure of the
  * walk itself rejects the run like any other, so it surfaces at settlement
- * too. {@link SignalContextWriteError} bypasses `onError` in every mode, as on
- * the sync path.
+ * too. {@link SignalContextWriteError} and `eval-core`'s `BlockedWriteError`
+ * bypass `onError` in every mode, as on the sync path.
  *
  * **Each run holds the application unstable** through `PendingTasks` until it
  * settles, is superseded or the signal is destroyed, so `whenStable()` - and
@@ -415,6 +415,9 @@ export function createEvalSignalAsync(
 
     if (error instanceof SignalContextWriteError) {
       throw new SignalContextWriteError(error.key, expression, error, error.kind);
+    }
+    if (error instanceof BlockedWriteError) {
+      throw error;
     }
     if (onError === 'undefined') {
       return undefined;

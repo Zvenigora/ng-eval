@@ -4690,6 +4690,92 @@ computed key of %s converts to, which 0.16.0 dropped (A66)", over `null`, a BigI
 array held in a name, and "hands a read hook and a write policy the converted key, not the array
 (A66)".
 
+<a id="a67"></a>
+## A67 — A blocklisted name's write is routed through `onError`, so `'undefined'` renders a blank
+
+**Package** core, signals, forms · **Kind** fix · **Status** **Retired — fixed 2026-12-29** by
+ma67b, the last fix commit of its backlog batch: `eval-signals` and `eval-forms` throw `eval-core`'s
+`BlockedWriteError` under every error policy, for `eval-signals` 0.10.0 and `eval-forms` 0.11.0. Its
+first commit, ma67a (471601f), gave the refusal that class, released in `eval-core` 0.16.6,
+published 2026-12-29, tagged at bb71d8a. Opened 2026-11-25 by [A64](backlog.md#a64)'s first commit,
+from its sweep; the backlog batch chosen at the Phase 20 plan's boundary
+([SR48](standing-rules.md#sr48))
+
+As opened: `eval-core` refuses an assignment or update of a name on its blocklist of dangerous names
+(`prototype` and `Object.prototype`'s twelve own names) with its own `Error`, before a
+context is asked: a bare name in `identifier.ts`'s `refuseIdentifierTarget`, and a member key
+in `resolveMemberTarget` for an assignment and in `evaluateMember` for a compound, logical
+or update target, except on a string, number or boolean receiver, where it refuses
+only seven and lets the six a primitive keeps readable reach the context. Under
+`caseInsensitive` it also refuses any spelling of `this` as a bare name, `THIS = 1`, with its
+own `Error`, and a case variant of a blocklisted name as a member key where its case-insensitive
+lookup finds the name among the receiver's own keys or its immediate prototype's own names:
+`o.CONSTRUCTOR = 1` on a plain object, an array or a map. On a primitive, a null-prototype
+object, a function, an object whose dangerous name is further up the chain, `a.HASOWNPROPERTY`
+on an array, or an own key spelled alike, the variant reaches the context and throws
+`SignalContextWriteError`; a bare variant, `CONSTRUCTOR = 1`, does too (`a64-ci.log`,
+`a64-ci2.log`). A case variant is not always refused: written into an arrow or an array the
+expression created, where the lookup finds no dangerous name, `f.CONSTRUCTOR = 1` and
+`a.HASOWNPROPERTY = 1` write an own key in that spelling, and nothing reaches
+`Object.prototype`; on a created object, an array's `constructor` or a regex the variant is
+refused (`a64-ci3.log`). `eval-signals`' `createEvalSignal` and `eval-forms`'
+`applyErrorPolicy` take a `SignalContextWriteError` out of `onError` by class, because a
+write violation is static and a blank would hide a bug in the expression. `eval-core`'s
+`Error` is not that class, so it is routed like a runtime failure: under `'undefined'`, which
+is `eval-forms`' default, `o.constructor = 1` renders a blank and `s.toString = 1` throws.
+`guardIdentifiers` refuses twelve of the bare names when an `eval-forms` rule is registered,
+all but `prototype`.
+
+**Verified** by A64's first commit's measurements (`ng-eval-a64.9.zip`, A64's entry has the
+counts), and pinned, until the fix, by its rows: `eval-signals`' "a write of a blocklisted name
+(A67)" and the 0.16.1 row for `o[["__proto__"]] = 1`; `/reactive`'s blank row and its contrast;
+`/signals`' "should route a write eval-core's blocklist refuses through the policy (A67)".
+
+**Scheduled** on 2026-12-28, as the backlog batch the maintainer chose at the
+[Phase 20 plan](documentation/phase-20-plan.md)'s boundary ([SR48](standing-rules.md#sr48)). Until
+then it was not scheduled, by SR48: nothing is written, so it is not a route past a guard, and the
+sentences that said otherwise were A64's first commit. A blank for a static error is what the bypass
+exists to prevent, so the fix is the bypass's, not the README's.
+
+**The fix**, chosen by the maintainer on 2026-12-28, as recommended, via the question card, whose
+wording was Claude's: a class from `eval-core`, `BlockedWriteError`, a subclass of `Error` with the
+same message, which the bypass matches, and which the adapters throw as it is. It changes what
+`onError` receives, so it is a minor for `eval-signals` and `eval-forms`, whose `eval-core` floors
+rise to the version that exports the class. In order:
+
+1. ma67a (471601f), in `eval-core`: the class, thrown where an assignment's or an update's target
+   is refused because its name is on the blocklist and, under `caseInsensitive`, for a bare spelling
+   of `this`. Not refused for its name, and so not of the class: one of the six names on a
+   primitive, as above, and, without `caseInsensitive`, a compound assignment or an update of a
+   member of `null` or `undefined`. The adapters did not match it yet, and routed it as before.
+   Rows: `blocked-write.spec.ts`; one row of `eval-template`'s, which prints the error, now prints
+   the class's name.
+2. mc166a (bb71d8a), the release of `eval-core` 0.16.6 with it, published 2026-12-29, before the
+   adapters' commit, since the workspace lint reads each peer range against the workspace version.
+3. ma67b, the adapters: the four places that match `SignalContextWriteError`, in
+   `eval-signal.ts`, `eval-signal-async.ts`, `eval-forms`' `error-policy.ts` and `/reactive`'s
+   `field-template.ts`, match this class too, and throw it as `eval-core` threw it, so it carries no
+   expression. `/signals` takes it from `applyErrorPolicy`. The rows above that read a blank
+   flipped. Beside them are contrasts: a refused read, and a write to a `const`, still go through
+   the policy. The two `caseInsensitive` rows of `eval-signals`, `THIS = 1` and `o.CONSTRUCTOR = 1`,
+   checked the message and that the error is not a `SignalContextWriteError`, which stayed true;
+   they check the class now.
+4. The release of `eval-signals` and `eval-forms` with it.
+
+The alternatives put, each measured on built bundles before the choice:
+
+- To check the name in the adapters' contexts first, this entry's second way. A context has nowhere
+  to do it: for `constructor = 1`, `eval-core` refuses before it asks the context about the name. As
+  a check of the source text it misses `o[k] = 1`.
+- To have `eval-core` ask the context's write policy before it refuses. A write to an object the
+  expression created, `({}).constructor = 1`, would still render a blank.
+- To change nothing.
+
+**What it does not reach**: a write `eval-core` refuses for another reason, with a plain `Error`,
+which the policy still handles: a write to a `const`, a destructuring assignment
+such as `[o.constructor] = [1]`, a declaration or a parameter of a blocklisted name, and an object
+literal's key among them.
+
 <a id="a68"></a>
 ## A68 — With a read hook installed, a fact's getter read by bare name runs twice per read
 

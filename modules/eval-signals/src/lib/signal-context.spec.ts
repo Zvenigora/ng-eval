@@ -777,7 +777,7 @@ describe('createSignalContext', () => {
     });
 
     it('should not refuse a logical assignment that short-circuits on a blocklisted name it can read', () => {
-      // `docs/backlog.md` A64 and A67: a blocklisted name's write is refused
+      // `docs/backlog.md` A64, and A67, retired: a blocklisted name's write is refused
       // where it is made; where the name can be read, `||=` on a truthy value
       // and `??=` on a defined one make none. On an object the read itself is
       // refused. Parsed at ES2022, which createEvalSignal does not parse

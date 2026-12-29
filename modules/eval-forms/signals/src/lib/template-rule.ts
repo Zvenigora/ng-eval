@@ -16,8 +16,8 @@ import {
 // an entry point reaches another only through a published specifier. Two
 // differences, each for this entry point: the colon-identifier setting is read
 // per registration, so the options are read once and the compile options built
-// per registration; and the render's policy tells a `SignalContextWriteError`
-// by `applyErrorPolicy`, so this entry point names no class of its own.
+// per registration; and the render's policy tells a refused write's error by
+// `applyErrorPolicy`, so this entry point names no class of its own.
 
 /** The keys of `compileTemplate` that this package sets (P8). */
 const SET_HERE: readonly PropertyKey[] = [
@@ -168,8 +168,9 @@ export const compileRuleTemplate = (
  * The render's policy for this package's (§ 3.5, P14). `'throw'` stays
  * `'throw'`. `'undefined'` and a function become a function that hands the
  * error to `applyErrorPolicy` under this package's policy, and returns
- * nothing: `applyErrorPolicy` rethrows a `SignalContextWriteError`, so it
- * leaves the render under every policy, and otherwise calls the function if
+ * nothing: `applyErrorPolicy` rethrows a `SignalContextWriteError` or a
+ * `BlockedWriteError`, so it leaves the render under every policy, and
+ * otherwise calls the function if
  * there is one, its return dropped: `renderTemplate` prints `onErrorPrint` in
  * the failure's place. Anything else, which the type does not admit, is read
  * as `'throw'`.
