@@ -12,8 +12,14 @@ entries changed, from `#a56` to `backlog.md#a56`.
 as recommended: a class from `eval-core` that the adapters' write bypass matches. ma67a
 (471601f), its first commit, opened no entry and closed none: it adds `BlockedWriteError` to
 `eval-core`. Its first cut was not committed: its code review measured a sentence of the README to
-be false. mc166a, the release commit, released it as `eval-core` 0.16.6, a patch, pending publish;
-the record waits on the publish. The adapters' commit and their release follow.
+be false. mc166a (bb71d8a), the release commit, released it as `eval-core` 0.16.6, a patch,
+published 2026-12-29 and tagged `eval-core@0.16.6`. The published tarball holds the files of the
+gate's build of bb71d8a's tree, byte for byte, and its `.d.ts` adds the class and its export to
+0.16.5's and loses nothing. mc166a's code review found nothing that stopped the commit and two
+Minors, both kept: 0.16.6 is the first 0.16.x patch whose CHANGELOG has an "Added" section, by the
+maintainer's choice of the version; and SECURITY.md's paragraph on the class does not name the
+refusal of a bare spelling of `this` under `caseInsensitive`, which has it too, as the CHANGELOG and
+the README say. The adapters' commit and their release follow.
 
 **The [Phase 20 plan](documentation/phase-20-plan.md) is complete**, at Revision 1, steps 1 to 9:
 documentation in two sets, for customers and for maintainers, with no release. No step fixed an
