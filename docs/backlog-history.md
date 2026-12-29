@@ -50,7 +50,8 @@ already retired.
 | `eval-core` 0.16.5. A60 and A61 fixed by ma60b (b1555ad) and ma61b (0491fc2), the backlog batch chosen at Phase 15's boundary, released in 0.16.5 | `f7532bf` | 2026-12-25 | 29 | 0 | 2: A60, A61 | 27 |
 | `eval-rules` 0.5.0. No entry opened or closed since 0.16.5's tag | `5f8247e` | 2026-12-27 | 27 | 0 | 0 | 27 |
 | `eval-core` 0.16.6. It carries ma67a (471601f), the first commit of the backlog batch A67, which gives A67's refusal a class and closes no entry. F17 fixed 2026-12-27 by mf17b and F33 fixed 2026-12-27 by mf33a, in no package, the backlog batch F17 and F33, chosen at the Phase 16 plan's boundary: `tools/unhandled-rejections.ts` throws, in each library's specs, the promise rejections zone.js reports as unhandled, and `eval-core`'s collector cases have 30 s | `bb71d8a` | 2026-12-29 | 27 | 0 | 2: F17, F33 | 25 |
-| *Unreleased*: `eval-signals` 0.10.0 and `eval-forms` 0.11.0, pending publish. A67 fixed by ma67b (e57ccc7), the last fix commit of the backlog batch chosen at Phase 20's boundary | | | 25 | 0 | 1: A67 | 24 |
+| `eval-signals` 0.10.0, `eval-forms` 0.11.0. A67 fixed by ma67b (e57ccc7), the last fix commit of the backlog batch chosen at Phase 20's boundary | `67b4ad5` | 2026-12-29 | 25 | 0 | 1: A67 | 24 |
+| *Unreleased*. No entry opened or closed since `eval-forms` 0.11.0's tag. | | | 24 | 0 | 0 | 24 |
 | **Since the register opened** | | | **42** | **111** | **129** | **24** |
 
 **How a row is counted.** Each row compares the index at the previous row's commit (the first, at

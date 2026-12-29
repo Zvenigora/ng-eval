@@ -4696,10 +4696,10 @@ array held in a name, and "hands a read hook and a write policy the converted ke
 **Package** core, signals, forms · **Kind** fix · **Status** **Retired — fixed 2026-12-29** by ma67b
 (e57ccc7), the last fix commit of its backlog batch: `eval-signals` and `eval-forms` throw
 `eval-core`'s `BlockedWriteError` under every error policy; released in `eval-signals` 0.10.0 and
-`eval-forms` 0.11.0, pending publish. Its first commit, ma67a (471601f), gave the refusal that
-class, released in `eval-core` 0.16.6, published 2026-12-29, tagged at bb71d8a. Opened 2026-11-25 by
-[A64](backlog.md#a64)'s first commit, from its sweep; the backlog batch chosen at the Phase 20
-plan's boundary ([SR48](standing-rules.md#sr48))
+`eval-forms` 0.11.0, published 2026-12-29, tagged at 67b4ad5. Its first commit, ma67a (471601f),
+gave the refusal that class, released in `eval-core` 0.16.6, published 2026-12-29, tagged at
+bb71d8a. Opened 2026-11-25 by [A64](backlog.md#a64)'s first commit, from its sweep; the backlog
+batch chosen at the Phase 20 plan's boundary ([SR48](standing-rules.md#sr48))
 
 As opened: `eval-core` refuses an assignment or update of a name on its blocklist of dangerous names
 (`prototype` and `Object.prototype`'s twelve own names) with its own `Error`, before a
@@ -4760,8 +4760,8 @@ rise to the version that exports the class. In order:
    the policy. The two `caseInsensitive` rows of `eval-signals`, `THIS = 1` and `o.CONSTRUCTOR = 1`,
    checked the message and that the error is not a `SignalContextWriteError`, which stayed true;
    they check the class now.
-4. mr067a2, the release of `eval-signals` 0.10.0 and `eval-forms` 0.11.0 with it, in one commit
-   ([SR42](standing-rules.md#sr42)), pending publish.
+4. mr067a2 (67b4ad5), the release of `eval-signals` 0.10.0 and `eval-forms` 0.11.0 with it, in one
+   commit ([SR42](standing-rules.md#sr42)), published 2026-12-29.
 
 The alternatives put, each measured on built bundles before the choice:
 
