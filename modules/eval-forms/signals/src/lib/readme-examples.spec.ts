@@ -3,7 +3,7 @@ import * as path from 'path';
 import { Injectable, Injector, WritableSignal, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { FormControl, FormGroup } from '@angular/forms';
-import { FieldTree, Schema, form, schema } from '@angular/forms/signals';
+import { FieldTree, Schema, form, required, schema } from '@angular/forms/signals';
 // Through the published specifier, and legal from *this* folder for the reason
 // step 1 recorded: `@nx/enforce-module-boundaries` exempts a self-import that
 // **crosses** entry points and rejects one that does not. So `/reactive`
@@ -26,7 +26,7 @@ import {
 } from '../public-api';
 
 /** The fenced blocks under `modules/eval-forms/README.md`'s `## Signal Forms — /signals`, any language. */
-const README_SIGNALS_BLOCKS = 8;
+const README_SIGNALS_BLOCKS = 9;
 
 /** The fenced blocks under the same file's `### Expressions are validated too`, a `/reactive` section. */
 const README_ASYMMETRY_BLOCKS = 1;
@@ -185,6 +185,26 @@ describe('documented examples - /signals', () => {
 
       expect(f.state().metadata(TEXT)?.()).toBe('threw');
       expect(evaluations).toBe(2);
+    });
+  });
+
+  describe('README - A field\'s state, and root', () => {
+
+    it('should answer the two values the README prints', () => {
+      const contact = signal({ email: '' });
+
+      const contactForm = TestBed.runInInjectionContext(() => form(contact, (p) => {
+        const rules = createExpressionRules(contact, { root: p });
+
+        required(p.email);
+        rules.evalText(p.email, "email$touched && email$invalid ? 'Enter an email address' : ''");
+      }));
+
+      expect(contactForm.email().metadata(TEXT)?.()).toBe('');
+
+      contactForm.email().markAsTouched();
+
+      expect(contactForm.email().metadata(TEXT)?.()).toBe('Enter an email address');
     });
   });
 

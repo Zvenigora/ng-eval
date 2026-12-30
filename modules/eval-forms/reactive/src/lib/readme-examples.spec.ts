@@ -2,7 +2,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { Injectable, Injector, OnDestroy, inject } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { AbstractControl, FormControl, FormGroup } from '@angular/forms';
+import { AbstractControl, FormControl, FormGroup, Validators } from '@angular/forms';
 import { provideColonIdentifiers } from '@zvenigora/ng-eval-core';
 // Through the published specifier, which is legal from *this* folder only for
 // the core: `@nx/enforce-module-boundaries` exempts a self-import that crosses
@@ -35,7 +35,7 @@ import {
  * sections both adapters share, up to, not including,
  * `## Signal Forms — /signals`.
  */
-const README_REACTIVE_TS_BLOCKS = 15;
+const README_REACTIVE_TS_BLOCKS = 16;
 
 /** The ` ```ts ` fences in `docs/forms/worked-example.md`. */
 const WORKED_EXAMPLE_TS_BLOCKS = 11;
@@ -257,6 +257,27 @@ describe('documented examples', () => {
       expect(binding.fields['comments'].visible?.()).toBe(false);
       form.controls['Q1:1'].setValue(1);
       expect(binding.fields['comments'].visible?.()).toBe(true);
+
+      binding.destroy();
+    });
+  });
+
+  describe('README - A field\'s state', () => {
+
+    it('should answer the two values the README prints', () => {
+      const form = new FormGroup({ email: new FormControl('', Validators.required) });
+
+      const binding = bindFieldProperties(
+        [{ name: 'email', text: "email$touched && email$invalid ? 'Enter an email address' : ''" }],
+        form,
+        { injector }
+      );
+
+      expect(binding.fields['email'].text?.()).toBe('');
+
+      form.controls.email.markAsTouched();
+
+      expect(binding.fields['email'].text?.()).toBe('Enter an email address');
 
       binding.destroy();
     });

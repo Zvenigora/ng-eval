@@ -227,5 +227,5 @@ does.
 - **`disabled`**, which is deferred — it writes back into the form and re-enters its own
   input. See the [package README](../../modules/eval-forms/README.md).
 - **A control's state**, such as `state$touched`: a rule can read it. See the package README's
-  [What an expression can name](../../modules/eval-forms/README.md#what-an-expression-can-name).
+  [A field's state](../../modules/eval-forms/README.md#a-fields-state).
 - **Nested groups and `FormArray`**: rejected at bind time.

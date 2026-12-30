@@ -37,6 +37,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   [D14](../../docs/backlog-retired.md#d14).
 
 ### Documentation
+- The README has a section on a field's state at each entry point, with what differs between the
+  two. It says that Angular's own directives can change a state at `/reactive` with no event, when
+  they are set up.
 - The README says that at `/reactive` an object changed in place and set again can go unseen, as it
   could in 0.11.0, and that `invalidate()` shows it.
 

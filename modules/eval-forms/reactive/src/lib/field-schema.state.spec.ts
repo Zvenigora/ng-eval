@@ -1,4 +1,5 @@
 import {
+  Component,
   EnvironmentInjector,
   Injector,
   createEnvironmentInjector,
@@ -8,6 +9,7 @@ import {
   AbstractControl,
   FormControl,
   FormGroup,
+  ReactiveFormsModule,
   Validators,
 } from '@angular/forms';
 import { provideColonIdentifiers } from '@zvenigora/ng-eval-core';
@@ -44,6 +46,34 @@ const text = (binding: FormBinding, name: string): EvalSignal<string> => {
 
   return property;
 };
+
+/** The directives that the README names, each over a group's control `email`; `formGroup`'s has no input. */
+@Component({
+  selector: 'zvenigora-control-input',
+  imports: [ReactiveFormsModule],
+  template: '<input [formControl]="$any(form.controls[\'email\'])">',
+})
+class ControlInputComponent {
+  form = group({});
+}
+
+@Component({
+  selector: 'zvenigora-named-input',
+  imports: [ReactiveFormsModule],
+  template: '<form [formGroup]="form"><input formControlName="email"></form>',
+})
+class NamedInputComponent {
+  form = group({});
+}
+
+@Component({
+  selector: 'zvenigora-group-only',
+  imports: [ReactiveFormsModule],
+  template: '<form [formGroup]="form"></form>',
+})
+class GroupOnlyComponent {
+  form = group({});
+}
 
 describe('bindFieldProperties - a control\'s state (Phase 7 step 2)', () => {
 
@@ -565,6 +595,106 @@ describe('bindFieldProperties - a control\'s state (Phase 7 step 2)', () => {
       expect(text(binding, 'x')()).toBe('false');
 
       binding.destroy();
+    });
+  });
+
+  // Angular sets up each of these with an `updateValueAndValidity`, or for
+  // `formGroup` one of the whole tree, under `{ emitEvent: false }`: found by
+  // step 2's review.
+  describe('a directive set up (step 5)', () => {
+
+    const directives = [
+      ['formControl', ControlInputComponent],
+      ['formControlName', NamedInputComponent],
+      ['formGroup, with no input', GroupOnlyComponent],
+    ] as const;
+
+    const start = () => {
+      let running: Subject<null>[] = [];
+      const email = new FormControl('a', {
+        asyncValidators: () => {
+          const run = new Subject<null>();
+          running.push(run);
+          return run;
+        },
+      });
+      const settle = (): void => {
+        const runs = running;
+        running = [];
+        runs.forEach((run) => { run.next(null); run.complete(); });
+      };
+
+      return { email, settle, form: group({ email, city: new FormControl('Oslo') }) };
+    };
+
+    const mount = (component: (typeof directives)[number][1], form: FormGroup<Controls>): void => {
+      const fixture = TestBed.createComponent<{ form: FormGroup<Controls> }>(component);
+      fixture.componentInstance.form = form;
+      fixture.detectChanges();
+    };
+
+    it.each(directives)('should leave a rule that read pending after %s at true once it has settled, until invalidate()', (_, component) => {
+      const { email, settle, form } = start();
+      settle();
+      const rule = text(bindText(form, 'email$pending'), 'x');
+
+      mount(component, form);
+
+      expect(rule()).toBe('true');
+
+      settle();
+
+      expect([email.pending, rule()]).toEqual([false, 'true']);
+
+      rule.invalidate();
+
+      expect(rule()).toBe('false');
+    });
+
+    it.each(directives)('should show it settled after %s once something else that the rule reads changes', (_, component) => {
+      const { settle, form } = start();
+      settle();
+      const rule = text(bindText(form, 'city + email$pending'), 'x');
+
+      mount(component, form);
+
+      expect(rule()).toBe('Oslotrue');
+
+      settle();
+
+      expect(rule()).toBe('Oslotrue');
+
+      form.controls['city'].setValue('Rome');
+
+      expect(rule()).toBe('Romefalse');
+    });
+
+    it.each(directives)('should show a validator still running at %s as settled, since that has an event', (_, component) => {
+      const { settle, form } = start();
+      const rule = text(bindText(form, 'email$pending'), 'x');
+
+      mount(component, form);
+
+      expect(rule()).toBe('true');
+
+      settle();
+
+      expect(rule()).toBe('false');
+    });
+
+    it.each(directives)('should show it settled after %s at the control\'s next event', (_, component) => {
+      const { email, settle, form } = start();
+      settle();
+      const rule = text(bindText(form, 'email$pending'), 'x');
+
+      mount(component, form);
+
+      expect(rule()).toBe('true');
+
+      settle();
+      email.markAsTouched();
+
+      expect(rule()).toBe('false');
     });
   });
 

@@ -315,6 +315,53 @@ describe('createExpressionRules - a state that depends on the rule (Phase 7 step
 
       expect(() => f().valid()).toThrow(/cycle/i);
     });
+
+    it('should show such a cycle in the form\'s valid(), or hide it in a rule\'s onError, by what is read first', () => {
+      const make = (onError?: ExpressionErrorPolicy): Fields => {
+        const model = start();
+        return build(model, (p) => {
+          const rules = createExpressionRules(model, { root: p, onError });
+          rules.evalVisible(p.email, '!city$valid');
+          rules.evalVisible(p.city, '!email$valid');
+        });
+      };
+
+      for (const onError of POLICIES) {
+        const f = make(onError);
+
+        expect(() => f().valid()).toThrow(/cycle/i);
+      }
+
+      const handler = jest.fn(() => true);
+
+      for (const onError of [undefined, 'undefined', handler] as const) {
+        const f = make(onError);
+
+        expect([f.email().valid(), f().valid()]).toEqual([true, true]);
+      }
+
+      expect(handler).toHaveBeenCalledWith(expect.objectContaining({ message: expect.stringMatching(/cycle/i) }));
+      expect(() => make('throw').email().valid()).toThrow(/cycle/i);
+    });
+
+    it('should not refuse a state reached through a function that another rule hands out', () => {
+      let kept: (() => unknown) | undefined;
+      let read: unknown;
+      const model = start({
+        keep: (hand: () => unknown) => { kept = hand; return ''; },
+        use: () => { try { read = kept?.(); } catch (error) { read = error; } return true; },
+      });
+      const f = build(model, (p) => {
+        const rules = createExpressionRules(model, { root: p });
+        rules.evalText(p.city, 'keep(() => email$touched)');
+        rules.evalVisible(p.email, 'use()');
+      });
+
+      f.city().metadata(TEXT)?.();
+      f.email().hidden();
+
+      expect(read).toBe(false);
+    });
   });
 
   describe('under caseInsensitive (R7)', () => {

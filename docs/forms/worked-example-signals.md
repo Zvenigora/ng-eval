@@ -239,7 +239,7 @@ does.
 - **`caseInsensitive`**, per factory or per registration. See the
   [package README](../../modules/eval-forms/README.md#caseinsensitive-per-registration).
 - **A field's state**, such as `state$touched`: a rule can read it, given the schema's root path as
-  `root`. See the [package README](../../modules/eval-forms/README.md#signal-forms--signals).
+  `root`. See the [package README](../../modules/eval-forms/README.md#a-fields-state-and-root).
 - **Arrays**: `applyEach` has no expression-driven counterpart yet.
 - **A field-local key** such as `/reactive`'s planned per-field keys: every key an expression
   names here is a model key.

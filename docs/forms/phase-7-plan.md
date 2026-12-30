@@ -1,8 +1,8 @@
 # Phase 7 Plan — `@zvenigora/ng-eval-forms` 0.12.0, a field's state in an expression
 
-**Status: Revision 1, active: steps 1 to 4 done, step 5 next.** Step 1 made the plan active, step 2
-added the states at `/reactive`, step 3 those at `/signals`, with `root`, and step 4 the refusal of
-a state that depends on the rule.
+**Status: Revision 1, active: steps 1 to 5 done, step 6 next.** Step 1 made the plan active, step 2
+added the states at `/reactive`, step 3 those at `/signals`, with `root`, step 4 the refusal of a
+state that depends on the rule, and step 5 the README's sections.
 
 An expression of `eval-forms` reads the values of a form's fields. This phase lets it read five
 things about a field's state too, by the same names at both entry points: `email$touched`,
@@ -245,7 +245,7 @@ of each logic function, as its count spec requires.
 | :--- | :--- |
 | The whole form's state, `$valid` (D7) | Here. A name with nothing before its `$` stays an ordinary name (R1), so a later minor can give it a meaning |
 | `pristine` and `untouched` (D5) | Nothing: `!email$dirty` and `!email$touched` say them |
-| Loops between rules (D4) | The README: two rules that read each other's state are not detected, and Angular throws or a field reads as absent |
+| Loops between rules (D4) | The README: two rules that read each other's state are not detected. Angular throws its error for a cycle, or a rule's `onError` takes it, and the form can then read as valid (corrected by step 5) |
 | The state of a nested field, `address.street$touched` | Nothing: a name reads a top-level field. At `/signals`, `address$touched` reads the group |
 | A field's errors | Nothing: none was asked, and it is additive |
 | `compatForm` | Measured by step 3's review: a field over a `FormControl` reads the control's own `touched`, `dirty` and `valid`, disabled or not. No sentence of the README is about it (corrected by step 3) |
@@ -275,7 +275,7 @@ that adds a line under the CHANGELOG's `[Unreleased]` names it in its Outcome
 | 2 | `/reactive`'s states | Under `reactive/src/lib/`: `field-state.ts`, `control-mirror.ts`, `control-source.ts`, `field-schema.ts` and their specs, and `control-refusals.ts`, whose comment names the file that holds `sync`; `docs/backlog-retired.md`, whose D1 links a line of `control-source.ts`; `CHANGELOG.md`; the README's and `docs/forms/worked-example.md`'s sentences that it makes false | `eval-forms` 0.12.0 |
 | 3 | `/signals`' states, with `root` | Under `signals/src/lib/`: `field-state.ts`, `state-reader.ts`, `model-source.ts`, `rules.ts`, `template-rule.ts` if the render's policy moves there, and their specs; `CHANGELOG.md`; the README's and `docs/forms/worked-example-signals.md`'s sentences that it makes false | `eval-forms` 0.12.0 |
 | 4 | `/signals`: state that depends on the rule | `state-reader.ts`, `rules.ts` and their specs, `CHANGELOG.md`; `docs/backlog.md`, `docs/backlog-retired.md` and `docs/backlog-history.md`, E1 retired | `eval-forms` 0.12.0 |
-| 5 | The README | `modules/eval-forms/README.md`, both entry points' `readme-examples.spec.ts`, `CHANGELOG.md`, `SECURITY.md` if a limit is copied there, the root `README.md`'s row if it names what an expression reads | `eval-forms` 0.12.0 |
+| 5 | The README | `modules/eval-forms/README.md`, both entry points' `readme-examples.spec.ts`, the specs that witness its sentences (`field-schema.state.spec.ts`, `rules.state.spec.ts`, `rules.own-state.spec.ts`), `docs/forms/worked-example.md` and `worked-example-signals.md`, whose links name its sections, `CHANGELOG.md`, `SECURITY.md` if a limit is copied there, the root `README.md`'s row if it names what an expression reads | `eval-forms` 0.12.0 |
 | 6 | The demo's two examples | Under `apps/demo/src/app/`: an example and its spec in `features/forms-reactive/` and in `features/forms-signals/`, and `registry.ts` | No package: the demo ships in none |
 | 7 | The release commit | The previous release's list (67b4ad5's, its `eval-forms` part), adapted: `package.json`, `CHANGELOG.md`, the README's publication sentences, and the state lines | The release, `eval-forms` 0.12.0 |
 | 8 | The post-publish record | The previous record's list (bda7d10's), adapted | No package |
@@ -522,6 +522,61 @@ Each sentence gets a claim → witness row here ([SR21](../standing-rules.md#sr2
 [SR45](../standing-rules.md#sr45)), and is run by a script before the review.
 
 **Exit criteria**: each new sentence has its row; the README gates green; the gate green.
+
+- **Outcome** (2026-12-30, Revision 1). The README gains two sections, "A field's state" under "What
+  an expression can name" and "A field's state, and `root`" under "Signal Forms", each with a block
+  that its `readme-examples.spec.ts` runs. "Reactivity, and its two holes" is "Reactivity, and its
+  limits", and says what Angular's directives do. No code changed. The paragraphs that steps 2 to 4
+  wrote moved into the sections, those on `root` and on a rule's own state with one word dropped.
+
+  Four sentences of the first draft were measured false before the review, or only in part true, and
+  are narrower. A removed control's state does not read as absent until `invalidate()`. A field
+  touched before it is disabled stays touched at both entry points. A validator that was still
+  running at the mount does settle with an event. And the error of two rules that wait on each other
+  does not always reach the form's `valid()`: where a field's `valid()` is read first, `onError`
+  takes it inside a rule, and under the default policy the form can then read as valid. D4's
+  "documented, not detected" stands, and the README says so.
+
+  The first cut, m7-5a, was not committed: its code review measured another to be false. A property
+  that read `email$pending` was said to stay at `true` until `invalidate()` or the control's next
+  event, and one that reads another field as well is right once that field changes. The re-cut says
+  when a property is right again and lists no ways to it, names `formGroup`, which the review found
+  to do the same, and takes the review's other findings on the text.
+
+  The new sentences and what goes red ([SR21](../standing-rules.md#sr21)). The paragraphs on `root`
+  and on a rule's own state have the cases of steps 3 and 4:
+
+  | Claim | Witness |
+  | :--- | :--- |
+  | The message of each entry point's block, before and after a touch | both `readme-examples.spec.ts`: "should answer the two values the README prints" |
+  | Each of the five is `true` or `false` | `field-schema.state.spec.ts`, `rules.state.spec.ts`: the rows of M5, each of which checks it, and "followed from the start"; "first read then" |
+  | `/reactive`: a disabled control; a control of the whole name, while `undefined` too; no such control | `field-schema.state.spec.ts`: the disabled rows of M5, and "should read a control of the whole name instead of the state"; "should read it instead while its value is undefined too"; "as absent" |
+  | `/reactive`: a control added or removed later is seen after `invalidate()` | `field-schema.state.spec.ts`: "should keep a removed control's last state until invalidate(), and then read as absent"; "should see a control added later after invalidate(), and follow it from there" |
+  | The last `$`; a name that ends in none of the five | `field-schema.state.spec.ts`, `rules.state.spec.ts`: "should split a name at its last $"; "as absent" |
+  | A hidden field differs | `field-schema.state.spec.ts`, `rules.state.spec.ts`: "should read the control's own state for a field its visible rule hides (D8)"; "should read a field that is %s as not touched, not dirty and valid" |
+  | A field first touched while disabled differs | `field-schema.state.spec.ts`, `rules.state.spec.ts`: M5's row, and "marked while disabled, then enabled" |
+  | A read-only field at `/signals` | `rules.state.spec.ts`: "should read a field that is %s as not touched, not dirty and valid" |
+  | Three directives start a settled validator with no event, `formGroup` for a control with no input; the property stays, and is right once computed again | `field-schema.state.spec.ts`: "should leave a rule that read pending after %s at true once it has settled, until invalidate()"; "should show it settled after %s once something else that the rule reads changes"; "should show it settled after %s at the control's next event" |
+  | "that had settled" | `field-schema.state.spec.ts`: "should show a validator still running at %s as settled, since that has an event" |
+  | A group's and an array's state | `rules.state.spec.ts`: "should read the state of a group and of an array, for the whole of it" |
+  | `caseInsensitive`: the exact spelling first, the state in any case | `rules.state.spec.ts`: "should prefer the field spelled exactly under caseInsensitive"; "should read %s under caseInsensitive, from the factory and from a registration" |
+  | Two rules that wait on each other, and where the error goes | `rules.own-state.spec.ts`: "should not refuse two rules that read each other's state, which Angular finds"; "should show such a cycle in the form's valid(), or hide it in a rule's onError, by what is read first" |
+  | A state reached through another rule's function | `rules.own-state.spec.ts`: "should not refuse a state reached through a function that another rule hands out" |
+
+  The new cases are red under at least one of the step's seven probes, each run over the package's
+  whole suite; the red sets are pinned in the pack (m7-5a2), with the one prediction that missed.
+  The directives' cases also ran in the reviewing chat's sandbox on Angular 19.0.0, 20.0.0, 22.0.0
+  and 22.3.4; that run is not pinned ([SR47](../standing-rules.md#sr47)). One differs, on 19.0.0:
+  under `formControlName` a validator that was still running settles with no event either, of which
+  the README says nothing. `SECURITY.md` and the root README name no state of a field, and do not
+  change. The two worked examples' links go to the new sections, and `ExpressionRuleOptions`' row
+  names `root`, which step 3 had missed.
+
+  The gate on the final tree: `eval-forms` 930 (+19); `eval-core` 3755, `eval-signals` 503,
+  `eval-rules` 1106, `demo` 60 and `eval-template` 1152, unchanged; doc-links 559 files, 4918 links,
+  30 published, 0 dangling; release-tags 71 rows, 81 tags, all annotated, 0 failing. Ships in
+  `eval-forms` 0.12.0, by the line under its CHANGELOG's `[Unreleased]`. The step fixes no entry and
+  opens none.
 
 ### Step 6 — The demo's two examples
 

@@ -9,6 +9,8 @@ import {
   applyWhen,
   disabled,
   form,
+  hidden,
+  readonly,
   required,
   schema,
   validateAsync,
@@ -141,6 +143,28 @@ describe('createExpressionRules - a field\'s state (Phase 7 step 3)', () => {
       }
 
       expect(readAll(fields)).toEqual(expected);
+    });
+
+    it.each([
+      ['hidden', (p: Paths) => hidden(p['email'], { when: ({ valueOf }) => !!valueOf(p['off']) })],
+      ['disabled', (p: Paths) => disabled(p['email'], { when: ({ valueOf }) => !!valueOf(p['off']) })],
+      ['read-only', (p: Paths) => readonly(p['email'], { when: ({ valueOf }) => !!valueOf(p['off']) })],
+    ])('should read a field that is %s as not touched, not dirty and valid', (_, rule) => {
+      const model = signal<Model>({ email: '', off: false, x: '' });
+      const fields = build(model, (p) => {
+        required(p['email']);
+        rule(p);
+        createExpressionRules(model, { root: p })
+          .evalText(p['x'], '"" + email$touched + "," + email$dirty + "," + email$valid');
+      });
+      fields['email']().markAsTouched();
+      fields['email']().markAsDirty();
+
+      expect(text(fields, 'x')).toBe('true,true,false');
+
+      model.update((value) => ({ ...value, off: true }));
+
+      expect(text(fields, 'x')).toBe('false,false,true');
     });
 
     it('should follow an async validator that waits, and once it has settled', () => {

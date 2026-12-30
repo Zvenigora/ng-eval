@@ -44,15 +44,17 @@ each adapter's:
     - [Expressions are validated too](#expressions-are-validated-too)
   - [Template, class and style](#template-class-and-style)
   - [What an expression can name](#what-an-expression-can-name)
+    - [A field's state](#a-fields-state)
     - [An empty control reads as absent](#an-empty-control-reads-as-absent)
     - [Colon-joined names](#colon-joined-names)
-  - [Reactivity, and its two holes](#reactivity-and-its-two-holes)
+  - [Reactivity, and its limits](#reactivity-and-its-limits)
     - [`{ emitEvent: false }` freezes a value](#-emitevent-false--freezes-a-value)
     - [The key **set** is not reactive](#the-key-set-is-not-reactive)
   - [Lifetime](#lifetime)
     - [Constructed, not computed](#constructed-not-computed)
 - **`/signals`**
   - [Signal Forms — `/signals`](#signal-forms--signals)
+    - [A field's state, and `root`](#a-fields-state-and-root)
     - [Visible, text and disabled, and their polarity](#visible-text-and-disabled-and-their-polarity)
     - [Template, class and style rules](#template-class-and-style-rules)
     - [Lifetime — there is nothing to destroy](#lifetime--there-is-nothing-to-destroy)
@@ -134,8 +136,7 @@ resolution. It is not a sandbox: see [Security](#security).
 **Pick the adapter that matches the forms API you already use.** The two are independent, and
 neither imports the other. An expression over a form's values means the same thing at both. One that
 names a field's state, such as `email$touched`, needs the `root` option at `/signals`, and can
-answer differently there, for a hidden field among others
-([What an expression can name](#what-an-expression-can-name)).
+answer differently there, for a hidden field among others ([A field's state](#a-fields-state)).
 
 ## Versions
 
@@ -212,13 +213,13 @@ depends on it directly.
 | `guardIdentifiers(expression, node)` | core | Throws if a parsed expression names a member of `Object.prototype` as an identifier, **new in 0.3.0**, or holds a statement `eval-core` does not evaluate anywhere in it — a label at the top level since 0.5.0, and anywhere, with every other such statement, **since 0.8.0** — see [Colon-joined names](#colon-joined-names). Both adapters call it before compiling — see [Prototype-shadowed identifiers are rejected](#prototype-shadowed-identifiers-are-rejected). Exported for the same reason as `applyErrorPolicy`. |
 | `createExpressionRules(model, options?)` | `/signals` | The primary API. Binds one model signal and returns `evalVisible` / `evalText` / `evalTemplate` / `evalClass` / `evalStyle` / `evalDisabled`. |
 | `ExpressionRules` | `/signals` | The registrars, each `(path, expression, options?) => void`, `evalTemplate`'s second argument a template text. |
-| `ExpressionRuleOptions` | `/signals` | `{ eval?: EvalOptions; onError?: ExpressionErrorPolicy; colonIdentifiers?: boolean; styleProperties?: readonly string[] }` and `template`, the options a template rule is compiled and rendered with, accepted by the factory and per registration. |
+| `ExpressionRuleOptions` | `/signals` | `{ eval?: EvalOptions; onError?: ExpressionErrorPolicy; colonIdentifiers?: boolean; styleProperties?: readonly string[] }`, `template`, the options a template rule is compiled and rendered with, and `root`, the path a field's state is read through, accepted by the factory and per registration. |
 | `TEXT` | `/signals` | The metadata key `evalText` writes through and `field().metadata(TEXT)` reads back. |
 | `TEMPLATE` / `CLASS` / `STYLE` | `/signals` | The metadata keys `evalTemplate`, `evalClass` and `evalStyle` write through, read back the same way — see [Template, class and style rules](#template-class-and-style-rules). |
 
 `FieldProperties` members are `EvalSignal`, not plain `Signal`, and both extra members
 matter here: `invalidate()` is the escape hatch described under
-[Reactivity](#reactivity-and-its-two-holes), and `destroy()` is what
+[Reactivity](#reactivity-and-its-limits), and `destroy()` is what
 [Lifetime](#lifetime) counts.
 
 ## Coercion
@@ -718,25 +719,63 @@ bindFieldProperties([{ name: 'greeting', template: 'Hi {{ name ' }], form, { inj
 including disabled ones — a disabled control is excluded from its parent's aggregate value,
 but its own value is still readable here.
 
-**At `/reactive`, a control's state, by the control's name, a `$` and the state's.** For a control
-`email` of the group, `email$touched`, `email$dirty`, `email$valid`, `email$invalid` and
-`email$pending` are each `true` or `false`. A disabled control reads as not touched, not dirty and
-valid, whatever its own `touched`, `dirty` and `valid` are. A mirrored control that has the whole
-name, `email$touched`, is read instead of the state, even while its value is `undefined`.
-
-**At `/signals`, a top-level field's state, by the same names**, for a rule or a template that is
-given the schema's root path as `root`: see [Signal Forms](#signal-forms--signals).
+**A field's state**, by the field's name, a `$` and the state's, such as `email$touched`: see
+[A field's state](#a-fields-state).
 
 Not addressable in this release:
 
-- **Any other state.** `pristine`, `untouched` and `status` are not among the names above, and
-  neither is a state of the form as a whole.
+- **Any other state.** `pristine`, `untouched` and `status` are not among the five of
+  [A field's state](#a-fields-state), and neither is a state of the form as a whole.
 - **Nested groups and `FormArray`.** Flat forms only, and enforced rather than documented —
   see the validation table above.
 - **Field-local keys.** `createFieldContext` takes a second, field-local source and the
   `/reactive` binding passes `{}`. What a field-local key set should *contain* is not
   specified anywhere yet, and inventing keys to fill a parameter is how a public surface
   acquires members nobody chose.
+
+### A field's state
+
+A rule or a template can read five states of a field: `email$touched`, `email$dirty`, `email$valid`,
+`email$invalid` and `email$pending`, each `true` or `false`. This message is blank until the field
+has been touched:
+
+```ts
+const form = new FormGroup({ email: new FormControl('', Validators.required) });
+
+const binding = bindFieldProperties(
+  [{ name: 'email', text: "email$touched && email$invalid ? 'Enter an email address' : ''" }],
+  form,
+  { injector }
+);
+
+binding.fields['email'].text?.();   // => ''
+
+form.controls.email.markAsTouched();
+
+binding.fields['email'].text?.();   // => 'Enter an email address'
+```
+
+**At `/reactive`, the field is a control of the group.** A disabled control reads as not touched,
+not dirty and valid, whatever its own `touched`, `dirty` and `valid` are. A mirrored control that
+has the whole name, `email$touched`, is read instead of the state, even while its value is
+`undefined`. Where the group has no such control the state reads as absent, and a control added or
+removed after a property was read is seen after `invalidate()`, as
+[its value is](#the-key-set-is-not-reactive).
+
+**At `/signals`, the field is a top-level key of the model**, and a rule or a template is given the
+schema's root path as `root`: see [A field's state, and `root`](#a-fields-state-and-root).
+
+A name is split at its last `$`, so `a$b$touched` is whether `a$b` is touched. A name that ends in
+none of the five, such as `email$tuched`, is an ordinary name: where nothing holds it, it reads as
+absent, with no error.
+
+The same name can answer differently at the two entry points:
+
+| A field that is | `/reactive` | `/signals`, in a form made by `form()` |
+| :--- | :--- | :--- |
+| hidden by its `visible` rule | As its control is: the rule changes nothing in the form | Not touched, not dirty and valid |
+| first marked as touched while it is disabled, and then enabled | Touched | Not touched |
+| read-only | Reactive Forms has no such state | Not touched, not dirty and valid |
 
 ### An empty control reads as absent
 
@@ -798,7 +837,7 @@ and one in a branch or a function that never runs is still code that can never e
 colon-joined name anywhere else — `x + Q1:1 > 0` — is a syntax error with the switch off, thrown
 when the rule is compiled, as before.
 
-## Reactivity, and its two holes
+## Reactivity, and its limits
 
 A property recomputes when an event of a control changes a value or a state that it reads. The
 mirror subscribes **per control, never to the group**, so a disabled control stays readable, and
@@ -842,6 +881,12 @@ binding.fields['country'].text?.();   // => 'US'
 (The first read is not decoration. A property is a `computed()`, so one that has never been
 read has nothing cached and answers with whatever the form holds *now* — the staleness
 starts at the first read, not at the write.)
+
+**Angular passes it too, though your application never does.** Directives such as `formControl`,
+`formControlName` and `formGroup` run validators again with `{ emitEvent: false }` when they are set
+up, and `formGroup` those of a control with no input too. An async validator that had settled can so
+start again, and settle, with no event. A property that read `email$pending` in between can stay at
+`true` after that, until it is computed again, which `invalidate()` does.
 
 ### The key **set** is not reactive
 
@@ -970,7 +1015,26 @@ re-evaluates when `country` changes and not when any other key does. A worked ex
 form is in
 [docs/forms/worked-example-signals.md](https://github.com/zvenigora/ng-eval/blob/master/docs/forms/worked-example-signals.md).
 
-A rule or a template reads the state of a top-level field too: `email$touched`, `email$dirty`,
+### A field's state, and `root`
+
+```ts
+const contact = signal({ email: '' });
+
+const contactForm = form(contact, (p) => {
+  const rules = createExpressionRules(contact, { root: p });
+
+  required(p.email);
+  rules.evalText(p.email, "email$touched && email$invalid ? 'Enter an email address' : ''");
+});
+
+contactForm.email().metadata(TEXT)?.();   // => ''
+
+contactForm.email().markAsTouched();
+
+contactForm.email().metadata(TEXT)?.();   // => 'Enter an email address'
+```
+
+A rule or a template reads the state of a top-level field: `email$touched`, `email$dirty`,
 `email$valid`, `email$invalid` and `email$pending`, each `true` or `false`. They are Angular's own
 field state, so in a form made by `form()` a field that is hidden, disabled or read-only reads as
 not touched, not dirty and valid. They are read through `root`, the root path of the schema:
@@ -978,6 +1042,10 @@ not touched, not dirty and valid. They are read through `root`, the root path of
 registration. A model key that has the whole name, `email$touched`, is read instead of the state,
 even while its value is `undefined`, and the state of a field that the model lacks, or holds as
 `undefined`, reads as absent.
+
+A top-level group or array has a state too, Angular's for the whole of it, such as
+`address$touched`. Under `caseInsensitive`, the field is found as a model key is, by its exact
+spelling first, and the state's name in any case, so `EMAIL$TOUCHED` reads the state of `email`.
 
 **With no `root`, reading a state throws, whatever `onError` is.** It throws from `form()` where a
 rule reads the name as a variable and neither binds nor assigns it, though the model has no such
@@ -993,6 +1061,13 @@ such a rule would wait on itself. Naming one throws, whatever `onError` is: from
 the rule runs, where the rule reads the name as a variable and neither binds nor assigns it, though
 the branch it takes does not read it, and otherwise when the name is read while the rule runs.
 `evalText`, `evalClass`, `evalStyle` and `evalTemplate` can read such a state.
+
+**Two rules that wait on each other are not detected**, such as `!city$valid` as an `evalVisible`
+rule on `email` and `!email$valid` as one on `city`. Angular throws its error for a cycle where a
+read meets it. That can be in the form's own `valid()`, or inside one of the two rules, where
+`onError` handles it as it does any failure: under the default policy the form can then read as
+valid, with no error. Nor is a rule refused a state that depends on it and that it reaches through a
+function which another rule hands out: the check is on the names in the rule itself.
 
 ### Visible, text and disabled, and their polarity
 
