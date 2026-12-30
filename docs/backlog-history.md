@@ -51,7 +51,7 @@ already retired.
 | `eval-rules` 0.5.0. No entry opened or closed since 0.16.5's tag | `5f8247e` | 2026-12-27 | 27 | 0 | 0 | 27 |
 | `eval-core` 0.16.6. It carries ma67a (471601f), the first commit of the backlog batch A67, which gives A67's refusal a class and closes no entry. F17 fixed 2026-12-27 by mf17b and F33 fixed 2026-12-27 by mf33a, in no package, the backlog batch F17 and F33, chosen at the Phase 16 plan's boundary: `tools/unhandled-rejections.ts` throws, in each library's specs, the promise rejections zone.js reports as unhandled, and `eval-core`'s collector cases have 30 s | `bb71d8a` | 2026-12-29 | 27 | 0 | 2: F17, F33 | 25 |
 | `eval-signals` 0.10.0, `eval-forms` 0.11.0. A67 fixed by ma67b (e57ccc7), the last fix commit of the backlog batch chosen at Phase 20's boundary | `67b4ad5` | 2026-12-29 | 25 | 0 | 1: A67 | 24 |
-| *Unreleased*. D14 opened and fixed by md14a2, and E1 fixed by steps 2 to 4 of the [Phase 7 plan](forms/phase-7-plan.md), for `eval-forms` 0.12.0 | | | 24 | 1: D14 | 2: D14, E1 | 23 |
+| *Unreleased*: `eval-forms` 0.12.0, pending publish. D14 opened and fixed by md14a2 (9358d06), and E1 fixed by steps 2 to 4 of the [Phase 7 plan](forms/phase-7-plan.md) | | | 24 | 1: D14 | 2: D14, E1 | 23 |
 | **Since the register opened** | | | **42** | **112** | **131** | **23** |
 
 **How a row is counted.** Each row compares the index at the previous row's commit (the first, at

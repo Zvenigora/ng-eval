@@ -6993,9 +6993,10 @@ on and off: a top-level label refused, a label in a function body and one in a t
 <a id="d14"></a>
 ## D14 — A value put back after a silent write is not seen at `/reactive`
 
-**Package** forms · **Kind** fix · **Status** **Retired — fixed 2026-12-30** by md14a2, a commit of
-its own after Phase 7's step 2, for `eval-forms` 0.12.0. Opened by the same commit: found 2026-12-29
-while [Phase 7's step 2](forms/phase-7-plan.md) was written, in the published 0.11.0
+**Package** forms · **Kind** fix · **Status** **Retired — fixed 2026-12-30** by md14a2 (9358d06), a
+commit of its own after Phase 7's step 2; released in `eval-forms` 0.12.0, pending publish. Opened
+by the same commit: found 2026-12-29 while [Phase 7's step 2](forms/phase-7-plan.md) was written, in
+the published 0.11.0
 
 A control holds `'CA'` and a rule reads it. `setValue('US', { emitEvent: false })` changes it with
 no event, `invalidate()` runs the rule again, and it reads `'US'`, as the README says. Then
@@ -7037,7 +7038,7 @@ not read between, as in 0.11.0. That is a limit, kept, which the README now stat
 ## E1 — Form-state keys across both adapters
 
 **Package** forms · **Kind** phase · **Status** **Retired — fixed 2026-12-30** by steps 2 to 4 of
-the [Phase 7 plan](forms/phase-7-plan.md), for `eval-forms` 0.12.0
+the [Phase 7 plan](forms/phase-7-plan.md); released in `eval-forms` 0.12.0, pending publish
 
 **The brief.** An expression reads the values of a form's fields and not their state: `touched`,
 `dirty`, `valid`. **Settled out of scope twice, on the same ground:** an expression must mean the
@@ -7064,10 +7065,10 @@ together" — while stating that registering Phase 7 in `ROADMAP.md` was "a sepa
 this phase's". No phase made it. `ROADMAP.md` then reserved the number, in its "Phase 7 and Phase 8"
 section, and points here.
 
-*Fixed* in 1de3763 at `/reactive`, 2825819 at `/signals` with the option `root`, and the commit that
-retires this entry, which refuses a `visible` or a `disabled` rule at `/signals` a state that
-depends on the rule. The two entry points can answer differently, for a hidden field among others:
-the plan's D8 decided so.
+*Fixed* in 1de3763 at `/reactive`, 2825819 at `/signals` with the option `root`, and d5a9e44, which
+refuses a `visible` or a `disabled` rule at `/signals` the state of its own field, of one that holds
+it or, for a rule on the whole form, of any. The two entry points can answer differently, for a
+hidden field among others: the plan's D8 decided so.
 
 *Verified* by the cases of `field-schema.state.spec.ts` at `/reactive`, and of `rules.state.spec.ts`
 and `rules.own-state.spec.ts` at `/signals`.

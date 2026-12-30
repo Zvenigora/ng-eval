@@ -46,6 +46,7 @@ plan documents are design records rather than active work. So are the tracks bel
 | Phase 15 | `@zvenigora/ng-eval-rules`' `/signals` entry point: an engine that runs an event when a watched signal changes | `eval-rules` 0.4.0, published 2026-12-25 | [`eval-rules/phase-15-plan.md`](eval-rules/phase-15-plan.md) |
 | Phase 16 | `@zvenigora/ng-eval-rules`' async engine: `await` in a calculation, async commit and cancellation | `eval-rules` 0.5.0, published 2026-12-27 | [`eval-rules/phase-16-plan.md`](eval-rules/phase-16-plan.md) |
 | Phase 20 | Documentation in two sets, for customers and for maintainers, with a guide at `guide/` | No package: the guide, and the site deployed 2026-12-28; its edits to the package READMEs wait for each package's next release | [`documentation/phase-20-plan.md`](documentation/phase-20-plan.md) |
+| Phase 7 | A field's state in an expression, at both `eval-forms` adapters | `eval-forms` 0.12.0, pending publish | [`forms/phase-7-plan.md`](forms/phase-7-plan.md) |
 
 Phases 1 and 4 have no row: `CLAUDE.md` did not record their versions. Phases 1, 3, 4 and 6
 shipped before the Publication status table began, and each one's release is the entry that opens
@@ -164,10 +165,10 @@ unrelated subjects.
 
 ## Plans written and not released
 
-Phase 7's is active, steps 1 to 6 done. Phase 20's edits to the package READMEs wait for each
-package's next release.
+Phase 7's is active, steps 1 to 7 done, `eval-forms` 0.12.0 released, pending publish. Phase 20's
+edits to the package READMEs wait for each package's next release.
 
 - [`forms/phase-7-plan.md`](forms/phase-7-plan.md) — Phase 7, a field's state in an expression:
-  active, to ship as `eval-forms` 0.12.0.
+  active, `eval-forms` 0.12.0.
 
 Each plan's first lines give its revision and what is open in it.

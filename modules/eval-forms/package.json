@@ -1,6 +1,6 @@
 {
   "name": "@zvenigora/ng-eval-forms",
-  "version": "0.11.0",
+  "version": "0.12.0",
   "description": "Angular form field properties from ng-eval expressions",
   "repository": {
     "type": "git",

@@ -1,8 +1,9 @@
 # Phase 7 Plan — `@zvenigora/ng-eval-forms` 0.12.0, a field's state in an expression
 
-**Status: Revision 1, active: steps 1 to 6 done, step 7 next.** Step 1 made the plan active, step 2
-added the states at `/reactive`, step 3 those at `/signals`, with `root`, step 4 the refusal of a
-state that depends on the rule, step 5 the README's sections, and step 6 two pages of the demo.
+**Status: Revision 1, active: steps 1 to 7 done, `eval-forms` 0.12.0 released, pending publish; step
+8 next.** Step 1 made the plan active, step 2 added the states at `/reactive`, step 3 those at
+`/signals`, with `root`, step 4 the refusal of a state that depends on the rule, step 5 the README's
+sections, and step 6 two pages of the demo.
 
 An expression of `eval-forms` reads the values of a form's fields. This phase lets it read five
 things about a field's state too, by the same names at both entry points: `email$touched`,
@@ -627,6 +628,38 @@ such a name is refused unless `root` is given or the model holds the key.
 **Exit criteria**: the published `.d.ts` files against 0.11.0's differ by `root` and by comments
 only; every line under the heading read again under [SR45](../standing-rules.md#sr45); the gate
 green.
+
+- **Outcome** (written 2026-12-30, `m7-7a2`). `package.json`'s version is 0.12.0, and the
+  CHANGELOG's `[Unreleased]` moves under `[0.12.0] - 2026-12-31`, npm's UTC date for a publish
+  between 19:00 Toronto time on 2026-12-30 and 19:00 on 2026-12-31; step 8 corrects it if npm's
+  differs.
+
+  The heading's summary rests on a comparison with npm's 0.11.0 tarball, which the pack's `dts.txt`
+  pins on the gate's build: with comments removed, and the names in an import sorted, the `.d.ts`
+  files gain `root` and nothing else changes. The three ranges of this repository's packages and the
+  four others in `peerDependencies` are 0.11.0's.
+
+  Each line under the heading was read again against its paths ([SR45](../standing-rules.md#sr45)),
+  and the pack brings scripts that run them on the build and, where a line contrasts, on 0.11.0;
+  `dts.py` compares the declarations, and the line on Angular's own directives has its cases in
+  `field-schema.state.spec.ts`. Two lines were wider than the code. With no `root`, "such a name
+  throws … when the name is read" is false of a name that the rule binds itself, as in
+  `email$valid => email$valid`, and the line speaks of reading a state now, as the README does. The
+  other stopped the first cut, `m7-7a`, at its review: an `evalVisible` or `evalDisabled` rule "that
+  reads by name a state that depends on the rule … throws too" is false where the state depends on
+  it through another field, as where two rules wait on each other. It names the fields whose state
+  is refused now, as the README does, and says that no other loop is looked for.
+
+  The README is unchanged: it holds no publication sentence, its floors do not move, and it links
+  the demo site. So are `SECURITY.md`, `CONTRIBUTING.md` and the root `README.md` and
+  `CHANGELOG.md`: none holds a sentence that 0.12.0 makes false. No other package's range names
+  `eval-forms`, so none is released with it ([SR42](../standing-rules.md#sr42)). `CLAUDE.md`'s
+  "Published at" is step 8's; the progress lines, the register's [D14](../backlog-retired.md#d14)
+  and [E1](../backlog-retired.md#e1) and its history say released, pending publish, and
+  `docs/release-history.md` lists the phase under what shipped. No code changes, and no register
+  entry is opened or fixed. The gate on the commit: `eval-core` 3755, `eval-signals` 503,
+  `eval-forms` 930, `eval-rules` 1106, `demo` 63 and `eval-template` 1152; doc-links 563 files, 4923
+  links, 30 published, 0 dangling; release-tags 71 rows, 81 tags, all annotated, 0 failing.
 
 ### Step 8 — The post-publish record
 

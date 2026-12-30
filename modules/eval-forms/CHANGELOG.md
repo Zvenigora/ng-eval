@@ -8,6 +8,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+---
+
+## [0.12.0] - 2026-12-31
+
+**A rule or a template can read a field's state, `email$touched` and four more, at both entry
+points.** A minor that can change what a rule gives. In 0.11.0 such a name read as absent where
+nothing held it. At `/reactive` it now answers for the control `email`, where the group has one. At
+`/signals` it answers through a new option, `root`, and with no `root` reading a state throws. A
+rule at `/reactive` also sees a value put back after a silent write. No peer range moves, and with
+comments removed the `.d.ts` files differ from 0.11.0's by one member, `root` of
+`ExpressionRuleOptions`.
+
 ### Added
 - **`/reactive`: a control's state in an expression.** For a control `email` of the group, a rule or
   a template of `bindFieldProperties` reads `email$touched`, `email$dirty`, `email$valid`,
@@ -21,11 +33,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   path of the schema, on the factory or on a registration,
   `createExpressionRules(model, { root: p })`, a rule or a template reads the same five names for a
   top-level field `email` of the model, as Angular's field state has them. A model key that has the
-  whole name is read instead of the state. **With no `root`, such a name throws, whatever `onError`
-  is**, where the model has no key of that name: when the rule registers, or when the name is read,
-  as in a template. In 0.11.0 it read as absent, so a schema that holds one can now throw from
-  `form()`. An `evalVisible` or `evalDisabled` rule that reads by name a state that depends on the
-  rule, its own field's among them, throws too. `ExpressionRuleOptions` gains `root`.
+  whole name is read instead of the state. **With no `root`, reading a state throws, whatever
+  `onError` is**: from `form()`, or when the name is read, as in a template. In 0.11.0 the name read
+  as absent, so a schema with a rule that reads one can now throw from `form()`. An `evalVisible` or
+  `evalDisabled` rule that, as it runs, reads by name the state of its own field, of a group or an
+  array that holds the field or, for a rule on the whole form, of any field, throws too.
+  `eval-forms` looks for no other loop: where two rules wait on each other, the form can read as
+  valid, with no error. `ExpressionRuleOptions` gains `root`.
   [The Phase 7 plan](../../docs/forms/phase-7-plan.md).
 
 ### Fixed
