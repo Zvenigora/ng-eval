@@ -1,5 +1,5 @@
 import { Component } from '@angular/core';
-import { RouterLink, RouterOutlet } from '@angular/router';
+import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { Footer } from './footer';
 import { REGISTRY, RegistryEntry } from './registry';
 
@@ -44,11 +44,11 @@ function featureGroups(): NavGroup[] {
 
 @Component({
   selector: 'demo-root',
-  imports: [RouterOutlet, RouterLink, Footer],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, Footer],
   template: `
     <nav>
       @for (entry of top; track entry.path) {
-        <a [routerLink]="'/' + entry.path">{{ entry.title }}</a>
+        <a [routerLink]="'/' + entry.path" routerLinkActive ariaCurrentWhenActive="page">{{ entry.title }}</a>
       }
       <h2>Guide, on GitHub</h2>
       @for (page of guide; track page.url) {
@@ -58,12 +58,12 @@ function featureGroups(): NavGroup[] {
       @for (group of features; track group.title) {
         <h3>{{ group.title }}</h3>
         @for (entry of group.entries; track entry.path) {
-          <a [routerLink]="'/' + entry.path">{{ entry.title }}</a>
+          <a [routerLink]="'/' + entry.path" routerLinkActive ariaCurrentWhenActive="page">{{ entry.title }}</a>
         }
       }
       <h2>Use cases</h2>
       @for (entry of useCases; track entry.path) {
-        <a [routerLink]="'/' + entry.path">{{ entry.title }}</a>
+        <a [routerLink]="'/' + entry.path" routerLinkActive ariaCurrentWhenActive="page">{{ entry.title }}</a>
       }
     </nav>
     <main>

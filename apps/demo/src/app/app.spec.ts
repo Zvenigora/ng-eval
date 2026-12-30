@@ -1,7 +1,8 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { App } from './app';
 import { REGISTRY } from './registry';
 import { routes } from './routes';
@@ -9,7 +10,10 @@ import { routes } from './routes';
 // A path from this spec's location, not from the working directory: it is `apps/demo/src/app`.
 const GUIDE = join(__dirname, '..', '..', '..', '..', 'guide');
 
-// No navigation here: a page's source view would call `fetch`. A link array, `['/', path]`,
+@Component({ selector: 'demo-blank', template: '' })
+class BlankPage {}
+
+// No navigation to a page here: a page's source view would call `fetch`. A link array, `['/', path]`,
 // encodes the slashes inside `path`, so a nested page's link went to `/features%2Fcore%2Fhooks`,
 // and the '**' route sent it to `try`.
 describe('the navigation', () => {
@@ -30,6 +34,25 @@ describe('the navigation', () => {
     );
     expect(texts('nav h2')).toEqual(['Guide, on GitHub', 'Features', 'Use cases']);
     expect(texts('nav h3')).toEqual(['core', 'signals', 'forms, /reactive', 'forms, /signals', 'rules', 'template']);
+  });
+
+  it('marks the link of the page shown, and no other, as the page changes', async () => {
+    // The registry's paths over an empty page, so that no source view calls `fetch`.
+    TestBed.configureTestingModule({
+      providers: [provideRouter(REGISTRY.map(({ path }) => ({ path, component: BlankPage })))],
+    });
+    const fixture = TestBed.createComponent(App);
+    const router = TestBed.inject(Router);
+
+    for (const { path } of REGISTRY) {
+      await router.navigateByUrl('/' + path);
+      await fixture.whenStable();
+      const marked = Array.from(
+        (fixture.nativeElement as HTMLElement).querySelectorAll('nav a[aria-current="page"]'),
+        (a) => a.getAttribute('href')
+      );
+      expect(marked).toEqual(['/' + path]);
+    }
   });
 
   it('links every file of the guide on GitHub, and nothing else outside the site, each page by its title', async () => {
