@@ -1,8 +1,8 @@
 # Phase 7 Plan — `@zvenigora/ng-eval-forms` 0.12.0, a field's state in an expression
 
-**Status: Revision 1, active: steps 1 to 5 done, step 6 next.** Step 1 made the plan active, step 2
+**Status: Revision 1, active: steps 1 to 6 done, step 7 next.** Step 1 made the plan active, step 2
 added the states at `/reactive`, step 3 those at `/signals`, with `root`, step 4 the refusal of a
-state that depends on the rule, and step 5 the README's sections.
+state that depends on the rule, step 5 the README's sections, and step 6 two pages of the demo.
 
 An expression of `eval-forms` reads the values of a form's fields. This phase lets it read five
 things about a field's state too, by the same names at both entry points: `email$touched`,
@@ -276,7 +276,7 @@ that adds a line under the CHANGELOG's `[Unreleased]` names it in its Outcome
 | 3 | `/signals`' states, with `root` | Under `signals/src/lib/`: `field-state.ts`, `state-reader.ts`, `model-source.ts`, `rules.ts`, `template-rule.ts` if the render's policy moves there, and their specs; `CHANGELOG.md`; the README's and `docs/forms/worked-example-signals.md`'s sentences that it makes false | `eval-forms` 0.12.0 |
 | 4 | `/signals`: state that depends on the rule | `state-reader.ts`, `rules.ts` and their specs, `CHANGELOG.md`; `docs/backlog.md`, `docs/backlog-retired.md` and `docs/backlog-history.md`, E1 retired | `eval-forms` 0.12.0 |
 | 5 | The README | `modules/eval-forms/README.md`, both entry points' `readme-examples.spec.ts`, the specs that witness its sentences (`field-schema.state.spec.ts`, `rules.state.spec.ts`, `rules.own-state.spec.ts`), `docs/forms/worked-example.md` and `worked-example-signals.md`, whose links name its sections, `CHANGELOG.md`, `SECURITY.md` if a limit is copied there, the root `README.md`'s row if it names what an expression reads | `eval-forms` 0.12.0 |
-| 6 | The demo's two examples | Under `apps/demo/src/app/`: an example and its spec in `features/forms-reactive/` and in `features/forms-signals/`, and `registry.ts` | No package: the demo ships in none |
+| 6 | The demo's two examples | Under `apps/demo/src/app/`: an example and its spec in `features/forms-reactive/` and in `features/forms-signals/`, and `registry.ts`; and, for the maintainer's request at his reading, `app.ts`, `app.spec.ts` and `styles.css` | No package: the demo ships in none |
 | 7 | The release commit | The previous release's list (67b4ad5's, its `eval-forms` part), adapted: `package.json`, `CHANGELOG.md`, the README's publication sentences, and the state lines | The release, `eval-forms` 0.12.0 |
 | 8 | The post-publish record | The previous record's list (bda7d10's), adapted | No package |
 | 9 | The retrospect | § 9 and § 10 of this plan, `docs/standing-rules.md` if a rule is promoted, the state lines | No package |
@@ -587,6 +587,35 @@ example has its README section as its link. It stops for the maintainer's readin
 
 **Exit criteria**: each example's case green; the registry's cases green; the maintainer's reading;
 the gate green.
+
+- **Outcome** (written 2026-12-30, Revision 1). Three commits. **6a**, f2b883c (pack `m7-6a`): the
+  pages `features/forms-reactive/field-state`, "A field's state", and
+  `features/forms-signals/field-state`, "A field's state, and root", each after its group's last.
+  Each has one required input, `email`, with the README's rule as its expression and the rule's text
+  under the input, and a list of the field's own `touched` and `invalid`. The first links the
+  README's "A field's state" and the second "A field's state, and `root`". Each has a smoke case,
+  which reads the page as it opens, after the empty input is left, and once it is filled.
+
+  The pages were read first from the built site, in a headless browser in the reviewing chat's
+  sandbox, through the same three states and with the expression
+  `email$dirty ? 'changed' : 'as it was'`, which shows `as it was` until something is typed. The
+  maintainer read both before the commit and asked for no change to them (its pack's `reading.md`,
+  in words Claude had suggested).
+
+  **A second commit**, 035e476 (pack `mnav1a`), is what he asked for at that reading: the navigation
+  marks the link of the page shown. The mark is `aria-current="page"`, by the router's
+  `RouterLinkActive`, and the style is on that attribute, with a colour for each colour scheme. Its
+  case goes to each page of the registry over an empty component and finds one marked link. He saw
+  it before its commit too. He confirmed D4 for 0.12.0 on the same day: two rules that read each
+  other's state stay documented and not detected, though the form can then read as valid, which step
+  5 measured.
+
+  **6b**, this commit: the Files row above widened to what the second commit changed outside it,
+  this Outcome, and the state lines. `demo` 60 → 63: 6a's two cases and the second commit's one. The
+  gate on the final tree: `eval-core` 3755, `eval-signals` 503, `eval-forms` 930, `eval-rules` 1106,
+  `demo` 63 and `eval-template` 1152; doc-links 563 files, 4918 links, 30 published, 0 dangling;
+  release-tags 71 rows, 81 tags, all annotated, 0 failing. The step fixes no entry and opens none.
+  Ships in no package.
 
 ### Step 7 — The release commit
 

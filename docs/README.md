@@ -51,7 +51,7 @@ that anchor, `<a id="…"></a>` in the first cell.
 ## Active plan
 
 [`forms/phase-7-plan.md`](forms/phase-7-plan.md), Phase 7, a field's state in an expression, for
-`eval-forms` 0.12.0: steps 1 to 5 are done and step 6 is next. Phase 20's plan,
+`eval-forms` 0.12.0: steps 1 to 6 are done and step 7 is next. Phase 20's plan,
 [`documentation/phase-20-plan.md`](documentation/phase-20-plan.md), is complete, in the table of
 phases below.
 
