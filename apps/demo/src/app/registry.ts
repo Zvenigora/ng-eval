@@ -197,6 +197,19 @@ export const REGISTRY: readonly RegistryEntry[] = [
     readme: { file: 'modules/eval-forms/README.md', anchor: 'template-class-and-style' },
   },
   {
+    path: 'features/forms-reactive/field-state',
+    title: 'A field\'s state',
+    summary: 'Binds the expression as the `text` rule of `email`, with `bindFieldProperties`, over a '
+      + '`FormGroup` whose one control is required and starts from the data. The line under the input '
+      + 'is the rule\'s text. Enter the input and leave it empty, and the message appears; fill it, '
+      + 'and the message goes. The list shows the control\'s own `touched` and `invalid`.',
+    file: 'features/forms-reactive/field-state.example.ts',
+    load: () => import('./features/forms-reactive/field-state.example').then((m) => m.ReactiveFieldStateExample),
+    expression: "email$touched && email$invalid ? 'Enter an email address' : ''",
+    data: '{ "email": "" }',
+    readme: { file: 'modules/eval-forms/README.md', anchor: 'a-fields-state' },
+  },
+  {
     path: 'features/forms-signals/registrars',
     title: 'Visible, text and disabled, and their polarity',
     summary: 'Registers rules in a Signal Forms schema with `createExpressionRules`: the expression '
@@ -250,6 +263,20 @@ export const REGISTRY: readonly RegistryEntry[] = [
     expression: '{{ name }} has {{ unread }} new{{#if urgent }}, one urgent{{/if}}.',
     data: '{ "name": "Ann", "unread": 3, "urgent": true }',
     readme: { file: 'modules/eval-forms/README.md', anchor: 'template-class-and-style-rules' },
+  },
+  {
+    path: 'features/forms-signals/field-state',
+    title: 'A field\'s state, and root',
+    summary: 'Registers the expression by `evalText` on `email`, with `createExpressionRules` given the '
+      + 'schema\'s root path as `root`, in a Signal Forms schema where `email` is required. The model '
+      + 'comes from the data. The line under the input is the rule\'s text. Enter the input and leave '
+      + 'it empty, and the message appears; fill it, and the message goes. The list shows the field\'s '
+      + 'own `touched()` and `invalid()`.',
+    file: 'features/forms-signals/field-state.example.ts',
+    load: () => import('./features/forms-signals/field-state.example').then((m) => m.SignalsFieldStateExample),
+    expression: "email$touched && email$invalid ? 'Enter an email address' : ''",
+    data: '{ "email": "" }',
+    readme: { file: 'modules/eval-forms/README.md', anchor: 'a-fields-state-and-root' },
   },
   {
     path: 'features/rules/quick-start',
