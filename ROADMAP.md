@@ -80,6 +80,7 @@ summary of every phase.
 | 18 | The template, `class` and `style` properties at both `eval-forms` adapters | `@zvenigora/ng-eval-forms` 0.10.0, published 2026-12-13 | [`forms/phase-18-plan.md`](docs/forms/phase-18-plan.md) | [Its § 10](docs/forms/phase-18-plan.md#10-retrospect) |
 | 19 | A demo application at `apps/demo` | Ships in no package: an application at `apps/demo` and the site at [`zvenigora.github.io/ng-eval`](https://zvenigora.github.io/ng-eval/) | [`demo/plan.md`](docs/demo/plan.md) | [Its § 10](docs/demo/plan.md#10-retrospect) |
 | 20 | Documentation in two sets, for customers and for maintainers, with a guide at `guide/` | Ships no release: its edits to each package's README wait for that package's next release | [`documentation/phase-20-plan.md`](docs/documentation/phase-20-plan.md) | [Its § 10](docs/documentation/phase-20-plan.md#10-retrospect) |
+| 7 | A field's state in an expression, at both `eval-forms` adapters | To ship as `@zvenigora/ng-eval-forms` 0.12.0 | [`forms/phase-7-plan.md`](docs/forms/phase-7-plan.md), step 1 done | — |
 
 Phases 1 to 6 and 9 to 20 are complete, Phase 20 the last of them. Phase 11 shipped as `eval-forms`
 0.7.1 and retired [F28](docs/backlog-retired.md#f28). Phase 12 shipped as `eval-rules` 0.1.0,
@@ -102,17 +103,17 @@ to a phase" that does not exist. Reserved now so the citations resolve:
 - **Phase 7 — form-state keys across both adapters** (`touched`, `dirty`, `valid`, `invalid`
   and `pending`).
   Cited by [`docs/forms/phase-6-plan.md`](docs/forms/phase-6-plan.md) § 8.2. The brief is
-  [BL-E1](docs/backlog.md#e1). Its [plan](docs/forms/phase-7-plan.md) is at Revision 1, no step
-  run; it is to ship as `eval-forms` 0.12.0.
+  [BL-E1](docs/backlog.md#e1). Its [plan](docs/forms/phase-7-plan.md) is active, step 1 done and
+  step 2 next; it is to ship as `eval-forms` 0.12.0.
 - **Phase 8 — should `/reactive` reject prototype-shadowed identifiers in expressions too?**
   Cited by [`docs/forms/phase-6-step-7-summary.md`](docs/forms/phase-6-step-7-summary.md).
   **Answered without a phase**: `eval-forms` 0.3.0 refuses them at `/reactive` with `/signals`'
   own guard, and [BL-D2](docs/backlog-retired.md#d2) records why no migration was needed. The
   number stays reserved so the citation resolves; it holds no work.
 
-Phase 7 is the next phase, chosen by the maintainer at Phase 20's boundary with a backlog batch
-before it, [BL-A67](docs/backlog-retired.md#a67), which is complete. Phase 7 was designed on
-2026-12-29. A phase becomes real when it gets a plan document, per `CLAUDE.md`.
+Phase 7 was chosen by the maintainer at Phase 20's boundary, with a backlog batch before it,
+[BL-A67](docs/backlog-retired.md#a67), which is complete, and was designed on 2026-12-29. A phase
+becomes real when it gets a plan document, per `CLAUDE.md`.
 
 ### Phases 12 to 16 — `@zvenigora/ng-eval-rules`
 

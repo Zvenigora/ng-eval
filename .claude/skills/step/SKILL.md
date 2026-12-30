@@ -8,27 +8,33 @@ allowed-tools: Bash(npx nx *) Bash(git status *) Bash(git diff *) Bash(git branc
 
 # Execute one plan step
 
-Plan document: none active
-Target: none
+Plan document: docs/forms/phase-7-plan.md
+Target: the `eval-forms` project in steps 2 to 5 and 7; the `demo` application in step 6
 Requested step: $ARGUMENTS
 
-**No plan is active.** Phase 20's plan (`docs/documentation/phase-20-plan.md`), documentation in two
-sets, is complete, and its retrospect is its § 10. The next plan retargets this file when it is
-written. It names the plan above, says which projects each step reaches, and records the gate's
-counts its steps start from: at 2602c0e, and unchanged by the commit after it, `eval-core` 3688,
-`eval-signals` 482, `eval-forms` 591, `eval-rules` 1106, `demo` 60 and `eval-template` 1152. Where a
-design leaves a reading open, a plan ships the stricter one and marks each use
-([SR51](../../../docs/standing-rules.md#sr51)). A file under `apps/demo` runs the demo's process,
-[SR49](../../../docs/standing-rules.md#sr49), in any plan's step, and a cited build of it starts
-from a deleted `.angular` ([SR50](../../../docs/standing-rules.md#sr50)). A page under `guide/`
-states no limit, and the maintainer reads it before its commit
-([SR53](../../../docs/standing-rules.md#sr53)).
+**The active plan is Phase 7's, a field's state in an expression** (`docs/forms/phase-7-plan.md`),
+for `@zvenigora/ng-eval-forms` 0.12.0, the one release it ships. Step 1 reached documents only. Step
+2 adds the states at `/reactive`; steps 3 and 4 add them at `/signals`, and nothing is published
+between those two; step 5 is the README; step 6 is two demo examples; step 7 is the release commit,
+step 8 its record and step 9 the retrospect. Under `modules/`, only `modules/eval-forms/` changes: a
+file changing under another package is a stop.
 
-**Invoked while no plan is active, this skill stops at § 1.** Run the baseline, report it, say that
-no plan is active, and do nothing else. Do not run a step of a completed plan, and do not treat a
-register entry as a plan: a one-commit item or a batch has its exit criteria in the prompt
-(`CLAUDE.md`, "Working from a plan"). A demo page added outside a plan's step is such an item: one
-commit, with no plan (`docs/demo/plan.md` § 9).
+The gate's counts its steps start from, read by step 1, are `eval-core` 3755, `eval-signals` 503,
+`eval-forms` 605, `eval-rules` 1106, `demo` 60 and `eval-template` 1152. `eval-forms`' count moves
+in steps 2 to 5 and `demo`'s in step 6, and no other moves
+([SR10](../../../docs/standing-rules.md#sr10)); each step's Outcome records the counts.
+
+**The plan's § 0 adds no rule.** Where a reading was left open the plan took the stricter one and
+marked it P-1 ([SR51](../../../docs/standing-rules.md#sr51)). Steps 2 to 5 and 7 change files under
+`modules/`, so the `code-reviewer` runs before their commits
+([SR33](../../../docs/standing-rules.md#sr33)). A file under `apps/demo`, in a step or in any other
+commit, runs the demo's process, [SR49](../../../docs/standing-rules.md#sr49), and a cited build of
+it starts from a deleted `.angular` ([SR50](../../../docs/standing-rules.md#sr50)). A page under
+`guide/` states no limit, and the maintainer reads it before its commit
+([SR53](../../../docs/standing-rules.md#sr53)). No question of the plan is open. A one-commit item
+or a batch is not a step of this plan: its exit criteria are in its prompt (`CLAUDE.md`, "Working
+from a plan"), and a demo page added outside the plan's steps is such an item (`docs/demo/plan.md`
+§ 9).
 
 **Step state**: read it from the plan, not from here. The last step in its § 4 with a recorded
 **Outcome** is done, and the next is the step after it in § 4's table. A plan's step 1 records its

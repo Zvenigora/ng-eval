@@ -7,6 +7,11 @@ This was the "Work in flight" section of `backlog.md` until 2026-11-15. It moved
 that the register's preamble and its entries are read without it. Only its links to the live
 entries changed, from `#a56` to `backlog.md#a56`.
 
+**The [Phase 7 plan](forms/phase-7-plan.md) is active**, at Revision 1: a field's state in an
+expression, at both `eval-forms` adapters, for `eval-forms` 0.12.0. Step 1 is done and step 2 is
+next. [E1](backlog.md#e1) is the one entry that sends work to this phase, and the plan's step 4
+retires it. Step 1 fixed no entry and opened none.
+
 **The backlog batch [A67](backlog-retired.md#a67)**, chosen at the Phase 20 plan's boundary
 ([SR48](standing-rules.md#sr48)), ran without a plan and is complete. The maintainer chose its fix
 on 2026-12-28, as recommended: a class from `eval-core` that the adapters' write bypass matches.
@@ -32,7 +37,7 @@ cut was not committed: its code review measured a sentence of the README of `eva
 floors before 0.6.0 and there since 0.6.0, to be true of 0.5.0 only; of the review's other three
 Minors two were taken, and one, on the words "the read throws", was kept, since it names no false
 sentence. The phase chosen at the same boundary,
-[Phase 7](../ROADMAP.md#phase-7-and-phase-8), is next.
+[Phase 7](../ROADMAP.md#phase-7-and-phase-8), followed it.
 
 **The [Phase 20 plan](documentation/phase-20-plan.md) is complete**, at Revision 1, steps 1 to 9:
 documentation in two sets, for customers and for maintainers, with no release. No step fixed an

@@ -164,7 +164,10 @@ unrelated subjects.
 
 ## Plans written and not released
 
-None: every plan written is complete. Phase 20's edits to the package READMEs wait for each
-package's next release.
+Phase 7's is active, step 1 done. Phase 20's edits to the package READMEs wait for each package's
+next release.
+
+- [`forms/phase-7-plan.md`](forms/phase-7-plan.md) — Phase 7, a field's state in an expression:
+  active, to ship as `eval-forms` 0.12.0.
 
 Each plan's first lines give its revision and what is open in it.

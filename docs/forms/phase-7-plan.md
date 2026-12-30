@@ -1,6 +1,6 @@
 # Phase 7 Plan — `@zvenigora/ng-eval-forms` 0.12.0, a field's state in an expression
 
-**Status: Revision 1, no step run.** Step 1 makes the plan active.
+**Status: Revision 1, active: step 1 done, step 2 next.** Step 1 made the plan active.
 
 An expression of `eval-forms` reads the values of a form's fields. This phase lets it read five
 things about a field's state too, by the same names at both entry points: `email$touched`,
@@ -256,7 +256,7 @@ that adds a line under the CHANGELOG's `[Unreleased]` names it in its Outcome
 
 | Step | Subject | Files | Ships in |
 | :--- | :--- | :--- | :--- |
-| 1 | The plan active | This plan and the state lines | No package |
+| 1 | The plan active | This plan, the state lines, and `docs/backlog.md`'s E1, whose status names the plan | No package |
 | 2 | `/reactive`'s states | Under `reactive/src/lib/`: `field-state.ts`, `control-mirror.ts`, `control-source.ts`, `field-schema.ts` and their specs; `CHANGELOG.md`; the README's and `docs/forms/worked-example.md`'s sentences that it makes false | `eval-forms` 0.12.0 |
 | 3 | `/signals`' states, with `root` | Under `signals/src/lib/`: `field-state.ts`, `state-reader.ts`, `model-source.ts`, `rules.ts`, `template-rule.ts` if the render's policy moves there, and their specs; `CHANGELOG.md`; the README's and `docs/forms/worked-example-signals.md`'s sentences that it makes false | `eval-forms` 0.12.0 |
 | 4 | `/signals`: state that depends on the rule | `state-reader.ts`, `rules.ts` and their specs, `CHANGELOG.md`; `docs/backlog.md`, `docs/backlog-retired.md` and `docs/backlog-history.md`, E1 retired | `eval-forms` 0.12.0 |
@@ -273,6 +273,18 @@ counts it starts from.
 
 **Exit criteria**: the state lines agree with each other; doc-links green; the gate green, no count
 moved.
+
+- **Outcome** (2026-12-29, Revision 1). `CLAUDE.md`, the skill, `ROADMAP.md`, whose table of phases
+  gains Phase 7's row, `docs/README.md`, `docs/release-history.md` and `docs/backlog-in-flight.md`
+  name this plan active, step 1 done and step 2 next. [E1](../backlog.md#e1)'s status said that no
+  step had run; it and the entry's index row now say that the plan is active, and this step's Files
+  row names `docs/backlog.md` for it ([SR4](../standing-rules.md#sr4)). E1 is the one live entry
+  that names this phase. The step fixes no entry and opens none.
+
+  The gate on the final tree, the counts the next steps start from: `eval-core` 3755, `eval-signals`
+  503, `eval-forms` 605, `eval-rules` 1106, `demo` 60 and `eval-template` 1152, unchanged; doc-links
+  549 files, 4885 links, 30 published, 0 dangling; release-tags 71 rows, 81 tags, all annotated, 0
+  failing. Ships in no package.
 
 ### Step 2 — `/reactive`'s states
 
