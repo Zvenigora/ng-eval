@@ -32,7 +32,7 @@ cut was not committed: its code review measured a sentence of the README of `eva
 floors before 0.6.0 and there since 0.6.0, to be true of 0.5.0 only; of the review's other three
 Minors two were taken, and one, on the words "the read throws", was kept, since it names no false
 sentence. The phase chosen at the same boundary,
-[Phase 7](../ROADMAP.md#phase-7-and-phase-8--reserved-not-yet-specified), is next.
+[Phase 7](../ROADMAP.md#phase-7-and-phase-8), is next.
 
 **The [Phase 20 plan](documentation/phase-20-plan.md) is complete**, at Revision 1, steps 1 to 9:
 documentation in two sets, for customers and for maintainers, with no release. No step fixed an

@@ -93,15 +93,17 @@ Phase 9 is numbered after the two reserved phases below and ran ahead of them: i
 a consumer waiting. Until Phase 10 condensed this file, each phase had a section here with its
 original framing; they are in `ROADMAP.md` at b1a9863.
 
-### Phase 7 and Phase 8 — reserved, not yet specified
+### Phase 7 and Phase 8
 
 Both numbers have been cited by shipped documents and neither has ever been a section here,
 which is how [BL-E1](docs/backlog.md#e1) and [BL-D2](docs/backlog-retired.md#d2) came to be "deferred
 to a phase" that does not exist. Reserved now so the citations resolve:
 
-- **Phase 7 — form-state keys across both adapters** (`touched` / `dirty` / `valid`).
-  Cited by [`docs/forms/phase-6-plan.md`](docs/forms/phase-6-plan.md) § 8.2. The brief and the
-  two candidate shapes are [BL-E1](docs/backlog.md#e1). Not costed.
+- **Phase 7 — form-state keys across both adapters** (`touched`, `dirty`, `valid`, `invalid`
+  and `pending`).
+  Cited by [`docs/forms/phase-6-plan.md`](docs/forms/phase-6-plan.md) § 8.2. The brief is
+  [BL-E1](docs/backlog.md#e1). Its [plan](docs/forms/phase-7-plan.md) is at Revision 1, no step
+  run; it is to ship as `eval-forms` 0.12.0.
 - **Phase 8 — should `/reactive` reject prototype-shadowed identifiers in expressions too?**
   Cited by [`docs/forms/phase-6-step-7-summary.md`](docs/forms/phase-6-step-7-summary.md).
   **Answered without a phase**: `eval-forms` 0.3.0 refuses them at `/reactive` with `/signals`'
@@ -109,8 +111,8 @@ to a phase" that does not exist. Reserved now so the citations resolve:
   number stays reserved so the citation resolves; it holds no work.
 
 Phase 7 is the next phase, chosen by the maintainer at Phase 20's boundary with a backlog batch
-before it, [BL-A67](docs/backlog-retired.md#a67), which is complete. Phase 7 has no design session
-and no plan yet. A phase becomes real when it gets a plan document, per `CLAUDE.md`.
+before it, [BL-A67](docs/backlog-retired.md#a67), which is complete. Phase 7 was designed on
+2026-12-29. A phase becomes real when it gets a plan document, per `CLAUDE.md`.
 
 ### Phases 12 to 16 — `@zvenigora/ng-eval-rules`
 

@@ -283,7 +283,7 @@ and `v0.2.3`: lightweight tags from before the `<project>@<version>` names, whic
 | [D11](backlog-retired.md#d11) | `/signals` has no worked example | forms | docs | **Retired — fixed 2026-10-03**, docs and tests only: [`docs/forms/worked-example-signals.md`](forms/worked-example-signals.md), every ` ```ts ` block executed and counted; released 2026-10-04 in `eval-forms` 0.3.1, tagged 3d56994 — the example ships in no package, the README's link to it does |
 | [D12](backlog-retired.md#d12) | ~20 specs discard the binding and never call `destroy()` | forms | test hygiene | **Retired — fixed 2026-09-28, test only**; `destroy()`'s release path is pinned by `field-schema.memory.spec.ts`, the net's by `field-schema.spec.ts`'s subscription count. Injector-path memory cases removed 2026-09-29: timing-dependent |
 | [D13](backlog-retired.md#d13) | A rule whose top-level statement `eval-core` refuses registers in both adapters and renders blank under the default policy | forms, core | decision, then fix | **Retired — decided 2026-10-30, fixed 2026-10-31**, as steps 5 and 6 of the [A24 plan](a24/plan.md); released 2026-10-31 in `eval-core` 0.15.0 and `eval-forms` 0.8.0, tagged 67486ab. `eval-core`'s `findUnsupportedStatement` reports the first statement evaluation would refuse, from the table the evaluator reads, and both `eval-forms` adapters refuse such a rule at registration wherever the statement sits, a label with its `colonIdentifiers` hint. Reverses the Phase 9 plan's § 3.8. Opened 2026-10-10 by the Phase 9 plan; a top-level label refused since its step 6, released 2026-10-14 in `eval-forms` 0.5.0, tagged 3466c80 |
-| [E1](#e1) | Form-state keys across both adapters | forms | phase | Open — **Phase 7 reserved** in `ROADMAP.md`, not specified |
+| [E1](#e1) | Form-state keys across both adapters | forms | phase | Open — **Phase 7**, its [plan](forms/phase-7-plan.md) at Revision 1 |
 | [E2](#e2) | Arrays — `applyEach` at `/signals`, `FormArray` at `/reactive` | forms | phase | Open |
 | [E3](#e3) | `dependencies` introspection at form scale | forms | phase | Open |
 | [E4](#e4) | Short-circuiting / value-rewriting hooks | core | phase | Open, by design |
@@ -1313,29 +1313,33 @@ documented in the package README.
 <a id="e1"></a>
 ## E1 — Form-state keys across both adapters
 
-**Package** forms · **Kind** phase · **Status** Open — **Phase 7 reserved** in `ROADMAP.md`, not specified
+**Package** forms · **Kind** phase · **Status** Open — **Phase 7**, its
+[plan](forms/phase-7-plan.md) at Revision 1, no step run
 
-`touched` / `dirty` / `pristine` need `control.events` with a `TouchedChangeEvent` /
-`PristineChangeEvent` filter (`forms.d.ts:2691`, available at the `>=19` floor); `status` / `valid`
-need `statusChanges` (`forms.d.ts:2711`). The mechanism exists at `/signals` and does not at
-`/reactive`.
+**The brief.** An expression reads the values of a form's fields and not their state: `touched`,
+`dirty`, `valid`. **Settled out of scope twice, on the same ground:** an expression must mean the
+same thing at both entry points, and a state name that works at one adapter and silently reads
+`undefined` at the other is worse than one unsupported at both.
 
-**Settled out of scope twice, on the same ground:** an expression must mean the same thing at both
-entry points, and `visible: "touched"` working under `/signals` while silently resolving
-`undefined` under `/reactive` is worse than the key being unsupported at both. Shipping it at one
-adapter would ship the asymmetry.
+**Phase 7's [plan](forms/phase-7-plan.md) designs it**, as the flat names `email$touched`,
+`email$dirty`, `email$valid`, `email$invalid` and `email$pending`, for `eval-forms` 0.12.0. Its
+[§ 1.2](forms/phase-7-plan.md#12-findings-that-shape-the-plan) corrects four things this entry said
+until then:
 
-**The shape is unresolved**, which is the other reason. A flat `Record` cannot hold per-field state
-without either nesting signals — which `warnOnNestedSignals` correctly reports as a mistake — or
-collapsing all state into one `signal({...})`, which destroys the per-key tracking the whole design
-rests on. The two candidates are a namespaced flat key per state per field (`email$touched`) or the
-single signal; neither is costed.
+- That a flat record needs nested signals, or one signal for all state. It needs neither: each name
+  is read through its own `computed`.
+- That `status` and `valid` need `statusChanges` at `/reactive`. `control.events` carries that
+  change too.
+- That the mechanism exists at `/signals`. A rule there reaches its own field's state only; another
+  field's needs the schema's root path, an option.
+- It did not say that a `visible` or `disabled` rule at `/signals` can close a cycle through the
+  state it reads.
 
 **Recorded three times before it was reserved.** Phase 4 § 3.5.6 and § 8 q2, Phase 6 § 8.2 and its
 § 2 out-of-scope list all defer it and Phase 6 names it "a Phase 7 candidate covering both adapters
 together" — while stating that registering Phase 7 in `ROADMAP.md` was "a separate docs change, not
-this phase's". No phase made it. `ROADMAP.md` now reserves the number, in its "Phase 7 and Phase 8"
-section, and points here: this entry holds the brief.
+this phase's". No phase made it. `ROADMAP.md` then reserved the number, in its "Phase 7 and Phase 8"
+section, and points here.
 
 *Recorded*: [`forms/phase-4-plan.md` § 3.5.6](forms/phase-4-plan.md) and § 8 q2;
 [`forms/phase-6-plan.md` § 8.2](forms/phase-6-plan.md).

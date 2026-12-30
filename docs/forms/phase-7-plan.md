@@ -1,0 +1,437 @@
+# Phase 7 Plan — `@zvenigora/ng-eval-forms` 0.12.0, a field's state in an expression
+
+**Status: Revision 1, no step run.** Step 1 makes the plan active.
+
+An expression of `eval-forms` reads the values of a form's fields. This phase lets it read five
+things about a field's state too, by the same names at both entry points: `email$touched`,
+`email$dirty`, `email$valid`, `email$invalid` and `email$pending`. The phase is reserved in
+[`ROADMAP.md`](../../ROADMAP.md), and its brief is [E1](../backlog.md#e1), whose premises
+[§ 1.2](#12-findings-that-shape-the-plan) corrected.
+
+Its questions, D1 to D12, were decided by the maintainer on 2026-12-29, each as recommended, via
+four question cards, whose wording was Claude's. [§ 2](#2-decisions--recorded-not-reopened) holds
+them, and the readings that follow from them, which are Claude's and were not put as questions.
+
+A statement here about how `eval-forms` or Angular behaves is a row of
+[§ 1.3](#13-mechanism-questions-measured), or it says it is a prediction.
+
+**No question is open.** The phase ships **one release, `eval-forms` 0.12.0**, a minor, and no other
+package's.
+
+## 0. Rules the plan adds
+
+None. [SR51](../standing-rules.md#sr51), the stricter reading, is marked **P-1** where it is used,
+so that the retrospect counts the uses.
+
+## 1. Current state
+
+### 1.1 What exists today
+
+- Published: `eval-core` 0.16.6, `eval-signals` 0.10.0, `eval-forms` 0.11.0, `eval-rules` 0.5.0 and
+  `eval-template` 0.1.0.
+- `/reactive`: `createControlSource` mirrors each control of a flat `FormGroup` as an accessor over
+  one `toSignal` of its `valueChanges`; `sync`, on the group's `events`, re-points the mirror of a
+  replaced control, closes a removed one's and opens an added one's. Each field's context has one
+  lookup, over that source.
+- `/signals`: `createExpressionRules(model, options)` reads the model only. Each rule's context has
+  one lookup, over one `computed` per key and casing rule. No registrar uses the field context
+  Angular hands its logic function.
+- `applyErrorPolicy`, in the package's root, lets a `SignalContextWriteError` and a
+  `BlockedWriteError` through every `onError`.
+- The README's "What an expression can name" says that form state is not addressable, and why. Its
+  "What is not here" says so again, and so does each of the two worked examples.
+- The gate at bda7d10: `eval-core` 3755, `eval-signals` 503, `eval-forms` 605, `eval-rules` 1106,
+  `demo` 60 and `eval-template` 1152, 7 projects; doc-links 548 files, 4835 links, 30 published, 0
+  dangling; release-tags 71 rows, 81 tags, 0 failing.
+
+### 1.2 Findings that shape the plan
+
+1. **E1's two shapes were not the only two, and the flat one costs what a value costs** (M1). Until
+   this plan, E1 said that per-field state needs nested signals or one signal for all of it. A flat
+   name read through its own `computed` needs neither. One signal for all state re-runs every rule
+   that names any state, and at `/signals` it cycles (finding 2).
+2. **At `/signals` a rule can close a cycle, which E1 did not mention** (M2). Angular computes a
+   field's `touched`, `dirty`, `valid`, `invalid` and `pending` from its `hidden` and `disabled`,
+   which `evalVisible` and `evalDisabled` set. So a rule cannot read its own field's state, nor that
+   of the top-level field that holds its field; and a rule on the whole form cannot read any
+   field's, since each inherits from the form. Under the default `onError` the rule reads as absent,
+   and Angular throws "Detected cycle in computations." later, where the application reads
+   `form().valid()`. `evalText`, `evalClass`, `evalStyle` and `evalTemplate` write metadata, which
+   no state reads, and do not cycle. `/reactive` writes nothing back to the form, and does not
+   cycle.
+3. **Only half of the mechanism exists at `/signals`** (M3). A rule's context exposes its own
+   field's state. Another field's is reached from the schema's root path, which a rule does not
+   have, so the host gives it (D2, D9).
+4. **`control.events` is enough at `/reactive`** (M4). E1 named `statusChanges` for `valid`;
+   `events` carries that change too, on Angular 19.0.0 and on the workspace's.
+5. **The two Angulars disagree about a disabled field** (M5). A disabled reactive control keeps its
+   `touched` and `dirty` flags and is not `valid`; a disabled signal field reads as not touched, not
+   dirty and valid. D3 takes the second at both. One difference is left, and no formula over a
+   control removes it: a `markAsTouched()` made while the field is disabled is kept by a reactive
+   control and dropped by a signal field, so the two disagree once the field is enabled again.
+   `markAsDirty()` is kept by both.
+6. **A template's names cannot be read before it renders** (M6). `compileTemplate` returns an opaque
+   value. So what D6 refuses at registration in a rule can be refused in a template only when a
+   macro reads the name, and the same holds for a computed name, `this["email$" + x]` (D11).
+7. **The state subscription can wait for the first read** (M7). `toSignal` throws inside a
+   `computed`; a plain subscription that writes a signal does not, and `control.events` emits
+   nothing on subscribing. So `/reactive` opens one subscription, on the one control a name reads,
+   the first time it is read. No name has to be collected from the rules, and a computed name is
+   covered.
+
+### 1.3 Mechanism questions, measured
+
+Run in the reviewing chat's sandbox on 2026-12-29, on the source at bda7d10 under Jest, Angular
+22.2.3, and not pinned ([SR47](../standing-rules.md#sr47)). M4, M5 and M7's `/reactive` rows ran on
+Angular 19.0.0, 22.0.0 and 22.3.4 too, with the same output, and M2, M3, M5, M6 and M8's `/signals`
+rows on 22.0.0 and 22.3.4; M2 names the differences. `setErrors` in M4 ran on 19.0.0 and 22.2.3
+only, and M1, M2's marked item of an array, M3's option type and M8's last sentence were run on
+22.2.3 only. A prototype of both adapters gave M2 to M8, and `eval-forms`' 605 cases passed over it
+unchanged. No shipped sentence is to rest on a row alone: the step that ships it pins it with a
+case.
+
+| Row | Question | Result |
+| :--- | :--- | :--- |
+| M1 | Twenty fields, one text rule each on its own `touched`; one field touched; three shapes: a flat name, one signal of all state, and an object of getters | Rules run again: 1, 20 and 1, at both entry points. A value write runs none |
+| M2 | `evalVisible` and `evalDisabled` rules, `onError: 'throw'`, reading each of the five states of: the rule's own field; the field that holds it; any field, from a rule on the whole form; the array that holds it, under `applyEach`; another field | The first four: `valid`, `invalid` and `pending` cycle, but the array's `pending` not on 22.0.0; `touched` and `dirty` do once a field is marked, an item's for the array. Another field: all five read, a group's among them. `evalText` on its own field and on the whole form: all five read. Two `evalVisible` rules that read each other's `valid` or `invalid`, under the default `onError`: `form().valid()` throws, and on 22.0.0 for `pending` too |
+| M3 | Ways to another field's state | `ctx.stateOf(p.email)` from the root path `p`, from a rule of a nested schema and of `applyEach` too. A name the model lacks throws NG01901. One factory and one model under two forms: each form's rule reads its own form's state. `SchemaPath<object>` as the option's type takes `p` and a group's path, and refuses a leaf's path, `{}` and a signal |
+| M4 | Does `control.events` alone follow `markAsTouched`, `markAsDirty`, `setValue`, `disable`, `enable`, `setErrors`, `reset` and an async validator that settles? | Yes |
+| M5 | The five states by D3's formula ([§ 3.3](#33-the-states-at-reactive)) and at `/signals`: initial, touched, dirty, disabled, enabled again, written, reset, marked while disabled, then enabled | Equal in every row but the last, where `touched` is `true` at `/reactive` and `false` at `/signals` |
+| M6 | A state name with no root path: in each registrar's rule, in a template, as a computed name | A rule's names can be refused when it registers; the other two when they are read |
+| M7 | `/reactive`'s subscriptions to `events` | None with no state name, none before a read. Four properties naming three states of one control, one of them a template and one a computed name: one, on that control. None after `destroy()`. A rule that reads `b$touched`: a value write or a `markAsDirty()` of `b` does not run it again, a `markAsTouched()` does once |
+| M8 | A wrong root path: a nested schema's, a group's, another form's, one under a factory over another model | Each told from the right one by whether `ctx.valueOf(root)` is the factory's model value. Without that check, a nested schema's path reads a field of the same name inside the group |
+
+## 2. Decisions — recorded, not reopened
+
+| # | Question | Decided | Alternatives put |
+| :--- | :--- | :--- | :--- |
+| D1 | How an expression spells a field's state | Flat, `email$touched`; a model key or a control of that name wins | An object, `$state.email.touched` |
+| D2 | How a `/signals` rule reaches another field's state | The schema's root path `p`, an option | A function that returns the form |
+| D3 | `touched`, `dirty` and `valid` of a disabled field | The same at both: `/reactive` answers as Signal Forms does | Each Angular's own answer |
+| D4 | A `visible` or `disabled` rule at `/signals` that reads state depending on itself | Own and parent state refused, naming the key, whatever `onError` is; two rules that read each other's state are documented, not detected | Also detect loops between rules; document only |
+| D5 | Which states | `touched`, `dirty`, `valid`, `invalid`, `pending` | The first three; the five with `pristine` and `untouched` |
+| D6 | A state name at `/signals` with no root path given | Refused at registration, naming the option; a model that holds the key when the rule registers still works | Reads `undefined`, as today |
+| D7 | The whole form's state, `$valid` | Out of scope, recorded here | Include it |
+| D8 | A field hidden by its `visible` rule, at `/reactive` | The control's own state, so `email$valid` agrees with `form.valid`; the README says that a hidden field reads differently at the two entry points | The same as `/signals` |
+| D9 | The option of D2 | `root: p`, on the factory and on each registration, a registration's winning; a root that is not the form's own throws under every `onError` | The same with no check; on the factory only |
+| D10 | A new exported error class for the refusals | None: a plain `Error`. `applyErrorPolicy` and the root's exports do not change | Export a class |
+| D11 | A template that names a state with no root path given | Throws at the first read, under every `onError`, naming the key and the option, and so does a computed name in a rule. It amends D6 for those two | Render as missing; release an `eval-template` that lists a template's names first |
+| D12 | A demo step before the release | Two examples, one under `forms-reactive` and one under `forms-signals` | None |
+
+**Readings that follow**, Claude's:
+
+- **R1. The name.** A state name is split at its last `$`: the state is what follows, one of the
+  five, and the field is what precedes, not empty. So `a$b$touched` is the field `a$b`, and
+  `email$tuched` and `$touched` are ordinary names, which read as absent where nothing holds them.
+- **R2. "Wins" is by presence, not by value.** A model that holds the key `email$touched`, or a
+  group that holds a control so named, answers for it even while its value is `undefined`.
+- **R3. A field that is not there.** With a root path, a state of a field that the model lacks, or
+  holds as `undefined`, reads `undefined`, as such a field's value does, and is followed when the
+  field appears: Angular has no field for either. `/reactive` reads `undefined` for a control the
+  group lacks.
+- **R4. D6 refuses the name, not the field** (**P-1**). With no root path, `nope$touched` is refused
+  though the model has no `nope`. A name the expression binds itself, as in `x$valid => x$valid`, is
+  not refused.
+- **R5. A rule on the whole form** (**P-1**). D4's "own and parent" is read as every field state
+  that depends on the rule. An `evalVisible(p, …)` or `evalDisabled(p, …)` that names any field's
+  state is refused, since M2 shows it cycles.
+- **R6. When D4 refuses.** At registration, where the name is the rule's own field at the top level,
+  or the rule is on the whole form. Otherwise when the rule first runs, since Angular tells a rule
+  its place in the form only then. A name written in the rule is refused then whichever branch the
+  rule takes (**P-1**), so a rule fails when it is tried and not when its data changes; a computed
+  name is refused when it is read.
+- **R7. Casing.** Under `caseInsensitive` at `/signals`, the field is matched as a model key is,
+  exactly first and then without case, and the state's own name without case. D4 and D6 check the
+  corrected name.
+- **R8. The helpers are written at each entry point**, as
+  [Phase 18's P17](phase-18-plan.md#2-decisions--recorded-not-reopened) has it, since an entry point
+  cannot import a file the root does not export. So the root exports nothing new.
+- **R9. `createControlSource` keeps its behaviour.** It is exported, and its record holds values
+  only. The state lookup is `bindFieldProperties`' own.
+- **R10. A wrong `root` value** (**P-1**). Anything but `undefined` or an object throws where it is
+  given, naming the option: the factory's when the factory is created, a registration's when it
+  registers.
+
+## 3. Design of 0.12.0
+
+File names are proposals until the step that writes them.
+
+### 3.1 What an expression reads
+
+| Name | `/reactive`, for a control of the group | `/signals`, for a top-level field of the model |
+| :--- | :--- | :--- |
+| `email$touched` | `touched && enabled` | `stateOf(p.email).touched()` |
+| `email$dirty` | `dirty && enabled` | `….dirty()` |
+| `email$valid` | `valid \|\| disabled` | `….valid()` |
+| `email$invalid` | `invalid` | `….invalid()` |
+| `email$pending` | `pending` | `….pending()` |
+
+At `/signals` a top-level field can be a group or an array, and its state is Angular's for the whole
+of it. A write to a state name is refused as every write to a key is, by a
+`SignalContextWriteError`.
+
+### 3.2 Where each part lives
+
+- `/reactive`: `field-state.ts`, R1's reader; `control-mirror.ts`, what `control-source.ts` holds
+  today and the state lookup, not in the barrel; `control-source.ts`, `createControlSource` over it
+  (R9); `field-schema.ts`, one more lookup on each field's context, after the form's.
+- `/signals`: `field-state.ts`, R1's reader again (R8), and the private error with the policy that
+  lets it through; `state-reader.ts`, the checks and the read; `model-source.ts`, a memo of which
+  spelling the model holds, and a state lookup for a key whose value is absent; `rules.ts`, the
+  option `root`, and each registrar handing its rule the field context Angular gives.
+- The root: nothing.
+
+### 3.3 The states at `/reactive`
+
+- The first read of a state of a control opens one subscription to the `events` of that control,
+  which ticks a signal, and keeps one `computed` for each state read, over that signal and § 3.1's
+  formula. A rule depends on the `computed`, so an event that leaves the state as it was does not
+  run it again.
+- The value handed to the rule is read from the control, and not from the `computed`, as a value is
+  today: so `invalidate()` recovers a `markAsTouched({ emitEvent: false })`.
+- The subscription follows the mirror's own channel: a replaced control is followed at once, a
+  removed one is let go of, and `destroy()` ends them all.
+- What the README says of values holds for state: a removed control's state stays at its last value,
+  and an added control's is not seen, until `invalidate()`.
+
+### 3.4 The states at `/signals`
+
+- `root` joins `ExpressionRuleOptions`, typed `SchemaPath<object>`, resolved per key as `onError`
+  is. A factory made inside the schema function takes it once; one made outside is given it at each
+  registration that names a state.
+- A rule's lookup asks the model first. For a key whose value is absent it asks R1's reader, then
+  whether the model holds the key itself (R2), then for the root path (D6, D11), then for the field
+  (R3), then whether the state depends on the rule (D4), then whether the root is the form's own
+  (D9), and then reads `ctx.stateOf(root[field])`.
+- The context Angular hands the logic function is kept for the length of one run and restored after
+  it, since one rule under `applyEach` runs for many fields.
+- D9's check compares `ctx.valueOf(root)` with the model's value, both untracked, so that the rule
+  does not come to depend on the whole model. A path of another form, which makes Angular throw, is
+  refused by the same message.
+
+### 3.5 The refusals
+
+Each is an `Error` that leaves the read under every `onError`, or is thrown at registration, from
+`form()`. Each message names the registrar and the key:
+
+| Refusal | When |
+| :--- | :--- |
+| A state name with no root path (D6, D11) | At registration for a name written in a rule; at the first read for a template's and for a computed name |
+| State that depends on the rule (D4, R5) | At registration for the rule's own top-level field and for a rule on the whole form; otherwise at the rule's first run (R6). `evalVisible` and `evalDisabled` only |
+| A root that is not the root path of a form over the factory's model (D9) | At the first read of a state |
+
+The error is a class private to `/signals`, told apart by the policy each registrar builds from
+`onError`; `evalTemplate`'s render gets the same policy. `applyErrorPolicy` stays the outermost call
+of each logic function, as its count spec requires.
+
+### 3.6 Out of scope, and where it goes
+
+| Not in 0.12.0 | Goes to |
+| :--- | :--- |
+| The whole form's state, `$valid` (D7) | Here. A name with nothing before its `$` stays an ordinary name (R1), so a later minor can give it a meaning |
+| `pristine` and `untouched` (D5) | Nothing: `!email$dirty` and `!email$touched` say them |
+| Loops between rules (D4) | The README: two rules that read each other's state are not detected, and Angular throws or a field reads as absent |
+| The state of a nested field, `address.street$touched` | Nothing: a name reads a top-level field. At `/signals`, `address$touched` reads the group |
+| A field's errors | Nothing: none was asked, and it is additive |
+| `compatForm` | Not measured, and no sentence claims it |
+
+## 4. Work breakdown
+
+One step per session and per commit ([SR2](../standing-rules.md#sr2),
+[SR34](../standing-rules.md#sr34)); the gate after each ([SR8](../standing-rules.md#sr8)); the
+`code-reviewer` before each commit that changes a file under `modules/`
+([SR33](../standing-rules.md#sr33)), but for the files under `apps/demo` in step 6
+([SR49](../standing-rules.md#sr49)). Behaviour is written test-first
+([SR13](../standing-rules.md#sr13)), and every new check gets a probe, applied alone
+([SR15](../standing-rules.md#sr15), [SR16](../standing-rules.md#sr16)). `eval-forms`' count moves in
+steps 2 to 5, and `demo`'s in step 6; no other project's count moves
+([SR10](../standing-rules.md#sr10)). No step times anything.
+
+The `step` skill reads a plan's state from this table and from the last step with a recorded
+**Outcome**, a bullet that ends each step's section and is written in the step's own commit. Every
+step's list holds this plan and the lines that say which step is next, in the skill, `CLAUDE.md`,
+`ROADMAP.md`, `docs/README.md`, `docs/backlog-in-flight.md` and `docs/release-history.md`. A step
+that adds a line under the CHANGELOG's `[Unreleased]` names it in its Outcome
+([SR11](../standing-rules.md#sr11)).
+
+| Step | Subject | Files | Ships in |
+| :--- | :--- | :--- | :--- |
+| 1 | The plan active | This plan and the state lines | No package |
+| 2 | `/reactive`'s states | Under `reactive/src/lib/`: `field-state.ts`, `control-mirror.ts`, `control-source.ts`, `field-schema.ts` and their specs; `CHANGELOG.md`; the README's and `docs/forms/worked-example.md`'s sentences that it makes false | `eval-forms` 0.12.0 |
+| 3 | `/signals`' states, with `root` | Under `signals/src/lib/`: `field-state.ts`, `state-reader.ts`, `model-source.ts`, `rules.ts`, `template-rule.ts` if the render's policy moves there, and their specs; `CHANGELOG.md`; the README's and `docs/forms/worked-example-signals.md`'s sentences that it makes false | `eval-forms` 0.12.0 |
+| 4 | `/signals`: state that depends on the rule | `state-reader.ts`, `rules.ts` and their specs, `CHANGELOG.md`; `docs/backlog.md`, `docs/backlog-retired.md` and `docs/backlog-history.md`, E1 retired | `eval-forms` 0.12.0 |
+| 5 | The README | `modules/eval-forms/README.md`, both entry points' `readme-examples.spec.ts`, `CHANGELOG.md`, `SECURITY.md` if a limit is copied there, the root `README.md`'s row if it names what an expression reads | `eval-forms` 0.12.0 |
+| 6 | The demo's two examples | Under `apps/demo/src/app/`: an example and its spec in `features/forms-reactive/` and in `features/forms-signals/`, and `registry.ts` | No package: the demo ships in none |
+| 7 | The release commit | The previous release's list (67b4ad5's, its `eval-forms` part), adapted: `package.json`, `CHANGELOG.md`, the README's publication sentences, and the state lines | The release, `eval-forms` 0.12.0 |
+| 8 | The post-publish record | The previous record's list (bda7d10's), adapted | No package |
+| 9 | The retrospect | § 9 and § 10 of this plan, `docs/standing-rules.md` if a rule is promoted, the state lines | No package |
+
+### Step 1 — The plan active
+
+The state lines name this plan and step 2 as next, and the skill is retargeted, with the gate's
+counts it starts from.
+
+**Exit criteria**: the state lines agree with each other; doc-links green; the gate green, no count
+moved.
+
+### Step 2 — `/reactive`'s states
+
+By [§ 3.3](#33-the-states-at-reactive). `control-source.ts`'s content moves to `control-mirror.ts`
+first, with every spec unchanged and green, in the same commit.
+
+**Exit criteria**
+- M5's `/reactive` rows and an async validator's, each state in each row, through
+  `bindFieldProperties`.
+- M7's rows: no subscription to `events` without a state name or before a read; one for several
+  properties naming one control; none after `destroy()`.
+- A rule on `b$touched` does not run again on a value write or a `markAsDirty()` of `b`, and runs
+  once on a touch, by a count of walks.
+- A control replaced by a touched and by an untouched one, removed, added again and added late, as
+  § 3.3 says; `markAsTouched({ emitEvent: false })` seen after `invalidate()`.
+- A control named `email$touched` wins, while its value is `undefined` too (R2); `a$b$touched`,
+  `email$tuched`, `$touched`, `nope$touched` and `constructor$touched` read as R1 and R3 say; a
+  write throws a `SignalContextWriteError`; a template, a computed name and, under
+  `provideColonIdentifiers()`, `Q1:1$touched` read.
+- `createControlSource`'s record holds the group's names and no other (R9).
+- The gate green.
+
+**The wrong implementation**: the states without D3's formula, which the disabled rows turn red; a
+dependency on the tick itself, which the count row turns red; the value read from the `computed`,
+which the `emitEvent` row turns red; a subscription opened when the control is mirrored, which M7's
+rows turn red.
+
+### Step 3 — `/signals`' states, with `root`
+
+By [§ 3.4](#34-the-states-at-signals), without D4's check, which step 4 adds.
+
+**Exit criteria**
+- M5's `/signals` rows, each state in each row, and an async validator's; the same list as step 2's
+  for the two entry points, so that a difference shows. The one difference, a touch made while
+  disabled, is a row at each.
+- `root` at the factory and at a registration, the registration's winning; a rule of a nested schema
+  and one under `applyEach`, with the outer `p`; one factory under two forms, each reading its own.
+- D6 for each registrar that takes an expression, for a field the model lacks, and not for a bound
+  name (R4) or for a key the model holds; D11 for a template and for a computed name; each under
+  `'undefined'`, `'throw'` and a function, which is not called.
+- D9's four wrong paths, each refused under the three policies; R10's wrong values, at the factory
+  and at a registration.
+- R3's rows: a field added, removed and `undefined`; R2's; R7's in each casing, at each level.
+- A colon-joined field, in a rule and in a template.
+- A value write to `b` does not run a `computed` that reads a text rule on `b$touched` again; a
+  touch does.
+- The invocation-count specs green and unchanged.
+- The gate green.
+
+**The wrong implementation**: the root compared with nothing, which the nested schema's row turns
+red; the model's value read tracked in D9's check, which a count of walks on an unrelated write
+turns red; the field context kept after the run, which the `applyEach` rows turn red; `onError`
+handed on unwrapped, which the policy rows turn red.
+
+### Step 4 — State that depends on the rule
+
+D4, by R5 and R6. Between step 3 and this one a rule can cycle, so the two ship together and nothing
+is published between them.
+
+**Exit criteria**
+- For `evalVisible` and for `evalDisabled`, each of the five states: the rule's own field and the
+  whole form refused at registration; the group that holds the field, and the array under
+  `applyEach`, refused at the first run, from `hidden()` or `disabled()` and from `form().valid()`;
+  each under the three policies.
+- `city || !address$valid` on `address.street` refused while `city` is truthy (R6); a computed name
+  refused when it is read.
+- Another field's state read, a group's among them, by a rule on a field and on a group; `evalText`,
+  `evalClass`, `evalStyle` and `evalTemplate` on their own field's state read.
+- Under `caseInsensitive`, `EMAIL$Valid` on `email` refused.
+- Two rules that read each other's `valid`: a row pins that nothing of this package's refuses them,
+  and that `form().valid()` throws.
+- [E1](../backlog.md#e1) retired, and every link to it re-pointed.
+- The gate green.
+
+**The wrong implementation**: the check on the rule's own path only, which the group's row turns
+red; the check only where a name is read, which the `city ||` row turns red; the check on every
+registrar, which the `evalText` rows turn red.
+
+### Step 5 — The README
+
+A section on a field's state beside "What an expression can name": the five names, D1's precedence,
+each entry point's way of reading, `root`, § 3.5's three refusals, and the differences between the
+entry points: a field hidden (D8), a touch made while disabled (finding 5), and a field Signal Forms
+has as `readonly`, which reads there as a disabled one does. It says that two rules which read each
+other's state are not detected. Steps 2 and 3 keep true what they make false
+([SR31](../standing-rules.md#sr31)).
+
+Each sentence gets a claim → witness row here ([SR21](../standing-rules.md#sr21),
+[SR45](../standing-rules.md#sr45)), and is run by a script before the review.
+
+**Exit criteria**: each new sentence has its row; the README gates green; the gate green.
+
+### Step 6 — The demo's two examples
+
+One small form at each entry point whose message appears once a field is touched and invalid. Each
+example has its README section as its link. It stops for the maintainer's reading
+([SR49](../standing-rules.md#sr49)), and its final gate builds the demo from a deleted `.angular`
+([SR50](../standing-rules.md#sr50)).
+
+**Exit criteria**: each example's case green; the registry's cases green; the maintainer's reading;
+the gate green.
+
+### Step 7 — The release commit
+
+By [CONTRIBUTING's Releasing](../../CONTRIBUTING.md#releasing). The version is 0.12.0 if no other
+`eval-forms` release comes first. The CHANGELOG's heading says what a consumer of 0.11.0 can meet:
+at `/reactive` a name of R1's form that read as absent now answers, and at `/signals` a rule with
+such a name is refused unless `root` is given or the model holds the key.
+
+**Exit criteria**: the published `.d.ts` files against 0.11.0's differ by `root` and by comments
+only; every line under the heading read again under [SR45](../standing-rules.md#sr45); the gate
+green.
+
+### Step 8 — The post-publish record
+
+After the maintainer publishes and the tag `eval-forms@0.12.0` is pushed.
+
+**Exit criteria**: release-tags green with the new row; the tarball compared with the gate's build;
+the gate green.
+
+### Step 9 — The retrospect
+
+[§ 9](#9-contract-after-this-lands) and [§ 10](#10-retrospect): the uses of P-1, what the text
+script found, the next batch ([SR48](../standing-rules.md#sr48)) and the next phase.
+
+## 5. Public API surface added
+
+| Entry point | Added |
+| :--- | :--- |
+| `@zvenigora/ng-eval-forms` | Nothing |
+| `@zvenigora/ng-eval-forms/reactive` | No declaration; names an expression can read |
+| `@zvenigora/ng-eval-forms/signals` | `ExpressionRuleOptions.root?: SchemaPath<object>`; names an expression can read |
+
+The peer ranges do not change. `/signals` requires Angular 22, as today.
+
+## 6. Verification gates
+
+The gate of [SR8](../standing-rules.md#sr8), unfiltered, after every step.
+
+## 7. Risks
+
+| Risk | What goes red |
+| :--- | :--- |
+| A cycle that no check meets, so that `form().valid()` throws far from the rule | Step 4's rows for each place a rule can stand. Two rules in a loop: nothing, and the README says so |
+| The same rule means two things at the two entry points | Step 2's and step 3's rows, one list for both |
+| A wrong root path reads another field's state | Step 3's wrong-path rows |
+| A rule comes to depend on the whole model or on every event of a control | Step 2's and step 3's count rows |
+| A form that names no state pays for this | Step 2's subscription rows; `createControlSource`'s and the memory specs, unchanged |
+| A later Angular changes what a state depends on, or `pathKeys` | Steps 3 and 4's rows, on the workspace's Angular; another version is a gap, recorded |
+| A shipped sentence wider than its witnesses | Step 5's script and review ([SR45](../standing-rules.md#sr45)) |
+
+## 8. Questions
+
+None open. D1 to D12 are decided ([§ 2](#2-decisions--recorded-not-reopened)).
+
+## 9. Contract after this lands
+
+Written by step 9.
+
+## 10. Retrospect
+
+Written by step 9.
