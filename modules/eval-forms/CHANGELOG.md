@@ -18,6 +18,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   result. No declaration changes, and `createControlSource`'s record holds no state.
   [The Phase 7 plan](../../docs/forms/phase-7-plan.md).
 
+### Fixed
+- **`/reactive`: a rule sees a value put back after a silent write.** A rule that had read a
+  control's value after a `{ emitEvent: false }` write, by `invalidate()` or for the first time, did
+  not run again when an event put the earlier value back: over `'CA'`,
+  `setValue('US', { emitEvent: false })`, `invalidate()` and `setValue('CA')` left it at `'US'`, and
+  now it reads `'CA'`. So does a `computed` over `createControlSource`'s record.
+  [D14](../../docs/backlog-retired.md#d14).
+
+### Documentation
+- The README says that at `/reactive` an object changed in place and set again can go unseen, as it
+  could in 0.11.0, and that `invalidate()` shows it.
+
 ---
 
 ## [0.11.0] - 2026-12-29

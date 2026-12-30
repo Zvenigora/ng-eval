@@ -79,6 +79,25 @@ describe('createControlSource', () => {
     expect(source).toEqual({ country: 'CA', age: 30 });
   });
 
+  it('should let a computed over it see a value put back after a silent write (D14)', () => {
+    const form = group();
+    const source = createControlSource(form, { injector });
+
+    // Two of them, since a `computed` has no `invalidate()`: the first read
+    // keeps the value from before the write, and the second reads the write.
+    const first = computed(() => source['country']);
+    expect(first()).toBe('CA');
+
+    form.controls['country'].setValue('US', { emitEvent: false });
+
+    const second = computed(() => source['country']);
+    expect(second()).toBe('US');
+
+    form.controls['country'].setValue('CA');
+
+    expect([first(), second()]).toEqual(['CA', 'CA']);
+  });
+
   it('should hold the controls\' names and no state of theirs (the Phase 7 plan\'s R9)', () => {
     // `bindFieldProperties`' rules read `country$touched` through a lookup of
     // the binding's own. A record that held the states would hand them to a

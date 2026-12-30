@@ -790,12 +790,16 @@ when the rule is compiled, as before.
 
 ## Reactivity, and its two holes
 
-A property recomputes when an event of a control changes a value or a state that it reads, but for a
-value that it read after a `{ emitEvent: false }` write: an event that puts the earlier value back
-can be missed, until `invalidate()`. The mirror subscribes **per control, never to the group**, so a
-disabled control stays readable, and tracking is per key rather than per form.
+A property recomputes when an event of a control changes a value or a state that it reads. The
+mirror subscribes **per control, never to the group**, so a disabled control stays readable, and
+tracking is per key rather than per form.
 
-Two cases the mirror cannot see. Both take the same hatch — `invalidate()` — and there is
+Values are compared with `Object.is` when the property is next read, so an object changed in place
+can go unseen: setting the same object again is no change, and neither is setting another value and
+then the object, if the property was not read in between. Call `invalidate()` after changing one in
+place.
+
+Two further cases the mirror cannot see. Both take the same hatch — `invalidate()` — and there is
 one corner at the end of the second that no hatch reaches:
 
 ### `{ emitEvent: false }` freezes a value

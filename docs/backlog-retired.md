@@ -6990,6 +6990,45 @@ deleted the same day (that plan's § 1.3, F1). The refusal and its bound are pin
 on and off: a top-level label refused, a label in a function body and one in a top-level block
 `{ L: 1 }` registered, both reading blank.
 
+<a id="d14"></a>
+## D14 — A value put back after a silent write is not seen at `/reactive`
+
+**Package** forms · **Kind** fix · **Status** **Retired — fixed 2026-12-30** by md14a2, a commit of
+its own after Phase 7's step 2, for `eval-forms` 0.12.0. Opened by the same commit: found 2026-12-29
+while [Phase 7's step 2](forms/phase-7-plan.md) was written, in the published 0.11.0
+
+A control holds `'CA'` and a rule reads it. `setValue('US', { emitEvent: false })` changes it with
+no event, `invalidate()` runs the rule again, and it reads `'US'`, as the README says. Then
+`setValue('CA')` fires its events, and the rule stayed at `'US'` over a control that held `'CA'`,
+until another `invalidate()` or an event that left a value other than `'CA'`.
+
+The mirror's change signal was a `toSignal` over the control's values, whose equality is
+`Object.is`. It had `'CA'` from before the silent write, the event brought `'CA'`, and it did not
+change. The rule had read the control itself, which is what lets `invalidate()` recover a silent
+write, and so held a value that the signal never had. A rule whose first read came after the silent
+write had the same staleness with no `invalidate()`, and so did a `computed` over
+`createControlSource`'s record.
+
+**Why it was fixed and not scheduled** ([SR48](standing-rules.md#sr48)): it made a published
+sentence false, the README's "A property recomputes when a control it reads emits on
+`valueChanges`". The maintainer approved the entry and the fix on 2026-12-30, as recommended; the
+wording was Claude's. `/signals` has no `emitEvent` option, and so no such write.
+
+*Fixed* in `control-mirror.ts`: the stream counts events, and a `computed` over the count compares
+what the control holds at the first read after an event with what it held at the one before. A read
+that answers otherwise than that `computed` is remembered, and the first event after it counts as a
+change. Step 2 wrote this for a control's states, where it had the same cause; a value and a state
+now share it, as `follow`. Any other event that leaves an equal value runs no rule.
+
+*Verified*: six new cases, five in `field-schema.spec.ts` and one in `control-source.spec.ts`,
+`eval-forms` 684 → 690, with every earlier case as it was. Four of them are red over the mirror as
+step 2 left it. The one on `NaN` and the one that pins the limit below are green there: the first is
+red with `===` in place of `Object.is`, and the second where every event counts as a change. Wrong
+implementations, each applied alone and reverted, are the probes of the pack md14a2. The first cut,
+md14a, was not committed: its code review measured the README's first sentence on reactivity to be
+false still of an object changed in place and set again, after another value too, if the rule was
+not read between, as in 0.11.0. That is a limit, kept, which the README now states.
+
 ---
 
 # E. Deferred to phases that are not yet defined

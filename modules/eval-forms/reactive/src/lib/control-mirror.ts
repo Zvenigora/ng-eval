@@ -2,7 +2,7 @@ import { DestroyRef, Injector, Signal, computed, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import type { AbstractControl, FormGroup } from '@angular/forms';
 import type { SignalContextSource } from '@zvenigora/ng-eval-signals';
-import { Observable, Subject, startWith, switchMap, takeUntil } from 'rxjs';
+import { Observable, Subject, scan, startWith, switchMap, takeUntil } from 'rxjs';
 import {
   isNotFormControl,
   isPrototypeName,
@@ -36,21 +36,58 @@ interface ControlChannel {
   released: Subject<void>;
 
   /** The states read so far, by name. Absent until the first read of one. */
-  states?: Map<ControlState, WatchedState>;
+  states?: Map<ControlState, () => boolean>;
 
   /** Ticks on each event of the control, once a state of it has been read. */
   ticks?: Signal<number>;
 }
 
-/** One state of one control, as the rules that read it depend on it. */
-interface WatchedState {
+/**
+ * Reads something of a control, a value or a state, so that a rule which reads
+ * it runs again when an event of the control changes it.
+ *
+ * A rule depends on `seen`, what the control held when it was first read after
+ * its last event, and not on the ticks, so an event that leaves it as it was
+ * does not run the rule again. The answer handed out is the control's own, and
+ * not `seen`'s: it is what `invalidate()` recovers a `{ emitEvent: false }`
+ * change by.
+ *
+ * So after such a change a rule can hold what `seen` does not: a control
+ * touched silently and read again reads `true` over a `seen` of `false`. The
+ * next event may then bring it back to `false`, which equals the last `seen`
+ * and would leave that rule at `true` (`docs/backlog-retired.md` D14). So the
+ * first event after such a read counts as a change, whatever it leaves.
+ */
+const follow = <T>(ticks: Signal<number>, read: () => T): (() => T) => {
 
-  /** The state after the control's last event. Its value is never handed out. */
-  readonly seen: Signal<boolean>;
+  let strayed = false;
 
-  /** Whether a read has answered otherwise than `seen` since it last ran. */
-  strayed: boolean;
-}
+  const seen = computed(
+    () => {
+      ticks();
+      return read();
+    },
+    {
+      equal: (last, next) => {
+        const same = Object.is(last, next) && !strayed;
+        strayed = false;
+        return same;
+      },
+    }
+  );
+
+  return () => {
+
+    const last = seen();
+    const current = read();
+
+    if (!Object.is(current, last)) {
+      strayed = true;
+    }
+
+    return current;
+  };
+};
 
 /**
  * What `createControlMirror` returns: the values of a group's controls, and the
@@ -104,31 +141,30 @@ export const createControlMirror = (
     };
 
     // `startWith` twice, and both are load-bearing. The outer one subscribes
-    // the control the key opened with. The inner one replays the *current*
-    // instance's value on subscribe, so a replacement produces an emission
+    // the control the key opened with. The inner one emits for the *current*
+    // instance on subscribe, so a replacement produces an emission
     // immediately instead of waiting for its first edit - without it a
     // property reading this key would sit on the dead control's value until
     // someone typed into the new one.
     //
-    // The signal's own value is never read; it is a change ticker. It still
-    // has to carry values, because `toSignal` dedupes with `Object.is` and a
-    // stream emitting a constant would tick once and never again.
-    const changed: Signal<unknown> = toSignal(
+    // It counts, because `toSignal` dedupes with `Object.is`: a stream that
+    // emitted a constant would tick once and never again, and one that emitted
+    // the values would not tick for a value put back after a silent write.
+    // Which ticks run a rule again is `follow`'s to say.
+    const ticks: Signal<number> = toSignal(
       channel.instances.pipe(
         startWith(control),
         switchMap((instance) =>
-          instance.valueChanges.pipe(startWith(instance.value))
+          instance.valueChanges.pipe(startWith(undefined))
         ),
+        scan((count) => count + 1, 0),
         takeUntil(channel.released)
       ),
       { injector: options.injector, requireSync: true }
     );
 
     Object.defineProperty(source, name, {
-      get: () => {
-        changed();
-        return channel.control.value;
-      },
+      get: follow<unknown>(ticks, () => channel.control.value),
       enumerable: true,
       configurable: true,
     });
@@ -298,41 +334,6 @@ export const createControlMirror = (
     return ticks;
   };
 
-  // A rule depends on `seen`, not on the ticks, so an event that leaves the
-  // state as it was does not run the rule again.
-  //
-  // `strayed` is the exception. A `{ emitEvent: false }` change reaches no
-  // `seen`, so after one a rule can hold what `seen` does not: touched silently
-  // and read again, it holds `true` over a `seen` of `false`. The next event
-  // may then bring the control back to `false`, which equals the last `seen`
-  // and would leave that rule at `true`. So the first event after such a read
-  // counts as a change, whatever it leaves.
-  const watch = (
-    channel: ControlChannel,
-    ticks: Signal<number>,
-    state: ControlState
-  ): WatchedState => {
-
-    const watched: WatchedState = {
-      strayed: false,
-      seen: computed(
-        () => {
-          ticks();
-          return controlState(channel.control, state);
-        },
-        {
-          equal: (last, next) => {
-            const same = last === next && !watched.strayed;
-            watched.strayed = false;
-            return same;
-          },
-        }
-      ),
-    };
-
-    return watched;
-  };
-
   const readState = (key: unknown): boolean | undefined => {
 
     const named = typeof key === 'string' ? readStateKey(key) : undefined;
@@ -358,26 +359,16 @@ export const createControlMirror = (
     }
 
     const ticks = (channel.ticks ??= openTicks(channel));
-    const states = (channel.states ??= new Map<ControlState, WatchedState>());
+    const states = (channel.states ??= new Map<ControlState, () => boolean>());
 
-    let watched = states.get(named.state);
+    let read = states.get(named.state);
 
-    if (watched === undefined) {
-      watched = watch(channel, ticks, named.state);
-      states.set(named.state, watched);
+    if (read === undefined) {
+      read = follow(ticks, () => controlState(channel.control, named.state));
+      states.set(named.state, read);
     }
 
-    const seen = watched.seen();
-
-    // The control's own answer, as a value is: it is what `invalidate()`
-    // recovers a `markAsTouched({ emitEvent: false })` by.
-    const current = controlState(channel.control, named.state);
-
-    if (current !== seen) {
-      watched.strayed = true;
-    }
-
-    return current;
+    return read();
   };
 
   return { source, readState };

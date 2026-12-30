@@ -846,6 +846,118 @@ describe('bindFieldProperties', () => {
       expect(bound['country'].text?.()).toBe('US');
     });
 
+    describe('after a silent write that a rule has read (D14)', () => {
+
+      it('should see the earlier value put back, once invalidate() has recovered the write', () => {
+        // Up to 0.11.0 the mirror compared the value of an event with the
+        // event's before it, `'CA'` twice, and the rule stayed at `'US'`.
+        const form = group();
+        const bound = bindFields([{ name: 'country', text: 'country' }], form, { injector });
+
+        expect(bound['country'].text?.()).toBe('CA');
+
+        form.controls['country'].setValue('US', { emitEvent: false });
+        bound['country'].text?.invalidate();
+
+        expect(bound['country'].text?.()).toBe('US');
+
+        form.controls['country'].setValue('CA');
+
+        expect(bound['country'].text?.()).toBe('CA');
+      });
+
+      it('should see it put back in a rule first read after the write', () => {
+        const form = group();
+        const bound = bindFields(
+          [{ name: 'country', text: 'country' }, { name: 'age', text: 'country' }],
+          form,
+          { injector }
+        );
+
+        expect(bound['country'].text?.()).toBe('CA');
+
+        form.controls['country'].setValue('US', { emitEvent: false });
+
+        expect(bound['age'].text?.()).toBe('US');
+
+        form.controls['country'].setValue('CA');
+
+        expect(bound['age'].text?.()).toBe('CA');
+      });
+
+      it('should run the rule for the next event only, where the events leave one value', () => {
+        let walks = 0;
+        const form = new FormGroup<Record<string, AbstractControl>>({
+          n: new FormControl(1),
+          walk: new FormControl(() => { walks++; return ''; }),
+        });
+        const text = bindFields([{ name: 'x', text: 'walk() + n' }], form, { injector })['x'].text;
+
+        text?.();
+        form.controls['n'].setValue(2, { emitEvent: false });
+        text?.invalidate();
+        text?.();
+
+        const before = walks;
+        const after = [1, 1, 1].map((value) => {
+          form.controls['n'].setValue(value);
+          text?.();
+          return walks - before;
+        });
+
+        expect(after).toEqual([1, 1, 1]);
+      });
+    });
+
+    it('should not see an object changed in place and set again, until invalidate() or a read between', () => {
+      // Current behaviour, and the README's: values are compared with
+      // `Object.is`, and only when the property is read.
+      const cart = { items: ['a'] };
+      const form = new FormGroup<Record<string, AbstractControl>>({ cart: new FormControl(cart) });
+      const text = bindFields([{ name: 'x', text: 'cart.items.length' }], form, { injector })['x'].text;
+
+      expect(text?.()).toBe('1');
+
+      cart.items.push('b');
+      form.controls['cart'].setValue(cart);
+
+      expect(text?.()).toBe('1');
+
+      form.controls['cart'].setValue(null);
+      form.controls['cart'].setValue(cart);
+
+      expect(text?.()).toBe('1');
+
+      text?.invalidate();
+
+      expect(text?.()).toBe('2');
+
+      cart.items.push('c');
+      form.controls['cart'].setValue(null);
+      text?.();
+      form.controls['cart'].setValue(cart);
+
+      expect(text?.()).toBe('3');
+    });
+
+    it('should not run a rule for an event that leaves NaN where NaN was', () => {
+      let walks = 0;
+      const form = new FormGroup<Record<string, AbstractControl>>({
+        n: new FormControl(NaN),
+        walk: new FormControl(() => { walks++; return ''; }),
+      });
+      const text = bindFields([{ name: 'x', text: 'walk() + n' }], form, { injector })['x'].text;
+
+      expect(text?.()).toBe('NaN');
+
+      form.controls['n'].setValue(NaN);
+      text?.();
+      form.controls['n'].setValue(NaN);
+
+      expect(text?.()).toBe('NaN');
+      expect(walks).toBe(1);
+    });
+
     it('should read the coerced empty value once destroyed', () => {
       const bound = bindFields(
         [{ name: 'country', visible: 'country', text: 'country' }],
