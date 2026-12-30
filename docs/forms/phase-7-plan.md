@@ -1,7 +1,7 @@
 # Phase 7 Plan — `@zvenigora/ng-eval-forms` 0.12.0, a field's state in an expression
 
-**Status: Revision 1, active: steps 1 and 2 done, step 3 next.** Step 1 made the plan active, and
-step 2 added the states at `/reactive`.
+**Status: Revision 1, active: steps 1 to 3 done, step 4 next.** Step 1 made the plan active, step 2
+added the states at `/reactive`, and step 3 those at `/signals`, with `root`.
 
 An expression of `eval-forms` reads the values of a form's fields. This phase lets it read five
 things about a field's state too, by the same names at both entry points: `email$touched`,
@@ -211,8 +211,12 @@ of it. A write to a state name is refused as every write to a key is, by a
   whether the model holds the key itself (R2), then for the root path (D6, D11), then for the field
   (R3), then whether the state depends on the rule (D4), then whether the root is the form's own
   (D9), and then reads `ctx.stateOf(root[field])`.
-- The context Angular hands the logic function is kept for the length of one run and restored after
-  it, since one rule under `applyEach` runs for many fields.
+- The field that `root` stands for is found in each run, through the context Angular hands the logic
+  function, and kept after it: a function that a rule hands out can read a state later, as it can a
+  value. It is not found when a state is read, since Angular climbs from a context by the depth of
+  the rule that is running, and such a function can be called inside another field's rule. Step 4's
+  check asks which field a rule runs for, so it needs the context of the run that is under way, and
+  to put back an outer run's (corrected by step 3).
 - D9's check compares `ctx.valueOf(root)` with the model's value, both untracked, so that the rule
   does not come to depend on the whole model. A path of another form, which makes Angular throw, is
   refused by the same message.
@@ -241,7 +245,7 @@ of each logic function, as its count spec requires.
 | Loops between rules (D4) | The README: two rules that read each other's state are not detected, and Angular throws or a field reads as absent |
 | The state of a nested field, `address.street$touched` | Nothing: a name reads a top-level field. At `/signals`, `address$touched` reads the group |
 | A field's errors | Nothing: none was asked, and it is additive |
-| `compatForm` | Not measured, and no sentence claims it |
+| `compatForm` | Measured by step 3's review: a field over a `FormControl` reads the control's own `touched`, `dirty` and `valid`, disabled or not. No sentence of the README is about it (corrected by step 3) |
 
 ## 4. Work breakdown
 
@@ -389,8 +393,48 @@ By [§ 3.4](#34-the-states-at-signals), without D4's check, which step 4 adds.
 
 **The wrong implementation**: the root compared with nothing, which the nested schema's row turns
 red; the model's value read tracked in D9's check, which a count of walks on an unrelated write
-turns red; the field context kept after the run, which the `applyEach` rows turn red; `onError`
-handed on unwrapped, which the policy rows turn red.
+turns red; the field context dropped after the run, which the row of a function handed out turns red
+(corrected by step 3: here a context kept too long turns no row red, and step 4's check is what
+tells); `onError` handed on unwrapped, which the policy rows turn red.
+
+- **Outcome** (2026-12-30, Revision 1). `ExpressionRuleOptions` gains `root`, and a rule or a
+  template of `createExpressionRules` reads the five states through it. The code was run first with
+  every spec as it was: the 260 cases under `signals/` pass.
+
+  Two things differ from the prototype behind M2 to M8. A function that a rule hands out answers a
+  state after the run, where the prototype gave `undefined` ([§ 3.4](#34-the-states-at-signals),
+  [SR4](../standing-rules.md#sr4)). And D6's check leaves out a name that the rule also binds or
+  assigns, wherever each stands: `email$touched ? (email$touched = 1) : 0` is refused when it is
+  read and not when it registers, and the README and the JSDoc say so. `++` and `--` count as
+  assignments, and under `caseInsensitive` the names are compared without case. M5's list differs
+  from step 2's in two more places than the plan has: Signal Forms has no `setErrors`, and the async
+  validator is a row of its own.
+
+  The cases are `rules.state.spec.ts` and `field-state.spec.ts`. No existing case changed. Every new
+  case is red under at least one of the step's 29 probes, but for 14 that the pack lists, and each
+  probe's red set is pinned in the pack (m7-3a2). In the reviewing chat's sandbox the specs under
+  `signals/src/lib/` also ran on Angular 22.0.0 and 22.3.4; that run is not pinned
+  ([SR47](../standing-rules.md#sr47)).
+
+  The first cut, m7-3a, was not committed: its code review measured the README's sentence on a
+  hidden, a disabled and a read-only field to be false for a `compatForm`. The re-cut bounds it to
+  `form()`, and takes the review's other findings: a rule's own variable in another case under
+  `caseInsensitive` was refused, and so was a correct `root` once a function that a rule hands out
+  was called first inside a deeper rule. Two things are left as they are. Under `caseInsensitive` an
+  assignment to the name of a state that may not be read throws the error of a read, which the
+  README says. And `root: p` does not compile in a helper that is generic over the model.
+
+  Sentences the step made false and fixed: in the README, Entry points, what `onError` routes, the
+  memo a factory keeps, the list of options and two bullets of What is not here; the CHANGELOG's "No
+  declaration changes" of step 2; in `worked-example-signals.md`, the bullet on form state and the
+  memo; and the JSDoc of `onError` and of `createExpressionRules`.
+
+  Between this step and the next a `visible` or a `disabled` rule can close a cycle
+  ([M2](#13-mechanism-questions-measured)). The gate on the final tree: `eval-forms` 845 (+155, from
+  690, D14's count); `eval-core` 3755, `eval-signals` 503, `eval-rules` 1106, `demo` 60 and
+  `eval-template` 1152, unchanged; doc-links 558 files, 4907 links, 30 published, 0 dangling;
+  release-tags 71 rows, 81 tags, all annotated, 0 failing. Ships in `eval-forms` 0.12.0, by the line
+  under its CHANGELOG's `[Unreleased]`. The step fixes no entry and opens none.
 
 ### Step 4 — State that depends on the rule
 
@@ -414,7 +458,8 @@ is published between them.
 
 **The wrong implementation**: the check on the rule's own path only, which the group's row turns
 red; the check only where a name is read, which the `city ||` row turns red; the check on every
-registrar, which the `evalText` rows turn red.
+registrar, which the `evalText` rows turn red; the check asked of the last run's context and not of
+the one under way, which a row under `applyEach` turns red (added by step 3).
 
 ### Step 5 — The README
 
@@ -430,6 +475,9 @@ It says too that a state can change with no event though the application never p
 review an async validator had settled before its input was mounted, a rule read `email$pending` as
 `true` after the mount, and it stayed so once the validator had settled again. A row pins that case
 (added by step 2).
+
+The heading "Reactivity, and its two holes" stands over three since D14's fix, which added an object
+changed in place: it is renamed, with the two links to its anchor (added by step 3).
 
 Each sentence gets a claim → witness row here ([SR21](../standing-rules.md#sr21),
 [SR45](../standing-rules.md#sr45)), and is run by a script before the review.

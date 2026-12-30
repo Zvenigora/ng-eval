@@ -229,16 +229,17 @@ form(model, unparsable);
 ## 8. Ending it
 
 There is nothing to end. This entry point creates no subscription and registers nothing with a
-`DestroyRef`: the rules are part of the field tree, and the field tree is Angular's, so they go
-when the form does. What one factory keeps beyond a form is a private memo of `computed`s, one
-per key its rules name and casing rule they read it under, which lives as long as the factory
-value does.
+`DestroyRef`: the rules are part of the field tree, and the field tree is Angular's, so they go when
+the form does. What one factory keeps beyond a form is a private memo of `computed`s, for the names
+its rules read and the casing rules they read them under, which lives as long as the factory value
+does.
 
 ## What this example deliberately does not show
 
 - **`caseInsensitive`**, per factory or per registration. See the
   [package README](../../modules/eval-forms/README.md#caseinsensitive-per-registration).
-- **Form state** (`touched`, `dirty`, `valid`): not addressable in this release.
+- **A field's state**, such as `state$touched`: a rule can read it, given the schema's root path as
+  `root`. See the [package README](../../modules/eval-forms/README.md#signal-forms--signals).
 - **Arrays**: `applyEach` has no expression-driven counterpart yet.
 - **A field-local key** such as `/reactive`'s planned per-field keys: every key an expression
   names here is a model key.

@@ -14,7 +14,9 @@ import {
 import { renderTemplate } from '@zvenigora/ng-eval-template';
 import { CLASS, STYLE } from './class-style-keys';
 import { evaluateRule } from './evaluate-rule';
+import { stateErrorPolicy } from './field-state';
 import { createModelSource } from './model-source';
+import { type RuleFieldContext, createStateReader, readRoot } from './state-reader';
 import {
   compileRuleTemplate,
   readTemplateOptions,
@@ -61,9 +63,31 @@ export interface ExpressionRuleOptions {
    * any other failure, under `'throw'`,
    * throws from the read, and otherwise prints the `template` option's
    * `onErrorPrint`, a function called with the error and its return not
-   * printed.
+   * printed. The error for a field's state that a rule or a template names and
+   * may not read, which `root` describes, leaves the read under every policy.
    */
   onError?: ExpressionErrorPolicy;
+
+  /**
+   * The root path of the schema, the `p` of `schema((p) => …)`: what a rule or
+   * a template reads another field's state through, `email$touched`,
+   * `email$dirty`, `email$valid`, `email$invalid` and `email$pending` for the
+   * model's top-level `email`. A model that holds the whole name as a key is
+   * read instead.
+   *
+   * A factory made inside the schema function takes it once. One made outside
+   * is given it at each registration that names a state, and a registration's
+   * wins. Anything but `undefined` or an object throws where it is given.
+   *
+   * With no `root`, reading a state throws, whatever `onError` is: when the
+   * rule registers, where the rule reads the name as a variable and neither
+   * binds nor assigns it, and otherwise when it is read, as in a template or
+   * for `this.email$touched`. `root` has to stand for the whole of the form:
+   * where its value in the form is not the object that the factory's model
+   * holds, as for a path below the root or one of another form, reading a state
+   * of a field that the model has throws too.
+   */
+  root?: SchemaPath<object>;
 
   /**
    * Parses the rule with `@zvenigora/ng-eval-core`'s `colonIdentifiers`, so a
@@ -263,8 +287,8 @@ const readStyleProperties = (
  * which keeps reuse while giving each form a factory bound to its own model.
  *
  * What one factory retains: **one private memo**, per factory, bounded by the
- * union of keys the rules mention - twice over at most, one entry per key per
- * casing rule the registrations ask for; and, per rule per `form()`, one
+ * names the rules read and the casing rules they read them under; and, per rule
+ * per `form()`, one
  * `EvalContext` and one compiled callback, or one compiled template. Nothing
  * registers with a `DestroyRef` and there is no `destroy()` - it all becomes
  * garbage with the form (S 3.6).
@@ -284,6 +308,9 @@ export const createExpressionRules = <TModel extends object>(
 
   // Read once, here, whether or not a rule is a `style` rule (P10).
   const styleProperties = readStyleProperties(options?.styleProperties, 'createExpressionRules');
+
+  // Read once, here, whether or not a rule names a state (the Phase 7 plan's R10).
+  const factoryRoot = readRoot(options?.root, 'createExpressionRules');
 
   // Read once, here, whether or not a rule is a template rule (P8), its empty
   // text compiled with the factory's colon switch.
@@ -312,6 +339,23 @@ export const createExpressionRules = <TModel extends object>(
     onError: rule?.onError ?? options?.onError,
     colonIdentifiers: rule?.colonIdentifiers ?? options?.colonIdentifiers,
   });
+
+  /**
+   * What one registration reads fields' states through, over its resolved
+   * options. A registration's `root` replaces the factory's.
+   */
+  const createReader = (
+    caller: string,
+    resolved: ExpressionRuleOptions,
+    rule?: ExpressionRuleOptions
+  ) =>
+    createStateReader({
+      source,
+      model,
+      root: rule?.root === undefined ? factoryRoot : readRoot(rule.root, caller),
+      caseInsensitive: !!resolved.eval?.['caseInsensitive'],
+      caller,
+    });
 
   /**
    * Everything a registrar does before handing Angular a `LogicFn`, and the
@@ -346,9 +390,18 @@ export const createExpressionRules = <TModel extends object>(
    * instrument **0**, which reads as "the rule did not re-run" in every
    * negative case in this package. A later guard belongs **inside** the
    * `run` callback, never ahead of this call.
+   *
+   * **A state's name is checked after `guardIdentifiers`**, over the same
+   * tree, and the closure takes the context Angular hands the `LogicFn`, which
+   * a state is read through (the Phase 7 plan's § 3.4).
    */
-  const prepare = (expression: string, ruleOptions?: ExpressionRuleOptions): (() => unknown) => {
+  const prepare = (
+    caller: string,
+    expression: string,
+    ruleOptions?: ExpressionRuleOptions
+  ): ((context: RuleFieldContext) => unknown) => {
     const resolved = resolveOptions(ruleOptions);
+    const reader = createReader(caller, resolved, ruleOptions);
 
     // `defaultParserOptions` itself when the switch is off - the parse this
     // entry point has always made - and a copy adding the key when it is on:
@@ -362,12 +415,17 @@ export const createExpressionRules = <TModel extends object>(
     );
 
     guardIdentifiers(expression, node);
+    reader.checkNames(node);
 
     const compiled = compile(node);
-    const context = source.createRuleContext(resolved.eval);
+    const context = source.createRuleContext(resolved.eval, reader.read);
+    const policy = stateErrorPolicy(resolved.onError);
 
-    return () =>
-      applyErrorPolicy(() => evaluateRule(compiled, context, resolved.eval), resolved.onError);
+    return (fieldContext) =>
+      applyErrorPolicy(() => {
+        reader.enter(fieldContext);
+        return evaluateRule(compiled, context, resolved.eval);
+      }, policy);
   };
 
   return {
@@ -380,39 +438,39 @@ export const createExpressionRules = <TModel extends object>(
     // consumer's expression so the same rule string means the same thing at
     // this entry point and at `/reactive`'s `visible`.
     evalVisible: (path, expression, ruleOptions) => {
-      const evaluated = prepare(expression, ruleOptions);
+      const evaluated = prepare('evalVisible', expression, ruleOptions);
 
-      hidden(path, { when: () => !toVisible(evaluated()) });
+      hidden(path, { when: (context) => !toVisible(evaluated(context)) });
     },
 
     // `text` has no dedicated primitive, so it is Angular's `metadata` against
     // the module-scope key of `text-key.ts` (S 1.2.8) - its own mechanism
     // rather than a second one beside it.
     evalText: (path, expression, ruleOptions) => {
-      const evaluated = prepare(expression, ruleOptions);
+      const evaluated = prepare('evalText', expression, ruleOptions);
 
-      metadata(path, TEXT, () => toText(evaluated()));
+      metadata(path, TEXT, (context) => toText(evaluated(context)));
     },
 
     // Managed keys (`class-style-keys.ts`, Phase 18's § 3.7), so an equal list
     // or map does not notify. The coercion runs outside `applyErrorPolicy`, as
     // `toText` does above: a value of the wrong shape reaches no `onError`.
     evalClass: (path, expression, ruleOptions) => {
-      const evaluated = prepare(expression, ruleOptions);
+      const evaluated = prepare('evalClass', expression, ruleOptions);
 
-      metadata(path, CLASS, () => toClassList(evaluated()));
+      metadata(path, CLASS, (context) => toClassList(evaluated(context)));
     },
 
     // A registration's `styleProperties` replaces the factory's whole (P10),
     // read once, here.
     evalStyle: (path, expression, ruleOptions) => {
-      const evaluated = prepare(expression, ruleOptions);
+      const evaluated = prepare('evalStyle', expression, ruleOptions);
       const allowed =
         ruleOptions?.styleProperties === undefined
           ? styleProperties
           : readStyleProperties(ruleOptions.styleProperties, 'evalStyle');
 
-      metadata(path, STYLE, () => toStyleMap(evaluated(), allowed));
+      metadata(path, STYLE, (context) => toStyleMap(evaluated(context), allowed));
     },
 
     // Not through `prepare`: a template is not one expression (§ 3.4). It is
@@ -450,10 +508,17 @@ export const createExpressionRules = <TModel extends object>(
         toCompileOptions(settings, colonIdentifiers),
         'evalTemplate'
       );
-      const context = source.createRuleContext(resolved.eval);
-      const renderOptions = toRenderOptions(settings, resolved.onError ?? 'undefined');
 
-      metadata(path, TEMPLATE, () => renderTemplate(template, context, renderOptions));
+      // A compiled template tells no names, so a state it names is refused when
+      // it is read, and not here (the Phase 7 plan's D11).
+      const reader = createReader('evalTemplate', resolved, ruleOptions);
+      const context = source.createRuleContext(resolved.eval, reader.read);
+      const renderOptions = toRenderOptions(settings, stateErrorPolicy(resolved.onError));
+
+      metadata(path, TEMPLATE, (fieldContext) => {
+        reader.enter(fieldContext);
+        return renderTemplate(template, context, renderOptions);
+      });
     },
 
     // Angular's polarity, uninverted: `/reactive` ships no `disabled`, so no
@@ -472,17 +537,17 @@ export const createExpressionRules = <TModel extends object>(
     // A *dynamic* reason stays out of scope - it reopens the trap and needs a
     // coercion rule of its own.
     evalDisabled: (path, expression, ruleOptions) => {
-      const evaluated = prepare(expression, ruleOptions);
+      const evaluated = prepare('evalDisabled', expression, ruleOptions);
       const reason = ruleOptions?.reason;
 
       disabled(path, {
-        when: () => {
-          // `evaluated()` first, so `applyErrorPolicy` stays the outermost
+        when: (context) => {
+          // `evaluated` first, so `applyErrorPolicy` stays the outermost
           // call in this body as it is in the other two (S 3.5). `reason` is
           // read from a closure rather than branched on ahead of the call:
           // a guard hoisted above the wrapper is M7's arrangement, which
           // reads 0 on an instrument whose ground truth is 1.
-          const on = toVisible(evaluated());
+          const on = toVisible(evaluated(context));
 
           return on && reason !== undefined ? reason : on;
         },

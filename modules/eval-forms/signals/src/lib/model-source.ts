@@ -3,7 +3,8 @@ import { EvalContext, EvalOptions } from '@zvenigora/ng-eval-core';
 import { createFieldContext } from '@zvenigora/ng-eval-forms';
 
 /**
- * Resolves one key against the model object, preferring an exact match.
+ * The model's own spelling of a key, preferring an exact match, or `undefined`
+ * where the model does not hold it.
  *
  * **This is a re-implementation of `eval-signals`' own `resolve`
  * (`signal-context.ts:127-144`), not a borrow, and the plan requires that be
@@ -13,14 +14,14 @@ import { createFieldContext } from '@zvenigora/ng-eval-forms';
  * case, in insertion order - and if upstream's ever changes, this is the
  * second copy that does not know.
  */
-const readProperty = (
+const findKey = (
   model: Record<string, unknown>,
   key: string,
   caseInsensitive: boolean
-): unknown => {
+): string | undefined => {
 
   if (Object.prototype.hasOwnProperty.call(model, key)) {
-    return model[key];
+    return key;
   }
 
   if (!caseInsensitive) {
@@ -28,9 +29,21 @@ const readProperty = (
   }
 
   const lowered = key.toLowerCase();
-  const match = Object.keys(model).find((candidate) => candidate.toLowerCase() === lowered);
-  return match === undefined ? undefined : model[match];
+  return Object.keys(model).find((candidate) => candidate.toLowerCase() === lowered);
 };
+
+/** Resolves one key against the model object, by `findKey`'s rule. */
+const readProperty = (
+  model: Record<string, unknown>,
+  key: string,
+  caseInsensitive: boolean
+): unknown => {
+  const held = findKey(model, key, caseInsensitive);
+  return held === undefined ? undefined : model[held];
+};
+
+/** Answers with a key's spelling in the model, tracked, under a casing rule. */
+export type KeyMemo = (key: string, caseInsensitive: boolean) => Signal<string | undefined>;
 
 /**
  * What one `createExpressionRules` factory holds: a private memo of per-key
@@ -51,11 +64,32 @@ export interface ModelSource {
   keySignal: (key: string, caseInsensitive?: boolean) => Signal<unknown>;
 
   /**
+   * The model's own spelling of a key, or `undefined` while the model does not
+   * hold it: one `computed` per key and casing rule too. It tells a key the
+   * model holds as `undefined` from one it lacks, which `keySignal` does not,
+   * and only the reader of a field's state asks (the Phase 7 plan's R2).
+   */
+  heldKey: KeyMemo;
+
+  /**
+   * `heldKey`, but `undefined` too while the key's value is: the name of the
+   * field Angular has for the key, since it has none for such a value (R3). It
+   * does not change with the value, so a rule that reads a field's `touched`
+   * does not run again for each write to the field.
+   */
+  fieldKey: KeyMemo;
+
+  /**
    * S 3.6's one context per rule per `form()`, built off the shared memo,
    * under the options it is handed - the registration's resolved `eval` -
-   * or the source's own when it is handed none.
+   * or the source's own when it is handed none. `readState` is asked for a key
+   * whose value is absent, inside the context's one lookup, and so runs in the
+   * rule's own derivation.
    */
-  createRuleContext: (options?: EvalOptions) => EvalContext;
+  createRuleContext: (
+    options?: EvalOptions,
+    readState?: (key: string) => unknown
+  ) => EvalContext;
 }
 
 /**
@@ -162,7 +196,35 @@ export const createModelSource = <TModel extends object>(
     return cached;
   };
 
-  const createRuleContext = (ruleOptions: EvalOptions | undefined = options): EvalContext => {
+  // `heldKey` and `fieldKey`, each over two maps of its own, as above.
+  const memoOf = (accepts: (value: unknown) => boolean): KeyMemo => {
+    const exactKeys = new Map<string, Signal<string | undefined>>();
+    const foldedKeys = new Map<string, Signal<string | undefined>>();
+
+    return (key, caseInsensitive) => {
+      const memo = caseInsensitive ? foldedKeys : exactKeys;
+      let cached = memo.get(key);
+
+      if (!cached) {
+        cached = computed(() => {
+          const held = model() as Record<string, unknown>;
+          const spelling = findKey(held, key, caseInsensitive);
+          return spelling !== undefined && accepts(held[spelling]) ? spelling : undefined;
+        });
+        memo.set(key, cached);
+      }
+
+      return cached;
+    };
+  };
+
+  const heldKey = memoOf(() => true);
+  const fieldKey = memoOf((value) => value !== undefined);
+
+  const createRuleContext = (
+    ruleOptions: EvalOptions | undefined = options,
+    readState?: (key: string) => unknown
+  ): EvalContext => {
 
     // The rule's own casing, so its identifiers resolve through the memo
     // under the same rule its walk applies to property names.
@@ -204,14 +266,23 @@ export const createModelSource = <TModel extends object>(
     // resolves `ready` to `false` rather than to a truthy function. The call
     // happens in the rule's own derivation, so the rule tracks the inner
     // signal as well as the key's computed (`docs/backlog.md` `BL-D4`).
+    //
+    // A key with no value may name a field's state, `email$touched`, which
+    // `readState` answers. The model has been asked by then, so the rule
+    // follows a key of that whole name that the model gains.
     context.lookups.push((key) => {
       const name = typeof key === 'string' ? key : typeof key === 'number' ? String(key) : undefined;
       const value = name === undefined ? undefined : keySignal(name, caseInsensitive)();
+
+      if (value === undefined && name !== undefined && readState !== undefined) {
+        return readState(name);
+      }
+
       return isSignal(value) ? value() : value;
     });
 
     return context;
   };
 
-  return { keySignal, createRuleContext };
+  return { keySignal, heldKey, fieldKey, createRuleContext };
 };

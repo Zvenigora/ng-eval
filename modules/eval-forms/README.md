@@ -132,8 +132,9 @@ resolution. It is not a sandbox: see [Security](#security).
 | `@zvenigora/ng-eval-forms/signals` | The Angular **[Signal Forms](https://angular.dev/guide/forms/signals)** adapter — `schema()` / `form()`. `visible`, `text`, `template`, `class`, `style` and `disabled`. | **Angular 22+** |
 
 **Pick the adapter that matches the forms API you already use.** The two are independent, and
-neither imports the other. An expression over a form's values means the same thing at both; one that
-names a control's state, such as `email$touched`, is read at `/reactive` only
+neither imports the other. An expression over a form's values means the same thing at both. One that
+names a field's state, such as `email$touched`, needs the `root` option at `/signals`, and can
+answer differently there, for a hidden field among others
 ([What an expression can name](#what-an-expression-can-name)).
 
 ## Versions
@@ -392,6 +393,11 @@ Two things are **not** routed through `options.onError`, in either adapter:
   which `eval-core` itself refuses a write, such as one to a `const`, is routed by the policy like
   any runtime failure.
 
+At `/signals`, neither is the error for a field's state that a rule or a template may not read, with
+no `root` or through a wrong one ([Signal Forms](#signal-forms--signals)). Under `caseInsensitive`
+an assignment to such a name throws it too, in place of `SignalContextWriteError`: the name is
+looked up before it is written.
+
 ### At a template
 
 A template holds an expression in each macro, and the policy is applied to each macro's failure, not
@@ -405,8 +411,9 @@ to the property:
 
 An assignment the context refuses throws `SignalContextWriteError` from the read under every policy,
 and reaches no function, as at a rule; one `eval-core` refuses for a name on its blocklist throws
-its `BlockedWriteError` the same way. What counts as a failure, and what a block whose condition
-fails prints, is `@zvenigora/ng-eval-template`'s rule: see its
+its `BlockedWriteError` the same way, and so, at `/signals`, does the error for a field's state that
+the template may not read. What counts as a failure, and what a block whose condition fails prints,
+is `@zvenigora/ng-eval-template`'s rule: see its
 [Rendering](https://github.com/zvenigora/ng-eval/tree/master/modules/eval-template#rendering--rendertemplate).
 
 ## The `template` option
@@ -717,6 +724,9 @@ but its own value is still readable here.
 valid, whatever its own `touched`, `dirty` and `valid` are. A mirrored control that has the whole
 name, `email$touched`, is read instead of the state, even while its value is `undefined`.
 
+**At `/signals`, a top-level field's state, by the same names**, for a rule or a template that is
+given the schema's root path as `root`: see [Signal Forms](#signal-forms--signals).
+
 Not addressable in this release:
 
 - **Any other state.** `pristine`, `untouched` and `status` are not among the names above, and
@@ -960,6 +970,22 @@ re-evaluates when `country` changes and not when any other key does. A worked ex
 form is in
 [docs/forms/worked-example-signals.md](https://github.com/zvenigora/ng-eval/blob/master/docs/forms/worked-example-signals.md).
 
+A rule or a template reads the state of a top-level field too: `email$touched`, `email$dirty`,
+`email$valid`, `email$invalid` and `email$pending`, each `true` or `false`. They are Angular's own
+field state, so in a form made by `form()` a field that is hidden, disabled or read-only reads as
+not touched, not dirty and valid. They are read through `root`, the root path of the schema:
+`createExpressionRules(model, { root: p })` inside the schema function, or `{ root: p }` on a
+registration. A model key that has the whole name, `email$touched`, is read instead of the state,
+even while its value is `undefined`, and the state of a field that the model lacks, or holds as
+`undefined`, reads as absent.
+
+**With no `root`, reading a state throws, whatever `onError` is.** It throws from `form()` where a
+rule reads the name as a variable and neither binds nor assigns it, though the model has no such
+field. Otherwise, as in a template or for `this.email$touched`, it throws when the name is read. A
+`root` has to stand for the whole of the form: where its value in the form is not the object that
+the factory's model holds, as for a path below the root or one of another form, reading a state of a
+field that the model has throws, whatever `onError` is.
+
 ### Visible, text and disabled, and their polarity
 
 | Registrar | Registers | A **true** expression means |
@@ -1068,13 +1094,12 @@ form(inbox, greeting);
 
 ### Lifetime — there is nothing to destroy
 
-Unlike [`/reactive`](#lifetime), this entry point creates no `EvalSignal`, registers nothing
-with a `DestroyRef`, and has **no `destroy()`**. Angular owns the field tree's lifetime and the
-rules die with the schema. What is retained, on two different clocks: **per factory**, one
-private memo of `computed`s, one per key and casing rule, bounded by the union of keys the rules
-name — twice over at most, when registrations disagree about `caseInsensitive` — it lives as
-long as the `createExpressionRules` value does, which for a factory built at module scope is
-longer than any one form; and **per rule per `form()`**, one evaluation context and one compiled
+Unlike [`/reactive`](#lifetime), this entry point creates no `EvalSignal`, registers nothing with a
+`DestroyRef`, and has **no `destroy()`**. Angular owns the field tree's lifetime and the rules die
+with the schema. What is retained, on two different clocks: **per factory**, one private memo of
+`computed`s, bounded by the names the rules read and the casing rules they read them under, which
+lives as long as the `createExpressionRules` value does, which for a factory built at module scope
+is longer than any one form; and **per rule per `form()`**, one evaluation context and one compiled
 expression, or template, garbage when that form is.
 
 ### Reuse a schema *function*, not a schema *value*
@@ -1156,12 +1181,12 @@ the problem `prototype-name`, so the template does not compile, and `form()` thr
 
 ### `caseInsensitive` per registration
 
-`ExpressionRuleOptions` — `{ eval?, onError?, colonIdentifiers?, styleProperties?, template? }`
-— is accepted by the factory and by each
-registration, and **registration wins per key**: a registration supplying only `onError` keeps
-the factory's `eval`, and vice versa. No key is deep-merged, so a registration's `eval: {}`
-turns off a factory's `caseInsensitive` for that rule. A template rule refuses a case-insensitive
-`eval` ([Template, class and style rules](#template-class-and-style-rules)).
+`ExpressionRuleOptions` —
+`{ eval?, onError?, colonIdentifiers?, styleProperties?, template?, root? }` — is accepted by the
+factory and by each registration, and **registration wins per key**: a registration supplying only
+`onError` keeps the factory's `eval`, and vice versa. No key is deep-merged, so a registration's
+`eval: {}` turns off a factory's `caseInsensitive` for that rule. A template rule refuses a
+case-insensitive `eval` ([Template, class and style rules](#template-class-and-style-rules)).
 
 The resolution is exact for every key. `caseInsensitive` has to reach three places — the
 factory's key memo, the evaluation context each rule is given, and the walk — and a
@@ -1272,10 +1297,10 @@ Deferred deliberately, each additive when it arrives:
 - **`required` and validators**, which affect form validity rather than presentation.
 - **A template computed by an expression, and a `style` written as CSS text.** A `template` is a
   text, not an expression's value, and a `style` rule gives an object: CSS text in a string is `{}`.
-- **A field's state at `/signals`**, `FormArray` and nested `FormGroup`, and field-local keys — see
+- **`FormArray` and nested `FormGroup`**, and field-local keys — see
   [What an expression can name](#what-an-expression-can-name).
-- **Anything asynchronous.** Every property is derived synchronously from the form's values, and at
-  `/reactive` its controls' states. `@zvenigora/ng-eval-signals` has had an async signal since
+- **Anything asynchronous.** Every property is derived synchronously from the form's values and
+  its fields' states. `@zvenigora/ng-eval-signals` has had an async signal since
   0.5.0, `createEvalSignalAsync`
   ([Async expressions](https://github.com/zvenigora/ng-eval/tree/master/modules/eval-signals#async-expressions)),
   but this package has no async rule or binding at either entry point, and no `await` inside an

@@ -15,7 +15,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   control changes the one it read. A disabled control reads as not touched, not dirty and valid. A
   mirrored control that has the whole name, `email$touched`, is read instead of the state. In 0.11.0
   such a name was a key only where a control had it, so a rule that holds one can give another
-  result. No declaration changes, and `createControlSource`'s record holds no state.
+  result. `/reactive`'s declarations do not change, and `createControlSource`'s record holds no
+  state. [The Phase 7 plan](../../docs/forms/phase-7-plan.md).
+- **`/signals`: a field's state in an expression, through a new option, `root`.** Given the root
+  path of the schema, on the factory or on a registration,
+  `createExpressionRules(model, { root: p })`, a rule or a template reads the same five names for a
+  top-level field `email` of the model, as Angular's field state has them. A model key that has the
+  whole name is read instead of the state. **With no `root`, such a name throws, whatever `onError`
+  is**, where the model has no key of that name: when the rule registers, or when the name is read,
+  as in a template. In 0.11.0 it read as absent, so a schema that holds one can now throw from
+  `form()`. `ExpressionRuleOptions` gains `root`.
   [The Phase 7 plan](../../docs/forms/phase-7-plan.md).
 
 ### Fixed
