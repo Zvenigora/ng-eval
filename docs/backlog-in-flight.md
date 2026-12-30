@@ -8,9 +8,9 @@ that the register's preamble and its entries are read without it. Only its links
 entries changed, from `#a56` to `backlog.md#a56`.
 
 **The [Phase 7 plan](forms/phase-7-plan.md) is active**, at Revision 1: a field's state in an
-expression, at both `eval-forms` adapters, for `eval-forms` 0.12.0. Step 1 is done and step 2 is
-next. [E1](backlog.md#e1) is the one entry that sends work to this phase, and the plan's step 4
-retires it. Step 1 fixed no entry and opened none.
+expression, at both `eval-forms` adapters, for `eval-forms` 0.12.0. Steps 1 and 2 are done and step
+3 is next. [E1](backlog.md#e1) is the one entry that sends work to this phase, and the plan's step 4
+retires it. Neither step fixed an entry or opened one.
 
 **The backlog batch [A67](backlog-retired.md#a67)**, chosen at the Phase 20 plan's boundary
 ([SR48](standing-rules.md#sr48)), ran without a plan and is complete. The maintainer chose its fix

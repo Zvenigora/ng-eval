@@ -226,5 +226,6 @@ does.
 
 - **`disabled`**, which is deferred — it writes back into the form and re-enters its own
   input. See the [package README](../../modules/eval-forms/README.md).
-- **Form state** (`touched`, `dirty`, `valid`): not addressable in this release.
+- **A control's state**, such as `state$touched`: a rule can read it. See the package README's
+  [What an expression can name](../../modules/eval-forms/README.md#what-an-expression-can-name).
 - **Nested groups and `FormArray`**: rejected at bind time.

@@ -6116,8 +6116,8 @@ axes.
 
 **The four sites**, all stating it as established fact, all verified still present 2026-09-06:
 
-- [`control-source.ts:165`](../modules/eval-forms/reactive/src/lib/control-source.ts#L165) — the
-  own-property read in `sync`.
+- [`control-source.ts:165` at `ef5ac2b`](https://github.com/Zvenigora/ng-eval/blob/ef5ac2b4be987577a868baf2cd48739d5d55a1be/modules/eval-forms/reactive/src/lib/control-source.ts#L165)
+  — the own-property read in `sync`.
 - [`field-schema.ts:199`](../modules/eval-forms/reactive/src/lib/field-schema.ts#L199) —
   `validate`'s group loop.
 - [`control-source.spec.ts:409`](../modules/eval-forms/reactive/src/lib/control-source.spec.ts#L409)

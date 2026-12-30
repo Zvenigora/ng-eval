@@ -20,7 +20,7 @@ import {
 } from '@zvenigora/ng-eval-forms';
 import { EvalSignal, createEvalSignal } from '@zvenigora/ng-eval-signals';
 import { CompiledTemplate } from '@zvenigora/ng-eval-template';
-import { createControlSource } from './control-source';
+import { createControlMirror } from './control-mirror';
 import {
   isNotFormControl,
   isPrototypeName,
@@ -458,9 +458,14 @@ const validate = (
  * core in `field-context.spec.ts` and ships **untested end to end**, because
  * no `/reactive` path produces a field-local key. It gets settled by whichever
  * phase first has a consumer for one. Until then the field half's lookup is
- * removed, so the form's resolver is the only one `get` consults.
+ * removed, so `get` consults the form's resolver and, for a key it does not
+ * answer, the one that reads a control's state.
  *
- * **`createControlSource` is called once, for the whole form.** Per field
+ * **A rule or a template reads a control's state by name**: `email$touched`,
+ * `email$dirty`, `email$valid`, `email$invalid` and `email$pending`, for a
+ * control `email`. A mirrored control that has the whole name is read instead.
+ *
+ * **The mirror is built once, for the whole form.** Per field
  * would build N mirrors over one group: N x the live `toSignal` subscriptions
  * step 5 counts, and trap 5's O(N) diff running N times per `group.events`
  * emission, on a signal that already fires several times per interaction.
@@ -474,8 +479,8 @@ const validate = (
  * **Teardown runs off a child injector, and there is only one of them**
  * (S 3.7, amended in step 5). The binding opens an `EnvironmentInjector` under
  * the caller's and scopes *both* the mirror and every `createEvalSignal` to it,
- * so `destroy()` releases the whole mirror - every per-key `toSignal`
- * subscription and the `group.events` one - in a single call, and a bind that
+ * so `destroy()` releases the whole mirror - every per-control subscription
+ * and the `group.events` one - in a single call, and a bind that
  * throws part-way through releases exactly the same thing however far it got.
  * The plan's earlier premise, that releasing the mirror needed a handle
  * `createControlSource` does not return, was wrong: step 3 had already measured
@@ -538,7 +543,7 @@ export const bindFieldProperties = (
   // `.get` off `undefined` is a `TypeError` naming nothing. `toSignal` solves
   // the same problem the same way (`rxjs-interop.mjs:106`), and it is what
   // keeps the error a caller sees NG0203 - naming the injection context -
-  // rather than a property read on `undefined`. `control-source.ts` orders
+  // rather than a property read on `undefined`. `control-mirror.ts` orders
   // its own statements for that error; this preserves it one layer up.
   //
   // First, ahead of the parser below, because NG0203 names the token whose
@@ -613,7 +618,7 @@ export const bindFieldProperties = (
 
   // The signals, in creation order, so the `catch` below releases exactly what
   // exists rather than walking `fields` - which holds nothing for the field
-  // that threw and nothing at all for a throw in `createControlSource`.
+  // that threw and nothing at all for a throw in `createControlMirror`.
   const created: EvalSignal<unknown>[] = [];
 
   let destroyed = false;
@@ -677,14 +682,14 @@ export const bindFieldProperties = (
   try {
 
     // Scoped to the child, not to the caller's injector: it is what makes the
-    // mirror's two subscriptions releasable at all without a handle.
-    const formSource = createControlSource(group, { injector: scope });
+    // mirror's subscriptions releasable at all without a handle.
+    const mirror = createControlMirror(group, { injector: scope });
 
     for (const field of schema) {
 
-      const context = createFieldContext(formSource, {});
+      const context = createFieldContext(mirror.source, {});
 
-      // The field half's lookup goes, so the form's is the only one. It runs
+      // The field half's lookup goes, so the form's is the first. It runs
       // over the `{}` above and can never answer, but `createFieldContext`
       // pushes it first and `get` stops only at an answer, so it ran ahead of
       // the form's on every identifier (`docs/backlog-retired.md` D5). Removed
@@ -692,6 +697,9 @@ export const bindFieldProperties = (
       // and stays as it is. A phase that gives fields keys of their own takes
       // this line out.
       context.lookups.shift();
+
+      // After the form's, which `get` asks first and stops at if it answers.
+      context.lookups.push(mirror.readState);
 
       const properties: { -readonly [K in keyof FieldProperties]: FieldProperties[K] } = {};
 

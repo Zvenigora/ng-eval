@@ -540,11 +540,14 @@ describe('bindFieldProperties', () => {
       expect(fromB).toBe('CA');
     });
 
-    it('should give each field a context whose only lookup is the form resolver', () => {
+    it('should give each field a context that asks the form resolver first, then the states\'', () => {
       // The field's context is taken where it is built, from the
       // `createFieldContext` call this binding makes, and the field's rule
       // then shows it resolving a form key. Every lookup is asked for a key
-      // the form holds, so one that cannot answer shows up as an `undefined`.
+      // the form holds, so one that does not answer shows up as an
+      // `undefined`: the states' reader, since the Phase 7 plan's step 2, and
+      // last, so `get` does not reach it for such a key. `toStrictEqual`,
+      // because `toEqual` passes over an `undefined` at the end.
       // Up to 0.3.0 this read `[undefined, 'CA']`: `createFieldContext`'s
       // field half pushed a resolver over the `{}` this binding passes it, and
       // `get` ran it ahead of the form's on every identifier
@@ -574,7 +577,7 @@ describe('bindFieldProperties', () => {
         const context = built.mock.results[0].value as EvalContext;
 
         expect(context.lookups.map((lookup) => lookup('country', context, context.options)))
-          .toEqual(['CA']);
+          .toStrictEqual(['CA', undefined]);
 
         binding.destroy();
       } finally {

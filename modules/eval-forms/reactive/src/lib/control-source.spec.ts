@@ -79,6 +79,19 @@ describe('createControlSource', () => {
     expect(source).toEqual({ country: 'CA', age: 30 });
   });
 
+  it('should hold the controls\' names and no state of theirs (the Phase 7 plan\'s R9)', () => {
+    // `bindFieldProperties`' rules read `country$touched` through a lookup of
+    // the binding's own. A record that held the states would hand them to a
+    // caller who enumerates it.
+    const form = group();
+    form.controls['country'].markAsTouched();
+
+    const source = createControlSource(form, { injector });
+
+    expect(Reflect.ownKeys(source)).toEqual(['country', 'age']);
+    expect(service.simpleEval('country$touched', createFieldContext(source, {}))).toBeUndefined();
+  });
+
   it('should feed the form half of a field context', () => {
     // The same seam as `field-context.spec.ts`'s subpath case, approached from
     // the other side: this one resolves `@zvenigora/ng-eval-forms`, that one

@@ -131,8 +131,10 @@ resolution. It is not a sandbox: see [Security](#security).
 | `@zvenigora/ng-eval-forms/reactive` | The Angular **Reactive Forms** adapter — `FormGroup` / `FormControl`. `visible`, `text`, `template`, `class` and `style`. | Angular 19+ |
 | `@zvenigora/ng-eval-forms/signals` | The Angular **[Signal Forms](https://angular.dev/guide/forms/signals)** adapter — `schema()` / `form()`. `visible`, `text`, `template`, `class`, `style` and `disabled`. | **Angular 22+** |
 
-**Pick the adapter that matches the forms API you already use.** The two are independent — the
-same expression string means the same thing at both — and neither imports the other.
+**Pick the adapter that matches the forms API you already use.** The two are independent, and
+neither imports the other. An expression over a form's values means the same thing at both; one that
+names a control's state, such as `email$touched`, is read at `/reactive` only
+([What an expression can name](#what-an-expression-can-name)).
 
 ## Versions
 
@@ -200,7 +202,7 @@ depends on it directly.
 | `FormBinding` | `/reactive` | `{ fields: Record<string, FieldProperties>; destroy(): void }`. |
 | `FieldSchema` | `/reactive` | `{ name, visible?, text?, template?, class?, style? }` — one field's rules. |
 | `FieldProperties` | `/reactive` | `{ visible?: EvalSignal<boolean>; text?: EvalSignal<string>; template?: EvalSignal<string>; class?: EvalSignal<readonly string[]>; style?: EvalSignal<Readonly<Record<string, string>>> }`. Each optional, because the schema's rules are. |
-| `createControlSource(group, options)` | `/reactive` | The mirror on its own, for callers composing contexts by hand. |
+| `createControlSource(group, options)` | `/reactive` | The mirror of the controls' values on its own, for callers composing contexts by hand. It holds no control's state. |
 | `createFieldContext(formSource, fieldSource, options?)` | core | Composes one `EvalContext` out of a form-wide and a field-local source. |
 | `toVisible(value)` / `toText(value)` / `toClassList(value)` / `toStyleMap(value, allowed)` | core | The coercions, exported so an adapter or a test can apply the same rule — see [Coercion](#coercion). |
 | `FieldTemplateOptions` | core | The type of the `template` option at both entry points — see [The `template` option](#the-template-option). |
@@ -709,13 +711,16 @@ bindFieldProperties([{ name: 'greeting', template: 'Hi {{ name ' }], form, { inj
 including disabled ones — a disabled control is excluded from its parent's aggregate value,
 but its own value is still readable here.
 
+**At `/reactive`, a control's state, by the control's name, a `$` and the state's.** For a control
+`email` of the group, `email$touched`, `email$dirty`, `email$valid`, `email$invalid` and
+`email$pending` are each `true` or `false`. A disabled control reads as not touched, not dirty and
+valid, whatever its own `touched`, `dirty` and `valid` are. A mirrored control that has the whole
+name, `email$touched`, is read instead of the state, even while its value is `undefined`.
+
 Not addressable in this release:
 
-- **Form state.** `touched`, `dirty`, `pristine`, `valid` and `status` are not keys. The
-  shape they should take is unresolved (a flat record cannot hold per-field state without
-  either nesting signals or collapsing everything into one signal, which destroys the
-  per-key tracking the design rests on), and real conditional-visibility rules read sibling
-  *values*.
+- **Any other state.** `pristine`, `untouched` and `status` are not among the names above, and
+  neither is a state of the form as a whole.
 - **Nested groups and `FormArray`.** Flat forms only, and enforced rather than documented —
   see the validation table above.
 - **Field-local keys.** `createFieldContext` takes a second, field-local source and the
@@ -785,19 +790,20 @@ when the rule is compiled, as before.
 
 ## Reactivity, and its two holes
 
-A property recomputes when a control it reads emits on `valueChanges`. The mirror
-subscribes **per control, never to the group**, so a disabled control stays readable, and
-tracking is per key rather than per form.
+A property recomputes when an event of a control changes a value or a state that it reads, but for a
+value that it read after a `{ emitEvent: false }` write: an event that puts the earlier value back
+can be missed, until `invalidate()`. The mirror subscribes **per control, never to the group**, so a
+disabled control stays readable, and tracking is per key rather than per form.
 
 Two cases the mirror cannot see. Both take the same hatch — `invalidate()` — and there is
 one corner at the end of the second that no hatch reaches:
 
 ### `{ emitEvent: false }` freezes a value
 
-`setValue`, `patchValue`, `reset`, `enable` and `disable` all accept it, and it does what it
-says: no event, so no recompute, so a stale property with no error. There is no fix
-available from this side — the observable is the only signal there is. `invalidate()` is
-the documented hatch for exactly this case:
+`setValue`, `patchValue`, `reset`, `enable` and `disable` all accept it, and so do `markAsTouched`
+and `markAsDirty`, and it does what it says: no event, so no recompute, so a stale property with no
+error. There is no fix available from this side — the observable is the only signal there is.
+`invalidate()` is the documented hatch for exactly this case:
 
 ```ts
 const form = new FormGroup({ country: new FormControl('CA') });
@@ -1262,10 +1268,10 @@ Deferred deliberately, each additive when it arrives:
 - **`required` and validators**, which affect form validity rather than presentation.
 - **A template computed by an expression, and a `style` written as CSS text.** A `template` is a
   text, not an expression's value, and a `style` rule gives an object: CSS text in a string is `{}`.
-- **Form state keys**, `FormArray` and nested `FormGroup`, and field-local keys — see
+- **A field's state at `/signals`**, `FormArray` and nested `FormGroup`, and field-local keys — see
   [What an expression can name](#what-an-expression-can-name).
-- **Anything asynchronous.** Every property is derived synchronously from control values,
-  which is all the mirror supplies. `@zvenigora/ng-eval-signals` has had an async signal since
+- **Anything asynchronous.** Every property is derived synchronously from the form's values, and at
+  `/reactive` its controls' states. `@zvenigora/ng-eval-signals` has had an async signal since
   0.5.0, `createEvalSignalAsync`
   ([Async expressions](https://github.com/zvenigora/ng-eval/tree/master/modules/eval-signals#async-expressions)),
   but this package has no async rule or binding at either entry point, and no `await` inside an

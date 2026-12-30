@@ -2,7 +2,7 @@ import { AbstractControl, FormControl } from '@angular/forms';
 
 /**
  * The two reasons a control is refused, shared by `field-schema.ts`'s
- * `validate` at construction and `control-source.ts`'s `sync` for a control
+ * `validate` at construction and `control-mirror.ts`'s `sync` for a control
  * added later, so a consumer meets the same words either way and the two
  * checks cannot drift apart. Not exported from the entry point.
  */

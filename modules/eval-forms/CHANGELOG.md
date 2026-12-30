@@ -8,6 +8,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+- **`/reactive`: a control's state in an expression.** For a control `email` of the group, a rule or
+  a template of `bindFieldProperties` reads `email$touched`, `email$dirty`, `email$valid`,
+  `email$invalid` and `email$pending`, each `true` or `false`, and recomputes when an event of the
+  control changes the one it read. A disabled control reads as not touched, not dirty and valid. A
+  mirrored control that has the whole name, `email$touched`, is read instead of the state. In 0.11.0
+  such a name was a key only where a control had it, so a rule that holds one can give another
+  result. No declaration changes, and `createControlSource`'s record holds no state.
+  [The Phase 7 plan](../../docs/forms/phase-7-plan.md).
+
 ---
 
 ## [0.11.0] - 2026-12-29

@@ -1,6 +1,7 @@
 # Phase 7 Plan — `@zvenigora/ng-eval-forms` 0.12.0, a field's state in an expression
 
-**Status: Revision 1, active: step 1 done, step 2 next.** Step 1 made the plan active.
+**Status: Revision 1, active: steps 1 and 2 done, step 3 next.** Step 1 made the plan active, and
+step 2 added the states at `/reactive`.
 
 An expression of `eval-forms` reads the values of a form's fields. This phase lets it read five
 things about a field's state too, by the same names at both entry points: `email$touched`,
@@ -125,6 +126,9 @@ case.
   `email$tuched` and `$touched` are ordinary names, which read as absent where nothing holds them.
 - **R2. "Wins" is by presence, not by value.** A model that holds the key `email$touched`, or a
   group that holds a control so named, answers for it even while its value is `undefined`.
+  At `/reactive` that is a control the binding mirrors: a nested group, which it refuses, or a
+  control added with `{ emitEvent: false }`, which it never learns of, is not asked (corrected by
+  step 2).
 - **R3. A field that is not there.** With a root path, a state of a field that the model lacks, or
   holds as `undefined`, reads `undefined`, as such a field's value does, and is followed when the
   field appears: Angular has no field for either. `/reactive` reads `undefined` for a control the
@@ -189,6 +193,10 @@ of it. A write to a state name is refused as every write to a key is, by a
   run it again.
 - The value handed to the rule is read from the control, and not from the `computed`, as a value is
   today: so `invalidate()` recovers a `markAsTouched({ emitEvent: false })`.
+- A rule that recovered a state so holds what the `computed` does not. The next event may leave the
+  state as the `computed` last had it, which would not run the rule again. So a read that answers
+  otherwise than the `computed` is remembered, and the first event after it counts as a change
+  (added by step 2).
 - The subscription follows the mirror's own channel: a replaced control is followed at once, a
   removed one is let go of, and `destroy()` ends them all.
 - What the README says of values holds for state: a removed control's state stays at its last value,
@@ -257,7 +265,7 @@ that adds a line under the CHANGELOG's `[Unreleased]` names it in its Outcome
 | Step | Subject | Files | Ships in |
 | :--- | :--- | :--- | :--- |
 | 1 | The plan active | This plan, the state lines, and `docs/backlog.md`'s E1, whose status names the plan | No package |
-| 2 | `/reactive`'s states | Under `reactive/src/lib/`: `field-state.ts`, `control-mirror.ts`, `control-source.ts`, `field-schema.ts` and their specs; `CHANGELOG.md`; the README's and `docs/forms/worked-example.md`'s sentences that it makes false | `eval-forms` 0.12.0 |
+| 2 | `/reactive`'s states | Under `reactive/src/lib/`: `field-state.ts`, `control-mirror.ts`, `control-source.ts`, `field-schema.ts` and their specs, and `control-refusals.ts`, whose comment names the file that holds `sync`; `docs/backlog-retired.md`, whose D1 links a line of `control-source.ts`; `CHANGELOG.md`; the README's and `docs/forms/worked-example.md`'s sentences that it makes false | `eval-forms` 0.12.0 |
 | 3 | `/signals`' states, with `root` | Under `signals/src/lib/`: `field-state.ts`, `state-reader.ts`, `model-source.ts`, `rules.ts`, `template-rule.ts` if the render's policy moves there, and their specs; `CHANGELOG.md`; the README's and `docs/forms/worked-example-signals.md`'s sentences that it makes false | `eval-forms` 0.12.0 |
 | 4 | `/signals`: state that depends on the rule | `state-reader.ts`, `rules.ts` and their specs, `CHANGELOG.md`; `docs/backlog.md`, `docs/backlog-retired.md` and `docs/backlog-history.md`, E1 retired | `eval-forms` 0.12.0 |
 | 5 | The README | `modules/eval-forms/README.md`, both entry points' `readme-examples.spec.ts`, `CHANGELOG.md`, `SECURITY.md` if a limit is copied there, the root `README.md`'s row if it names what an expression reads | `eval-forms` 0.12.0 |
@@ -311,6 +319,51 @@ first, with every spec unchanged and green, in the same commit.
 dependency on the tick itself, which the count row turns red; the value read from the `computed`,
 which the `emitEvent` row turns red; a subscription opened when the control is mirrored, which M7's
 rows turn red.
+
+- **Outcome** (2026-12-30, Revision 1). A rule or a template of `bindFieldProperties` reads the five
+  states. The move of `control-source.ts`'s content was run first with every spec as it was, the
+  state lookup in place: 605 of 605. `createControlSource` is now the values half of
+  `createControlMirror`.
+
+  Two things the prototype behind M2 to M8 did not show. A state touched with
+  `{ emitEvent: false }`, recovered by `invalidate()` and then untouched by an event left the rule
+  at `true`: the `computed` had `false` before and after. [§ 3.3](#33-the-states-at-reactive) has
+  the rule that answers it ([SR4](../standing-rules.md#sr4)). And a function that a rule hands out
+  can read a state for the first time after `destroy()`, where Angular 19.0.0 refuses the
+  registration and rxjs reports its NG0205 later: past the teardown a state is read and nothing is
+  subscribed to.
+
+  The cases are `field-state.spec.ts`, `field-schema.state.spec.ts`, `control-mirror.spec.ts` and
+  one in `control-source.spec.ts`. One case in `field-schema.spec.ts` changed: its title said that
+  the form's resolver is a context's only lookup, and its `toEqual(['CA'])` passed over the second
+  lookup's `undefined`; it is now a `toStrictEqual` that names both. Every new case is red under at
+  least one of the step's 25 probes, and each probe's red set is pinned in the pack (m7-2a2). In the
+  reviewing chat's sandbox the specs under `reactive/src/lib/` also ran on Angular 19.0.0, 20.0.0,
+  22.0.0 and 22.3.4, where only cases that fail there on this step's parent fail, and none of this
+  step's; that run is not pinned ([SR47](../standing-rules.md#sr47)).
+
+  The first cut, m7-2a, was not committed: its code review measured two sentences to be false. "A
+  control that has the whole name is read instead" was false where the binding does not mirror that
+  control, and is now said of a mirrored one ([R2](#2-decisions--recorded-not-reopened)). The
+  README's first sentence on reactivity was false of a value read after a silent write, as 0.11.0's
+  is, and now has that exception. Of its other findings, a row and a probe pin that one event only
+  is counted after a silent change; two wordings are corrected; and what Angular's directives change
+  silently is [step 5](#step-5--the-readme)'s.
+
+  Sentences the step made false and fixed, beyond those that said a state is not addressable: the
+  README's Entry points, its row for `createControlSource`, the first sentence of Reactivity and two
+  bullets of What is not here; and two passages of `bindFieldProperties`' JSDoc. The README's and
+  `rules.ts`' "the same rule string means the same thing at both entry points" stay: each is about
+  the polarity of `visible`, or about colon-joined names. `worked-example-signals.md` stays true
+  until step 3. [D1](../backlog-retired.md#d1)'s link to line 165 of `control-source.ts` would
+  dangle, now that the file is short, and is a permalink at the commit it cites
+  ([SR6](../standing-rules.md#sr6)).
+
+  The gate on the final tree: `eval-forms` 684 (+79); `eval-core` 3755, `eval-signals` 503,
+  `eval-rules` 1106, `demo` 60 and `eval-template` 1152, unchanged; doc-links 554 files, 4894 links,
+  30 published, 0 dangling; release-tags 71 rows, 81 tags, all annotated, 0 failing. Ships in
+  `eval-forms` 0.12.0, by the line under its CHANGELOG's `[Unreleased]`. The step fixes no entry and
+  opens none.
 
 ### Step 3 — `/signals`' states, with `root`
 
@@ -371,6 +424,12 @@ entry points: a field hidden (D8), a touch made while disabled (finding 5), and 
 has as `readonly`, which reads there as a disabled one does. It says that two rules which read each
 other's state are not detected. Steps 2 and 3 keep true what they make false
 ([SR31](../standing-rules.md#sr31)).
+
+It says too that a state can change with no event though the application never passes
+`{ emitEvent: false }`: Angular's own directives pass it when an input is mounted. In step 2's
+review an async validator had settled before its input was mounted, a rule read `email$pending` as
+`true` after the mount, and it stayed so once the validator had settled again. A row pins that case
+(added by step 2).
 
 Each sentence gets a claim → witness row here ([SR21](../standing-rules.md#sr21),
 [SR45](../standing-rules.md#sr45)), and is run by a script before the review.
