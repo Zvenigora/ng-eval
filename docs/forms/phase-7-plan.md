@@ -1,12 +1,13 @@
 # Phase 7 Plan — `@zvenigora/ng-eval-forms` 0.12.0, a field's state in an expression
 
-**Status: Revision 1, active: steps 1 to 3 done, step 4 next.** Step 1 made the plan active, step 2
-added the states at `/reactive`, and step 3 those at `/signals`, with `root`.
+**Status: Revision 1, active: steps 1 to 4 done, step 5 next.** Step 1 made the plan active, step 2
+added the states at `/reactive`, step 3 those at `/signals`, with `root`, and step 4 the refusal of
+a state that depends on the rule.
 
 An expression of `eval-forms` reads the values of a form's fields. This phase lets it read five
 things about a field's state too, by the same names at both entry points: `email$touched`,
 `email$dirty`, `email$valid`, `email$invalid` and `email$pending`. The phase is reserved in
-[`ROADMAP.md`](../../ROADMAP.md), and its brief is [E1](../backlog.md#e1), whose premises
+[`ROADMAP.md`](../../ROADMAP.md), and its brief is [E1](../backlog-retired.md#e1), whose premises
 [§ 1.2](#12-findings-that-shape-the-plan) corrected.
 
 Its questions, D1 to D12, were decided by the maintainer on 2026-12-29, each as recommended, via
@@ -138,12 +139,14 @@ case.
   not refused.
 - **R5. A rule on the whole form** (**P-1**). D4's "own and parent" is read as every field state
   that depends on the rule. An `evalVisible(p, …)` or `evalDisabled(p, …)` that names any field's
-  state is refused, since M2 shows it cycles.
+  state is refused, since M2 shows it cycles, though the model lacks the field (step 4).
 - **R6. When D4 refuses.** At registration, where the name is the rule's own field at the top level,
   or the rule is on the whole form. Otherwise when the rule first runs, since Angular tells a rule
-  its place in the form only then. A name written in the rule is refused then whichever branch the
-  rule takes (**P-1**), so a rule fails when it is tried and not when its data changes; a computed
-  name is refused when it is read.
+  its place in the form only then; a path of a schema that `applyWhen(p, …)` applies to the whole
+  form is told then too (added by step 4). A name written in the rule is refused then whichever
+  branch the rule takes (**P-1**), so a rule fails when it is tried and not when its data changes; a
+  computed name is refused when it is read while the rule runs, and not in a function called after
+  the run, when nothing waits on the rule (corrected by step 4).
 - **R7. Casing.** Under `caseInsensitive` at `/signals`, the field is matched as a model key is,
   exactly first and then without case, and the state's own name without case. D4 and D6 check the
   corrected name.
@@ -208,9 +211,9 @@ of it. A write to a state name is refused as every write to a key is, by a
   is. A factory made inside the schema function takes it once; one made outside is given it at each
   registration that names a state.
 - A rule's lookup asks the model first. For a key whose value is absent it asks R1's reader, then
-  whether the model holds the key itself (R2), then for the root path (D6, D11), then for the field
-  (R3), then whether the state depends on the rule (D4), then whether the root is the form's own
-  (D9), and then reads `ctx.stateOf(root[field])`.
+  whether the model holds the key itself (R2), then for the root path (D6, D11), then whether the
+  state depends on the rule (D4), then for the field (R3), then whether the root is the form's own
+  (D9), and then reads the field below the one that `root` stands for (corrected by steps 3 and 4).
 - The field that `root` stands for is found in each run, through the context Angular hands the logic
   function, and kept after it: a function that a rule hands out can read a state later, as it can a
   value. It is not found when a state is read, since Angular climbs from a context by the depth of
@@ -288,7 +291,7 @@ moved.
 
 - **Outcome** (2026-12-29, Revision 1). `CLAUDE.md`, the skill, `ROADMAP.md`, whose table of phases
   gains Phase 7's row, `docs/README.md`, `docs/release-history.md` and `docs/backlog-in-flight.md`
-  name this plan active, step 1 done and step 2 next. [E1](../backlog.md#e1)'s status said that no
+  name this plan active, step 1 done and step 2 next. [E1](../backlog-retired.md#e1)'s status said that no
   step had run; it and the entry's index row now say that the plan is active, and this step's Files
   row names `docs/backlog.md` for it ([SR4](../standing-rules.md#sr4)). E1 is the one live entry
   that names this phase. The step fixes no entry and opens none.
@@ -453,13 +456,49 @@ is published between them.
 - Under `caseInsensitive`, `EMAIL$Valid` on `email` refused.
 - Two rules that read each other's `valid`: a row pins that nothing of this package's refuses them,
   and that `form().valid()` throws.
-- [E1](../backlog.md#e1) retired, and every link to it re-pointed.
+- [E1](../backlog-retired.md#e1) retired, and every link to it re-pointed.
 - The gate green.
 
 **The wrong implementation**: the check on the rule's own path only, which the group's row turns
 red; the check only where a name is read, which the `city ||` row turns red; the check on every
 registrar, which the `evalText` rows turn red; the check asked of the last run's context and not of
-the one under way, which a row under `applyEach` turns red (added by step 3).
+the one under way, which a row of one schema applied to two groups turns red (added by step 3, and
+corrected by step 4: the items of one array have one top-level field).
+
+- **Outcome** (2026-12-30, Revision 1). A rule of `evalVisible` or `evalDisabled` that names a state
+  that depends on it is refused: at registration for its own top-level field and on the whole form,
+  and otherwise when it runs. The code was run first with every spec as it was: the 415 cases under
+  `signals/` pass.
+
+  The check asks which top-level field the run under way is for. One registration can run for
+  several: a schema applied to two groups registers its rules once. So a run that starts inside
+  another puts the other's context back. `applyEach` over an array, which this plan named for that
+  row, does not show it, since its items share their top-level field
+  ([SR4](../standing-rules.md#sr4)). The check comes before the one for a field that is not there,
+  so a rule on the whole form is refused though the model lacks the field. The rule's own top-level
+  field is told at registration by the identity of Angular's path object, and a path that misses it
+  is told by the first run.
+
+  The first cut, m7-4a, was not committed: its code review measured a sentence of the README and of
+  `root`'s JSDoc to be false. A name was said to throw when it is read, and a function that the rule
+  hands out reads it after the run, as a case of the same cut pins. The re-cut changes the words,
+  there and in the CHANGELOG. The review's Minor is kept: a rule on a group or below it, given that
+  group's path as `root`, can be told that the state depends on the rule, and not that the root is
+  wrong.
+
+  The cases are `rules.own-state.spec.ts`. No existing case changed. Every new case is red under at
+  least one of the step's 18 probes, but for the one that asks for the root first, and each probe's
+  red set is pinned in the pack (m7-4a2). In the reviewing chat's sandbox the specs under
+  `signals/src/lib/` also ran on Angular 22.0.0 and 22.3.4; that run is not pinned
+  ([SR47](../standing-rules.md#sr47)).
+
+  [E1](../backlog-retired.md#e1) is retired, and the links to it re-pointed. Step 5 has the README's
+  section, and what it says of two rules that read each other's state. A state that such a rule
+  reaches through a function which another rule hands out is not refused either: the check is on the
+  names of the rule itself. The gate on the final tree: `eval-forms` 911 (+66); `eval-core` 3755,
+  `eval-signals` 503, `eval-rules` 1106, `demo` 60 and `eval-template` 1152, unchanged; doc-links
+  559 files, 4911 links, 30 published, 0 dangling; release-tags 71 rows, 81 tags, all annotated, 0
+  failing. Ships in `eval-forms` 0.12.0, by the line under its CHANGELOG's `[Unreleased]`.
 
 ### Step 5 — The README
 

@@ -86,6 +86,12 @@ export interface ExpressionRuleOptions {
    * where its value in the form is not the object that the factory's model
    * holds, as for a path below the root or one of another form, reading a state
    * of a field that the model has throws too.
+   *
+   * An `evalVisible` or `evalDisabled` rule cannot name a state that depends on
+   * the rule: that of its own field, of a field that holds it or, for a rule on
+   * the whole form, of any field. That throws as well, from `form()` or when the
+   * rule runs, where the rule reads the name as a variable and neither binds nor
+   * assigns it, and otherwise when the name is read while the rule runs.
    */
   root?: SchemaPath<object>;
 
@@ -342,12 +348,14 @@ export const createExpressionRules = <TModel extends object>(
 
   /**
    * What one registration reads fields' states through, over its resolved
-   * options. A registration's `root` replaces the factory's.
+   * options. A registration's `root` replaces the factory's. `changes` is the
+   * path of a rule that changes its field's state.
    */
   const createReader = (
     caller: string,
     resolved: ExpressionRuleOptions,
-    rule?: ExpressionRuleOptions
+    rule?: ExpressionRuleOptions,
+    changes?: unknown
   ) =>
     createStateReader({
       source,
@@ -355,6 +363,7 @@ export const createExpressionRules = <TModel extends object>(
       root: rule?.root === undefined ? factoryRoot : readRoot(rule.root, caller),
       caseInsensitive: !!resolved.eval?.['caseInsensitive'],
       caller,
+      changes,
     });
 
   /**
@@ -393,15 +402,17 @@ export const createExpressionRules = <TModel extends object>(
    *
    * **A state's name is checked after `guardIdentifiers`**, over the same
    * tree, and the closure takes the context Angular hands the `LogicFn`, which
-   * a state is read through (the Phase 7 plan's § 3.4).
+   * a state is read through (the Phase 7 plan's § 3.4). `changes` is the path of
+   * a rule that changes its field's state, and is absent for the others (D4).
    */
   const prepare = (
     caller: string,
     expression: string,
-    ruleOptions?: ExpressionRuleOptions
+    ruleOptions?: ExpressionRuleOptions,
+    changes?: unknown
   ): ((context: RuleFieldContext) => unknown) => {
     const resolved = resolveOptions(ruleOptions);
-    const reader = createReader(caller, resolved, ruleOptions);
+    const reader = createReader(caller, resolved, ruleOptions, changes);
 
     // `defaultParserOptions` itself when the switch is off - the parse this
     // entry point has always made - and a copy adding the key when it is on:
@@ -422,10 +433,10 @@ export const createExpressionRules = <TModel extends object>(
     const policy = stateErrorPolicy(resolved.onError);
 
     return (fieldContext) =>
-      applyErrorPolicy(() => {
-        reader.enter(fieldContext);
-        return evaluateRule(compiled, context, resolved.eval);
-      }, policy);
+      applyErrorPolicy(
+        () => reader.run(fieldContext, () => evaluateRule(compiled, context, resolved.eval)),
+        policy
+      );
   };
 
   return {
@@ -438,7 +449,7 @@ export const createExpressionRules = <TModel extends object>(
     // consumer's expression so the same rule string means the same thing at
     // this entry point and at `/reactive`'s `visible`.
     evalVisible: (path, expression, ruleOptions) => {
-      const evaluated = prepare('evalVisible', expression, ruleOptions);
+      const evaluated = prepare('evalVisible', expression, ruleOptions, path);
 
       hidden(path, { when: (context) => !toVisible(evaluated(context)) });
     },
@@ -515,10 +526,8 @@ export const createExpressionRules = <TModel extends object>(
       const context = source.createRuleContext(resolved.eval, reader.read);
       const renderOptions = toRenderOptions(settings, stateErrorPolicy(resolved.onError));
 
-      metadata(path, TEMPLATE, (fieldContext) => {
-        reader.enter(fieldContext);
-        return renderTemplate(template, context, renderOptions);
-      });
+      metadata(path, TEMPLATE, (fieldContext) =>
+        reader.run(fieldContext, () => renderTemplate(template, context, renderOptions)));
     },
 
     // Angular's polarity, uninverted: `/reactive` ships no `disabled`, so no
@@ -537,7 +546,7 @@ export const createExpressionRules = <TModel extends object>(
     // A *dynamic* reason stays out of scope - it reopens the trap and needs a
     // coercion rule of its own.
     evalDisabled: (path, expression, ruleOptions) => {
-      const evaluated = prepare('evalDisabled', expression, ruleOptions);
+      const evaluated = prepare('evalDisabled', expression, ruleOptions, path);
       const reason = ruleOptions?.reason;
 
       disabled(path, {

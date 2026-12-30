@@ -164,7 +164,7 @@ unrelated subjects.
 
 ## Plans written and not released
 
-Phase 7's is active, steps 1 to 3 done. Phase 20's edits to the package READMEs wait for each
+Phase 7's is active, steps 1 to 4 done. Phase 20's edits to the package READMEs wait for each
 package's next release.
 
 - [`forms/phase-7-plan.md`](forms/phase-7-plan.md) — Phase 7, a field's state in an expression:

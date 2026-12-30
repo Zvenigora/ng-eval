@@ -24,7 +24,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   whole name is read instead of the state. **With no `root`, such a name throws, whatever `onError`
   is**, where the model has no key of that name: when the rule registers, or when the name is read,
   as in a template. In 0.11.0 it read as absent, so a schema that holds one can now throw from
-  `form()`. `ExpressionRuleOptions` gains `root`.
+  `form()`. An `evalVisible` or `evalDisabled` rule that reads by name a state that depends on the
+  rule, its own field's among them, throws too. `ExpressionRuleOptions` gains `root`.
   [The Phase 7 plan](../../docs/forms/phase-7-plan.md).
 
 ### Fixed

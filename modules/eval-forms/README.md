@@ -394,9 +394,9 @@ Two things are **not** routed through `options.onError`, in either adapter:
   any runtime failure.
 
 At `/signals`, neither is the error for a field's state that a rule or a template may not read, with
-no `root` or through a wrong one ([Signal Forms](#signal-forms--signals)). Under `caseInsensitive`
-an assignment to such a name throws it too, in place of `SignalContextWriteError`: the name is
-looked up before it is written.
+no `root`, through a wrong one, or where the state depends on the rule
+([Signal Forms](#signal-forms--signals)). Under `caseInsensitive` an assignment to such a name
+throws it too, in place of `SignalContextWriteError`: the name is looked up before it is written.
 
 ### At a template
 
@@ -985,6 +985,14 @@ field. Otherwise, as in a template or for `this.email$touched`, it throws when t
 `root` has to stand for the whole of the form: where its value in the form is not the object that
 the factory's model holds, as for a path below the root or one of another form, reading a state of a
 field that the model has throws, whatever `onError` is.
+
+**An `evalVisible` or `evalDisabled` rule cannot name a state that depends on the rule**: that of
+its own field, of a group or an array that holds the field or, for a rule on the whole form, of any
+field. In a form made by `form()`, whether a field is hidden or disabled is part of these states, so
+such a rule would wait on itself. Naming one throws, whatever `onError` is: from `form()` or when
+the rule runs, where the rule reads the name as a variable and neither binds nor assigns it, though
+the branch it takes does not read it, and otherwise when the name is read while the rule runs.
+`evalText`, `evalClass`, `evalStyle` and `evalTemplate` can read such a state.
 
 ### Visible, text and disabled, and their polarity
 

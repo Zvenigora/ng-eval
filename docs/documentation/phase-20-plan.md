@@ -685,6 +685,6 @@ At this phase boundary the maintainer chose the backlog batch ([SR48](../standin
 Claude had recommended no batch, as it knew of no live entry past the fix bar. The entry gives two
 ways to fix it, one of which needs a patch of `eval-core` first, and one is chosen before any
 commit. The phase after the batch is Phase 7, form-state keys at both adapters
-([E1](../backlog.md#e1)), as recommended; the alternatives put were an async `/signals` engine in
+([E1](../backlog-retired.md#e1)), as recommended; the alternatives put were an async `/signals` engine in
 `eval-rules` 0.6.0, arrays in `eval-forms` ([E2](../backlog.md#e2)), and [E13](../backlog.md#e13)'s
 two minors. It has no design session and no plan.

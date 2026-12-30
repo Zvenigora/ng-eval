@@ -6284,7 +6284,7 @@ declared.
 
 **Numbering note.** The roadmap entry this replaces called this "a Phase 8 question", while
 `eval-forms`' README and `CHANGELOG.md` both say only "a later major". No Phase 7 or Phase 8
-section exists in `ROADMAP.md` — see [E1](backlog.md#e1). The consumer-facing wording is deliberately
+section exists in `ROADMAP.md` — see [E1](#e1). The consumer-facing wording is deliberately
 vaguer; this file is the single source for the commitment.
 
 **Decided 2026-10-03: `/reactive` refuses it too, in `eval-forms` 0.3.0.** Each of the three
@@ -7032,6 +7032,48 @@ not read between, as in 0.11.0. That is a limit, kept, which the README now stat
 ---
 
 # E. Deferred to phases that are not yet defined
+
+<a id="e1"></a>
+## E1 — Form-state keys across both adapters
+
+**Package** forms · **Kind** phase · **Status** **Retired — fixed 2026-12-30** by steps 2 to 4 of
+the [Phase 7 plan](forms/phase-7-plan.md), for `eval-forms` 0.12.0
+
+**The brief.** An expression reads the values of a form's fields and not their state: `touched`,
+`dirty`, `valid`. **Settled out of scope twice, on the same ground:** an expression must mean the
+same thing at both entry points, and a state name that works at one adapter and silently reads
+`undefined` at the other is worse than one unsupported at both.
+
+**Phase 7's [plan](forms/phase-7-plan.md) designs it**, as the flat names `email$touched`,
+`email$dirty`, `email$valid`, `email$invalid` and `email$pending`, for `eval-forms` 0.12.0. Its
+[§ 1.2](forms/phase-7-plan.md#12-findings-that-shape-the-plan) corrects four things this entry said
+until then:
+
+- That a flat record needs nested signals, or one signal for all state. It needs neither: each name
+  is read through its own `computed`.
+- That `status` and `valid` need `statusChanges` at `/reactive`. `control.events` carries that
+  change too.
+- That the mechanism exists at `/signals`. A rule there reaches its own field's state only; another
+  field's needs the schema's root path, an option.
+- It did not say that a `visible` or `disabled` rule at `/signals` can close a cycle through the
+  state it reads.
+
+**Recorded three times before it was reserved.** Phase 4 § 3.5.6 and § 8 q2, Phase 6 § 8.2 and its
+§ 2 out-of-scope list all defer it and Phase 6 names it "a Phase 7 candidate covering both adapters
+together" — while stating that registering Phase 7 in `ROADMAP.md` was "a separate docs change, not
+this phase's". No phase made it. `ROADMAP.md` then reserved the number, in its "Phase 7 and Phase 8"
+section, and points here.
+
+*Fixed* in 1de3763 at `/reactive`, 2825819 at `/signals` with the option `root`, and the commit that
+retires this entry, which refuses a `visible` or a `disabled` rule at `/signals` a state that
+depends on the rule. The two entry points can answer differently, for a hidden field among others:
+the plan's D8 decided so.
+
+*Verified* by the cases of `field-schema.state.spec.ts` at `/reactive`, and of `rules.state.spec.ts`
+and `rules.own-state.spec.ts` at `/signals`.
+
+*Recorded*: [`forms/phase-4-plan.md` § 3.5.6](forms/phase-4-plan.md) and § 8 q2;
+[`forms/phase-6-plan.md` § 8.2](forms/phase-6-plan.md).
 
 <a id="e6"></a>
 ## E6 — `exit` has no mark to bound its scan

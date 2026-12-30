@@ -8,11 +8,11 @@ that the register's preamble and its entries are read without it. Only its links
 entries changed, from `#a56` to `backlog.md#a56`.
 
 **The [Phase 7 plan](forms/phase-7-plan.md) is active**, at Revision 1: a field's state in an
-expression, at both `eval-forms` adapters, for `eval-forms` 0.12.0. Steps 1 to 3 are done and step 4
-is next. [E1](backlog.md#e1) is the one entry that sends work to this phase, and the plan's step 4
-retires it. No step fixed an entry or opened one. Between steps 2 and 3, md14a2 (9358d06), a commit
-outside the plan, opened [D14](backlog-retired.md#d14) and fixed it: step 2's writing had found it
-in the published 0.11.0, where it made a sentence of the README false.
+expression, at both `eval-forms` adapters, for `eval-forms` 0.12.0. Steps 1 to 4 are done and step 5
+is next. [E1](backlog-retired.md#e1), the one entry that sent work to this phase, is fixed by steps
+2 to 4 and retired by step 4. No step opened an entry. Between steps 2 and 3, md14a2 (9358d06), a
+commit outside the plan, opened [D14](backlog-retired.md#d14) and fixed it: step 2's writing had
+found it in the published 0.11.0, where it made a sentence of the README false.
 
 **The backlog batch [A67](backlog-retired.md#a67)**, chosen at the Phase 20 plan's boundary
 ([SR48](standing-rules.md#sr48)), ran without a plan and is complete. The maintainer chose its fix

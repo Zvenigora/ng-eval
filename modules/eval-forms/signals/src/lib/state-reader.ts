@@ -5,8 +5,11 @@ import { simple } from 'acorn-walk';
 import { FieldState, FieldStateError, readStateKey } from './field-state';
 import type { ModelSource } from './model-source';
 
-/** What a rule finds the form's root through: the context Angular hands it. */
-export type RuleFieldContext = Pick<RootFieldContext<unknown>, 'fieldTreeOf'>;
+/**
+ * What a rule finds the form's root and its own place in it through: the context
+ * Angular hands it.
+ */
+export type RuleFieldContext = Pick<RootFieldContext<unknown>, 'fieldTreeOf' | 'pathKeys'>;
 
 /** The root field: its state when called, and the fields below it by key. */
 type RootField = (() => { value: () => unknown }) &
@@ -21,8 +24,11 @@ export interface StateReader {
    */
   checkNames: (node: ReturnType<typeof parse>) => void;
 
-  /** Takes the context Angular hands the rule, inside each run of it. */
-  enter: (context: RuleFieldContext) => void;
+  /**
+   * Runs the rule under the context Angular hands it, having refused a state it
+   * names that depends on it (D4, R6).
+   */
+  run: <T>(context: RuleFieldContext, walk: () => T) => T;
 
   /**
    * The state a key names, tracked, or `undefined` for any other key. Asked for
@@ -46,6 +52,13 @@ export interface StateReaderOptions {
 
   /** The registrar, which each message names. */
   readonly caller: string;
+
+  /**
+   * The path a rule is on, given by a registrar whose rule changes the state of
+   * its field: a hidden or a disabled field reads as valid and not touched, and
+   * so counts for nothing in the state of what holds it. Absent for the others.
+   */
+  readonly changes?: unknown;
 }
 
 /**
@@ -120,7 +133,7 @@ const freeNames = (node: ReturnType<typeof parse>, caseInsensitive: boolean): st
  * whole name, that comes and goes (R3).
  */
 export const createStateReader = (
-  { source, model, root, caseInsensitive, caller }: StateReaderOptions
+  { source, model, root, caseInsensitive, caller, changes }: StateReaderOptions
 ): StateReader => {
 
   // The field `root` stands for, found in the rule's own run, and `undefined`
@@ -132,6 +145,14 @@ export const createStateReader = (
   // the rule that is running, and keeps what it finds, or its error.
   let form: RootField | undefined;
 
+  // The context of the run under way, and of none between runs. One
+  // registration can run for several fields, of a schema that two groups share,
+  // and inside its own run for another, so a run puts back the one it found.
+  let running: RuleFieldContext | undefined;
+
+  // The states' names written in the rule, for `run`'s check.
+  let written: readonly string[] = [];
+
   /** The state a key names where the model does not hold the key itself. */
   const named = (key: string): { field: string; state: FieldState } | undefined => {
     const parsed = readStateKey(key, caseInsensitive);
@@ -139,6 +160,32 @@ export const createStateReader = (
     return parsed === undefined || source.heldKey(key, caseInsensitive)() !== undefined
       ? undefined
       : parsed;
+  };
+
+  /**
+   * Refuses the state of a field that `isOwn` says depends on the rule, which is
+   * on that field, below it, or on the whole form (D4, R5). `isOwn` is asked of
+   * the model's spelling (R7), and of the name as spelled where the model has no
+   * such field, so that a rule does not wait for the field to be refused.
+   */
+  const refuseOwn = (key: string, field: string, isOwn: (name: string) => boolean): void => {
+    if (isOwn(source.heldKey(field, caseInsensitive)() ?? field)) {
+      throw new FieldStateError(
+        `${caller}: '${key}' names a state that depends on this rule: that of the rule's own ` +
+        `field, of a field that holds it or, for a rule on the whole form, of any field.`
+      );
+    }
+  };
+
+  /** `refuseOwn` by the place of the run under way, for a rule that changes state. */
+  const refuseRunning = (key: string, field: string): void => {
+    if (changes === undefined || running === undefined) {
+      return;
+    }
+
+    const keys = untracked(running.pathKeys);
+
+    refuseOwn(key, field, (name) => keys.length === 0 || keys[0] === name);
   };
 
   const needsRoot = (key: string): FieldStateError =>
@@ -158,28 +205,58 @@ export const createStateReader = (
   return {
 
     checkNames: (node) => {
-      if (root !== undefined) {
-        return;
-      }
+      written = freeNames(node, caseInsensitive)
+        .filter((name) => readStateKey(name, caseInsensitive) !== undefined);
 
       untracked(() => {
-        for (const name of freeNames(node, caseInsensitive)) {
-          if (named(name) !== undefined) {
+        for (const name of written) {
+          const found = named(name);
+
+          if (found === undefined) {
+            continue;
+          }
+
+          if (root === undefined) {
             throw needsRoot(name);
+          }
+
+          // Angular gives one path object for a key of a path, so this tells the
+          // rule's own top-level field. A path it does not tell, such as one of
+          // a schema that `applyWhen(p, …)` applies, is told when the rule runs.
+          if (changes !== undefined) {
+            refuseOwn(name, found.field, (field) =>
+              changes === root || changes === (root as Record<string, unknown>)[field]);
           }
         }
       });
     },
 
-    enter: (context) => {
-      if (root === undefined) {
-        return;
-      }
+    run: (context, walk) => {
+      const outer = running;
+      running = context;
 
       try {
-        form = untracked(() => context.fieldTreeOf(root as never)) as unknown as RootField;
-      } catch {
-        form = undefined;
+        if (root !== undefined) {
+          try {
+            form = untracked(() => context.fieldTreeOf(root as never)) as unknown as RootField;
+          } catch {
+            form = undefined;
+          }
+
+          // Before the walk, so that a rule fails when it is tried, and not when
+          // its data takes it to the branch that names the state.
+          for (const name of changes === undefined ? [] : written) {
+            const found = named(name);
+
+            if (found !== undefined) {
+              refuseRunning(name, found.field);
+            }
+          }
+        }
+
+        return walk();
+      } finally {
+        running = outer;
       }
     },
 
@@ -193,6 +270,8 @@ export const createStateReader = (
       if (root === undefined) {
         throw needsRoot(key);
       }
+
+      refuseRunning(key, found.field);
 
       // Angular has no field for a key the model lacks, nor for one whose value
       // is `undefined`.
