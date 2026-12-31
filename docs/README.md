@@ -51,8 +51,8 @@ that anchor, `<a id="…"></a>` in the first cell.
 ## Active plan
 
 [`forms/phase-7-plan.md`](forms/phase-7-plan.md), Phase 7, a field's state in an expression, for
-`eval-forms` 0.12.0: steps 1 to 7 are done, and step 7, the release commit, released it, pending
-publish; step 8, the post-publish record, is next. Phase 20's plan,
+`eval-forms` 0.12.0: steps 1 to 8 are done, and `eval-forms` 0.12.0 is published 2026-12-31; step 9,
+the retrospect, is next. Phase 20's plan,
 [`documentation/phase-20-plan.md`](documentation/phase-20-plan.md), is complete, in the table of
 phases below.
 

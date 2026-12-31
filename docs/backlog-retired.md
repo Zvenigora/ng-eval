@@ -6994,9 +6994,9 @@ on and off: a top-level label refused, a label in a function body and one in a t
 ## D14 — A value put back after a silent write is not seen at `/reactive`
 
 **Package** forms · **Kind** fix · **Status** **Retired — fixed 2026-12-30** by md14a2 (9358d06), a
-commit of its own after Phase 7's step 2; released in `eval-forms` 0.12.0, pending publish. Opened
-by the same commit: found 2026-12-29 while [Phase 7's step 2](forms/phase-7-plan.md) was written, in
-the published 0.11.0
+commit of its own after Phase 7's step 2; released in `eval-forms` 0.12.0, published 2026-12-31,
+tagged at 33a49ae. Opened by the same commit: found 2026-12-29 while
+[Phase 7's step 2](forms/phase-7-plan.md) was written, in the published 0.11.0
 
 A control holds `'CA'` and a rule reads it. `setValue('US', { emitEvent: false })` changes it with
 no event, `invalidate()` runs the rule again, and it reads `'US'`, as the README says. Then
@@ -7038,7 +7038,8 @@ not read between, as in 0.11.0. That is a limit, kept, which the README now stat
 ## E1 — Form-state keys across both adapters
 
 **Package** forms · **Kind** phase · **Status** **Retired — fixed 2026-12-30** by steps 2 to 4 of
-the [Phase 7 plan](forms/phase-7-plan.md); released in `eval-forms` 0.12.0, pending publish
+the [Phase 7 plan](forms/phase-7-plan.md); released in `eval-forms` 0.12.0, published 2026-12-31,
+tagged at 33a49ae
 
 **The brief.** An expression reads the values of a form's fields and not their state: `touched`,
 `dirty`, `valid`. **Settled out of scope twice, on the same ground:** an expression must mean the

@@ -1,7 +1,7 @@
 # Phase 7 Plan — `@zvenigora/ng-eval-forms` 0.12.0, a field's state in an expression
 
-**Status: Revision 1, active: steps 1 to 7 done, `eval-forms` 0.12.0 released, pending publish; step
-8 next.** Step 1 made the plan active, step 2 added the states at `/reactive`, step 3 those at
+**Status: Revision 1, active: steps 1 to 8 done, `eval-forms` 0.12.0 published 2026-12-31; step 9
+next.** Step 1 made the plan active, step 2 added the states at `/reactive`, step 3 those at
 `/signals`, with `root`, step 4 the refusal of a state that depends on the rule, step 5 the README's
 sections, and step 6 two pages of the demo.
 
@@ -667,6 +667,31 @@ After the maintainer publishes and the tag `eval-forms@0.12.0` is pushed.
 
 **Exit criteria**: release-tags green with the new row; the tarball compared with the gate's build;
 the gate green.
+
+- **Outcome** (written 2026-12-30, Toronto's date, `m7-8a`). One commit, documents only, no review.
+  The release: 33a49ae is pushed, and the maintainer published `eval-forms` 0.12.0 from the `dist/`
+  of `m7-7a2`'s gate, at 2026-12-31T01:34:44.644Z by npm, so the CHANGELOG's date holds; `latest` is
+  0.12.0 and access public. The annotated tag `eval-forms@0.12.0` is on 33a49ae and on the remote.
+  The published tarball's 13 files are those of the gate's build, byte for byte, by the pack's
+  `dist-manifest.txt`; npm leaves out that build's `.npmignore`, `reactive/package.json` and
+  `signals/package.json`, as it did in 0.11.0.
+
+  Step 7's review, once, was of the first cut, `m7-7a` (`review.md`): no Critical, the one Important
+  that stopped it, in step 7's Outcome above, and three Minors. M-1, that the message said more than
+  the scripts run, was taken in `m7-7a2`. M-2 is kept: at `/signals` under `caseInsensitive`, an
+  assignment to a state's name with no `root`, or a wrong one, throws a plain `Error` where 0.11.0
+  threw `SignalContextWriteError`; the README says so and the CHANGELOG does not, and the write is
+  refused in both. M-3, that `docs/release-history.md` named the phase both under what shipped and
+  among the plans not released, is answered there: the second place says that it is published, and
+  listed until step 9.
+
+  The Publication status row is first, with its tag, and the tag paragraph counts it; the register
+  history's *Unreleased* row is 0.12.0's, with a new empty one; D14 and E1 read published and
+  tagged; `CLAUDE.md`'s "Published at" is 0.12.0. No register entry is opened or fixed. The gate on
+  the commit: `eval-core` 3755, `eval-signals` 503, `eval-forms` 930, `eval-rules` 1106, `demo` 63
+  and `eval-template` 1152; doc-links 563 files, 4925 links, 30 published, 0 dangling; release-tags
+  72 rows, 82 tags, all annotated, 0 failing. The `Pages` deploy from `master` and the footer read
+  follow this commit; step 9 records them.
 
 ### Step 9 — The retrospect
 
