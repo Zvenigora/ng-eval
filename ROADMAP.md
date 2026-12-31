@@ -120,8 +120,9 @@ becomes real when it gets a plan document, per `CLAUDE.md`.
 Reserved on 2026-12-30: the maintainer chose it at Phase 7's boundary, with a backlog batch before
 it, [BL-A73](docs/backlog-retired.md#a73), which is complete. Its brief is
 [BL-E2](docs/backlog.md#e2), `applyEach` at `/signals` and `FormArray` at `/reactive`, and what it
-starts from is [Phase 7's § 9](docs/forms/phase-7-plan.md#9-contract-after-this-lands). It has no
-design session and no plan yet.
+starts from is [Phase 7's § 9](docs/forms/phase-7-plan.md#9-contract-after-this-lands). It was
+designed on 2026-12-31, and its [plan](docs/forms/phase-21-plan.md) is at Revision 1, no step run;
+it is to ship as `eval-forms` 0.14.0.
 
 ### Phases 12 to 16 — `@zvenigora/ng-eval-rules`
 

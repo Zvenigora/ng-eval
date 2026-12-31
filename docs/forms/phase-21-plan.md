@@ -1,0 +1,500 @@
+# Phase 21 Plan — `@zvenigora/ng-eval-forms` 0.14.0, arrays
+
+**Status: Revision 1, no step run.** Step 1 makes the plan active.
+
+A form can hold rows: the lines of an order, the people of a household. This phase lets the
+expressions of `eval-forms` work in a row, by the same names at both entry points: `quantity` in a
+row's rule is that row's `quantity`, `$index` is the row's position, `$form.quantity` is the form's
+own, and `quantity$touched` is the state of the row's field. At `/signals` such a rule is registered
+under Angular's `applyEach`, and at `/reactive` it is given in the schema,
+`{ name: 'items', rows: [ … ] }`, over a `FormArray`. The phase is reserved in
+[`ROADMAP.md`](../../ROADMAP.md), and its brief is [E2](../backlog.md#e2), whose premises
+[§ 1.2](#12-findings-that-shape-the-plan) corrected. What it starts from is
+[Phase 7's § 9](phase-7-plan.md#9-contract-after-this-lands).
+
+Its questions, D1 to D15, were decided by the maintainer on 2026-12-31, each as recommended, via
+four question cards, whose wording was Claude's. [§ 2](#2-decisions--recorded-not-reopened) holds
+them, and the readings that follow from them, which are Claude's and were not put as questions.
+
+A statement here about how `eval-forms` or Angular behaves is a row of
+[§ 1.3](#13-mechanism-questions-measured), or it says it is a prediction.
+
+**No question is open.** The phase ships **one release, `eval-forms` 0.14.0**, a minor, and no other
+package's.
+
+**Words used here.** A *row* is an item of an array, and a *cell* a field of a row. A row's
+*levels*, innermost first, are the row, each row around it, and the form.
+
+## 0. Rules the plan adds
+
+None. [SR51](../standing-rules.md#sr51), the stricter reading, is marked **P-1** where it is used,
+so that the retrospect counts the uses.
+
+## 1. Current state
+
+### 1.1 What exists today
+
+- Published: `eval-core` 0.17.0, `eval-signals` 0.11.0, `eval-forms` 0.13.0, `eval-rules` 0.6.0 and
+  `eval-template` 0.2.0.
+- `/signals`: a rule's context has one lookup, over the model's top-level keys, then a field's
+  state. One context is made for each registration. No registrar looks at where in the form its rule
+  runs, but for the check of a state that depends on the rule.
+- `/reactive`: `bindFieldProperties` refuses a group that holds a control other than a
+  `FormControl`, and the mirror refuses one that is added later. A field's context asks the mirror
+  for a value, then for a state.
+- The README's "What an expression can name" and "What is not here" say that `FormArray` is out of
+  scope, and so does [`worked-example.md`](worked-example.md).
+  [`worked-example-signals.md`](worked-example-signals.md) says that `applyEach` has no
+  expression-driven counterpart.
+- The gate at bacfd09: `eval-core` 4008, `eval-signals` 524, `eval-forms` 958, `eval-rules` 1106,
+  `demo` 63 and `eval-template` 1150, 7 projects; doc-links 568 files, 4985 links, 30 published, 0
+  dangling; release-tags 77 rows, 87 tags, 0 failing.
+
+### 1.2 Findings that shape the plan
+
+1. **At `/signals` a row's rule already registers, and reads the form** (M1). E2 did not say so. In
+   0.13.0 `quantity` in a rule on `item.name` is the form's `quantity`, and a name only the row has
+   reads as absent, with no error. So D1 changes an answer: a rule that reads a form's name which
+   its row holds too will read the row's.
+2. **The state names collide the same way, and one accepted rule becomes a refused one** (M1, M6).
+   `evalVisible(item.quantity, '!quantity$valid')` reads the form's `quantity` today. With D3 it
+   names its own state, and is refused.
+3. **E2's `ctx.index` is not there for a cell** (M1). Angular throws NG01906 when a rule on
+   `item.quantity` asks for `index()`; only a rule on the row itself has one. `ctx.pathKeys()` gives
+   the whole path at any depth, so a row, the rows around it and the position are all read from it,
+   with no option.
+4. **Nothing limits the levels to two.** E2 said that the composition has no third level. A
+   context's lookups are a list, and rows in rows need no more than a longer walk (M2, M8).
+5. **`array.value` leaves disabled rows out** (M7), so an index into it is not the row's. D6 takes
+   the raw value. That is a new object at each call, so it is kept until `array.value` is another
+   object, which every write that reaches the array makes it, a silent one and one to a disabled
+   cell included.
+6. **`/reactive` can follow rows through the one subscription it has**, to the group's `events`: a
+   change of the array's rows reaches it, and so does another array put in its place (M8). A row
+   needs its own mirror, and an injector of its own to end it by.
+7. **A mirror cannot be opened inside an effect today, and that is a defect of 0.13.0** (M12).
+   `addControl` called in an `effect` reaches the mirror's `toSignal` in a reactive context, which
+   throws NG0602 out of band, and the control is missing until the form's next event. A row pushed
+   in an effect would meet the same. D15 fixes it for both.
+8. **An array's own `touched` and `dirty` are not computed the same way by the two Angulars** (M9).
+   A `FormArray` keeps its flag when the row that set it is removed, `markAsTouched()` on it marks
+   it alone, and a cell marked while it is disabled marks it. A signal field for an array computes
+   its state from its rows and from a mark of its own, and `markAsTouched()` on it marks its rows
+   too. No formula over the control removes that; the README's table of differences gains it.
+
+### 1.3 Mechanism questions, measured
+
+Run in the reviewing chat's sandbox on 2026-12-31 under Jest, on a prototype of both adapters
+written into the source at bacfd09, and M1, M5 and M12 on that source as it is; Angular 22.2.3, and
+not pinned ([SR47](../standing-rules.md#sr47)). M2 to M11 ran on 22.0.0 and 22.3.4 too, and M4's,
+M7's, M8's, M10's and M11's `/reactive` rows on 19.0.0, with the same output but for what M5 names;
+the row pushed in an effect did not run on 19.0.0. No shipped sentence is to rest on a row alone:
+the step that ships it pins it with a case.
+
+| Row | Question | Result |
+| :--- | :--- | :--- |
+| M1 | 0.13.0's `/signals`, a rule on `item.name` under `applyEach`, over a form that has a `quantity` too | `quantity` is the form's; `price`, the row's alone, `$index` and `$form` read as absent; `items[1].quantity` reads the cell; `quantity$touched` is the form's field's; `evalVisible(item.quantity, '!quantity$valid')` is accepted. `ctx.index()` answers in a rule on the row and throws NG01906 in one on a cell |
+| M2 | `/signals`, the names of [§ 3.1](#31-what-an-expression-reads) from a cell, from an object inside a row, from an item of an array of strings, from a matrix, over a model that is itself an array, from a row in a row, under `applyWhen`, with `caseInsensitive`, in a template | Each reads as § 3.1 says. Under `applyEach` over an object, the form's names and no `$index` |
+| M3 | Who answers: a key `$index` or `$form` in the row and in the form; a key `price$touched` in either, its value `undefined` too, where the row has `price`; a name the row holds as `undefined`, as `null`, or lacks | The key, each time. `undefined` and `null` are the row's; a lacked name is the form's. Equal at both entry points |
+| M4 | `$form` | Reads values and states, in a rule in no row too; the same object at each read in a rule; `in` answers for the form's keys and not for a state's name; a write to it, or through it, throws `SignalContextWriteError`; `"" + $form` and a template literal throw a `TypeError`; `$form.constructor` is refused by `eval-core` |
+| M5 | Angular alone: `hidden` and `disabled` rules on a cell and on a row, reading each of the five states of: the rule's own cell; its row; the array; another cell of the row; a cell, from a rule on the row | All cycle but another cell's, which reads; `touched` and `dirty` cycle once a cell is marked. On 22.0.0 the array's `pending` reads |
+| M6 | The refusal by path ([§ 3.4](#34-states-in-a-row)), in `evalVisible` | Refused: the rule's own cell, the array, a cell from a rule on the row, an order's `lines$valid` from one of its lines, and `$form.items$valid` when it is read. Read: another cell, an order's `quantity$valid` from its line, `$form.name$valid` from a rule on the row |
+| M7 | `array.value` and `getRawValue()` after a write, a silent write, a write to a disabled cell and to a cell of a disabled row, a silent push, and a touch; row 0 disabled | `array.value` is a new object after each but the touch; a write with `onlySelf` leaves it as it was too. The raw value holds every row. Over it, `items[$index]` is each rule's own row |
+| M8 | `/reactive`'s rows through a push, an insert, a removal, a move, a silent push, a push in an effect, another array by `setControl`, `removeControl` and `addControl`, and rows in rows | Each followed; `rows()` holds a kept row's binding as the same object, and a row that is taken out and put in again as a new one. After `destroy()`, or the end of the injector: no subscription left |
+| M9 | One script of eleven changes, at both entry points, a rule in each row and one on the form that print values, `$index` and the five states | Eight equal. The other three, and a cell marked while disabled, are finding 8's |
+| M10 | What `/reactive` refuses, at bind and later | As [§ 3.5](#35-what-reactive-refuses) says, a later one reported once |
+| M11 | 200 rows, 600 rules: rules that run again after one cell is written, after a write to a field no rule reads, and after an insert at the front | `/signals` 1 or 2, 0 and 203: the rules that name the cell, none, and those that read `$index` with the new row's. `/reactive` the same and one more, a form's rule over the array. A rule on a cell's state does not run for a write to the cell. `/reactive`, no state being named, holds one subscription for each control and one for each group |
+| M12 | 0.13.0, `addControl` in an `effect` | NG0602 out of band; the control's name reads as absent after `invalidate()`, and is read after a later event of the form |
+| M13 | `eval-forms`' 958 cases over the prototype | 940 pass. The others state what this phase changes: nine that a `FormArray` is refused, five that quote the message, and one check, run by four spec files, that names an export the README does not name yet |
+
+## 2. Decisions — recorded, not reopened
+
+| # | Question | Decided | Alternatives put |
+| :--- | :--- | :--- | :--- |
+| D1 | A bare name in a row's rule | The row first, then the form, at both entry points, with no option | The same only with an option `row: item`; always the form, a row through `$row.quantity` |
+| D2 | New names | `$index`, the row's position, and `$form`, the form's names past the row's. A form's own key of that name wins | `$index` only; the two and `$row` |
+| D3 | `price$touched` in a row's rule | The row's own `price`, in this release; a `visible` or `disabled` rule stays refused a state that depends on itself; `/signals` still needs `root: p` | Refuse it for now; keep reading the form's |
+| D4 | The release | Both adapters in 0.14.0, one plan | `/signals` first, `/reactive` in 0.15.0; `/signals` only |
+| D5 | How a host gives the rows' rules at `/reactive` | In the same schema, `{ name: 'items', rows: [ … ] }`, read as `binding.fields['items'].rows()`, a signal of one binding a row; one `destroy()` | A separate `bindRowProperties` |
+| D6 | What `items` reads as a value at `/reactive` | Every row, the disabled ones too, so `items[$index]` is this row, as at `/signals` | Angular's `array.value` |
+| D7 | Rows inside rows | Yes, at both: the line, then its order, then the form; `$index` is the line's | One level at `/reactive`; one at both |
+| D8 | A `FormArray` for which the schema gives no `rows` | Accepted as a value; a nested `FormGroup` is still refused | Keep refusing it, the message naming `rows` |
+| D9 | `$form.name$touched` | The state of the form's `name`; the refusal of a state that depends on the rule covers it | Throw; leave it `undefined` |
+| D10 | `$form` in a rule that is not in a row | Works everywhere; `$index` reads as absent outside a row | Only in a row |
+| D11 | A demo step before the release | Two examples, one an adapter | One, `/signals` only; none |
+| D12 | What a row's binding holds at `/reactive` | `fields` and `group`, the row's own `FormGroup` | `fields` only; those two and an `index` signal |
+| D13 | `price$touched` where the row has `price` and the form a key of that whole name | The key, at any level, as Phase 7's D1 has it: values first, from the row outward, then states in the same order, then `$index` and `$form` | The row's state |
+| D14 | An entry of an object under `applyEach` | Not a row: its rules read the form's names, as today, and the README says so | A row, with `$index` absent or the key |
+| D15 | The defect of finding 7. This table's D15, and not the register's, whose next D entry has the same number | Opened as a register entry and fixed by step 2, shipped in 0.14.0 | A commit of its own first; a patch, 0.13.1, before step 1 |
+
+**Readings that follow**, Claude's:
+
+- **R1. What a row holds.** The names of a row are the own keys of an item that is an object and not
+  an array. An item that is a string or an array holds none, and has an `$index`: in `grid[1][0]` it
+  is 0. At `/reactive` the names of a row are the controls of its `FormGroup`.
+- **R2. "Holds" is by presence.** A name that the row holds as `undefined` or `null` is the row's. A
+  name that it lacks is asked of the next level out, with no error: a line with no `quantity` reads
+  its order's. The README says both.
+- **R3. D13 in full.** The value of the name, from the row outward to the form. Where no level holds
+  the name and it is of the form `field$state`, the state of `field` at the innermost level that
+  holds `field`. Then `$index` and `$form`. So a row's own key `$index` wins as a form's does (D2).
+- **R4. `$form`** is an object with no prototype, and read-only. A rule that turns it into a string
+  throws a `TypeError`, which `onError` handles. `$form.$index` and `$form.$form` read as absent.
+- **R5. A row's state with no `root`** (**P-1**). At `/signals` it is refused as Phase 7's R4 has
+  it: at registration for a name written in a rule, since no row is known then, though every row
+  should hold a key of that whole name; when it is read for `$form.name$touched`, a computed name
+  and a template's.
+- **R6. The refusal goes by path.** An `evalVisible` or `evalDisabled` rule is refused the state of
+  a field that is the rule's own, holds it, or is inside it. In a row that is told when the rule
+  first runs, whichever branch it takes, as Phase 7's R6 has it for a group; for a name read through
+  `$form` or `this`, when it is read. The message's words, which name the form and not a row, are
+  widened to fit.
+- **R7. `items` at `/reactive`** follows Angular's own `value` of the array: a silent write is
+  recovered by `invalidate()`, as a control's is, and one with `onlySelf`, which Angular keeps from
+  the array, is not seen through it.
+- **R8. What `rows` takes** (**P-1**). A name with no control has no rows until a `FormArray` of
+  that name comes. A control that is not a `FormArray`, and a row that is not a `FormGroup`, are
+  refused. A row's own controls are held to the form's rule: a `FormControl` or a `FormArray`, and
+  no name off `Object.prototype`.
+- **R9. A row's rules are checked at bind, whether or not there is a row** (**P-1**): a rule that
+  does not parse, one that `guardIdentifiers` refuses, a template that does not compile, a name
+  given twice in one `rows`, and a `rows` that is not an array. Otherwise a bad rule would wait for
+  the first push.
+- **R10. A row's binding is its control's.** It is kept while the control stays in the array,
+  wherever it moves in one change. A row taken out ends: its properties read as destroyed ones do,
+  and the same `FormGroup` put back gets a new binding. After `destroy()`, `rows()` is empty.
+- **R11. No hatch for a silent change of the rows** (**P-1**). A `push` with `{ emitEvent: false }`
+  is seen at the form's next event, as a silent `addControl` is today. `rows` is a plain `Signal`.
+- **R12. An array's state at `/reactive`** is
+  [Phase 7's formula](phase-7-plan.md#33-the-states-at-reactive) over the `FormArray`'s own flags,
+  so `items$valid` agrees with `form.valid`. Finding 8's differences go into the README's table.
+- **R13. `createControlSource`** holds an array too, by D6, where in 0.13.0 it holds `array.value`
+  for one that is there when it is called, and refuses one that is added later. The CHANGELOG says
+  so.
+- **R14. The helpers are written at each entry point**, as
+  [Phase 7's R8](phase-7-plan.md#2-decisions--recorded-not-reopened) has it. The root exports
+  nothing new.
+
+## 3. Design of 0.14.0
+
+File names are proposals until the step that writes them.
+
+### 3.1 What an expression reads
+
+In a rule on a row, or on anything inside one, at both entry points:
+
+| Name | What it reads |
+| :--- | :--- |
+| `quantity` | The row's, if it holds one; else that of the row around it; else the form's |
+| `quantity$touched`, and the four other states | The state of the field that `quantity` finds, unless a level holds a key of the whole name |
+| `$index` | The position of the innermost row, from 0 |
+| `$form.quantity`, `$form.quantity$touched` | The form's own, whatever a row holds |
+| `items`, `items[0].quantity`, `items.length` | The array, with its disabled rows |
+
+In a rule that is in no row, `$form` reads the same, and `$index` reads as absent.
+
+### 3.2 Where each part lives
+
+- `/signals`: `row-scope.ts`, the rows a place is in, by name, by path and by position;
+  `model-source.ts`, the lookup in R3's order, and `$form`; `rules.ts`, one context for each
+  registration and one more for each field in a row that the rule runs for; `state-reader.ts`, a
+  row's state and R6's check.
+- `/reactive`: `control-mirror.ts`, an array as a value, the hook that a change of the control set
+  calls, and D15's fix; `control-refusals.ts`, the messages; `field-names.ts`, the lookups over a
+  list of mirrors, and `$form`; `field-schema.ts`, `rows` in the schema, its checks, and the types;
+  `row-binding.ts`, a row's binding and the rows of one name.
+- The root: nothing.
+
+### 3.3 Names in a row, at `/signals`
+
+- A rule's place is the `pathKeys` signal of the context Angular hands it. The rows are the items
+  met on a walk of the model along it.
+- For each place, name and casing rule there is one `computed` for the value, and one for the path,
+  which does not change with the value. So a rule on `quantity` runs again only when that cell
+  changes, and one on `quantity$touched` not for a write to the cell (M11).
+- **One context is made at registration, and one more for each field in a row that the rule runs
+  for.** The first is what lets registration refuse, as today, a wrong `caseInsensitive`. The others
+  are what make a function that a rule hands out answer for its own row after another row's rule has
+  run. They are held by the field's own signal, so they go with the row.
+
+### 3.4 States in a row
+
+- `/signals`: the path that the name finds is followed down from the form's root, which D9 of Phase
+  7 has checked. The refusal of R6 compares that path with the rule's place: one is the start of the
+  other.
+- `/reactive`: each row's mirror reads the states of its own controls, as the form's does, with one
+  subscription for a control whose state is read.
+
+### 3.5 What `/reactive` refuses
+
+| Refusal | At bind | In a later change |
+| :--- | :--- | :--- |
+| A nested `FormGroup`, in the form or in a bound row | Throws | Reported once, out of band; the name is not mirrored |
+| A name off `Object.prototype`, in either | Throws | The same |
+| `rows` for a control that is not a `FormArray` | Throws | Reported once; `rows()` is empty |
+| A row that is not a `FormGroup` | Throws | Reported once; the other rows are bound, and their `$index` counts it |
+| R9's | Throws | Not checked again: the schema does not change |
+
+"Out of band" is what the README says of a control added later today. Inside an array whose rows are
+not bound, anything is a value: a nested group there is not refused.
+
+### 3.6 Rows at `/reactive`
+
+- `FieldSchema` gains `rows?: readonly FieldSchema[]`, and `FieldProperties` gains
+  `rows?: Signal<readonly RowBinding[]>`. `RowBinding` is `{ fields, group }` (D12), exported from
+  the entry point.
+- Rows are made and ended when the control set changes, and never when `rows()` is read: a mirror
+  cannot be opened inside a `computed`. The work runs `untracked`, so a push from an effect is
+  followed (D15).
+- Each row has a child injector, which ends its mirror, and its bindings are ended before it. A bind
+  that throws part-way releases every row made so far.
+
+### 3.7 Out of scope, and where it goes
+
+| Not in 0.14.0 | Goes to |
+| :--- | :--- |
+| A nested `FormGroup` at `/reactive` | [E2](../backlog.md#e2) does not ask for it. Still refused (D8) |
+| A field of the row around a row, once the inner row holds the same name, and that outer row's position | Here, and in the README. `$form` reaches the form alone, and `$index` is the inner row's, so nothing names either. A later minor can add a name |
+| Rules on the items of a `FormArray` of bare controls | Here. The array is a value; `rows` refuses it (R8) |
+| An entry of an object as a row (D14) | Here |
+| A hatch for a silent push (R11) | Here |
+| Loops between the rules of two rows | The README's sentence on two rules, as Phase 7 left it |
+| `compatForm` | Not measured, and no sentence claims it |
+
+## 4. Work breakdown
+
+One step per session and per commit ([SR2](../standing-rules.md#sr2),
+[SR34](../standing-rules.md#sr34)); the gate after each ([SR8](../standing-rules.md#sr8)); the
+`code-reviewer` before each commit that changes a file under `modules/`
+([SR33](../standing-rules.md#sr33)), but for the files under `apps/demo` in step 7
+([SR49](../standing-rules.md#sr49)). Behaviour is written test-first
+([SR13](../standing-rules.md#sr13)), and every new check gets a probe, applied alone
+([SR15](../standing-rules.md#sr15), [SR16](../standing-rules.md#sr16)). `eval-forms`' count moves in
+steps 2 to 6, and `demo`'s in step 7; no other project's count moves
+([SR10](../standing-rules.md#sr10)). No step times anything.
+
+The `step` skill reads a plan's state from this table and from the last step with a recorded
+**Outcome**, a bullet that ends each step's section and is written in the step's own commit. Every
+step's list holds this plan and the lines that say which step is next, in the skill, `CLAUDE.md`,
+`ROADMAP.md`, `docs/README.md`, `docs/backlog-in-flight.md` and `docs/release-history.md`. A step
+that adds a line under the CHANGELOG's `[Unreleased]` names it in its Outcome
+([SR11](../standing-rules.md#sr11)). Each shipped sentence is checked by a script in the words of
+its own document, and gets one attempt to break it, before the review: the working agreement that
+[Phase 7's § 10.5](phase-7-plan.md#105-rules-weighed) kept.
+
+| Step | Subject | Files | Ships in |
+| :--- | :--- | :--- | :--- |
+| 1 | The plan active | This plan and the state lines | No package |
+| 2 | `/reactive`: an array as a value, `$form`, and D15's defect | Under `reactive/src/lib/`: `control-mirror.ts`, `control-refusals.ts`, `control-source.ts`, `field-names.ts`, `field-schema.ts` and their specs; `CHANGELOG.md`; the README's and `docs/forms/worked-example.md`'s sentences that it makes false; `docs/backlog.md`, `docs/backlog-retired.md` and `docs/backlog-history.md` for the defect | `eval-forms` 0.14.0 |
+| 3 | `/reactive`: rows | Under `reactive/src/lib/`: `field-schema.ts`, `row-binding.ts`, `control-mirror.ts`, `field-names.ts` and their specs; `CHANGELOG.md`; the README's sentences that it makes false, and its line for `RowBinding` | `eval-forms` 0.14.0 |
+| 4 | `/signals`: names in a row | Under `signals/src/lib/`: `row-scope.ts`, `model-source.ts`, `rules.ts` and their specs; `CHANGELOG.md`; the README's and `docs/forms/worked-example-signals.md`'s sentences that it makes false | `eval-forms` 0.14.0 |
+| 5 | `/signals`: states in a row, and their refusal | Under `signals/src/lib/`: `state-reader.ts`, `row-scope.ts`, `model-source.ts`, `rules.ts` and their specs; `CHANGELOG.md`; the README's sentences that it makes false; the three register files, E2 retired | `eval-forms` 0.14.0 |
+| 6 | The README | `modules/eval-forms/README.md`, both entry points' `readme-examples.spec.ts`, `CHANGELOG.md`, `SECURITY.md` if a limit is copied there, the root `README.md`'s row if it names what an expression reads | `eval-forms` 0.14.0 |
+| 7 | The demo's two examples | Under `apps/demo/src/app/`: an example and its spec in `features/forms-reactive/` and in `features/forms-signals/`, and `registry.ts` | No package: the demo ships in none |
+| 8 | The release commit | 33a49ae's list, adapted: `package.json`, `CHANGELOG.md`, the README's publication sentences, and the state lines | The release, `eval-forms` 0.14.0 |
+| 9 | The post-publish record | 7d0188d's list, adapted | No package |
+| 10 | The retrospect | § 9 and § 10 of this plan, `docs/standing-rules.md` if a rule is promoted, `docs/backlog.md` for what the maintainer chooses at this boundary, the state lines | No package |
+
+### Step 1 — The plan active
+
+The state lines name this plan and step 2 as next, and the skill is retargeted, with the gate's
+counts it starts from: [§ 1.1](#11-what-exists-today)'s, where it now names 67450f1's.
+
+**Exit criteria**: the state lines agree with each other; doc-links green; the gate green, no count
+moved.
+
+### Step 2 — `/reactive`: an array as a value, `$form`, and D15's defect
+
+A `FormArray` is mirrored as a control is, by D6 and R7, in the form and in `createControlSource`
+(R13). `$form` reads values and states (D9, D10). `$index` reads as absent, no rows being there yet.
+The mirror's work on a changed control set runs `untracked`, and the register entry for the defect
+is opened and fixed here.
+
+**Exit criteria**
+- M7's rows through `bindFieldProperties`: `items.length` and `items[1]` with row 0 disabled; a
+  write, a silent write and `invalidate()`; a write to a disabled cell; `onlySelf`.
+- A form's rule over the array runs once for a cell written, and not for a touch or for another
+  control's write, by a count of walks; two reads with no change between them give the same object.
+- The five states of an array, each in M9's rows that are equal at both entry points, and finding
+  8's three as rows that pin `/reactive`'s answer.
+- M4's rows for `$form`; a control named `$form` or `$index` wins, while its value is `undefined`
+  too.
+- `addControl` in an effect: the control is read after `invalidate()` and nothing is reported, for a
+  `FormControl` and for a `FormArray`; an effect that adds a control does not run again when that
+  control changes.
+- A nested `FormGroup` refused at bind, added and swapped in, by the new message; a `FormArray`
+  accepted in the same three.
+- `createControlSource`'s record over an array, there at the call and added later.
+- The gate green.
+
+**The wrong implementation**: `array.value`, which the disabled row turns red; the raw value read at
+each call, which the count row or the same-object row turns red; the raw value kept by the tick
+alone, which the silent write turns red; `untracked` left out, which the effect's rows turn red.
+
+### Step 3 — `/reactive`: rows
+
+By [§ 3.5](#35-what-reactive-refuses) and [§ 3.6](#36-rows-at-reactive), with the names and the
+states of [§ 3.1](#31-what-an-expression-reads) and rows in rows (D7).
+
+**Exit criteria**
+- § 3.1's names in a row's `visible`, `text`, `template`, `class` and `style`; R2's three rows; R3's
+  order, each pair of neighbours in it; a colon-joined name in a row under
+  `provideColonIdentifiers()`.
+- M8's rows: each change, with the values, `$index`, and which bindings are the same object;
+  `row.group` is the array's control at that place.
+- Rows in rows: three levels' names, a push into an inner array, the removal of an outer row.
+- § 3.5's table, each cell; each later one reported once, and again once it has left and come back.
+- R9's five, over an array with no row, each thrown at bind.
+- No subscription left after `destroy()`, after a row is removed, after the caller's injector ends,
+  and after a bind that throws with rows made; `destroy()` twice.
+- A cell written runs the rules that name it, and an insert at the front those that read `$index`,
+  by counts.
+- A binding made in a `computed` throws as today.
+- The gate green.
+
+**The wrong implementation**: lookups that stop at `undefined`, which R2's row turns red; states
+asked before the outer values, which R3's row turns red; bindings kept by position, which the
+insert's same-object row turns red; rows made when `rows()` is read, which a read inside a
+`computed` turns red; a row's rules checked when a row is made, which R9's rows turn red.
+
+### Step 4 — `/signals`: names in a row
+
+By [§ 3.3](#33-names-in-a-row-at-signals), without the states, which step 5 adds. Between the two a
+row's rule reads the row's values and the form's states, so they ship together and nothing is
+published between them.
+
+**Exit criteria**
+- The same lists as step 3's for names, R2 and R3's values, and rows in rows, so that a difference
+  between the entry points shows.
+- M2's shapes: an object in a row, an array of strings, a matrix over a form with a field `length`,
+  a model that is an array, `applyWhen`, one schema for two arrays, `applyEach` over an object
+  (D14).
+- `$form` in each registrar that takes an expression, on the whole form too; M4's rows; under
+  `caseInsensitive`, `$FORM` and `$INDEX`.
+- A name that a row gains, loses or holds as `undefined`, followed each time.
+- Functions that a rule hands out in two rows, called after both have run, each answer for their own
+  row.
+- A wrong `caseInsensitive` is still refused at registration; the invocation-count and the
+  model-source-count specs green and unchanged.
+- M11's counts, by walks.
+- D1's changed answer as a row of its own.
+- The gate green.
+
+**The wrong implementation**: one context for all rows, which the functions' row turns red; the
+context made at the first run, which the registration's rows turn red; the row found by
+`fieldTreeOf`, which the `undefined` row turns red; one `computed` for the whole row, which the
+counts turn red.
+
+### Step 5 — `/signals`: states in a row, and their refusal
+
+By [§ 3.4](#34-states-in-a-row), R5 and R6.
+
+**Exit criteria**
+- § 3.1's states in a row, from each registrar that can read them; followed after a swap, an insert
+  and a removal.
+- Step 2's and step 3's list of states, the same script at both entry points: what is equal in M9
+  equal, and finding 8's rows apart.
+- M6's refusals and M6's reads, for `evalVisible` and `evalDisabled`, each of the five states, under
+  the three policies; a refused name in a branch not taken; the message read for each place a rule
+  can stand, on a cell, on a row, on a group in a row and on the whole form.
+- For each read that is let through, `form().valid()` answers.
+- R5's rows; `$form.name$touched` with a wrong `root`; a model key of the whole name with no `root`,
+  accepted as in 0.13.0.
+- Finding 2's rule refused.
+- A rule on a cell's state does not run again for a write to the cell, and runs once for a touch.
+- [E2](../backlog.md#e2) retired, and every link to it re-pointed.
+- The gate green.
+
+**The wrong implementation**: the check by the top-level field, as today, which another cell's row
+turns red; the check that asks only whether the named field holds the rule's, which the rule on the
+row turns red; the path taken from the `computed` that holds the value, which the count row turns
+red.
+
+### Step 6 — The README
+
+A section on rows shared by both entry points: what a name reads (R2, R3), `$index`, `$form`, a
+row's state, and the two things nothing names ([§ 3.7](#37-out-of-scope-and-where-it-goes)). One at
+`/reactive`: `rows`, `RowBinding`, `row.group` in a template, what is refused, a silent push. One at
+`/signals`: `applyEach`, `root`, D14, the refusal. The table of differences gains finding 8's. "An
+empty control reads as absent" says today that an empty field lets the form's value show through,
+which is false of a row (R2). Steps 2 to 5 keep true what they make false
+([SR31](../standing-rules.md#sr31)).
+
+Each sentence gets a claim → witness row here ([SR21](../standing-rules.md#sr21),
+[SR45](../standing-rules.md#sr45)), and is run by a script before the review.
+
+**Exit criteria**: each new sentence has its row; the README gates green; the gate green.
+
+### Step 7 — The demo's two examples
+
+Order lines at each entry point: a line's total, a rule that uses `$index`, and buttons that add and
+remove a line (D11). Each example has its README section as its link. It stops for the maintainer's
+reading ([SR49](../standing-rules.md#sr49)), and its final gate builds the demo from a deleted
+`.angular` ([SR50](../standing-rules.md#sr50)).
+
+**Exit criteria**: each example's case green; the registry's cases green; the maintainer's reading;
+the gate green.
+
+### Step 8 — The release commit
+
+By [CONTRIBUTING's Releasing](../../CONTRIBUTING.md#releasing). The version is 0.14.0 if no other
+`eval-forms` release comes first. The CHANGELOG's heading says what a consumer of 0.13.0 can meet:
+at `/signals`, a row's rule that reads a form's name which the row holds too answers otherwise (D1),
+one that names the state of such a name can be refused (finding 2), and `$form` and `$index` answer
+where they read as absent; at `/reactive`, a `FormArray` is accepted where it was refused, and
+`createControlSource` holds a disabled row (R13).
+
+**Exit criteria**: the published `.d.ts` files against 0.13.0's differ by
+[§ 5](#5-public-api-surface-added) and by comments only; every line under the heading read again
+under [SR45](../standing-rules.md#sr45); the gate green.
+
+### Step 9 — The post-publish record
+
+After the maintainer publishes and the tag `eval-forms@0.14.0` is pushed.
+
+**Exit criteria**: release-tags green with the new row; the tarball compared with the gate's build;
+the gate green.
+
+### Step 10 — The retrospect
+
+[§ 9](#9-contract-after-this-lands) and [§ 10](#10-retrospect): the uses of P-1, what the text
+script found, the next batch ([SR48](../standing-rules.md#sr48)) and the next phase.
+
+## 5. Public API surface added
+
+| Entry point | Added |
+| :--- | :--- |
+| `@zvenigora/ng-eval-forms` | Nothing |
+| `@zvenigora/ng-eval-forms/reactive` | `FieldSchema.rows?: readonly FieldSchema[]`, `FieldProperties.rows?: Signal<readonly RowBinding[]>` and `RowBinding`, `{ fields, group }`; names an expression can read |
+| `@zvenigora/ng-eval-forms/signals` | No declaration; names an expression can read |
+
+The peer ranges do not change. `/signals` requires Angular 22, as today.
+
+## 6. Verification gates
+
+The gate of [SR8](../standing-rules.md#sr8), unfiltered, after every step.
+
+## 7. Risks
+
+| Risk | What goes red |
+| :--- | :--- |
+| A row's rule reads the form's value and nobody notices, since a name the row lacks falls through | Nothing: that is D1 with R2. The README says it, and steps 3 and 4 pin it |
+| The same rule means two things at the two entry points | Steps 3, 4 and 5's rows, one list for both |
+| A rule in a row answers for another row | Step 4's functions and step 3's insert rows |
+| A cycle that no check meets, so that `form().valid()` throws far from the rule | Step 5's row for each read that is let through. Two rules in a loop: nothing, and the README says so |
+| A row that is gone is kept alive, or its subscriptions are | Step 3's subscription rows. At `/signals` a prediction: the contexts are held weakly, by the field's own signal |
+| Every rule runs for every write in a long array | Steps 3 and 4's counts |
+| A later Angular changes `pathKeys`, or what a `FormArray` emits | The rows on the workspace's Angular; another version is a gap, recorded |
+| A shipped sentence wider than its witnesses | Each step's script and review ([SR45](../standing-rules.md#sr45)) |
+
+## 8. Questions
+
+None open. D1 to D15 are decided ([§ 2](#2-decisions--recorded-not-reopened)).
+
+## 9. Contract after this lands
+
+Written by step 10.
+
+## 10. Retrospect
+
+Written by step 10.
