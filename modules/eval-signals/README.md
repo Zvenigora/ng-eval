@@ -574,7 +574,9 @@ Four things that decide whether this library fits, rather than surprises you lat
   reaches both halves and is all you need. If you build the context yourself with
   `createSignalContext` and drive it through `EvalService`, you must pass it **twice**: to the
   adapter, which corrects identifier keys, and to the evaluation, which is what corrects
-  property names (`user.NAME`).
+  property names (`user.NAME`). It is a boolean: any other value but `undefined`, the string
+  `'false'` among them, throws a `TypeError` from `createSignalContext`, `createEvalSignal` and
+  `createEvalSignalAsync`, whatever `onError` is.
 - **Construct the context once and reuse it.** `createEvalSignal` does this for you; it
   matters if you build contexts yourself. Tracking still works on a context rebuilt inside the
   computation — that part is Angular's — but you pay the allocation and the dev-mode nested

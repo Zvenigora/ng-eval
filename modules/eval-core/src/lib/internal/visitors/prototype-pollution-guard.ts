@@ -310,7 +310,7 @@ export const refuseContextRead = (): never => {
  * `prototype-pollution-guard.spec.ts` reads them off an instance, and goes red
  * for one this set lacks.
  */
-const REGISTRY_FIELDS: ReadonlySet<PropertyKey> = new Set(['_registry', 'type', 'options']);
+const REGISTRY_FIELDS: ReadonlySet<PropertyKey> = new Set(['_registry', 'type', '_options']);
 
 /**
  * Whether `key` names a member of `Registry` itself - one its class defines or

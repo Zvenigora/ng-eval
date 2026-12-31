@@ -12,6 +12,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Documentation: the README links the [guide](../../guide/README.md), and no longer links the
   backlog.** No limit it states changes. The guide starts from a task and states no contract: the
   README stays the reference. No code changes.
+- **Documentation: a `Registry`'s mode is fixed when it is built**
+  ([A73](../../docs/backlog-retired.md#a73)). The README said that a `Registry` whose `options` are
+  changed afterwards is taken for the mode they give, which `eval-core` no longer allows. The
+  render's check is 0.1.0's.
 
 ---
 

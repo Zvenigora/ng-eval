@@ -1,5 +1,6 @@
 import { Registry } from '../common';
 import { EvalOptions } from '../eval';
+import { assertCaseOption } from './case-option';
 
 export type BaseContext = Record<string | number | symbol, unknown>;
 
@@ -10,8 +11,10 @@ export type Context = Registry<unknown, unknown> | BaseContext;
  * @param context - The context object to convert.
  * @param options - Optional evaluation options.
  * @returns The converted Context instance.
+ * @throws TypeError when `options.caseInsensitive` is given and is not a boolean.
  */
 export const fromContext = (context?: Context, options?: EvalOptions): Context => {
+  assertCaseOption(options);
   const caseInsensitive = options?.caseInsensitive;
   if (!context) {
     return {} as Record<string | number | symbol, unknown>;

@@ -4997,6 +4997,94 @@ or an object of another realm, and names what it reads from the other refused sh
 case-sensitively as `eval-rules` runs it, so that refusing each costs those reads. Finding 26
 gains a note pointing here. No README, CHANGELOG or `.d.ts` changes for it.
 
+<a id="a73"></a>
+## A73 — `caseInsensitive` is read in places that can disagree
+
+**Package** core, signals, forms, template · **Kind** decision · **Status** **Retired — fixed
+2026-12-31** by ma73a2, the backlog batch chosen at the [Phase 7 plan](forms/phase-7-plan.md)'s
+boundary ([SR48](standing-rules.md#sr48)), for `eval-core` 0.17.0 and the four packages that release
+with it. Opened 2026-12-04 by its own docs commit, from the [Phase 17 plan](eval-template/plan.md)'s
+step 5 (17-5b's I-1); below the fix bar: the READMEs document `caseInsensitive: true`, and each
+sentence they give holds for it
+
+As opened: `eval-core` and `eval-signals` read `caseInsensitive` in these places:
+
+- A `Registry` fixes its mode when it is built, case-insensitive only when
+  `options.caseInsensitive` is the boolean `true`, and keeps the caller's options object as its
+  public `options`, which can be reassigned, or mutated by the caller, afterwards.
+  `eval-core`'s store test, `isCaseInsensitiveStore` (`context.ts`), reads
+  `options.caseInsensitive === true` at each call, and a write's spelling follows it.
+- The evaluation options are read truthy: by the identifier and member visitors, and by
+  `fromContext`, which copies a plain record into a `Registry` built from those options.
+- An `EvalContext`'s own `options` reach only its lookups (`eval-context.ts`), whatever its
+  store's mode.
+- `createSignalContext` reads `!!options.caseInsensitive` once, and its lookup matches by it
+  (`signal-context.ts`); the context keeps the value as given in its `options`.
+
+So the readings can disagree. A case-insensitive `Registry` whose `options` is reassigned `{}`,
+or whose caller's options object is set to `caseInsensitive: false`, still reads `COUNT` as
+`count`'s value; through an `EvalContext` under case-insensitive evaluation, `COUNT = 5` then
+stores the key spelled `COUNT`, where the same write to an unchanged registry keeps `count`.
+`EvalOptions` is a `Record<string, unknown>`, so a typed caller can pass `caseInsensitive: 1`:
+then a member read matches case-insensitively and a bare name does not, since `fromContext`'s
+copy is a `Registry`, built case-sensitive.
+`new EvalContext(<a case-insensitive Registry>, {})` reads `COUNT` by its store and hands its
+lookups `{}`. `eval-signals` takes `1` as case-insensitive, where a `Registry` built with it is
+case-sensitive. From Phase 17's step 5, `eval-template`'s render reads a `Registry`'s option as
+`=== true`, and refuses an `EvalContext` whose own `caseInsensitive` is set and is not a boolean
+(17-5b).
+
+**Verified** 2026-12-04 by the reviewing chat, on `@zvenigora/ng-eval-core` 0.16.2 and
+`@zvenigora/ng-eval-signals` 0.9.0 installed from npm (`ma72`'s `a7273.log`, from `a7273.mjs`):
+a `Registry` of `count` `1` built with `{ caseInsensitive: true }` reads `COUNT` as `1`, and as
+`1` after `options = {}` and after the caller's object is set to `false`; under
+`{ caseInsensitive: true }` evaluation, `COUNT = 5` leaves its keys `["count"]`, and
+`["COUNT"]` after `options = {}`. Under `{ caseInsensitive: 1 }`, `o.COUNT` over
+`{ o: { count: 1 } }` reads `1`, and `COUNT` over `{ count: 1 }` reads `undefined`, as does
+`COUNT` over a `Registry` built with `{ caseInsensitive: 1 }`. `new EvalContext(…, {})` over the
+case-insensitive `Registry` reads `COUNT` as `1`, and a lookup it holds receives `{}`.
+`createSignalContext({ count: signal(1) }, { caseInsensitive: 1 })` reads `COUNT` as `1`, its
+`options` `{"caseInsensitive":1}`. Pinned by no row.
+
+**The decision** the entry asked for: which test is the contract, `=== true` everywhere, or a
+non-boolean refused where the option is taken, as `eval-template` does for an `EvalContext`'s own;
+and whether a `Registry`'s mode follows its `options` or its `options` are fixed with it at build.
+
+**Measured again before it, 2026-12-31**, on the released `eval-core` 0.16.6, `eval-signals` 0.10.0,
+`eval-forms` 0.12.0 and `eval-template` 0.1.0. `null`, `0` and `''` read as off in every place but
+`eval-template`, which refuses them. `1`, `'true'`, `'false'` and `{}` turned the option on by half:
+in `eval-core` for a member and a literal, and not for a bare name over a plain object; in
+`eval-signals` and at `eval-forms`' `/signals` for a source's names too, and in none of the three
+for a name the expression binds, as `ITEM` in `let item = 7; ITEM`. On a case-insensitive `Registry`
+of `count` whose `options` had changed, `COUNT = 5`, `this.COUNT = 5` and `COUNT++` under
+`caseInsensitive` left the key spelled `COUNT`, and `UNDEFINED = 1` was accepted and `undefined`
+then read `1`.
+
+**The fix**, both halves chosen by the maintainer on 2026-12-31, as recommended, via the question
+card, whose wording was Claude's:
+
+- A value that is neither `undefined` nor a boolean throws a `TypeError` where the option is given:
+  in `eval-core`, by the constructors of `Registry`, `EvalContext`, `EvalScope` and `EvalState`, by
+  the function `fromContext` and by the static methods of that name; in `eval-signals`, by its two
+  factories too, since over a caller's own `EvalContext` nothing is built until a recompute, where
+  `onError` would take it. `eval-forms`' rules meet `eval-core`'s when they register. A value
+  written into the caller's options object later is not looked at until the object is given again: a
+  signal meets it at its next recompute, through `onError`, and a walk at the next scope it opens, a
+  block's or an arrow function's.
+- A `Registry`'s `options` are a frozen copy of those given, with `caseInsensitive` a boolean,
+  behind a getter with no setter. `isCaseInsensitiveStore`, and `eval-template`'s copy of it, are
+  unchanged and right. The field that holds the copy is named among the members of a `Registry` that
+  an expression may not write, [A60](#a60)'s list.
+
+The alternatives put: only `true` turns it on, or any truthy value does; and to keep the mode apart
+from an `options` that stays changeable, or to document it.
+
+Rows: `case-option.spec.ts` in `eval-core` and in `eval-signals`, and `rules.case-option.spec.ts` in
+`eval-forms`. In `eval-template` the four rows that pinned the disagreement are two that pin its
+absence, and those of an `EvalContext`'s own value write it after the context is built; in
+`eval-forms`, the template rule's rows for a value that is not a boolean expect the other registrars
+to refuse it.
+
 <a id="a74"></a>
 ## A74 — `eval-template`'s README did not say where a write through `this` goes
 

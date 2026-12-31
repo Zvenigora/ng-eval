@@ -133,15 +133,21 @@ describe('createExpressionRules - evalTemplate (Phase 18 step 6)', () => {
       const model = signal<Model>({ city: 'Boston', country: 'US' });
       const rules = createExpressionRules(model, { eval: { caseInsensitive: value } });
 
-      // Not when the factory is created, nor at another registrar.
-      expect(() =>
+      // Not when the factory is created. Another registrar takes a boolean, and
+      // refuses anything else with a message that is not this one (A73).
+      const text = () =>
         buildForm(
           model,
           schema<Model>((p) => {
             rules.evalText(p.city, 'country');
           })
-        )
-      ).not.toThrow();
+        );
+
+      if (typeof value === 'boolean') {
+        expect(text).not.toThrow();
+      } else {
+        expect(text).toThrow(/^The option caseInsensitive must be a boolean, not (null|number)\.$/);
+      }
 
       expect(() =>
         buildForm(

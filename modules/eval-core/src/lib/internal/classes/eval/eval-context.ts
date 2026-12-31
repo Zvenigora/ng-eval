@@ -1,4 +1,5 @@
 import { Context, Registry, Stack, fromContext } from '../common';
+import { assertCaseOption } from '../common/case-option';
 import { getContextValue, isCaseInsensitiveStore, setContextValue } from '../common/context';
 import { EvalLookup } from './eval-lookup';
 import { EvalMemberWrite } from './eval-member-write';
@@ -228,11 +229,13 @@ export class EvalContext {
    * Creates a new instance of EvalContext.
    * @param original - The original registry or an object to create a registry from.
    * @param options - The evaluation options.
+   * @throws TypeError when `options.caseInsensitive` is given and is not a boolean.
    */
   constructor(
     original: Context,
     options: EvalOptions
   ) {
+    assertCaseOption(options);
     this._original = original;
     this._priorScopes = [];
     this._scopes = new Stack<Context>();
@@ -245,11 +248,13 @@ export class EvalContext {
    * @param context - The context to convert.
    * @param options - The evaluation options.
    * @returns The converted EvalContext instance.
+   * @throws TypeError when `options.caseInsensitive` is given and is not a boolean.
    */
   public static fromContext(context?: EvalContext | Context | undefined,
     options?: EvalOptions): EvalContext {
 
     if (context instanceof EvalContext) {
+      assertCaseOption(options);
       return context;
     }
 

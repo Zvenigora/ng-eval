@@ -118,7 +118,7 @@ becomes real when it gets a plan document, per `CLAUDE.md`.
 ### Phase 21 — arrays in `eval-forms`
 
 Reserved on 2026-12-30: the maintainer chose it at Phase 7's boundary, with a backlog batch before
-it, [BL-A73](docs/backlog.md#a73). Its brief is [BL-E2](docs/backlog.md#e2), `applyEach` at
+it, [BL-A73](docs/backlog-retired.md#a73). Its brief is [BL-E2](docs/backlog.md#e2), `applyEach` at
 `/signals` and `FormArray` at `/reactive`, and what it starts from is
 [Phase 7's § 9](docs/forms/phase-7-plan.md#9-contract-after-this-lands). It has no design session
 and no plan yet.

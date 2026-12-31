@@ -6,6 +6,7 @@ import type { AnyNodeTypes } from '../../interfaces';
 import type { EvalHookBookkeeping, EvalHookError, EvalNodeTiming } from './eval-hooks';
 import { createTimingHook } from './hooks/timing-hook';
 import { Context } from '../common';
+import { assertCaseOption } from '../common/case-option';
 // Direct, not through the visitors barrel: the module it reaches for imports
 // nothing from here at runtime (its context types are `import type`), so this
 // stays a one-way edge - `eval-scope.ts` reaches into the same folder.
@@ -49,7 +50,7 @@ const DEFAULT_MAX_ITERATIONS = 100000;
  *
  * Same cast as the two readers above, same reason. A non-numeric or negative
  * value falls back rather than throwing: options are a permissive record that
- * nothing validates, and the budget exists to bound a runaway loop, so a
+ * nothing validates but for `caseInsensitive`, and the budget exists to bound a runaway loop, so a
  * malformed one must not become a *smaller* bound than the default by accident.
  * `0` is honoured - a caller forbidding loops entirely is a coherent thing to
  * ask for - and `Infinity` opts out, which is why the test is not
@@ -77,7 +78,8 @@ const DEFAULT_MAX_TRACE_ITEMS = 10000;
  * The trace bound the options ask for, or the default.
  *
  * Same cast and same permissive fallback as {@link readMaxIterations}, for the
- * same reason: options are a record nothing validates, and a malformed value
+ * same reason: options are a record nothing validates but for
+ * `caseInsensitive`, and a malformed value
  * must not become a *smaller* bound than the default by accident. `0` is
  * honoured - a caller who wants no trace at all is asking for something
  * coherent - and `Infinity` opts out, which is why the test is not
@@ -443,12 +445,14 @@ export class EvalState {
    * @param result The evaluation result.
    * @param options The evaluation options.
    * @param isAsync Indicates whether the evaluation is asynchronous.
+   * @throws TypeError when `options.caseInsensitive` is given and is not a boolean.
    */
   constructor(context: EvalContext | undefined,
     result: EvalResult,
     options?: EvalOptions,
     isAsync?: boolean) {
 
+    assertCaseOption(options);
     this._context = context;
     this._result = result;
     this._options = options;

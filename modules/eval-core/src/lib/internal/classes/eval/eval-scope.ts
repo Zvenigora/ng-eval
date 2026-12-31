@@ -1,5 +1,6 @@
 import { equalIgnoreCase } from "../../visitors";
 import { Context, Registry, getContextValue } from "../common";
+import { assertCaseOption } from "../common/case-option";
 
 export interface EvalScopeOptions {
   global?: boolean;
@@ -68,11 +69,13 @@ export class EvalScope {
    * Creates a new instance of EvalScope.
    * @param context - The context of the evaluation scope.
    * @param options - The options for evaluating the scope.
+   * @throws TypeError when `options.caseInsensitive` is given and is not a boolean.
    */
   constructor(
     context?: Context,
     options?: EvalScopeOptions
   ) {
+    assertCaseOption(options);
     this._context = context ?? {};
     this._options = {...defaultEvalScopeOptions,...options ?? {}};
   }

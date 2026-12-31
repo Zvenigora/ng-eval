@@ -225,46 +225,26 @@ describe('renderTemplate: the context shapes against the case modes (T4d, § 8 q
 
 describe('renderTemplate: the case check reads a store\'s mode as eval-core does (Revisions 8 and 9)', () => {
   // `isCaseInsensitiveStore` (eval-core's context.ts): a Registry whose
-  // `options.caseInsensitive` is `true`. A Registry's `options` is public and
-  // can disagree with how it resolves, which is fixed when it is built (the
-  // pack m17-5a's shapes.log); these rows record what the render does then,
-  // and the README's sentence on a Registry's mode says it.
-  const reassigned = () => {
-    const registry = Registry.fromObject({ count: 2 });
-    registry.options = { caseInsensitive: true };
-    return registry;
-  };
-  const mutated = () => {
-    const options: Record<string, unknown> = { caseInsensitive: false };
-    const registry = Registry.fromObject({ count: 2 }, options);
-    options['caseInsensitive'] = true;
-    return registry;
-  };
-  const yes = () => Registry.fromObject({ count: 2 }, { caseInsensitive: 'yes' });
-
-  it.each<[string, string, string, () => Registry<string, unknown>]>([
-    ['options reassigned to caseInsensitive: true after it was built', REGISTRY_MODE(false), '2/', reassigned],
-    ['its caller\'s options object mutated after it was built', REGISTRY_MODE(false), '2/', mutated],
-    ['caseInsensitive: \'yes\' given when it was built', '2/', REGISTRY_MODE(true), yes],
+  // `options.caseInsensitive` is `true`. A Registry's options are fixed when it
+  // is built, so they say how it resolves (A73). Until then `options` could be
+  // replaced or written to, and the render took the mode they gave.
+  it.each<[string, boolean, string, string]>([
+    ['case-sensitive', false, '2/', REGISTRY_MODE(true)],
+    ['case-insensitive', true, REGISTRY_MODE(false), '2/2'],
   ])(
-    'a case-sensitive Registry with %s: compiled cs %s, compiled ci %s',
-    (_what, cs, ci, make) => {
-      expect(make().has('COUNT')).toBe(false);
-      expect(render('{{count}}/{{COUNT}}', make())).toBe(cs);
-      expect(render('{{count}}/{{COUNT}}', make(), CI)).toBe(ci);
+    'reads a Registry built %s by that mode, once the object its options came from says the other',
+    (_what, built, cs, ci) => {
+      const make = () => {
+        const options = { caseInsensitive: built };
+        const registry = Registry.fromObject<string, unknown>({ count: 2 }, options);
+        options.caseInsensitive = !built;
+        return registry;
+      };
+      expect(make().has('COUNT')).toBe(built);
+      expect(render('{{ count }}/{{ COUNT }}', make())).toBe(cs);
+      expect(render('{{ count }}/{{ COUNT }}', make(), CI)).toBe(ci);
     }
   );
-
-  it('reads a Registry built case-insensitive whose options were then set to {} as case-sensitive: compiled cs, COUNT prints 2 (SR44)', () => {
-    const cleared = (): Registry<string, unknown> => {
-      const registry = Registry.fromObject<string, unknown>({ count: 2 }, CI);
-      registry.options = {};
-      return registry;
-    };
-    expect(cleared().has('COUNT')).toBe(true);
-    expect(render('{{ count }}/{{ COUNT }}', cleared())).toBe('2/2');
-    expect(render('{{ count }}/{{ COUNT }}', cleared(), CI)).toBe(REGISTRY_MODE(true));
-  });
 
   it('throws for an EvalContext over a plain object under caseInsensitive, whatever its own options say', () => {
     expect(render('{{ a }}', new EvalContext({}, CI), { ...OFF, ...CI })).toBe(CONTEXT_EXACT_STORE);
@@ -344,12 +324,17 @@ describe('renderTemplate: the case check reads an EvalContext\'s own options too
     ["'yes'", 'yes'],
     ['1', 1],
     ['null', null],
-  ])('throws for an EvalContext whose own caseInsensitive is %s, not a boolean, in either mode (P-1)', (_what, value) => {
-    const options = { caseInsensitive: value };
-    expect(render('{{ count }}/{{ COUNT }}', new EvalContext({ count: 2 }, options), OFF)).toBe(CONTEXT_NOT_BOOLEAN(false));
-    expect(
-      render('{{ count }}/{{ COUNT }}', new EvalContext(Registry.fromObject({ count: 2 }, CI), options), CI_OFF)
-    ).toBe(CONTEXT_NOT_BOOLEAN(true));
+  ])('throws for an EvalContext whose own caseInsensitive was set to %s, not a boolean, after it was built, in either mode (P-1)', (_what, value) => {
+    // The constructor refuses such a value, and keeps the object it was given.
+    const over = (store: Record<string, unknown> | Registry<unknown, unknown>) => {
+      const options: Record<string, unknown> = {};
+      const context = new EvalContext(store, options);
+      options['caseInsensitive'] = value;
+      return context;
+    };
+    expect(render('{{ count }}/{{ COUNT }}', over({ count: 2 }), OFF)).toBe(CONTEXT_NOT_BOOLEAN(false));
+    expect(render('{{ count }}/{{ COUNT }}', over(Registry.fromObject<unknown, unknown>({ count: 2 } as never, CI)), CI_OFF))
+      .toBe(CONTEXT_NOT_BOOLEAN(true));
   });
 
   it('does not read a prior scope or a scope pushed before the render: each decides its own case (contrast, SR44)', () => {

@@ -8,6 +8,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+- **A `caseInsensitive` that is not a boolean, nor `undefined`, throws a `TypeError`**
+  ([A73](../../docs/backlog-retired.md#a73)), from `createSignalContext`, and from
+  `createEvalSignal` and `createEvalSignalAsync` for their `eval`, whatever `onError` is. Up to
+  0.10.0 a value that is truthy and not `true` turned the option on in some places and not in
+  others: over `{ count: signal(1) }`, `eval: { caseInsensitive: 'false' }` read `COUNT` as `1`, and
+  `let item = 7; ITEM` as `undefined`. One that is falsy, `null` and `0` among them, left it off.
+
 ---
 
 ## [0.10.0] - 2026-12-29

@@ -884,7 +884,7 @@ member apart from 0.11.0's.
 | The working agreements of 2026-11-25 | **Kept as agreements** | They held: no commit had a second review | § 10.3 |
 
 At this phase boundary the maintainer chose the backlog batch ([SR48](../standing-rules.md#sr48)):
-[A73](../backlog.md#a73), alone, `caseInsensitive` read in places that can disagree. Claude had
+[A73](../backlog-retired.md#a73), alone, `caseInsensitive` read in places that can disagree. Claude had
 recommended no batch, as it knew of no live entry past the fix bar; the other alternative put was
 [A64](../backlog.md#a64). A73's fix is a decision not yet made, and comes first. The phase after the
 batch is arrays in `eval-forms`, [E2](../backlog.md#e2), where Claude had recommended an async

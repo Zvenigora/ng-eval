@@ -12,6 +12,23 @@ Versions 0.1.104–0.1.107 are on npm without entries here.
 
 ## [Unreleased]
 
+### Changed
+- **The option `caseInsensitive` is a boolean, and any other value but `undefined` is refused with a
+  `TypeError`** ([A73](../../docs/backlog-retired.md#a73)). `null`, `0` and the string `'false'` are
+  among those refused. An evaluation refuses one when its state is created; `Registry`,
+  `EvalContext`, `EvalScope` and `fromContext` refuse one in the options they are given. Up to
+  0.16.6 a value that is truthy and not `true` turned the option on in some places and not in
+  others: under `caseInsensitive: 'false'`, `o.COUNT` over `{ o: { count: 1 } }` read `1`, and
+  `COUNT` over `{ count: 1 }` read `undefined`.
+- **A `Registry`'s `options` are fixed when it is built.** They are a frozen copy of the options
+  given, with `caseInsensitive` always a boolean, behind a getter with no setter. Code typed with
+  `Registry` that assigns to `options`, and a subclass that declares a field of that name, no longer
+  compile; in strict code the assignment throws. A spread copy of a registry no longer has
+  `options`. Up to 0.16.6 `options` was the object given, and could be replaced, while the registry
+  went on matching keys in the mode it was built in. A write followed `options`: on a
+  case-insensitive registry that held `count`, with `options` set to `{}`, `COUNT = 5` under
+  `caseInsensitive` left the key spelled `COUNT`.
+
 ---
 
 ## [0.16.6] - 2026-12-29

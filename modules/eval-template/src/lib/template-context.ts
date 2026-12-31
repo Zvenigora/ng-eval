@@ -58,8 +58,8 @@ const checkShape = (context: unknown): void => {
  * `options.caseInsensitive` is `true`; a case-sensitive `Registry` and any
  * other store are read by exact key, whatever the options of the context that
  * holds them. The walk reads the same test, so the check and the walk read one
- * mode for one store. A `Registry`'s `options` is public, and can disagree
- * with how it resolves; this reads the options, as `eval-core` does.
+ * mode for one store. A `Registry`'s `options` are fixed when it is built, so
+ * they say how it resolves (`docs/backlog-retired.md` A73).
  */
 const isCaseInsensitiveStore = (store: unknown): boolean =>
   store instanceof Registry && store.options['caseInsensitive'] === true;
@@ -91,8 +91,9 @@ const checkCaseMode = (context: Registry<unknown, unknown> | EvalContext, caseIn
     const own: EvalOptions | undefined = context.options;
     const value = own?.['caseInsensitive'];
     if (value !== undefined && typeof value !== 'boolean') {
-      // P-1 (SR51): a lookup may read such a value either way, as eval-signals'
-      // signal context reads it truthy, so neither mode is accepted for it.
+      // P-1 (SR51): a lookup may read such a value either way, so neither mode is
+      // accepted for it. The constructor refuses one, but the options are the
+      // caller's own object, which can be written to afterwards.
       throw new TypeError(
         `${lead} an EvalContext whose own options.caseInsensitive is set and is not a boolean, which a lookup ` +
           'may read in either mode.'

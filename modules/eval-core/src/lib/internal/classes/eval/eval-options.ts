@@ -18,7 +18,8 @@ export type EvalOptions = Record<string, unknown> | { caseInsensitive: false};
  *
  * Documentation with types attached rather than a constraint: an
  * {@link EvalOptions} value is *not* required to conform to this, and nothing
- * validates against it. Its purpose is to give the recognised keys one
+ * validates against it but one key: a `caseInsensitive` that is not a boolean
+ * is refused where the options are given. Its purpose is to give the recognised keys one
  * discoverable declaration, and to let a caller who wants checking write
  * `const options: EvalKnownOptions = { … }` and have a typo caught.
  *
@@ -29,7 +30,9 @@ export type EvalOptions = Record<string, unknown> | { caseInsensitive: false};
  */
 export type EvalKnownOptions = {
   /**
-   * Resolve context keys and property names without regard to case.
+   * Resolve context keys and property names without regard to case. Off when
+   * left out or `undefined`. Any other value that is not a boolean throws a
+   * `TypeError` when an evaluation's state is created.
    */
   caseInsensitive?: boolean;
 

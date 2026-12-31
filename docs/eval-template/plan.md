@@ -1722,7 +1722,7 @@ case-sensitively a read of it is a failure onError handles", is called the copy 
   `srcdoc`, whose value is decoded back. § 3.2's count of tags, which 17-6b's review found
   disagreeing with `scan.ts`' `TAGS`, is corrected to nine, `#raw` among them. Step 5's M-2, two
   findings outside this package with no register entry, is closed by 86c2177, which opened
-  [A72](../backlog-retired.md#a72) and [A73](../backlog.md#a73). The README, CHANGELOG and plan text
+  [A72](../backlog-retired.md#a72) and [A73](../backlog-retired.md#a73). The README, CHANGELOG and plan text
   of the
   patch was written Claude-side as an exact patch (the pack `m17-6d`'s `17-6d-prose.patch`), applied
   through the index before any other edit, its tree ab2fa9e8 as predicted.
@@ -2361,7 +2361,7 @@ in the same commit, with each range raised ([SR42](../standing-rules.md#sr42)).
 **Left open.** The entries this phase opened and did not fix, each in the register:
 [E11](../backlog.md#e11) and [E12](../backlog.md#e12), from step 1, not scheduled;
 [A71](../backlog-retired.md#a71), from step 4's review, and [A72](../backlog-retired.md#a72) and
-[A73](../backlog.md#a73), from step 5, each outside this package, the first two in the backlog batch
+[A73](../backlog-retired.md#a73), from step 5, each outside this package, the first two in the backlog batch
 of `eval-rules`' next release (step 10's Outcome) and A73 not scheduled; and
 [A75](../backlog-retired.md#a75), `eval-core`'s, from step 6, not scheduled.
 [A74](../backlog-retired.md#a74), from step 6, was fixed for 0.1.0 by 17-6e. The reviews' Minors

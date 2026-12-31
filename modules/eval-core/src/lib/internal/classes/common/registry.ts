@@ -6,27 +6,36 @@
 import { RegistryEntries, RegistryType } from "../../interfaces";
 import { BaseRegistry } from "./base-registry";
 import { CaseInsensitiveRegistry } from "./case-insensitive-registry";
+import { assertCaseOption } from "./case-option";
 
 export class Registry<TKey, TValue> implements RegistryType<TKey, TValue> {
   private readonly _registry: CaseInsensitiveRegistry<TKey, TValue> | BaseRegistry<TKey, TValue>;
+  private readonly _options: Readonly<Record<string, unknown>>;
 
   type: Readonly<string> = 'Registry';
 
   /**
-   * Options for the registry.
+   * The options the registry was built with: a frozen copy of those given, with
+   * `caseInsensitive` a boolean whether or not it was given. A registry matches
+   * its keys in the mode it was built in, so there is no setter, and a later
+   * write to the object that was given changes nothing here.
    */
-  options: Readonly<Record<string, unknown>> = {
-    caseInsensitive: false
-  };
+  public get options(): Readonly<Record<string, unknown>> {
+    return this._options;
+  }
 
   /**
    * Creates a new Registry instance.
    * @param entries - Optional array of key-value pairs to initialize the registry.
+   * @param options - `caseInsensitive`: whether keys that are strings are
+   *   matched without regard to case.
+   * @throws TypeError when `caseInsensitive` is given and is not a boolean.
    */
   constructor(entries?: RegistryEntries<TKey, TValue> | null,
               options: Record<string, unknown> = { caseInsensitive: false }) {
-    this.options = options;
-    const caseInsensitive = typeof options?.['caseInsensitive'] === 'boolean' ? options['caseInsensitive'] : false;
+    assertCaseOption(options);
+    const caseInsensitive = options?.['caseInsensitive'] === true;
+    this._options = Object.freeze({ ...options, caseInsensitive });
     this._registry = caseInsensitive
       ? new CaseInsensitiveRegistry<TKey, TValue>(entries)
       : new BaseRegistry<TKey, TValue>(entries)

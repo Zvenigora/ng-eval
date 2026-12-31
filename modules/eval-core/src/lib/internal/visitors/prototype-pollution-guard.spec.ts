@@ -185,7 +185,7 @@ describe('safeSetProperty - a registry\'s own members are not written', () => {
     .filter((key) => key !== 'constructor');
 
   it('should refuse each member of the class and each field of an instance', () => {
-    for (const key of ['get', 'set', 'has', 'size', Symbol.iterator, '_registry', 'type', 'options']) {
+    for (const key of ['get', 'set', 'has', 'size', Symbol.iterator, '_registry', 'type', 'options', '_options']) {
       expect(ownMembers).toContain(key);
     }
 
@@ -259,6 +259,8 @@ describe('safeSetProperty - a registry\'s own members are not written', () => {
       ['self._registry = 1', '_registry'],
       ['self._registry = ({ get: x => 99 })', '_registry'],
       ['self.options = 1', 'options'],
+      ['self._options = 1', '_options'],
+      ['self._options = ({ caseInsensitive: true })', '_options'],
     ])('should refuse `%s` on the context\'s own Registry, and leave its names readable and writable', (source, key) => {
       const run = on(EvalContext.fromContext(holdingItself(), options));
 

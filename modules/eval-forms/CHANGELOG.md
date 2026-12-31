@@ -8,6 +8,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+- **`/signals`: a rule whose `eval.caseInsensitive` is not a boolean, nor `undefined`, is refused**
+  ([A73](../../docs/backlog-retired.md#a73)): `form()` throws when the rule registers, whatever
+  `onError` is, whether the value is the factory's or the registration's. `createFieldContext`
+  refuses one in its `options` too. Up to 0.12.0 a template rule refused such a value. Elsewhere one
+  that is truthy turned the option on in some places and not in others: under `'false'`, a rule read
+  `COUNT` as the model's `count`, and `ITEM` as `undefined` in `let item = 7; ITEM`. One that is
+  falsy left it off.
+
 ---
 
 ## [0.12.0] - 2026-12-31

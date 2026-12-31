@@ -1271,6 +1271,10 @@ factory and by each registration, and **registration wins per key**: a registrat
 `eval: {}` turns off a factory's `caseInsensitive` for that rule. A template rule refuses a
 case-insensitive `eval` ([Template, class and style rules](#template-class-and-style-rules)).
 
+`caseInsensitive` is a boolean. A rule whose resolved `eval.caseInsensitive` is any other value but
+`undefined`, the string `'false'` among them, is refused when it registers, from `form()`, whatever
+`onError` is.
+
 The resolution is exact for every key. `caseInsensitive` has to reach three places — the
 factory's key memo, the evaluation context each rule is given, and the walk — and a
 registration's value reaches all three, so an *identifier* and a *property* name obey the same

@@ -3,6 +3,7 @@ import { BlockedWriteError, CompilerService, EvalContext, EvalOptions,
   call, createDependencyTracker } from '@zvenigora/ng-eval-core';
 import type { stateCallback } from '@zvenigora/ng-eval-core';
 import { SignalContextSource, SignalContextWriteError, createSignalContext } from './signal-context';
+import { assertCaseOption } from './case-option';
 import { assertTrackingCompatible, respellRoots } from './track-dependencies';
 
 /**
@@ -247,6 +248,7 @@ export function createEvalSignal(
   // recompute, where it would surface on whatever line happens to read the
   // signal.
   assertTrackingCompatible(trackDependencies, evalOptions);
+  assertCaseOption(evalOptions);
 
   // The union fork is the whole of the difference between the two paths. A
   // pre-built context was constructed by the caller with the options they

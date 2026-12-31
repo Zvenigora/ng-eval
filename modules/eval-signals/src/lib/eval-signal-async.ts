@@ -5,6 +5,7 @@ import type { stateCallbackAsync } from '@zvenigora/ng-eval-core';
 import { EvalSignal, EvalSignalOptions } from './eval-signal';
 import { SignalContextSource, SignalContextWriteError, createSignalContext } from './signal-context';
 import { match } from './source-key';
+import { assertCaseOption } from './case-option';
 import { assertTrackingCompatible, respellRoots } from './track-dependencies';
 
 /**
@@ -232,6 +233,7 @@ export function createEvalSignalAsync(
   const abortSignalKey = options?.abortSignalKey;
 
   assertTrackingCompatible(trackDependencies, evalOptions);
+  assertCaseOption(evalOptions);
 
   if (abortSignalKey !== undefined) {
     assertReadableKey(abortSignalKey, !!evalOptions?.['caseInsensitive']);

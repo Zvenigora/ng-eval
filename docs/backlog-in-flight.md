@@ -7,6 +7,14 @@ This was the "Work in flight" section of `backlog.md` until 2026-11-15. It moved
 that the register's preamble and its entries are read without it. Only its links to the live
 entries changed, from `#a56` to `backlog.md#a56`.
 
+**The backlog batch [A73](backlog-retired.md#a73)**, chosen at the Phase 7 plan's boundary
+([SR48](standing-rules.md#sr48)), runs without a plan. The maintainer chose its fix on 2026-12-31,
+both halves as recommended: a `caseInsensitive` that is not a boolean is refused where it is given,
+and a `Registry`'s `options` are fixed when it is built. ma73a2, its one fix commit, opened no entry
+and fixed A73. It changes `eval-core`, `eval-signals` and the documents of `eval-forms` and
+`eval-template`. The release follows: `eval-core` 0.17.0 leaves the range of each of the four other
+packages, so all five release in one commit ([SR42](standing-rules.md#sr42)).
+
 **The [Phase 7 plan](forms/phase-7-plan.md) is complete**, at Revision 1, steps 1 to 9: a field's
 state in an expression, at both `eval-forms` adapters, shipped as `eval-forms` 0.12.0, published
 2026-12-31 and tagged `eval-forms@0.12.0`. [E1](backlog-retired.md#e1), the one entry that sent work
@@ -15,8 +23,8 @@ steps 2 and 3, md14a2 (9358d06), a commit outside the plan, opened [D14](backlog
 fixed it: step 2's writing had found it in the published 0.11.0, where it made a sentence of the
 README false. Between steps 8 and 9, mdeps6 (67450f1) lifted four Dependabot alerts and recorded two
 in [F16](backlog.md#f16). At the plan's boundary, step 9 records the batch the maintainer chose
-([SR48](standing-rules.md#sr48)): [A73](backlog.md#a73), alone, whose fix is still to be chosen; and
-the phase after it, arrays in `eval-forms`, [E2](backlog.md#e2).
+([SR48](standing-rules.md#sr48)): [A73](backlog-retired.md#a73), alone; and the phase after it,
+arrays in `eval-forms`, [E2](backlog.md#e2).
 
 **The backlog batch [A67](backlog-retired.md#a67)**, chosen at the Phase 20 plan's boundary
 ([SR48](standing-rules.md#sr48)), ran without a plan and is complete. The maintainer chose its fix
@@ -242,7 +250,7 @@ them able to fail.
 `@zvenigora/ng-eval-template` 0.1.0, a new package, published 2026-12-06. Steps 2 to 10 fixed no
 entry and opened none in their own commits; four findings outside this package
 were opened by docs commits of their own: [A71](backlog-retired.md#a71), from step 4's review,
-[A72](backlog-retired.md#a72) and [A73](backlog.md#a73), from step 5, and
+[A72](backlog-retired.md#a72) and [A73](backlog-retired.md#a73), from step 5, and
 [A75](backlog-retired.md#a75),
 from
 step 6. The commit that opened A75 opened [A74](backlog-retired.md#a74) too, from step 6: the
