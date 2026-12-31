@@ -1,9 +1,10 @@
 # Phase 7 Plan — `@zvenigora/ng-eval-forms` 0.12.0, a field's state in an expression
 
-**Status: Revision 1, active: steps 1 to 8 done, `eval-forms` 0.12.0 published 2026-12-31; step 9
-next.** Step 1 made the plan active, step 2 added the states at `/reactive`, step 3 those at
-`/signals`, with `root`, step 4 the refusal of a state that depends on the rule, step 5 the README's
-sections, and step 6 two pages of the demo.
+**Status: Revision 1, complete: steps 1 to 9 done, `eval-forms` 0.12.0 published 2026-12-31.** Step
+1 made the plan active, step 2 added the states at `/reactive`, step 3 those at `/signals`, with
+`root`, step 4 the refusal of a state that depends on the rule, step 5 the README's sections, and
+step 6 two pages of the demo. Step 9 wrote [§ 9](#9-contract-after-this-lands), what a later minor
+starts from, and [§ 10](#10-retrospect).
 
 An expression of `eval-forms` reads the values of a form's fields. This phase lets it read five
 things about a field's state too, by the same names at both entry points: `email$touched`,
@@ -280,7 +281,7 @@ that adds a line under the CHANGELOG's `[Unreleased]` names it in its Outcome
 | 6 | The demo's two examples | Under `apps/demo/src/app/`: an example and its spec in `features/forms-reactive/` and in `features/forms-signals/`, and `registry.ts`; and, for the maintainer's request at his reading, `app.ts`, `app.spec.ts` and `styles.css` | No package: the demo ships in none |
 | 7 | The release commit | The previous release's list (67b4ad5's, its `eval-forms` part), adapted: `package.json`, `CHANGELOG.md`, the README's publication sentences, and the state lines | The release, `eval-forms` 0.12.0 |
 | 8 | The post-publish record | The previous record's list (bda7d10's), adapted | No package |
-| 9 | The retrospect | § 9 and § 10 of this plan, `docs/standing-rules.md` if a rule is promoted, the state lines | No package |
+| 9 | The retrospect | § 9 and § 10 of this plan, `docs/standing-rules.md` if a rule is promoted, `docs/backlog.md`'s A73 and E2, which the maintainer chose at this boundary, the state lines | No package |
 
 ### Step 1 — The plan active
 
@@ -698,6 +699,24 @@ the gate green.
 [§ 9](#9-contract-after-this-lands) and [§ 10](#10-retrospect): the uses of P-1, what the text
 script found, the next batch ([SR48](../standing-rules.md#sr48)) and the next phase.
 
+- **Outcome** (written 2026-12-30, `m7-9a`). One commit, documents only, no review. § 9 and § 10 are
+  written, and no plan is active: `CLAUDE.md`, the skill and `docs/README.md` name none, and
+  `ROADMAP.md`, `docs/README.md`, `docs/release-history.md` and `docs/backlog-in-flight.md` list the
+  phase as complete. The Files row above gains `docs/backlog.md` ([SR4](../standing-rules.md#sr4)):
+  the entries of the backlog batch and of the next phase name the choice.
+
+  **The deploy step 8 left to this one.** The maintainer started the `Pages` workflow from `master`
+  after 7d0188d's push. The footer, read on 2026-12-30: "Built from commit 7d0188d.", `eval-core`
+  0.16.6, `eval-signals` 0.10.0, `eval-forms` 0.12.0, `eval-rules` 0.5.0 and `eval-template` 0.1.0.
+  The page "A field's state, and root" opens, and the navigation marks its link.
+
+  Two commits stand outside the steps beside md14a2: step 6's second, 035e476, and mdeps6 (67450f1),
+  between step 8 and this one, which lifts `js-yaml` and `ws` in the lockfile for four Dependabot
+  alerts and records two on `glob` in [F16](../backlog.md#f16). The gate on the commit: `eval-core`
+  3755, `eval-signals` 503, `eval-forms` 930, `eval-rules` 1106, `demo` 63 and `eval-template` 1152;
+  doc-links 563 files, 4963 links, 30 published, 0 dangling; release-tags 72 rows, 82 tags, all
+  annotated, 0 failing. The step fixes no entry and opens none. Ships in no package.
+
 ## 5. Public API surface added
 
 | Entry point | Added |
@@ -730,8 +749,145 @@ None open. D1 to D12 are decided ([§ 2](#2-decisions--recorded-not-reopened)).
 
 ## 9. Contract after this lands
 
-Written by step 9.
+Written by step 9, from the code at `33a49ae`, which the tag `eval-forms@0.12.0` names. It is what a
+later minor of `eval-forms` starts from, and what a release of `eval-forms` keeps.
+
+**What there is.** `@zvenigora/ng-eval-forms` 0.12.0 on npm, published 2026-12-31, with 0.11.0's
+peers; the five names of [§ 3.1](#31-what-an-expression-reads) at both entry points; one member more
+in the declarations, `ExpressionRuleOptions.root`; the README's two sections, "A field's state" and
+"A field's state, and `root`", whose claims have their witnesses in step 5's table; and the demo's
+two pages, on the site since its deploy from `7d0188d`.
+
+**What a later minor adds to, and cannot change.** A name's meaning by R1 and R2: the state is what
+follows the last `$`, and a control or a model key of the whole name wins. A name with nothing
+before its `$` and a name that ends in none of the five are ordinary names, so a later minor can
+give either a meaning, and a rule that holds one can then give another result.
+`createControlSource`'s record holds values only (R9). A refusal of 0.12.0 can be lifted, and an
+acceptance cannot be withdrawn: [§ 10.2](#102-p-1-counted) lists the refusals that were readings.
+
+**What [E2](../backlog.md#e2), arrays, inherits.** A state name reads a top-level field, at both
+entry points: no name reads the state of a field inside a group or of a row's own field. At
+`/signals`, `items$valid` is the state of the whole array, and an `evalVisible` or `evalDisabled`
+rule on a field of one item is refused it, since the check goes by the rule's top-level field (R5,
+step 4). At `/reactive` the binding refuses a control that is not a `FormControl`, so no state of a
+`FormArray` is read. A name for a row's own state needs a spelling that D1 did not decide.
+
+**A release of `eval-forms`** follows [CONTRIBUTING's Releasing](../../CONTRIBUTING.md#releasing).
+Its `eval-core` peer stops below 0.17.0 and its `eval-signals` peer below 0.11.0, so a release of
+either past its range releases `eval-forms` in the same commit, with the range raised
+([SR42](../standing-rules.md#sr42)).
+
+**Left open**, none of it in the register:
+
+- `root: p` does not compile in a helper that is generic over the model (step 3).
+- A rule on a group or below it, given that group's path as `root`, can be told that the state
+  depends on the rule, and not that the root is wrong (step 4).
+- Loops between rules are not detected (D4), and the form can then read as valid. The README names
+  two rules that wait on each other, and a state reached through a function that another rule hands
+  out. One rule can close such a loop too, through a validator of the application's on another
+  field, which step 7's review measured and the README does not name.
+- Under `caseInsensitive` an assignment to a state's name with no `root` throws a plain `Error`,
+  where 0.11.0 threw a `SignalContextWriteError`; the README says so, and the CHANGELOG does not
+  (step 8).
 
 ## 10. Retrospect
 
-Written by step 9.
+Written in step 9, 2026-12-30 ([SR7](../standing-rules.md#sr7)). It keeps what a later plan can
+reuse; each step's Outcome in § 4 says what that step did.
+
+### 10.1 What landed
+
+`@zvenigora/ng-eval-forms` 0.12.0, published 2026-12-31 by npm's UTC date and tagged at `33a49ae`,
+in eight steps and ten commits on 2026-12-29 and 2026-12-30, and this record; Revision 1 was a
+commit of its own, `b39d96c`, on 2026-12-29.
+
+| Step | Commits | Trailer | `eval-forms` cases |
+| :--- | :--- | :--- | ---: |
+| 1 | m7-1a, `75a6ad6` | Claude Opus 5.6 and Gemini 4 Neon | 605 |
+| 2 | m7-2a2, `1de3763`, the re-cut of m7-2a | Claude Opus 5.6 | 684 |
+| — | md14a2, `9358d06`, the re-cut of md14a: [D14](../backlog-retired.md#d14), outside the plan | Claude Opus 5.6 | 690 |
+| 3 | m7-3a2, `2825819`, the re-cut of m7-3a | Claude Opus 5.6 | 845 |
+| 4 | m7-4a2, `d5a9e44`, the re-cut of m7-4a | Claude Opus 5.6 | 911 |
+| 5 | m7-5a2, `216fefb`, the re-cut of m7-5a | Claude Opus 5.6 | 930 |
+| 6 | m7-6a, `f2b883c`; mnav1a, `035e476`; m7-6b, `707def2` | Claude Opus 5.6 | 930; `demo` 60 → 63 |
+| 7 | m7-7a2, `33a49ae`, the re-cut of m7-7a | Claude Opus 5.6 | 930 |
+| 8 | m7-8a, `7d0188d` | Claude Opus 5.6 | 930 |
+| 9 | This commit | This commit's | 930 |
+
+No other library's count moved ([SR10](../standing-rules.md#sr10)), and no file changed under
+`modules/` outside `modules/eval-forms`. The register's live entries went from 24 to 23: D14 opened
+and was fixed, and E1 was fixed.
+
+### 10.2 P-1, counted
+
+[SR51](../standing-rules.md#sr51), the stricter reading, was used four times, each in
+[§ 2](#2-decisions--recorded-not-reopened):
+
+| # | What 0.12.0 refuses | Where | Asked to lift by |
+| ---: | :--- | :--- | :--- |
+| 1 | A state name with no `root`, though the model has no such field | R4 | — |
+| 2 | Any field's state in an `evalVisible` or `evalDisabled` rule on the whole form, though the model lacks the field | R5 | — |
+| 3 | A state that depends on the rule, written in a branch that the rule does not take | R6 | — |
+| 4 | A `root` that is neither `undefined` nor an object | R10 | — |
+
+### 10.3 How the commits ran
+
+**Each of the six code reviews stopped its commit**: those of steps 2, 3, 4, 5 and 7, and md14a's.
+None found a Critical, and each stopped on a sentence that a run showed to be wider than the code.
+One found faults in the code too: `m7-3a`'s, a rule's own variable refused in another case, and a
+correct `root` refused after a function was called inside a deeper rule. No re-cut had a second
+review. Phase 16's release commit, whose lines were checked before its review, had not been stopped;
+this one, checked too, was.
+
+**Every commit was Claude's exact patch**, written and measured in the reviewing chat's sandbox and
+applied through the index with the tree compared. Antigravity ran Revision 1 and step 1; Claude Code
+ran the others. The maintainer read the demo's pages and the navigation before their commits
+([SR49](../standing-rules.md#sr49)). No gate was red.
+
+### 10.4 Predictions that missed, and process traps
+
+- **A script answers for the sentences it was written against** (`m7-7a`). Its pack held a case that
+  shows the CHANGELOG's sentence on a rule's own state false, and called it a witness of the
+  README's, which says it rightly. One contract stated in two documents is two sentences.
+- **A sentence is run on the case it names, not on a neighbour of it** (`m7-3a`): a `compatForm` had
+  been run with a touched control, and the sentence was on a disabled one.
+- **"When it is read" and "while the rule runs" are two times** (`m7-4a`). A function that a rule
+  hands out reads after the run.
+- **"Until A or B" is a closed list** (`m7-5a`). A property that reads a second field is computed
+  again for that field. A sentence on a rule or a property is run on one that reads something else
+  as well.
+- **Taking an exception out of a sentence claims it again, whole** (`md14a`): "changes a value"
+  needs what is compared with what, and by what equality.
+- **The prototype did not show two of `/reactive`'s states**: one recovered by `invalidate()` and
+  then put back by an event, and one first read after `destroy()` (step 2). D14, the first of the
+  two for a value, was found while that step was written.
+- **The plan named rows that could not turn red**: step 3's, for a field context kept too long, and
+  step 4's, for the last run's context under `applyEach`, whose items share their top-level field.
+  The steps said so, and one schema applied to two groups is the row that can.
+- **One probe prediction missed in step 5**, corrected and said so in its pack
+  ([SR16](../standing-rules.md#sr16)).
+- **`npx eslint` on one file from the root misses a project's own rules**: a component's selector
+  prefix showed only under the Nx lint.
+
+What held: D1 to D12, none of which was changed, D4 confirmed by the maintainer once step 5 had
+measured its cost; [§ 1.3](#13-mechanism-questions-measured)'s results, wherever a step used them;
+every published case of both entry points but the one that step 2 names; and the declarations, one
+member apart from 0.11.0's.
+
+### 10.5 Rules weighed
+
+| Candidate | Decision | Reason | *Origin* in this plan |
+| :--- | :--- | :--- | :--- |
+| Before a pack with new README, CHANGELOG or JSDoc text goes to its review, Claude runs a script with checks for its sentences | **Kept as an agreement, tightened**, the maintainer's decision at this step, as recommended: each shipped sentence is checked in the words of its own document, and each gets one attempt to break it. The alternatives put were to make it a standing rule, to keep it as it was, and to drop it | Each first cut brought such a script and each was stopped, the last on a sentence the script had checked in another document's words | § 10.3; § 10.4 |
+| [SR45](../standing-rules.md#sr45), a shipped sentence claims no more than its witnesses run | **Stands**, unchanged | Six reviews stopped on it before a commit, and none of 0.12.0's sentences is known to have shipped against it | § 10.3 |
+| [SR51](../standing-rules.md#sr51), the stricter reading | **Stands**, unchanged | Marked at each use | § 10.2 |
+| The working agreements of 2026-11-25 | **Kept as agreements** | They held: no commit had a second review | § 10.3 |
+
+At this phase boundary the maintainer chose the backlog batch ([SR48](../standing-rules.md#sr48)):
+[A73](../backlog.md#a73), alone, `caseInsensitive` read in places that can disagree. Claude had
+recommended no batch, as it knew of no live entry past the fix bar; the other alternative put was
+[A64](../backlog.md#a64). A73's fix is a decision not yet made, and comes first. The phase after the
+batch is arrays in `eval-forms`, [E2](../backlog.md#e2), where Claude had recommended an async
+`/signals` engine in `eval-rules` 0.6.0; the other alternatives put were [E13](../backlog.md#e13)'s
+two minors and [E3](../backlog.md#e3). `ROADMAP.md` reserves it as Phase 21, a number of Claude's
+choosing. It has no design session and no plan.

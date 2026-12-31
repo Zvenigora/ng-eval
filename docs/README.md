@@ -50,10 +50,7 @@ that anchor, `<a id="…"></a>` in the first cell.
 
 ## Active plan
 
-[`forms/phase-7-plan.md`](forms/phase-7-plan.md), Phase 7, a field's state in an expression, for
-`eval-forms` 0.12.0: steps 1 to 8 are done, and `eval-forms` 0.12.0 is published 2026-12-31; step 9,
-the retrospect, is next. Phase 20's plan,
-[`documentation/phase-20-plan.md`](documentation/phase-20-plan.md), is complete, in the table of
+None. Phase 7's plan, [`forms/phase-7-plan.md`](forms/phase-7-plan.md), is complete, in the table of
 phases below.
 
 ## Release history
@@ -76,6 +73,7 @@ summaries, refer to the code at the commit that wrote them.
 | 4, `eval-forms` | [`forms/phase-4-plan.md`](forms/phase-4-plan.md) | [step 1](forms/step-1-summary.md), [step 2](forms/step-2-summary.md), [step 3](forms/step-3-summary.md), [step 4](forms/step-4-summary.md), [step 5](forms/step-5-summary.md), [step 6](forms/step-6-summary.md) | Its § 9, which designs Phase 6, and § 9.1, Phase 6's one correctness precondition |
 | 5, the async signal | [`signals/phase-5-plan.md`](signals/phase-5-plan.md) | [retrospect](signals/phase-5-summary.md) | Its § 3.4, the value and status contract, and § 9, the downstream one |
 | 6, `eval-forms`' `/signals` | [`forms/phase-6-plan.md`](forms/phase-6-plan.md) | [step 2](forms/phase-6-step-2-summary.md), [step 3](forms/phase-6-step-3-summary.md), [step 4](forms/phase-6-step-4-summary.md), [step 5](forms/phase-6-step-5-summary.md), [step 6](forms/phase-6-step-6-summary.md), [step 7](forms/phase-6-step-7-summary.md) | The Signal Forms adapter, and the choke point that discharges Phase 4's § 9.1 |
+| 7, a field's state in an expression | [`forms/phase-7-plan.md`](forms/phase-7-plan.md) | [retrospect](forms/phase-7-plan.md#10-retrospect), its § 10 | Its § 9: what a later `eval-forms` minor starts from, what arrays inherit, and what is left open; § 3, the design of 0.12.0; § 1.3, the measurements; § 2, its decisions D1–D12 and the readings R1–R10; step 5's claim → witness table of the README's sections. It fixed [E1](backlog-retired.md#e1), and a commit of its own opened and fixed [D14](backlog-retired.md#d14) |
 | 9, colon-joined identifiers | [`colon-identifiers/phase-9-plan.md`](colon-identifiers/phase-9-plan.md) | [retrospect](colon-identifiers/phase-9-summary.md) | Its § 3.4, the grammar, § 3.5, the acorn plugin and the internals it relies on, and § 9, the downstream contract. Its § 8 q1, q2 and q4 are open |
 | 10, the documentation restructure | [`documentation/phase-10-plan.md`](documentation/phase-10-plan.md) | [retrospect](documentation/phase-10-summary.md) | Its § 3.2, why nothing under `docs/` moves; § 3.5, the package READMEs' one opening and their gated peer ranges; § 3.10, `SECURITY.md`'s identifier check; § 6.1, the spec discipline for documentation; and § 9, the contract after it landed. Its § 8 q3 was decided after the phase, as [F25](backlog-retired.md#f25) Part 4 |
 | 11, `eval-forms`' README by entry point | [`documentation/phase-11-plan.md`](documentation/phase-11-plan.md) | [retrospect](documentation/phase-11-plan.md#10-retrospect), its § 10 | Its § 3.1, D1–D6: why each package keeps one README, and why the phase wrote no guide file ([F28](backlog-retired.md#f28)), which [Phase 20's D1](documentation/phase-20-plan.md#2-decisions--recorded-not-reopened) amends; § 3.2, the README's order by entry point; § 3.5, its contents list; and § 9, the contract after it landed |
@@ -89,8 +87,8 @@ summaries, refer to the code at the commit that wrote them.
 | 19, the demo application | [`demo/plan.md`](demo/plan.md); [design session 1](demo/design-session.md) | [retrospect](demo/plan.md#10-retrospect), its § 10 | Its § 9: how a page is added, how a new library joins the demo, and how the site is deployed; § 3, the design of the first version; § 1.3, the measurements on the prototype; § 2, its decisions P1–P8. Its § 0's D-1 and D-2 are now [SR49](standing-rules.md#sr49) and [SR50](standing-rules.md#sr50). Its step 1 opened [F32](backlog-retired.md#f32), and step 8 [F33](backlog-retired.md#f33) and [F34](backlog-retired.md#f34), F34 fixed by f34a. The design session: the questionnaire (Q1–Q23), the agreed design, and the two points fixed for Phase 20. The site is `https://zvenigora.github.io/ng-eval/` |
 | 20, documentation in two sets | [`documentation/phase-20-plan.md`](documentation/phase-20-plan.md) | [retrospect](documentation/phase-20-plan.md#10-retrospect), its § 10 | Its § 9: how a guide page is added, what a package README may link, and what is left open; § 2, its decisions D1–D11, of which D1 amends Phase 11's, and the readings R1–R9; § 1.3, the measurements; step 8's table of each README's limit and its witness. Its § 0's G-1 is now [SR53](standing-rules.md#sr53). It opened no register entry |
 
-Phase 7's plan is active, [above](#active-plan). Phase 8 is reserved in
-[`ROADMAP.md`](../ROADMAP.md), which says why it holds no work.
+Phases 8 and 21 are reserved in [`ROADMAP.md`](../ROADMAP.md), which says why Phase 8 holds no work,
+and have no plan.
 
 ## Completed tracks
 

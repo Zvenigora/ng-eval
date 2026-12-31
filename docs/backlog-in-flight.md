@@ -7,13 +7,16 @@ This was the "Work in flight" section of `backlog.md` until 2026-11-15. It moved
 that the register's preamble and its entries are read without it. Only its links to the live
 entries changed, from `#a56` to `backlog.md#a56`.
 
-**The [Phase 7 plan](forms/phase-7-plan.md) is active**, at Revision 1: a field's state in an
-expression, at both `eval-forms` adapters, for `eval-forms` 0.12.0. Steps 1 to 8 are done,
-`eval-forms` 0.12.0 is published 2026-12-31 and tagged `eval-forms@0.12.0`, and step 9 is next.
-[E1](backlog-retired.md#e1), the one entry that sent work to this phase, is fixed by steps 2 to 4
-and retired by step 4. No step opened an entry. Between steps 2 and 3, md14a2 (9358d06), a commit
-outside the plan, opened [D14](backlog-retired.md#d14) and fixed it: step 2's writing had found it
-in the published 0.11.0, where it made a sentence of the README false.
+**The [Phase 7 plan](forms/phase-7-plan.md) is complete**, at Revision 1, steps 1 to 9: a field's
+state in an expression, at both `eval-forms` adapters, shipped as `eval-forms` 0.12.0, published
+2026-12-31 and tagged `eval-forms@0.12.0`. [E1](backlog-retired.md#e1), the one entry that sent work
+to this phase, is fixed by steps 2 to 4 and retired by step 4. No step opened an entry. Between
+steps 2 and 3, md14a2 (9358d06), a commit outside the plan, opened [D14](backlog-retired.md#d14) and
+fixed it: step 2's writing had found it in the published 0.11.0, where it made a sentence of the
+README false. Between steps 8 and 9, mdeps6 (67450f1) lifted four Dependabot alerts and recorded two
+in [F16](backlog.md#f16). At the plan's boundary, step 9 records the batch the maintainer chose
+([SR48](standing-rules.md#sr48)): [A73](backlog.md#a73), alone, whose fix is still to be chosen; and
+the phase after it, arrays in `eval-forms`, [E2](backlog.md#e2).
 
 **The backlog batch [A67](backlog-retired.md#a67)**, chosen at the Phase 20 plan's boundary
 ([SR48](standing-rules.md#sr48)), ran without a plan and is complete. The maintainer chose its fix

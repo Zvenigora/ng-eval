@@ -19,7 +19,7 @@ version each package is published at, and which plan is active.
 
 ## What shipped, in order
 
-Phases 1, 2, 3, 4, 5, 6, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19 and 20 are complete, and their
+Phases 1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19 and 20 are complete, and their
 plan documents are design records rather than active work. So are the tracks below.
 
 | Phase or track | Subject | Shipped as | Plan |
@@ -156,6 +156,10 @@ isolation.
   release. Its § 9 says how a guide page is added and what a package README may link; § 2 is D1–D11,
   D1 amending Phase 11's, § 3 the design, § 1.3 the measurements, and § 10 the retrospect, which
   promoted § 0's G-1 as SR53.
+- [`forms/phase-7-plan.md`](forms/phase-7-plan.md) — Phase 7, a field's state in an expression,
+  shipped as `eval-forms` 0.12.0. Its § 9 says what a later `eval-forms` minor starts from, what
+  arrays inherit and what is left open; § 2 is D1–D12 and the readings R1–R10, § 3 the design, § 1.3
+  the measurements, and § 10 the retrospect, which counted SR51 and promoted no rule.
 
 Their open questions are settled unless the document says otherwise. They stay as written, and
 their line citations, and those in their summaries, refer to the code at the commits that wrote
@@ -165,11 +169,7 @@ unrelated subjects.
 
 ## Plans written and not released
 
-Phase 7's is active, steps 1 to 8 done, and `eval-forms` 0.12.0 is published 2026-12-31: it is
-listed here until step 9, its retrospect. Phase 20's edits to the package READMEs wait for each
-package's next release.
-
-- [`forms/phase-7-plan.md`](forms/phase-7-plan.md) — Phase 7, a field's state in an expression:
-  active, published as `eval-forms` 0.12.0.
+None: every plan written is complete. Phase 20's edits to the READMEs of `eval-rules` and
+`eval-template` wait for each package's next release.
 
 Each plan's first lines give its revision and what is open in it.

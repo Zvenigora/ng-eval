@@ -80,15 +80,15 @@ summary of every phase.
 | 18 | The template, `class` and `style` properties at both `eval-forms` adapters | `@zvenigora/ng-eval-forms` 0.10.0, published 2026-12-13 | [`forms/phase-18-plan.md`](docs/forms/phase-18-plan.md) | [Its § 10](docs/forms/phase-18-plan.md#10-retrospect) |
 | 19 | A demo application at `apps/demo` | Ships in no package: an application at `apps/demo` and the site at [`zvenigora.github.io/ng-eval`](https://zvenigora.github.io/ng-eval/) | [`demo/plan.md`](docs/demo/plan.md) | [Its § 10](docs/demo/plan.md#10-retrospect) |
 | 20 | Documentation in two sets, for customers and for maintainers, with a guide at `guide/` | Ships no release: its edits to each package's README wait for that package's next release | [`documentation/phase-20-plan.md`](docs/documentation/phase-20-plan.md) | [Its § 10](docs/documentation/phase-20-plan.md#10-retrospect) |
-| 7 | A field's state in an expression, at both `eval-forms` adapters | `@zvenigora/ng-eval-forms` 0.12.0, published 2026-12-31 | [`forms/phase-7-plan.md`](docs/forms/phase-7-plan.md), steps 1 to 8 done | — |
+| 7 | A field's state in an expression, at both `eval-forms` adapters | `@zvenigora/ng-eval-forms` 0.12.0, published 2026-12-31 | [`forms/phase-7-plan.md`](docs/forms/phase-7-plan.md) | [Its § 10](docs/forms/phase-7-plan.md#10-retrospect) |
 
-Phases 1 to 6 and 9 to 20 are complete, Phase 20 the last of them. Phase 11 shipped as `eval-forms`
+Phases 1 to 7 and 9 to 20 are complete, Phase 7 the last of them. Phase 11 shipped as `eval-forms`
 0.7.1 and retired [F28](docs/backlog-retired.md#f28). Phase 12 shipped as `eval-rules` 0.1.0,
 published 2026-11-30, with `eval-core` 0.16.2, published 2026-11-26, between its steps 4 and 5.
 Phase 17 shipped as `eval-template` 0.1.0, published 2026-12-06, Phase 18 as `eval-forms` 0.10.0,
 published 2026-12-13, Phase 13 as `eval-rules` 0.2.0, published 2026-12-19, Phase 14 as `eval-rules`
-0.3.0, published 2026-12-22, Phase 15 as `eval-rules` 0.4.0, published 2026-12-25, and Phase 16 as
-`eval-rules` 0.5.0, published 2026-12-27.
+0.3.0, published 2026-12-22, Phase 15 as `eval-rules` 0.4.0, published 2026-12-25, Phase 16 as
+`eval-rules` 0.5.0, published 2026-12-27, and Phase 7 as `eval-forms` 0.12.0, published 2026-12-31.
 
 Phase 9 is numbered after the two reserved phases below and ran ahead of them: it was the one with
 a consumer waiting. Until Phase 10 condensed this file, each phase had a section here with its
@@ -103,8 +103,8 @@ to a phase" that does not exist. Reserved now so the citations resolve:
 - **Phase 7 — form-state keys across both adapters** (`touched`, `dirty`, `valid`, `invalid`
   and `pending`).
   Cited by [`docs/forms/phase-6-plan.md`](docs/forms/phase-6-plan.md) § 8.2. The brief is
-  [BL-E1](docs/backlog-retired.md#e1). Its [plan](docs/forms/phase-7-plan.md) is active, steps 1 to 8 done,
-  `eval-forms` 0.12.0 published 2026-12-31, and step 9 next.
+  [BL-E1](docs/backlog-retired.md#e1). **Complete**: it shipped as
+  `eval-forms` 0.12.0, and its [plan](docs/forms/phase-7-plan.md) is a design record.
 - **Phase 8 — should `/reactive` reject prototype-shadowed identifiers in expressions too?**
   Cited by [`docs/forms/phase-6-step-7-summary.md`](docs/forms/phase-6-step-7-summary.md).
   **Answered without a phase**: `eval-forms` 0.3.0 refuses them at `/reactive` with `/signals`'
@@ -114,6 +114,14 @@ to a phase" that does not exist. Reserved now so the citations resolve:
 Phase 7 was chosen by the maintainer at Phase 20's boundary, with a backlog batch before it,
 [BL-A67](docs/backlog-retired.md#a67), which is complete, and was designed on 2026-12-29. A phase
 becomes real when it gets a plan document, per `CLAUDE.md`.
+
+### Phase 21 — arrays in `eval-forms`
+
+Reserved on 2026-12-30: the maintainer chose it at Phase 7's boundary, with a backlog batch before
+it, [BL-A73](docs/backlog.md#a73). Its brief is [BL-E2](docs/backlog.md#e2), `applyEach` at
+`/signals` and `FormArray` at `/reactive`, and what it starts from is
+[Phase 7's § 9](docs/forms/phase-7-plan.md#9-contract-after-this-lands). It has no design session
+and no plan yet.
 
 ### Phases 12 to 16 — `@zvenigora/ng-eval-rules`
 
