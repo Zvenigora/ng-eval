@@ -19,19 +19,19 @@ independently. Each is **published to npm** under the `@zvenigora` scope, with a
 
 - **`@zvenigora/ng-eval-core`** (`modules/eval-core`) — a JavaScript expression
   parser/evaluator built on `acorn` + `acorn-walk`, exposed as Angular DI services.
-  Published at **0.16.6**. This is where nearly all the code is.
+  Published at **0.17.0**. This is where nearly all the code is.
 - **`@zvenigora/ng-eval-signals`** (`modules/eval-signals`) — expression → Angular
-  `Signal`, built on the first library's published surface. Published at **0.10.0**;
+  `Signal`, built on the first library's published surface. Published at **0.11.0**;
   Phase 3 shipped 0.1.0.
 - **`@zvenigora/ng-eval-forms`** (`modules/eval-forms`) — Angular form field properties
   driven by expressions that arrive as strings at runtime, built on the other two and on
   `@zvenigora/ng-eval-template`.
-  Published at **0.12.0**; Phase 6 shipped 0.2.0. It ships **three entry points from one
+  Published at **0.13.0**; Phase 6 shipped 0.2.0. It ships **three entry points from one
   package**: the shared core at `@zvenigora/ng-eval-forms`, the Reactive Forms adapter at
   `@zvenigora/ng-eval-forms/reactive`, and the Signal Forms adapter at
   `@zvenigora/ng-eval-forms/signals`, which requires Angular 22.
 - **`@zvenigora/ng-eval-rules`** (`modules/eval-rules`) — rules over `eval-core` expressions: a rule
-  compiled once and evaluated to a result. Published at **0.5.0**; Phase 12 shipped it, Phase 13
+  compiled once and evaluated to a result. Published at **0.6.0**; Phase 12 shipped it, Phase 13
   added the engine, `createRuleEngine`, in 0.2.0, Phase 14 added workflows, the sequences and
   branches an engine loads, in 0.3.0, Phase 15 added a second entry point,
   `@zvenigora/ng-eval-rules/signals`, in 0.4.0, and Phase 16 added the async engine,
@@ -41,7 +41,7 @@ independently. Each is **published to npm** under the `@zvenigora` scope, with a
   `/signals` alone imports `@angular/core`, and exports `createSignalRuleEngine`, whose engine emits
   an event when a signal it watches changes.
 - **`@zvenigora/ng-eval-template`** (`modules/eval-template`) — text with expression macros, each
-  macro an `eval-core` expression. Published at **0.1.0**; Phase 17 shipped it. It
+  macro an `eval-core` expression. Published at **0.2.0**; Phase 17 shipped it. It
   depends on `eval-core` only, and exports `compileTemplate`, `renderTemplate` and their types
   (steps 4 and 5).
 

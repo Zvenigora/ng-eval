@@ -5004,9 +5004,9 @@ gains a note pointing here. No README, CHANGELOG or `.d.ts` changes for it.
 2026-12-31** by ma73a2 (f39b0dc), the backlog batch chosen at the
 [Phase 7 plan](forms/phase-7-plan.md)'s boundary ([SR48](standing-rules.md#sr48)); released in
 `eval-core` 0.17.0, `eval-signals` 0.11.0, `eval-forms` 0.13.0, `eval-rules` 0.6.0 and
-`eval-template` 0.2.0, pending publish. Opened 2026-12-04 by its own docs commit, from the
-[Phase 17 plan](eval-template/plan.md)'s step 5 (17-5b's I-1); below the fix bar: the READMEs
-document `caseInsensitive: true`, and each sentence they give holds for it
+`eval-template` 0.2.0, published 2026-12-31, tagged at 289f62a. Opened 2026-12-04 by its own docs
+commit, from the [Phase 17 plan](eval-template/plan.md)'s step 5 (17-5b's I-1); below the fix bar:
+the READMEs document `caseInsensitive: true`, and each sentence they give holds for it
 
 As opened: `eval-core` and `eval-signals` read `caseInsensitive` in these places:
 
