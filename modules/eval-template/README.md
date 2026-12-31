@@ -12,7 +12,7 @@ starts from a task, such as choosing a package or using two together.
 ## Install
 
 `npm install @zvenigora/ng-eval-template @zvenigora/ng-eval-core` installs it with the package it
-is built on. Its peer dependencies are `@zvenigora/ng-eval-core >=0.16.2 <0.17.0` and
+is built on. Its peer dependencies are `@zvenigora/ng-eval-core >=0.17.0 <0.18.0` and
 `acorn-walk ^8.3.0`. `@angular/core` is not one: this package imports nothing from it, and it is
 `eval-core`'s peer.
 

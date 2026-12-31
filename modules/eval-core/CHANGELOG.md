@@ -12,6 +12,17 @@ Versions 0.1.104–0.1.107 are on npm without entries here.
 
 ## [Unreleased]
 
+---
+
+## [0.17.0] - 2026-12-31
+
+**A `caseInsensitive` that is not a boolean is refused, and a `Registry`'s `options` are fixed when
+it is built.** A minor that changes behaviour ([A73](../../docs/backlog-retired.md#a73)). With
+documentation comments removed, one public declaration of 0.16.6's `.d.ts` changes: `Registry`'s
+`options`, a property there, is a getter. `eval-signals` 0.11.0, `eval-forms` 0.13.0, `eval-rules`
+0.6.0 and `eval-template` 0.2.0 release with it, since the range of each one's last release stops
+below this version.
+
 ### Changed
 - **The option `caseInsensitive` is a boolean, and any other value but `undefined` is refused with a
   `TypeError`** ([A73](../../docs/backlog-retired.md#a73)). `null`, `0` and the string `'false'` are

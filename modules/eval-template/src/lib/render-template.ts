@@ -223,7 +223,7 @@ class Renderer {
     try {
       const value = call(macro.run, EvalState.fromContext(this.context, this.stateOptions));
       if (value instanceof Promise) {
-        throw new TypeError(`${named(macro)} gives a Promise as ${role}, and an async render is not in 0.1.0.`);
+        throw new TypeError(`${named(macro)} gives a Promise as ${role}, and a render is not async.`);
       }
       return value;
     } finally {

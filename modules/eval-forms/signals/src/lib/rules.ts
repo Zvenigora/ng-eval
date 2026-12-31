@@ -498,8 +498,8 @@ export const createExpressionRules = <TModel extends object>(
       if (caseInsensitive !== undefined && caseInsensitive !== false) {
         throw new Error(
           `evalTemplate: a template rule's eval.caseInsensitive must be absent or false, ` +
-          `and is ${String(caseInsensitive)}: @zvenigora/ng-eval-template 0.1.0 renders ` +
-          `over a case-sensitive context only.`
+          `and is ${String(caseInsensitive)}: @zvenigora/ng-eval-template renders over ` +
+          `a case-sensitive signal context only.`
         );
       }
 

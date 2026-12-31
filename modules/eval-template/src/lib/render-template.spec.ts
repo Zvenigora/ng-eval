@@ -56,7 +56,7 @@ const FUNCTION_VALUE = (text: string, offset: number) =>
   `THREW TypeError: The macro "${text}" at offset ${offset} gives a function, which a template does not print: ` +
   'a call was probably meant.';
 const PROMISE = (text: string, offset: number, role: string) =>
-  `The macro "${text}" at offset ${offset} gives a Promise as ${role}, and an async render is not in 0.1.0.`;
+  `The macro "${text}" at offset ${offset} gives a Promise as ${role}, and a render is not async.`;
 const READ_ONLY_NAME = (key: string) =>
   `THREW Error: Cannot assign to '${key}': the template was compiled with contextReadOnly, and its context is read-only.`;
 const READ_ONLY_MEMBER = (key: string) =>

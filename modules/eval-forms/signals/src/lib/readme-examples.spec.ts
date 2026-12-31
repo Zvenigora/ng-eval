@@ -256,7 +256,7 @@ describe('documented examples - /signals', () => {
 
       expect(() => buildForm(inbox, greeting)).toThrow(
         "evalTemplate: a template rule's eval.caseInsensitive must be absent or false, and is " +
-          'true: @zvenigora/ng-eval-template 0.1.0 renders over a case-sensitive context only.'
+          'true: @zvenigora/ng-eval-template renders over a case-sensitive signal context only.'
       );
 
       // The README's prose around the block: the registration's own value is

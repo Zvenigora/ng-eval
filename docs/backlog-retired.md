@@ -5001,11 +5001,12 @@ gains a note pointing here. No README, CHANGELOG or `.d.ts` changes for it.
 ## A73 — `caseInsensitive` is read in places that can disagree
 
 **Package** core, signals, forms, template · **Kind** decision · **Status** **Retired — fixed
-2026-12-31** by ma73a2, the backlog batch chosen at the [Phase 7 plan](forms/phase-7-plan.md)'s
-boundary ([SR48](standing-rules.md#sr48)), for `eval-core` 0.17.0 and the four packages that release
-with it. Opened 2026-12-04 by its own docs commit, from the [Phase 17 plan](eval-template/plan.md)'s
-step 5 (17-5b's I-1); below the fix bar: the READMEs document `caseInsensitive: true`, and each
-sentence they give holds for it
+2026-12-31** by ma73a2 (f39b0dc), the backlog batch chosen at the
+[Phase 7 plan](forms/phase-7-plan.md)'s boundary ([SR48](standing-rules.md#sr48)); released in
+`eval-core` 0.17.0, `eval-signals` 0.11.0, `eval-forms` 0.13.0, `eval-rules` 0.6.0 and
+`eval-template` 0.2.0, pending publish. Opened 2026-12-04 by its own docs commit, from the
+[Phase 17 plan](eval-template/plan.md)'s step 5 (17-5b's I-1); below the fix bar: the READMEs
+document `caseInsensitive: true`, and each sentence they give holds for it
 
 As opened: `eval-core` and `eval-signals` read `caseInsensitive` in these places:
 
@@ -5067,10 +5068,10 @@ card, whose wording was Claude's:
   in `eval-core`, by the constructors of `Registry`, `EvalContext`, `EvalScope` and `EvalState`, by
   the function `fromContext` and by the static methods of that name; in `eval-signals`, by its two
   factories too, since over a caller's own `EvalContext` nothing is built until a recompute, where
-  `onError` would take it. `eval-forms`' rules meet `eval-core`'s when they register. A value
-  written into the caller's options object later is not looked at until the object is given again: a
-  signal meets it at its next recompute, through `onError`, and a walk at the next scope it opens, a
-  block's or an arrow function's.
+  `onError` would take it. `eval-forms`' rules meet `eval-core`'s when they register, but for a
+  template rule, whose own check was there before. A value written into the caller's options object
+  later is not looked at until the object is given again: a signal meets it at its next recompute,
+  through `onError`, and a walk at the next scope it opens, a block's or an arrow function's.
 - A `Registry`'s `options` are a frozen copy of those given, with `caseInsensitive` a boolean,
   behind a getter with no setter. `isCaseInsensitiveStore`, and `eval-template`'s copy of it, are
   unchanged and right. The field that holds the copy is named among the members of a `Registry` that

@@ -8,14 +8,27 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+---
+
+## [0.2.0] - 2026-12-31
+
+**The `eval-core` range is `>=0.17.0 <0.18.0`, in which a `Registry`'s mode is fixed when it is
+built** ([A73](../../docs/backlog-retired.md#a73)). A minor for the range. No declaration or member
+in 0.1.0's `.d.ts` changes.
+
 ### Changed
 - **Documentation: the README links the [guide](../../guide/README.md), and no longer links the
   backlog.** No limit it states changes. The guide starts from a task and states no contract: the
-  README stays the reference. No code changes.
+  README stays the reference.
 - **Documentation: a `Registry`'s mode is fixed when it is built**
   ([A73](../../docs/backlog-retired.md#a73)). The README said that a `Registry` whose `options` are
   changed afterwards is taken for the mode they give, which `eval-core` no longer allows. The
   render's check is 0.1.0's.
+- **The `eval-core` range is `>=0.17.0 <0.18.0`**, where it was `>=0.16.2 <0.17.0`. Over 0.16.6 a
+  `Registry` whose `options` are changed after it is built could still pass the render's check and
+  read a key in the other case.
+- **The error of a macro that gives a `Promise` names no version**: it ends in
+  `and a render is not async.`, where it ended in `and an async render is not in 0.1.0.`
 
 ---
 

@@ -8,6 +8,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+---
+
+## [0.13.0] - 2026-12-31
+
+**A rule at `/signals` whose `eval.caseInsensitive` is not a boolean is refused, and the ranges of
+`eval-core`, `eval-signals` and `eval-template` are raised.** A minor that changes behaviour
+([A73](../../docs/backlog-retired.md#a73)). No declaration or member in 0.12.0's `.d.ts` files
+changes.
+
 ### Changed
 - **`/signals`: a rule whose `eval.caseInsensitive` is not a boolean, nor `undefined`, is refused**
   ([A73](../../docs/backlog-retired.md#a73)): `form()` throws when the rule registers, whatever
@@ -16,6 +25,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   that is truthy turned the option on in some places and not in others: under `'false'`, a rule read
   `COUNT` as the model's `count`, and `ITEM` as `undefined` in `let item = 7; ITEM`. One that is
   falsy left it off.
+- **The ranges are `>=0.17.0 <0.18.0` for `eval-core`, `>=0.11.0 <0.12.0` for `eval-signals` and
+  `>=0.2.0 <0.3.0` for `eval-template`**, where they were `>=0.16.6 <0.17.0`, `>=0.10.0 <0.11.0` and
+  `>=0.1.0 <0.2.0`. Over `eval-core` 0.16.6 `createFieldContext`, and a rule other than a template
+  rule, would take a `caseInsensitive` that is not a boolean.
+- **The error of a template rule under a case-insensitive `eval` names no version**: it ends in
+  `@zvenigora/ng-eval-template renders over a case-sensitive signal context only.`, where it named
+  `eval-template` 0.1.0.
 
 ---
 

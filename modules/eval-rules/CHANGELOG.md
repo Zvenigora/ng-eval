@@ -8,10 +8,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+---
+
+## [0.6.0] - 2026-12-31
+
+**The `eval-core` range is `>=0.17.0 <0.18.0`.** A minor for the range alone. The package's code is
+0.5.0's, and no declaration or member in 0.5.0's `.d.ts` files changes.
+
 ### Changed
 - **Documentation: the README has a contents list, links the [guide](../../guide/README.md), and no
   longer links the backlog.** No limit it states changes. The guide starts from a task and states no
-  contract: the README stays the reference. No code changes.
+  contract: the README stays the reference.
+- **The `eval-core` range is `>=0.17.0 <0.18.0`**, where it was `>=0.16.2 <0.17.0`.
 
 ---
 

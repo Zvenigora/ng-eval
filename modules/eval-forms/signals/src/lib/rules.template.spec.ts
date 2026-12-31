@@ -122,7 +122,7 @@ describe('createExpressionRules - evalTemplate (Phase 18 step 6)', () => {
 
     const message = (value: string): string =>
       `evalTemplate: a template rule's eval.caseInsensitive must be absent or false, and is ` +
-      `${value}: @zvenigora/ng-eval-template 0.1.0 renders over a case-sensitive context only.`;
+      `${value}: @zvenigora/ng-eval-template renders over a case-sensitive signal context only.`;
 
     it.each([
       [true, 'true'],

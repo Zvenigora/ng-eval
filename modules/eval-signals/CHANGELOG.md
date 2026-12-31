@@ -8,6 +8,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+---
+
+## [0.11.0] - 2026-12-31
+
+**A `caseInsensitive` that is not a boolean is refused, and the `eval-core` range is
+`>=0.17.0 <0.18.0`.** A minor that changes behaviour ([A73](../../docs/backlog-retired.md#a73)). No
+declaration or member in 0.10.0's `.d.ts` changes.
+
 ### Changed
 - **A `caseInsensitive` that is not a boolean, nor `undefined`, throws a `TypeError`**
   ([A73](../../docs/backlog-retired.md#a73)), from `createSignalContext`, and from
@@ -15,6 +23,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   0.10.0 a value that is truthy and not `true` turned the option on in some places and not in
   others: over `{ count: signal(1) }`, `eval: { caseInsensitive: 'false' }` read `COUNT` as `1`, and
   `let item = 7; ITEM` as `undefined`. One that is falsy, `null` and `0` among them, left it off.
+- **The `eval-core` range is `>=0.17.0 <0.18.0`**, where it was `>=0.16.6 <0.17.0`: over 0.16.6
+  `createSignalContext` would take a `caseInsensitive` that is not a boolean.
 
 ---
 

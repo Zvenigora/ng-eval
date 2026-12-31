@@ -10,10 +10,18 @@ entries changed, from `#a56` to `backlog.md#a56`.
 **The backlog batch [A73](backlog-retired.md#a73)**, chosen at the Phase 7 plan's boundary
 ([SR48](standing-rules.md#sr48)), runs without a plan. The maintainer chose its fix on 2026-12-31,
 both halves as recommended: a `caseInsensitive` that is not a boolean is refused where it is given,
-and a `Registry`'s `options` are fixed when it is built. ma73a2, its one fix commit, opened no entry
-and fixed A73. It changes `eval-core`, `eval-signals` and the documents of `eval-forms` and
-`eval-template`. The release follows: `eval-core` 0.17.0 leaves the range of each of the four other
-packages, so all five release in one commit ([SR42](standing-rules.md#sr42)).
+and a `Registry`'s `options` are fixed when it is built. ma73a2 (f39b0dc), its one fix commit,
+opened no entry and fixed A73. It changes `eval-core`, `eval-signals` and the documents of
+`eval-forms` and `eval-template`. Its first cut was not committed: its code review measured a
+sentence of two CHANGELOGs, that a value which is truthy turned the option on, to be false of a name
+the expression binds. mr073a2, the release commit, released it as `eval-core` 0.17.0, `eval-signals`
+0.11.0, `eval-forms` 0.13.0, `eval-rules` 0.6.0 and `eval-template` 0.2.0, each a minor, pending
+publish: `eval-core` 0.17.0 leaves the range of each of the four other packages, so all five release
+in one commit ([SR42](standing-rules.md#sr42)). It also takes the version out of two error messages,
+one of `eval-forms` and one of `eval-template`, that named `eval-template` 0.1.0 as the current one.
+Its first cut was not committed either: its code review measured a sentence of `eval-forms`'
+CHANGELOG, that over `eval-core` 0.16.6 a rule would not be refused, to be false of a template rule.
+The record waits on the publish.
 
 **The [Phase 7 plan](forms/phase-7-plan.md) is complete**, at Revision 1, steps 1 to 9: a field's
 state in an expression, at both `eval-forms` adapters, shipped as `eval-forms` 0.12.0, published
