@@ -313,7 +313,7 @@ and `v0.2.3`: lightweight tags from before the `<project>@<version>` names, whic
 | [F13](backlog-retired.md#f13) | Nothing gates the README block count `readme-examples.spec.ts` claims | core, signals, forms | test gap | **Retired — fixed 2026-09-27**, test only; all four specs gated. The gate's first run found `eval-core`'s count wrong a third time |
 | [F14](backlog-retired.md#f14) | Six sites cite the retired `^0.3.0` range, two of them in published READMEs | signals, forms | fix (comments, docs) | **Retired — fixed, Phase 2 step 8**; filed as four sites, was six |
 | [F15](backlog-retired.md#f15) | The downstream peer ranges exclude `eval-core` 0.6.0 — **latent until the bump, then both downstream `lint` targets fail** | signals, forms | fix (release coordination) | **Retired — fixed and released 2026-09-26**; both ranges widened to `>=0.3.0 <0.7.0`, and both packages released: `eval-signals` 0.1.3 and `eval-forms` 0.2.3, tagged f26f987 |
-| [F16](#f16) | Workspace dependency advisories — 9 moderate on the workspace's Angular 22.0.8, and a **temporary override under `nx`**, now `undici`'s; beside it, the **`qs` override**, whose floor `^6.14.2` excludes GHSA-w7fw-mjwx-w883 since 2026-10-29; and **`deepmerge`** 4.3.1, under `jest-config`, GHSA-gcqx-w48m-w2h4 with no patched release | repo | fix | Open — **part 2's `brace-expansion`, `smol-toml` and `axios` overrides retired 2026-10-23** with `nx` 23.3.0 ([F21](backlog-retired.md#f21)); part 2 now holds `overrides.nx.undici` only, until a stable `nx` no longer pins `undici` below 7.30.1. **Part 1 retired 2026-09-27**: `nx` 23.2.1, Angular 22.1.8 / 22.1.9, `npm audit` 0 at every severity. Part 2, the override, was then live until a stable `nx` depended on `smol-toml >= 1.7.1`. **Re-audited 2026-09-30: 22 (14 high, 8 moderate)**, none reaching a published package; **fixed the same day**: Angular 22.2.1 / 22.2.0, two more `overrides.nx` entries, `verdaccio` removed, `npm audit` 0. **`qs` recorded 2026-10-14**: the override was added for GHSA-6rw7-vpxm-498p, not prototype pollution; raising its floor is held here. **Re-audited 2026-10-20 at 7741395**: `qs` resolves 6.16.0, past both advisories, and audit reports nothing for it. **Re-audited 2026-10-26 at f78fca2: 2 (1 high, 1 moderate)**, seven `undici` and `fast-uri` advisories, dev-only; **fixed the same day** in range: `undici` 8.12.3, `fast-uri` 3.1.9, and `overrides.nx.undici`'s floor raised to `^7.30.1`, `npm audit` 0. **2026-10-29**: the `qs` floor raised to `^6.14.2`, the lockfile unchanged; `deepmerge` recorded, 11 low, dev-only, open until a release past 4.3.1 or a `jest-config` without it. **Re-audited 2026-10-31 at cc40f9e: 50 (1 high, 48 moderate, 1 low)**, four advisories, dev-only; `follow-redirects` **lifted the same day** in range to 1.16.2, the lockfile alone; `minimatch` and `glob` recorded, no patched release in their dependents' ranges, open beside `deepmerge`. **Re-audited 2026-11-22 at 252f618: 33 moderate**, from `glob` and `minimatch`; held open by them and by part 2's `undici` override, `deepmerge` no longer reported and no longer holding it. **Re-audited 2026-12-22 at 47dfd55: 39 (7 high, 32 moderate)**, dev-only: `probe-image-size`, `domutils` and `parse5` 8.x **lifted** in range, the lockfile alone; `parse5` 7.3.0, under Jest's `jsdom`, recorded, no patched release in range, and holding it open too |
+| [F16](#f16) | Workspace dependency advisories — 9 moderate on the workspace's Angular 22.0.8, and a **temporary override under `nx`**, now `undici`'s; beside it, the **`qs` override**, whose floor `^6.14.2` excludes GHSA-w7fw-mjwx-w883 since 2026-10-29; and **`deepmerge`** 4.3.1, under `jest-config`, GHSA-gcqx-w48m-w2h4 with no patched release | repo | fix | Open — **part 2's `brace-expansion`, `smol-toml` and `axios` overrides retired 2026-10-23** with `nx` 23.3.0 ([F21](backlog-retired.md#f21)); part 2 now holds `overrides.nx.undici` only, until a stable `nx` no longer pins `undici` below 7.30.1. **Part 1 retired 2026-09-27**: `nx` 23.2.1, Angular 22.1.8 / 22.1.9, `npm audit` 0 at every severity. Part 2, the override, was then live until a stable `nx` depended on `smol-toml >= 1.7.1`. **Re-audited 2026-09-30: 22 (14 high, 8 moderate)**, none reaching a published package; **fixed the same day**: Angular 22.2.1 / 22.2.0, two more `overrides.nx` entries, `verdaccio` removed, `npm audit` 0. **`qs` recorded 2026-10-14**: the override was added for GHSA-6rw7-vpxm-498p, not prototype pollution; raising its floor is held here. **Re-audited 2026-10-20 at 7741395**: `qs` resolves 6.16.0, past both advisories, and audit reports nothing for it. **Re-audited 2026-10-26 at f78fca2: 2 (1 high, 1 moderate)**, seven `undici` and `fast-uri` advisories, dev-only; **fixed the same day** in range: `undici` 8.12.3, `fast-uri` 3.1.9, and `overrides.nx.undici`'s floor raised to `^7.30.1`, `npm audit` 0. **2026-10-29**: the `qs` floor raised to `^6.14.2`, the lockfile unchanged; `deepmerge` recorded, 11 low, dev-only, open until a release past 4.3.1 or a `jest-config` without it. **Re-audited 2026-10-31 at cc40f9e: 50 (1 high, 48 moderate, 1 low)**, four advisories, dev-only; `follow-redirects` **lifted the same day** in range to 1.16.2, the lockfile alone; `minimatch` and `glob` recorded, no patched release in their dependents' ranges, open beside `deepmerge`. **Re-audited 2026-11-22 at 252f618: 33 moderate**, from `glob` and `minimatch`; held open by them and by part 2's `undici` override, `deepmerge` no longer reported and no longer holding it. **Re-audited 2026-12-22 at 47dfd55: 39 (7 high, 32 moderate)**, dev-only: `probe-image-size`, `domutils` and `parse5` 8.x **lifted** in range, the lockfile alone; `parse5` 7.3.0, under Jest's `jsdom`, recorded, no patched release in range, and holding it open too. **Re-audited 2026-12-30 at 7d0188d: 39 (7 high, 32 moderate)**, dev-only: `js-yaml` and `ws` **lifted** in range, the lockfile alone; two new ones on `glob` recorded, no patched release in range |
 | [F17](backlog-retired.md#f17) | An unhandled rejection reaches no channel a spec would normally watch — only zone.js's `unhandledPromiseRejectionHandler` hook sees it | repo | test gap | **Retired — fixed 2026-12-27**, in no package: `tools/unhandled-rejections.ts`, which each library's `jest.config.ts` lists, sets that hook, and throws what it is called with from Jest's own |
 | [F18](backlog-retired.md#f18) | `eval-signal.ts` line citations in `eval-forms` comments and completed plans are stale | forms, repo | docs | **Retired — fixed 2026-10-10** in live source; completed records kept as written, per `CLAUDE.md`. The three `eval-forms` comments cite symbols; `applyErrorPolicy`'s ships in the core `.d.ts` |
 | [F19](backlog-retired.md#f19) | `CLAUDE.md` cites the resolved-key re-check as `member-expression.ts:188`; it was at `:211`, and is at `:244` | repo | docs | **Retired — fixed 2026-10-21** by Phase 10 step 6: `CLAUDE.md` cites `isDangerousProperty(foundKey)` in `member-expression.ts` by symbol, as the entry's fix recorded |
@@ -1557,7 +1557,9 @@ same day, and a new advisory on `glob`, with no patched release in range, was re
 re-audit 2026-12-16 found 39, from seven advisories: new ones on `vite` (critical) and `semver`
 were fixed the same day, by two overrides (below). A re-audit 2026-12-22 found 39, from new ones on
 `probe-image-size`, `domutils` and `parse5`, lifted in range but for `parse5` 7.3.0, which has no
-patched release in range and holds the entry open too (below).
+patched release in range and holds the entry open too (below). A re-audit 2026-12-30 found 39, with
+new ones on `js-yaml` and `ws`, lifted in range the same day, and two on `glob`, with no patched
+release in range, recorded (below).
 Recorded
 2026-09-26, by the commit that cleared the
 Dependabot high alert
@@ -2064,6 +2066,28 @@ GHSA-qxr8-q827-836c covers it too, and the root's 10.5.0 keeps the other advisor
 lists `glob`'s GHSA-c6wh-w8c3-cv3g, recorded 2026-12-13, on the same versions. None of these reaches
 a consumer, as this entry's opening argues.
 
+**Re-audit 2026-12-30.** The maintainer reported seven open Dependabot alerts on the push of
+7d0188d, 4 high, 2 moderate and 1 low, read from a screenshot, each `development` scope and
+transitive: #371 and #372 on `js-yaml`, #374 and #376 on `ws`, #375 and #378 on `glob`, all new, and
+#359, `minimatch`'s, recorded 2026-12-02. `npm audit --package-lock-only` at 7d0188d, npm 11.21.3,
+reported 39 findings, 7 high and 32 moderate, and none with `--omit=dev`. They come from what is
+recorded above on `minimatch`, `glob` and `parse5` 7.3.0, and from these, new:
+
+| Package (installed) | Advisory | Under |
+| :--- | :--- | :--- |
+| `js-yaml` 4.3.2, 3.15.2 | GHSA-2xrw-5p2q-h55j (high; uncontrolled resource consumption), `>=4.0.0 <4.3.3` and `>=3.0.0 <3.15.3` | 4.3.2: `@eslint/eslintrc` 3.3.6 (`^4.3.0`). 3.15.2: `@istanbuljs/load-nyc-config` 1.1.0 (`^3.13.1`), under Jest |
+| `ws` 8.23.1 | GHSA-rx28-c24h-x234 and GHSA-w7p6-25gg-jppr (high), `>=8.0.0 <8.23.2`; GHSA-8862-65x6-997w and GHSA-25qv-j4h4-x525 (high), `>=8.0.0 <8.23.4`: memory, an uncaught `TypeError` or the event loop, by crafted frames | `jest-environment-jsdom`'s `jsdom` 26.1.0 (`^8.18.0`) |
+| `glob` 10.5.0, 13.0.6 | GHSA-ph72-6qx5-m2gq (moderate; `includeChildMatches: false` with a directory name that is not escaped), `>=10.4.0 <=15.0.4`; GHSA-w4g8-mp59-hhc3 (low; `childrenIgnored()` bypassed for a literal path prefix), `>=9.2.0 <15.0.14` | Jest's packages, `^10.5.0` and `^13.0.6`, and `test-exclude` 7.0.2, `^10.4.1` |
+
+**Lifted in range by the lockfile alone.** `npm update js-yaml ws --package-lock-only` moved
+`js-yaml` to 4.3.3 and 3.15.3 and `ws` to 8.23.4, nine lines of the lockfile. `package.json` is
+unchanged, and there is no override. Audit then reported 37, 5 high and 32 moderate, the five high
+`parse5` 7.3.0's as recorded 2026-12-22.
+
+**`glob`'s two recorded: no patched release in range.** The patched releases are of `glob` 15, and
+no dependent declares past 13. They hold this entry open beside `minimatch`, `parse5` 7.3.0 and part
+2's `undici` override. None of these reaches a consumer, as this entry's opening argues.
+
 *Recorded*: this entry; `package.json` `overrides.nx` and `overrides.qs`, and, from 2026-12-16,
 `overrides.vite` and `overrides["semver@^7.8.5"]`.
 *Verified*: `npm audit --package-lock-only`, 2026-09-26. Before the override: 12 high, 9 moderate.
@@ -2139,3 +2163,9 @@ and on `glob`, and `npm view` for each one's versions. After the update: `packag
 audit 37 (5 high, 32 moderate); a clean `npm ci` left the lockfile as written; every project's build
 green. On the maintainer's machine: a clean `npm ci` left the lockfile as written, and the gate was
 green.
+Again 2026-12-30 at 7d0188d, npm 11.21.3 on Node 22.24.0 (the reviewing chat's sandbox):
+`npm audit --package-lock-only --json` before, 39 (7 high, 32 moderate), its root advisories read
+from the `via` objects; the lockfile's entries read for the ranges declared on the three packages,
+and `npm view` for each one's versions. After the update: `package.json` unchanged; audit 37 (5
+high, 32 moderate); a clean `npm ci` left the lockfile as written, and the gate green. On the
+maintainer's machine: a clean `npm ci` left the lockfile as written, and the gate was green.
