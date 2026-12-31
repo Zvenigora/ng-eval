@@ -1,6 +1,6 @@
 # Phase 21 Plan — `@zvenigora/ng-eval-forms` 0.14.0, arrays
 
-**Status: Revision 1, no step run.** Step 1 makes the plan active.
+**Status: Revision 1, active: step 1 done, step 2 next.** Step 1 made the plan active.
 
 A form can hold rows: the lines of an order, the people of a household. This phase lets the
 expressions of `eval-forms` work in a row, by the same names at both entry points: `quantity` in a
@@ -284,7 +284,7 @@ its own document, and gets one attempt to break it, before the review: the worki
 
 | Step | Subject | Files | Ships in |
 | :--- | :--- | :--- | :--- |
-| 1 | The plan active | This plan and the state lines | No package |
+| 1 | The plan active | This plan, the state lines, and `docs/backlog.md`'s E2, whose status names the plan | No package |
 | 2 | `/reactive`: an array as a value, `$form`, and D15's defect | Under `reactive/src/lib/`: `control-mirror.ts`, `control-refusals.ts`, `control-source.ts`, `field-names.ts`, `field-schema.ts` and their specs; `CHANGELOG.md`; the README's and `docs/forms/worked-example.md`'s sentences that it makes false; `docs/backlog.md`, `docs/backlog-retired.md` and `docs/backlog-history.md` for the defect | `eval-forms` 0.14.0 |
 | 3 | `/reactive`: rows | Under `reactive/src/lib/`: `field-schema.ts`, `row-binding.ts`, `control-mirror.ts`, `field-names.ts` and their specs; `CHANGELOG.md`; the README's sentences that it makes false, and its line for `RowBinding` | `eval-forms` 0.14.0 |
 | 4 | `/signals`: names in a row | Under `signals/src/lib/`: `row-scope.ts`, `model-source.ts`, `rules.ts` and their specs; `CHANGELOG.md`; the README's and `docs/forms/worked-example-signals.md`'s sentences that it makes false | `eval-forms` 0.14.0 |
@@ -302,6 +302,24 @@ counts it starts from: [§ 1.1](#11-what-exists-today)'s, where it now names 674
 
 **Exit criteria**: the state lines agree with each other; doc-links green; the gate green, no count
 moved.
+
+- **Outcome** (written 2026-12-31, Revision 1). `CLAUDE.md`, the skill, `ROADMAP.md`, whose table of
+  phases gains Phase 21's row, `docs/README.md`, `docs/release-history.md` and
+  `docs/backlog-in-flight.md` name this plan active, step 1 done and step 2 next.
+  [E2](../backlog.md#e2)'s status said that no step had run; it and the entry's index row now say
+  that the plan is active, and this step's Files row names `docs/backlog.md` for it
+  ([SR4](../standing-rules.md#sr4)). E2 is the one live entry that names this phase. The step fixes
+  no entry and opens none.
+
+  Four sentences beside those lines, three in `docs/release-history.md` and one in `ROADMAP.md`,
+  said that Phase 20's edits to the package READMEs wait for a release. They have shipped: in
+  `eval-core` 0.16.6, `eval-signals` 0.10.0 and `eval-forms` 0.11.0, and since 2026-12-31 in
+  `eval-rules` 0.6.0 and `eval-template` 0.2.0. One is gone and three say so.
+
+  The gate on the final tree, the counts the next steps start from: `eval-core` 4008, `eval-signals`
+  524, `eval-forms` 958, `eval-rules` 1106, `demo` 63 and `eval-template` 1150, unchanged; doc-links
+  569 files, 5047 links, 30 published, 0 dangling; release-tags 77 rows, 87 tags, all annotated, 0
+  failing. Ships in no package.
 
 ### Step 2 — `/reactive`: an array as a value, `$form`, and D15's defect
 

@@ -45,7 +45,7 @@ plan documents are design records rather than active work. So are the tracks bel
 | Phase 14 | `@zvenigora/ng-eval-rules`' workflows: `sequence`, `branch`, `run` exports and labels | `eval-rules` 0.3.0, published 2026-12-22 | [`eval-rules/phase-14-plan.md`](eval-rules/phase-14-plan.md) |
 | Phase 15 | `@zvenigora/ng-eval-rules`' `/signals` entry point: an engine that runs an event when a watched signal changes | `eval-rules` 0.4.0, published 2026-12-25 | [`eval-rules/phase-15-plan.md`](eval-rules/phase-15-plan.md) |
 | Phase 16 | `@zvenigora/ng-eval-rules`' async engine: `await` in a calculation, async commit and cancellation | `eval-rules` 0.5.0, published 2026-12-27 | [`eval-rules/phase-16-plan.md`](eval-rules/phase-16-plan.md) |
-| Phase 20 | Documentation in two sets, for customers and for maintainers, with a guide at `guide/` | No package: the guide, and the site deployed 2026-12-28; its edits to the package READMEs wait for each package's next release | [`documentation/phase-20-plan.md`](documentation/phase-20-plan.md) |
+| Phase 20 | Documentation in two sets, for customers and for maintainers, with a guide at `guide/` | No package: the guide, and the site deployed 2026-12-28; its edits to the package READMEs shipped in each package's next release, the last on 2026-12-31 | [`documentation/phase-20-plan.md`](documentation/phase-20-plan.md) |
 | Phase 7 | A field's state in an expression, at both `eval-forms` adapters | `eval-forms` 0.12.0, published 2026-12-31 | [`forms/phase-7-plan.md`](forms/phase-7-plan.md) |
 
 Phases 1 and 4 have no row: `CLAUDE.md` did not record their versions. Phases 1, 3, 4 and 6
@@ -152,10 +152,10 @@ isolation.
   the maintainer's machine, and § 10 the retrospect, which counted § 0's P-1, SR51, and promoted no
   rule.
 - [`documentation/phase-20-plan.md`](documentation/phase-20-plan.md) — Phase 20, documentation in
-  two sets, shipped in no package: its edits to each package's README wait for that package's next
-  release. Its § 9 says how a guide page is added and what a package README may link; § 2 is D1–D11,
-  D1 amending Phase 11's, § 3 the design, § 1.3 the measurements, and § 10 the retrospect, which
-  promoted § 0's G-1 as SR53.
+  two sets, with no release of its own: its edits to each package's README shipped in that package's
+  next release. Its § 9 says how a guide page is added and what a package README may link; § 2 is
+  D1–D11, D1 amending Phase 11's, § 3 the design, § 1.3 the measurements, and § 10 the retrospect,
+  which promoted § 0's G-1 as SR53.
 - [`forms/phase-7-plan.md`](forms/phase-7-plan.md) — Phase 7, a field's state in an expression,
   shipped as `eval-forms` 0.12.0. Its § 9 says what a later `eval-forms` minor starts from, what
   arrays inherit and what is left open; § 2 is D1–D12 and the readings R1–R10, § 3 the design, § 1.3
@@ -169,7 +169,9 @@ unrelated subjects.
 
 ## Plans written and not released
 
-None: every plan written is complete. Phase 20's edits to the READMEs of `eval-rules` and
-`eval-template` wait for each package's next release.
+Phase 21's is active, step 1 done:
+
+- [`forms/phase-21-plan.md`](forms/phase-21-plan.md) — Phase 21, arrays in `eval-forms`: active, to
+  ship as `eval-forms` 0.14.0.
 
 Each plan's first lines give its revision and what is open in it.

@@ -50,9 +50,9 @@ that anchor, `<a id="…"></a>` in the first cell.
 
 ## Active plan
 
-None. Phase 21's plan, [`forms/phase-21-plan.md`](forms/phase-21-plan.md), is at Revision 1 and no
-step has run: its step 1 makes it active. Phase 7's plan,
-[`forms/phase-7-plan.md`](forms/phase-7-plan.md), is complete, in the table of phases below.
+[`forms/phase-21-plan.md`](forms/phase-21-plan.md), Phase 21, arrays in `eval-forms`, for 0.14.0:
+step 1 is done and step 2 is next. Phase 7's plan, [`forms/phase-7-plan.md`](forms/phase-7-plan.md),
+is complete, in the table of phases below.
 
 ## Release history
 
@@ -88,7 +88,7 @@ summaries, refer to the code at the commit that wrote them.
 | 19, the demo application | [`demo/plan.md`](demo/plan.md); [design session 1](demo/design-session.md) | [retrospect](demo/plan.md#10-retrospect), its § 10 | Its § 9: how a page is added, how a new library joins the demo, and how the site is deployed; § 3, the design of the first version; § 1.3, the measurements on the prototype; § 2, its decisions P1–P8. Its § 0's D-1 and D-2 are now [SR49](standing-rules.md#sr49) and [SR50](standing-rules.md#sr50). Its step 1 opened [F32](backlog-retired.md#f32), and step 8 [F33](backlog-retired.md#f33) and [F34](backlog-retired.md#f34), F34 fixed by f34a. The design session: the questionnaire (Q1–Q23), the agreed design, and the two points fixed for Phase 20. The site is `https://zvenigora.github.io/ng-eval/` |
 | 20, documentation in two sets | [`documentation/phase-20-plan.md`](documentation/phase-20-plan.md) | [retrospect](documentation/phase-20-plan.md#10-retrospect), its § 10 | Its § 9: how a guide page is added, what a package README may link, and what is left open; § 2, its decisions D1–D11, of which D1 amends Phase 11's, and the readings R1–R9; § 1.3, the measurements; step 8's table of each README's limit and its witness. Its § 0's G-1 is now [SR53](standing-rules.md#sr53). It opened no register entry |
 
-Phase 21 has a [plan](forms/phase-21-plan.md), no step run. Phase 8 is reserved in
+Phase 21's plan is active, [above](#active-plan). Phase 8 is reserved in
 [`ROADMAP.md`](../ROADMAP.md), which says why it holds no work.
 
 ## Completed tracks

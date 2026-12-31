@@ -7,6 +7,12 @@ This was the "Work in flight" section of `backlog.md` until 2026-11-15. It moved
 that the register's preamble and its entries are read without it. Only its links to the live
 entries changed, from `#a56` to `backlog.md#a56`.
 
+**The [Phase 21 plan](forms/phase-21-plan.md) is active**, at Revision 1: arrays in `eval-forms`, at
+both adapters, for 0.14.0. Step 1 is done and step 2 is next. [E2](backlog.md#e2) is the one entry
+that sends work to this phase, and the plan's step 5 retires it. The plan's measurements found a
+defect of 0.13.0 at `/reactive`, a control added in an effect, which its step 2 opens and fixes.
+Step 1 fixed no entry and opened none.
+
 **The backlog batch [A73](backlog-retired.md#a73)**, chosen at the Phase 7 plan's boundary
 ([SR48](standing-rules.md#sr48)), ran without a plan and is complete. The maintainer chose its fix
 on 2026-12-31, both halves as recommended: a `caseInsensitive` that is not a boolean is refused
@@ -27,7 +33,7 @@ be refused, to be false of a template rule. One Minor is kept there too, older t
 `evalTemplate`'s error prints the value by `String()`, so for the string `'false'` it says "must be
 absent or false, and is false". Each published tarball holds the files npm packs of the gate's build
 of 289f62a's tree, byte for byte. The phase chosen at the same boundary,
-[Phase 21](../ROADMAP.md#phase-21--arrays-in-eval-forms), is next.
+[Phase 21](../ROADMAP.md#phase-21--arrays-in-eval-forms), followed it.
 
 **The [Phase 7 plan](forms/phase-7-plan.md) is complete**, at Revision 1, steps 1 to 9: a field's
 state in an expression, at both `eval-forms` adapters, shipped as `eval-forms` 0.12.0, published

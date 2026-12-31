@@ -291,7 +291,7 @@ and `v0.2.3`: lightweight tags from before the `<project>@<version>` names, whic
 | [D13](backlog-retired.md#d13) | A rule whose top-level statement `eval-core` refuses registers in both adapters and renders blank under the default policy | forms, core | decision, then fix | **Retired — decided 2026-10-30, fixed 2026-10-31**, as steps 5 and 6 of the [A24 plan](a24/plan.md); released 2026-10-31 in `eval-core` 0.15.0 and `eval-forms` 0.8.0, tagged 67486ab. `eval-core`'s `findUnsupportedStatement` reports the first statement evaluation would refuse, from the table the evaluator reads, and both `eval-forms` adapters refuse such a rule at registration wherever the statement sits, a label with its `colonIdentifiers` hint. Reverses the Phase 9 plan's § 3.8. Opened 2026-10-10 by the Phase 9 plan; a top-level label refused since its step 6, released 2026-10-14 in `eval-forms` 0.5.0, tagged 3466c80 |
 | [D14](backlog-retired.md#d14) | At `/reactive`, a rule that has read a control's value after a `{ emitEvent: false }` write does not run again for an event that puts the earlier value back | forms | fix | **Retired — fixed 2026-12-30** by md14a2 (9358d06), a commit of its own after Phase 7's step 2; released in `eval-forms` 0.12.0, published 2026-12-31, tagged at 33a49ae: it made a published sentence of the README false. Opened by the same commit |
 | [E1](backlog-retired.md#e1) | Form-state keys across both adapters | forms | phase | **Retired — fixed 2026-12-30** by steps 2 to 4 of the [Phase 7 plan](forms/phase-7-plan.md); released in `eval-forms` 0.12.0, published 2026-12-31, tagged at 33a49ae: an expression reads `email$touched`, `email$dirty`, `email$valid`, `email$invalid` and `email$pending` at both entry points |
-| [E2](#e2) | Arrays — `applyEach` at `/signals`, `FormArray` at `/reactive` | forms | phase | Open — **Phase 21**, its [plan](forms/phase-21-plan.md) at Revision 1 |
+| [E2](#e2) | Arrays — `applyEach` at `/signals`, `FormArray` at `/reactive` | forms | phase | Open — **Phase 21**, its [plan](forms/phase-21-plan.md) active |
 | [E3](#e3) | `dependencies` introspection at form scale | forms | phase | Open |
 | [E4](#e4) | Short-circuiting / value-rewriting hooks | core | phase | Open, by design |
 | [E5](backlog-retired.md#e5) | The options-first style cannot read `hookErrors` | core | decision | **Retired — decided 2026-09-30: closed with documentation**; no API. The README names the two routes, state-first or `onHookError: 'throw'` |
@@ -1271,9 +1271,8 @@ documented in the package README.
 ## E2 — Arrays
 
 **Package** forms · **Kind** phase · **Status** Open — **Phase 21**, its
-[plan](forms/phase-21-plan.md) at Revision 1, no step run. Chosen at the
-[Phase 7 plan](forms/phase-7-plan.md)'s boundary, after the backlog batch
-[A73](backlog-retired.md#a73)
+[plan](forms/phase-21-plan.md) active. Chosen at the [Phase 7 plan](forms/phase-7-plan.md)'s
+boundary, after the backlog batch [A73](backlog-retired.md#a73)
 
 **The brief.** The same problem at both adapters: an expression inside row 3 that says `quantity`
 means *this row's* `quantity`. At `/signals` the rows come by Angular's `applyEach`, and Phase 6
