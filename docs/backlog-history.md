@@ -53,8 +53,8 @@ already retired.
 | `eval-signals` 0.10.0, `eval-forms` 0.11.0. A67 fixed by ma67b (e57ccc7), the last fix commit of the backlog batch chosen at Phase 20's boundary | `67b4ad5` | 2026-12-29 | 25 | 0 | 1: A67 | 24 |
 | `eval-forms` 0.12.0. D14 opened and fixed by md14a2 (9358d06), and E1 fixed by steps 2 to 4 of the [Phase 7 plan](forms/phase-7-plan.md) | `33a49ae` | 2026-12-31 | 24 | 1: D14 | 2: D14, E1 | 23 |
 | `eval-core` 0.17.0, `eval-signals` 0.11.0, `eval-forms` 0.13.0, `eval-rules` 0.6.0, `eval-template` 0.2.0. A73 fixed by ma73a2 (f39b0dc), the backlog batch chosen at Phase 7's boundary | `289f62a` | 2026-12-31 | 23 | 0 | 1: A73 | 22 |
-| *Unreleased*. D16 and D17 opened and fixed by md16a and md17a2, for `eval-forms` 0.14.0 | | | 22 | 2: D16, D17 | 2: D16, D17 | 22 |
-| **Since the register opened** | | | **42** | **114** | **134** | **22** |
+| *Unreleased*. D16 and D17 opened and fixed by md16a and md17a2, and D15 by step 2 of the Phase 21 plan, for `eval-forms` 0.14.0 | | | 22 | 3: D15, D16, D17 | 3: D15, D16, D17 | 22 |
+| **Since the register opened** | | | **42** | **115** | **135** | **22** |
 
 **How a row is counted.** Each row compares the index at the previous row's commit (the first, at
 `ef5ac2b`) with the index at that release's tag commit. *Live* is a Status that starts with Open,

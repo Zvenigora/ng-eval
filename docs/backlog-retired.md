@@ -7121,6 +7121,40 @@ not read between, as in 0.11.0. That is a limit, kept, which the README now stat
 
 ---
 
+<a id="d15"></a>
+## D15 — A control added in an effect is not mirrored at `/reactive`
+
+**Package** forms · **Kind** fix · **Status** **Retired — fixed 2027-01-01** by step 2 of the
+[Phase 21 plan](forms/phase-21-plan.md), for `eval-forms` 0.14.0. Opened by the same commit: found
+2026-12-31 while that plan was measured, in the published 0.13.0
+
+A binding is made over a group, and an `effect` calls `addControl('region', …)` on it. Angular's
+error NG0602 was reported out of band, and a rule that names `region` read it as absent, after
+`invalidate()` too, until a later event of the form. `createControlSource`'s record lacked the name
+the same way. A control that the effect removed, or swapped with `setControl` for another
+`FormControl`, was followed.
+
+The mirror compares the group's controls with those it holds in a subscriber of `group.events`,
+which runs in the stack of the caller that changed them. In an effect that is a reactive context,
+and `toSignal`, which opens a control's mirror, throws in one. The control was not recorded as
+refused, so the next event tried again, and outside an effect that worked.
+
+**Why it was fixed and not scheduled** ([SR48](standing-rules.md#sr48)): it made a published
+sentence false, the README's "one `invalidate()` per structural change is the whole obligation". The
+rows of an array come and go the same way, so Phase 21 would have met it in its own code. The
+maintainer chose on 2026-12-31 to fix it in that phase's step 2, the plan's D15, as recommended; the
+wording was Claude's. `/signals` has no mirror.
+
+*Fixed* in `control-mirror.ts`: the comparison runs `untracked`. So the effect does not come to
+depend on what it reads, either. A binding made in a reactive context is still refused, as the
+README's "Constructed, not computed" says.
+
+*Verified*: four cases in `control-source.spec.ts` and one in `field-schema.array.spec.ts`. Three of
+them, those that add a control or an array and read it, are red with `untracked` taken out, which is
+a probe of the pack m21-2a2.
+
+---
+
 <a id="d16"></a>
 ## D16 — A text that cannot be made throws past `onError`
 
@@ -7153,8 +7187,7 @@ signal behind a `text` is created under `'throw'` and the policy is applied in f
 a function policy is asked once. What the function answers is converted outside the policy, and an
 answer that cannot be converted throws, as the function itself may.
 
-*Verified*: twelve cases in each adapter's spec, one list, and three of `toText` alone. D15 is kept
-for the defect that Phase 21's step 2 opens.
+*Verified*: twelve cases in each adapter's spec, one list, and three of `toText` alone.
 
 ---
 

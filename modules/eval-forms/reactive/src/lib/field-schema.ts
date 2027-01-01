@@ -23,11 +23,12 @@ import { EvalSignal, createEvalSignal } from '@zvenigora/ng-eval-signals';
 import { CompiledTemplate } from '@zvenigora/ng-eval-template';
 import { createControlMirror } from './control-mirror';
 import {
-  isNotFormControl,
   isPrototypeName,
-  nonFormControlMessage,
+  isRefusedControl,
   prototypeControlMessage,
+  refusedControlMessage,
 } from './control-refusals';
+import { createFormObject } from './field-names';
 import {
   FieldTemplateSettings,
   compileFieldTemplate,
@@ -454,12 +455,13 @@ const validate = (
       throw new Error(prototypeControlMessage(name));
     }
 
-    // Flat forms only (S 2, open question 8.5): a thrown error rather than a
+    // No nested group (S 2, open question 8.5): a thrown error rather than a
     // documented limitation, because the alternative surfaces as a confusing
     // evaluation result far from its cause - a nested group's *aggregate
-    // object* arriving where a value was expected.
-    if (isNotFormControl(control)) {
-      throw new Error(nonFormControlMessage(name));
+    // object* arriving where a value was expected. A `FormArray` is a value,
+    // and what its rows are is not asked (the Phase 21 plan's D8).
+    if (isRefusedControl(control)) {
+      throw new Error(refusedControlMessage(name));
     }
   }
 
@@ -508,6 +510,12 @@ const validate = (
  * `email$dirty`, `email$valid`, `email$invalid` and `email$pending`, for a
  * control `email`. A mirrored control that has the whole name is read instead.
  *
+ * **A `FormArray` is read as a value**, every row of it, the disabled ones too,
+ * so `items[1]` is its second row.
+ *
+ * **`$form` reads the form's own names**, `$form.email` and
+ * `$form.email$touched`. A mirrored control named `$form` is read instead.
+ *
  * **The mirror is built once, for the whole form.** Per field
  * would build N mirrors over one group: N x the live `toSignal` subscriptions
  * step 5 counts, and trap 5's O(N) diff running N times per `group.events`
@@ -537,12 +545,12 @@ const validate = (
  *
  * @param schema - The fields to bind. Validated at construction: a duplicate
  *                 name, a non-string rule, a name that resolves off
- *                 `Object.prototype`, and a control that is not a
- *                 `FormControl` all throw here rather than surfacing later as
- *                 an evaluation result nobody can trace. So does a rule that
- *                 `guardIdentifiers` refuses, parsed as it is compiled: one
- *                 naming a member of `Object.prototype` as an identifier
- *                 (since 0.3.0), or one holding a statement `eval-core` does
+ *                 `Object.prototype`, and a control that is neither a
+ *                 `FormControl` nor a `FormArray` all throw here rather than
+ *                 surfacing later as an evaluation result nobody can trace. So
+ *                 does a rule that `guardIdentifiers` refuses, parsed as it is
+ *                 compiled: one naming a member of `Object.prototype` as an
+ *                 identifier (since 0.3.0), or one holding a statement `eval-core` does
  *                 not evaluate, anywhere in it (since 0.8.0; a top-level label
  *                 since 0.5.0) - a label is what a rule starting with a
  *                 colon-joined name is when `eval-core`'s
@@ -550,7 +558,7 @@ const validate = (
  *                 parse throws from its compile, later in this call. A
  *                 `template` that is not a string throws here, and so does one
  *                 that does not compile, its message listing each problem.
- * @param group - A flat `FormGroup` of `FormControl`s.
+ * @param group - A `FormGroup` of `FormControl`s and `FormArray`s.
  * @param options - `injector` is **required**, not optional: S 3.7's argument
  *                  is that every `EvalSignal` here has no auto-teardown, and
  *                  an optional injector would silently vary that for a call
@@ -728,6 +736,9 @@ export const bindFieldProperties = (
     // mirror's subscriptions releasable at all without a handle.
     const mirror = createControlMirror(group, { injector: scope });
 
+    // One for the binding, so `$form` is the same object in each of its rules.
+    const form = createFormObject(mirror);
+
     for (const field of schema) {
 
       const context = createFieldContext(mirror.source, {});
@@ -741,8 +752,12 @@ export const bindFieldProperties = (
       // this line out.
       context.lookups.shift();
 
-      // After the form's, which `get` asks first and stops at if it answers.
-      context.lookups.push(mirror.readState);
+      // After the form's, which `get` asks first and stops at if it answers. It
+      // does not for a control whose value is `undefined`, so `holds` is asked:
+      // a control named `$form` wins by being there, as one named
+      // `email$touched` does (the Phase 21 plan's R3).
+      context.lookups.push((key) =>
+        key === '$form' && !mirror.holds('$form') ? form : mirror.readState(key));
 
       const properties: { -readonly [K in keyof FieldProperties]: FieldProperties[K] } = {};
 

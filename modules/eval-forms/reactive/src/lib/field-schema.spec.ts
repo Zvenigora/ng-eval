@@ -863,18 +863,24 @@ describe('bindFieldProperties', () => {
 
       expect(() =>
         bindFieldProperties([{ name: 'country', text: 'country' }], form, { injector })
-      ).toThrow(/FormControl/);
+      ).toThrow(new Error(
+        "Control 'address' is not a FormControl or a FormArray. Nested groups are out of scope."
+      ));
     });
 
-    it('should reject a FormArray in the form (open question 8.5)', () => {
+    it('should accept a FormArray in the form, whatever its rows are (Phase 21, D8)', () => {
       const form = group({
         country: new FormControl('CA'),
         tags: new FormArray([new FormControl('a')]),
+        lines: new FormArray([
+          new FormGroup({ at: new FormGroup({ city: new FormControl('Rome') }) }),
+        ]),
+        none: new FormArray([]),
       });
 
       expect(() =>
         bindFieldProperties([{ name: 'country', text: 'country' }], form, { injector })
-      ).toThrow(/FormControl/);
+      ).not.toThrow();
     });
 
     it('should reject before any subscription is opened', () => {

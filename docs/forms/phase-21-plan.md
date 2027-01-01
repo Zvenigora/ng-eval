@@ -1,6 +1,6 @@
 # Phase 21 Plan — `@zvenigora/ng-eval-forms` 0.14.0, arrays
 
-**Status: Revision 1, active: step 1 done, step 2 next.** Step 1 made the plan active.
+**Status: Revision 1, active: steps 1 and 2 done, step 3 next.** Step 1 made the plan active.
 
 A form can hold rows: the lines of an order, the people of a household. This phase lets the
 expressions of `eval-forms` work in a row, by the same names at both entry points: `quantity` in a
@@ -348,6 +348,45 @@ is opened and fixed here.
 **The wrong implementation**: `array.value`, which the disabled row turns red; the raw value read at
 each call, which the count row or the same-object row turns red; the raw value kept by the tick
 alone, which the silent write turns red; `untracked` left out, which the effect's rows turn red.
+
+- **Outcome** (written 2027-01-01, Revision 1). `/reactive` reads a `FormArray` as a value:
+  `control-mirror.ts`' `valueReader` hands out `getRawValue()` and keeps it until the array's
+  `value` is another object (D6, R7). `field-names.ts` is `$form`, one object for a binding, over
+  the same mirror (D9, D10, R4). `control-refusals.ts` refuses a nested group alone, by a new
+  message (D8).
+
+  **`$form` is read-only to a function of the host's too.** R4 has it read-only, and `eval-core`
+  refuses a rule's write into it. A rule can also hand it to a function, and a write by that
+  function would have landed on the object behind it with no error; it throws a `TypeError` now, in
+  strict mode.
+
+  [D15](../backlog-retired.md#d15) is opened and fixed: the mirror's comparison runs `untracked`.
+  The register: 115 opened, 135 closed, 22 live.
+
+  Fourteen cases of 0.13.0 stated what changes. Nine said that a `FormArray` is refused: the eight
+  in `control-source.spec.ts`, from one row of a table, are gone, and the ninth, in
+  `field-schema.spec.ts`, says now that one is accepted. Five quoted the message. Every other case
+  is as it was. `eval-forms` 998 → 1075 (+77): `field-schema.array.spec.ts` and
+  `field-schema.form-name.spec.ts` are new, and `control-source.spec.ts` gains nine cases. The wrong
+  implementations are the probes of the pack m21-2a2, each applied alone and reverted.
+
+  The README's sentences that this step made false are corrected, in the validation table, "What an
+  expression can name" and "What is not here", with one paragraph on what an array reads as.
+  `$form`, and finding 8's differences, are step 6's. The CHANGELOG gains four lines under
+  `[Unreleased]`: two Added, one Changed and one Fixed.
+
+  **This is the second cut.** The first, m21-2a, stopped at its review, on `text: '$form'`, whose
+  `TypeError` passed `onError`. That was a defect of 0.13.0 at both adapters,
+  [D16](../backlog-retired.md#d16), and D16's own review found [D17](../backlog-retired.md#d17). The
+  maintainer chose a commit for each before this step, as recommended, via question cards whose
+  wording was Claude's. The second cut is on top of them, and corrects what else that review found:
+  a sentence of `createControlSource`'s JSDoc, the README's list of what the mirror cannot see, and
+  three smaller ones. That a rule over an array can run again for a change that leaves it equal is
+  step 6's to say.
+
+  The gate on the final tree: `eval-core` 4008, `eval-signals` 524, `eval-forms` 1075, `eval-rules`
+  1106, `demo` 63 and `eval-template` 1150; doc-links 572 files, 5071 links, 30 published, 0
+  dangling; release-tags 77 rows, 87 tags, all annotated, 0 failing. Ships in `eval-forms` 0.14.0.
 
 ### Step 3 — `/reactive`: rows
 

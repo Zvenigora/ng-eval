@@ -1,4 +1,4 @@
-import { AbstractControl, FormControl } from '@angular/forms';
+import { AbstractControl, FormArray, FormControl } from '@angular/forms';
 
 /**
  * The two reasons a control is refused, shared by `field-schema.ts`'s
@@ -24,14 +24,14 @@ export const prototypeControlMessage = (name: string): string =>
   `ever consulted. Rename the control.`;
 
 /**
- * Whether a control is outside the flat forms this adapter supports - a
- * nested `FormGroup` or a `FormArray`, which would reach an expression as its
- * *aggregate value* where a field's value was expected.
+ * Whether a control is of a class this adapter does not mirror: a nested
+ * `FormGroup`, which would reach an expression as its *aggregate value* where a
+ * field's value was expected. A `FormArray` is mirrored, as the value of every
+ * row it has (the Phase 21 plan's D6 and D8).
  */
-export const isNotFormControl = (control: AbstractControl): boolean =>
-  !(control instanceof FormControl);
+export const isRefusedControl = (control: AbstractControl): boolean =>
+  !(control instanceof FormControl || control instanceof FormArray);
 
-/** The message a nested group or `FormArray` is refused with. */
-export const nonFormControlMessage = (name: string): string =>
-  `Control '${name}' is not a FormControl. Nested groups and FormArrays are ` +
-  `out of scope for this phase.`;
+/** The message a nested group is refused with. */
+export const refusedControlMessage = (name: string): string =>
+  `Control '${name}' is not a FormControl or a FormArray. Nested groups are out of scope.`;

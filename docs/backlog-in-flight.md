@@ -8,14 +8,15 @@ that the register's preamble and its entries are read without it. Only its links
 entries changed, from `#a56` to `backlog.md#a56`.
 
 **The [Phase 21 plan](forms/phase-21-plan.md) is active**, at Revision 1: arrays in `eval-forms`, at
-both adapters, for 0.14.0. Step 1 is done and step 2 is next. [E2](backlog.md#e2) is the one entry
-that sends work to this phase, and the plan's step 5 retires it. The plan's measurements found a
-defect of 0.13.0 at `/reactive`, a control added in an effect, which its step 2 opens and fixes.
-Step 1 fixed no entry and opened none. [D16](backlog-retired.md#d16), which the review of step 2's
-first cut found, and [D17](backlog-retired.md#d17), which D16's review found, were opened and fixed
-by a commit each before that step. One Minor of D16's review is kept, with no entry: at `/reactive`
-an `onError` outside its type, such as `'Throw'`, makes a failing `text` rule throw "policy is not a
-function" and not the rule's own error.
+both adapters, for 0.14.0. Steps 1 and 2 are done and step 3 is next. [E2](backlog.md#e2) is the one
+entry that sends work to this phase, and the plan's step 5 retires it. Step 2 opened
+[D15](backlog-retired.md#d15) and fixed it: the plan's measurements had found it in the published
+0.13.0, where it made a sentence of the README false. Step 1 fixed no entry and opened none.
+[D16](backlog-retired.md#d16), which the review of step 2's first cut found, and
+[D17](backlog-retired.md#d17), which D16's review found, were opened and fixed by a commit each
+between the two steps. One Minor of D16's review is kept, with no entry: at `/reactive` an `onError`
+outside its type, such as `'Throw'`, makes a failing `text` rule throw "policy is not a function"
+and not the rule's own error.
 
 **The backlog batch [A73](backlog-retired.md#a73)**, chosen at the Phase 7 plan's boundary
 ([SR48](standing-rules.md#sr48)), ran without a plan and is complete. The maintainer chose its fix

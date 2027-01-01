@@ -5,8 +5,8 @@ Everything in `SCHEMA` could have come from an HTTP response, a database row, or
 form-builder UI an administrator typed into. None of it is compiled into the application,
 and none of it goes near `new Function`.
 
-The form is a **flat `FormGroup` of `FormControl`s** — nested groups and `FormArray` are out
-of scope for this phase and are rejected at bind time rather than left to misbehave.
+The form is a **flat `FormGroup` of `FormControl`s**. A nested group is out of scope, and is
+rejected at bind time rather than left to misbehave.
 
 Every result printed below is executed by
 [`readme-examples.spec.ts`](../../modules/eval-forms/reactive/src/lib/readme-examples.spec.ts),
@@ -228,4 +228,6 @@ does.
   input. See the [package README](../../modules/eval-forms/README.md).
 - **A control's state**, such as `state$touched`: a rule can read it. See the package README's
   [A field's state](../../modules/eval-forms/README.md#a-fields-state).
-- **Nested groups and `FormArray`**: rejected at bind time.
+- **A `FormArray`**: a rule reads it as an array of its rows' values. See the package README's
+  [What an expression can name](../../modules/eval-forms/README.md#what-an-expression-can-name).
+- **Nested groups**: rejected at bind time.

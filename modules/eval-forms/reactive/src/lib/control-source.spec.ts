@@ -3,6 +3,8 @@ import {
   Injector,
   computed,
   createEnvironmentInjector,
+  effect,
+  signal,
 } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { AbstractControl, FormArray, FormControl, FormGroup } from '@angular/forms';
@@ -639,20 +641,18 @@ describe('createControlSource', () => {
     });
 
     /**
-     * The construction check's other half, on the same path. A nested group or
-     * a `FormArray` would reach an expression as its *aggregate value*, which
-     * is why `bindFieldProperties` refuses one at construction; added later it
-     * used to be mirrored. Flat forms only is still the rule
-     * (`docs/backlog.md` E2 is where it would be lifted).
+     * The construction check's other half, on the same path. A nested group
+     * would reach an expression as its *aggregate value*, which is why
+     * `bindFieldProperties` refuses one at construction; added later it used to
+     * be mirrored. A `FormArray` was refused with it up to 0.13.0, and is
+     * mirrored since: `a FormArray`, below.
      */
     describe.each([
       ['a FormGroup', (): AbstractControl => new FormGroup({ city: new FormControl('Rome') })],
-      ['a FormArray', (): AbstractControl => new FormArray([new FormControl('a')])],
     ])('%s added or swapped in later', (_label, make) => {
 
       const refusal = (name: string): string =>
-        `Control '${name}' is not a FormControl. Nested groups and FormArrays are ` +
-        'out of scope for this phase.';
+        `Control '${name}' is not a FormControl or a FormArray. Nested groups are out of scope.`;
 
       const message = refusal('address');
 
@@ -796,6 +796,193 @@ describe('createControlSource', () => {
           expect(messages()).toEqual([refusal('country'), refusal('country')]);
         });
       });
+    });
+
+    /**
+     * `docs/backlog-retired.md` D15. The mirror diffs in the caller's own stack,
+     * so a control added inside an `effect` was opened in a reactive context,
+     * where `toSignal` throws NG0602: reported out of band, and not mirrored
+     * until a later event of the form.
+     */
+    describe('a control set changed in an effect (D15)', () => {
+
+      /** Runs `change` once inside an effect, and answers with its count of runs. */
+      const inEffect = (change: () => void): (() => number) => {
+        const go = signal(false);
+        let runs = 0;
+
+        effect(() => {
+          runs++;
+          if (go()) {
+            change();
+          }
+        }, { injector });
+
+        TestBed.tick();
+        go.set(true);
+        TestBed.tick();
+
+        // Guards the setup: the change is made by the second run.
+        expect(runs).toEqual(2);
+
+        return () => runs;
+      };
+
+      it.each([
+        ['a FormControl', (): AbstractControl => new FormControl('west'), 'west'],
+        ['a FormArray', (): AbstractControl => new FormArray([new FormControl('west')]), ['west']],
+      ])('should mirror %s added in one, and report nothing', async (_label, make, value) => {
+        const form = group();
+        const source = createControlSource(form, { injector });
+        const region = make();
+
+        inEffect(() => form.addControl('region', region));
+
+        expect(source['region']).toEqual(value);
+        expect(observers(region)).toEqual(1);
+
+        await settle();
+        expect(unhandled).toEqual([]);
+      });
+
+      it('should mirror one swapped in and drop one removed in it', async () => {
+        const form = group();
+        const source = createControlSource(form, { injector });
+        const age = form.controls['age'];
+
+        inEffect(() => {
+          form.setControl('country', new FormControl('FR'));
+          form.removeControl('age');
+        });
+
+        expect(source).toEqual({ country: 'FR' });
+        expect(observers(age)).toEqual(0);
+
+        await settle();
+        expect(unhandled).toEqual([]);
+      });
+
+      it('should not make the effect depend on what the mirror reads', () => {
+        const form = group();
+        const region = new FormControl('west');
+        createControlSource(form, { injector });
+
+        const runs = inEffect(() => form.addControl('region', region));
+
+        region.setValue('east');
+        form.controls['country'].setValue('US');
+        TestBed.tick();
+
+        expect(runs()).toEqual(2);
+      });
+    });
+  });
+
+  describe('a FormArray (Phase 21, D6 and D8)', () => {
+
+    const row = (sku: string): FormGroup => new FormGroup({ sku: new FormControl(sku) });
+
+    const isHeld = (source: Record<string, unknown>, name: string): boolean =>
+      Object.prototype.hasOwnProperty.call(source, name);
+
+    it('should be held as every row it has, a disabled row and a disabled control too', () => {
+      const lines = new FormArray([row('a'), row('b'), row('c')]);
+      lines.at(0).disable();
+      lines.at(1).get('sku')?.disable();
+
+      const form = group();
+      form.addControl('lines', lines);
+
+      const source = createControlSource(form, { injector });
+
+      // What `value` would answer with, so that the next line can tell the two.
+      expect(lines.value).toEqual([{ sku: 'c' }]);
+      expect(source['lines']).toEqual([{ sku: 'a' }, { sku: 'b' }, { sku: 'c' }]);
+    });
+
+    it('should be the same object until a write reaches the array', () => {
+      const lines = new FormArray([row('a')]);
+      const form = group();
+      form.addControl('lines', lines);
+      const source = createControlSource(form, { injector });
+
+      const first = source['lines'];
+      lines.markAsTouched();
+      form.controls['country'].setValue('US');
+
+      expect(source['lines']).toBe(first);
+
+      lines.push(row('b'));
+
+      expect(source['lines']).not.toBe(first);
+      expect(source['lines']).toEqual([{ sku: 'a' }, { sku: 'b' }]);
+    });
+
+    it('should be mirrored when it is added later, and when it is swapped in', () => {
+      const form = group();
+      const source = createControlSource(form, { injector });
+      const country = form.controls['country'];
+      const lines = new FormArray([row('a')]);
+      const tags = new FormArray([new FormControl('x')]);
+
+      form.addControl('lines', lines);
+      form.setControl('country', tags);
+
+      expect(source).toEqual({ country: ['x'], age: 30, lines: [{ sku: 'a' }] });
+      expect(observers(country)).toEqual(0);
+      expect(observers(lines)).toEqual(1);
+      expect(observers(tags)).toEqual(1);
+    });
+
+    it('should follow another array put in its place, and a FormControl', () => {
+      const old = new FormArray([row('a')]);
+      const form = group();
+      form.addControl('lines', old);
+      const source = createControlSource(form, { injector });
+      const read = accessor(source, 'lines');
+
+      form.setControl('lines', new FormArray([row('b')]));
+      expect(source['lines']).toEqual([{ sku: 'b' }]);
+
+      form.setControl('lines', new FormControl('none'));
+      expect(source['lines']).toEqual('none');
+
+      expect(accessor(source, 'lines')).toBe(read);
+      expect(observers(old)).toEqual(0);
+    });
+
+    it('should end when it is removed, and when a nested group takes its place', async () => {
+      const previous = config.onUnhandledError;
+      const messages: string[] = [];
+      config.onUnhandledError = (error: unknown) => messages.push((error as Error).message);
+
+      try {
+        const lines = new FormArray([row('a')]);
+        const tags = new FormArray([new FormControl('x')]);
+        const form = group();
+        form.addControl('lines', lines);
+        form.addControl('tags', tags);
+        const source = createControlSource(form, { injector });
+
+        form.removeControl('lines');
+        form.setControl('tags', row('a'));
+
+        expect(isHeld(source, 'lines')).toEqual(false);
+        expect(isHeld(source, 'tags')).toEqual(false);
+        expect(observers(lines)).toEqual(0);
+        expect(observers(tags)).toEqual(0);
+
+        await new Promise((resolve) => setTimeout(resolve));
+        expect(messages).toEqual([
+          "Control 'tags' is not a FormControl or a FormArray. Nested groups are out of scope.",
+        ]);
+
+        // And the name is free again for one that is mirrored.
+        form.setControl('tags', new FormArray([new FormControl('y')]));
+        expect(source['tags']).toEqual(['y']);
+      } finally {
+        config.onUnhandledError = previous;
+      }
     });
   });
 });

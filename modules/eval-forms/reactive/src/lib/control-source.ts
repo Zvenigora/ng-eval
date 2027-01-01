@@ -28,8 +28,8 @@ import { createControlMirror } from './control-mirror';
  * signal. Building fresh ones would leave every property that had already read
  * the key tracking the *dead* control's signal - frozen at its last value, for
  * the life of the binding, which is the failure trap 5 exists to prevent
- * reappearing one layer up. A replacement that is not a `FormControl` ends the
- * key instead, as a removal does - see `sync`, in `control-mirror.ts`.
+ * reappearing one layer up. A replacement by a nested `FormGroup` ends the key
+ * instead, as a removal does - see `sync`, in `control-mirror.ts`.
  *
  * **The returned record must be passed by reference, never spread or cloned.**
  * `{ ...source }` flattens the accessors to the values they happened to hold,
@@ -51,8 +51,12 @@ import { createControlMirror } from './control-mirror';
  * a rule of `bindFieldProperties` reads by names such as `email$touched`, are not
  * in it.
  *
- * @param group - A flat `FormGroup`. Nested groups and `FormArray` are out of
- *                scope for this phase.
+ * **A `FormArray` is held as its raw value**, every row of it, the disabled ones
+ * too, and as the same object until Angular makes the array's `value` anew, as
+ * each write that reaches the array does (the Phase 21 plan's D6, R13).
+ *
+ * @param group - A `FormGroup` of `FormControl`s and `FormArray`s. A nested group
+ *                is out of scope.
  * @param options - `injector` scopes every subscription here to the form's
  *                  lifetime; it is required rather than optional because an
  *                  explicit injector means no `DestroyRef` auto-teardown, and

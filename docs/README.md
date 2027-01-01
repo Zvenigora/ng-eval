@@ -51,8 +51,8 @@ that anchor, `<a id="…"></a>` in the first cell.
 ## Active plan
 
 [`forms/phase-21-plan.md`](forms/phase-21-plan.md), Phase 21, arrays in `eval-forms`, for 0.14.0:
-step 1 is done and step 2 is next. Phase 7's plan, [`forms/phase-7-plan.md`](forms/phase-7-plan.md),
-is complete, in the table of phases below.
+steps 1 and 2 are done and step 3 is next. Phase 7's plan,
+[`forms/phase-7-plan.md`](forms/phase-7-plan.md), is complete, in the table of phases below.
 
 ## Release history
 

@@ -554,7 +554,7 @@ later as an evaluation result nobody can trace:
 | A `template` option that is not a plain object, sets `contextReadOnly`, `caseInsensitive` or `colonIdentifiers`, or holds a key or a value `compileTemplate` refuses, or an `onErrorPrint` that is not a string | The package sets those three itself, and every template is compiled with the option, so it is read once, here, whether or not a field has a template. |
 | A `styleProperties` that is not an array of strings | Every `style` property reads it, and it is read once, here, rather than on each evaluation. |
 | A field name that is a member of `Object.prototype` | See below. |
-| A control in the group that is not a `FormControl` | Nested groups and `FormArray` are out of scope; the alternative is a group's *aggregate object* arriving where a value was expected. |
+| A control in the group that is neither a `FormControl` nor a `FormArray` | Nested groups are out of scope; the alternative is a group's *aggregate object* arriving where a value was expected. |
 | An expression naming a member of `Object.prototype` | The same failure as the name, reached through the expression — see [Expressions are validated too](#expressions-are-validated-too). |
 | An expression holding a statement `eval-core` does not evaluate — a label, a `while`, a `switch` — anywhere in it, a function body or an untaken branch included | Such a statement throws each time evaluation reaches it, so the rule would render blank; one in a branch or a function that never runs is code that can never evaluate, and is refused at the bind rather than left to a later evaluation. A rule that starts with a colon-joined name parses as a label when colon-joined names are off — see [Colon-joined names](#colon-joined-names). |
 
@@ -573,10 +573,9 @@ and the second is worse: the control exists and its value is unreadable.
 
 **A control added later is checked too, for its name and its class.** Since 0.3.0, an
 `addControl` whose name is a member of `Object.prototype`, or whose control is a nested
-`FormGroup` or a `FormArray`, leaves the control unmirrored and the mirror reports it with the
-construction-time message above, once. A `setControl` that swaps a nested group or a
-`FormArray` in for a mirrored control is refused the same way: the key stops being mirrored,
-until a `FormControl` is swapped back.
+`FormGroup`, leaves the control unmirrored and the mirror reports it with the construction-time
+message above, once. A `setControl` that swaps a nested group in for a mirrored control is refused
+the same way: the key stops being mirrored, until a `FormControl` or a `FormArray` is swapped in.
 That report is not a throw from `addControl` or `setControl`, which has already returned: the
 mirror runs in a `group.events` subscriber, so rxjs reports the error from a timer — to
 `config.onUnhandledError` when one is set, otherwise by rethrowing it from that timer, where
@@ -730,6 +729,14 @@ bindFieldProperties([{ name: 'greeting', template: 'Hi {{ name ' }], form, { inj
 including disabled ones — a disabled control is excluded from its parent's aggregate value,
 but its own value is still readable here.
 
+**A `FormArray` is read as an array of its rows' values**, each at its row's place. A disabled row
+is among them, and so is a disabled control in a row, so `lines[1].sku` is the `sku` of the second
+row while the first is disabled. This is Angular's `getRawValue()`, and not the array's `value`,
+which can leave both out. A write that Angular keeps from the array, such as
+`setValue(…, { onlySelf: true })` on a control in a row, can go unseen through it, after
+`invalidate()` too, until another write reaches the array. The array is kept, and the binding's
+other rules read the same one, so a function of yours that is handed it has to change a copy.
+
 **A field's state**, by the field's name, a `$` and the state's, such as `email$touched`: see
 [A field's state](#a-fields-state).
 
@@ -737,8 +744,8 @@ Not addressable in this release:
 
 - **Any other state.** `pristine`, `untouched` and `status` are not among the five of
   [A field's state](#a-fields-state), and neither is a state of the form as a whole.
-- **Nested groups and `FormArray`.** Flat forms only, and enforced rather than documented —
-  see the validation table above.
+- **Nested groups.** A `FormGroup` in the group is refused, which is enforced rather than documented
+  — see the validation table above. In a row of a `FormArray` one is part of the array's value.
 - **Field-local keys.** `createFieldContext` takes a second, field-local source and the
   `/reactive` binding passes `{}`. What a field-local key set should *contain* is not
   specified anywhere yet, and inventing keys to fill a parameter is how a public surface
@@ -859,8 +866,10 @@ can go unseen: setting the same object again is no change, and neither is settin
 then the object, if nothing read the control in between. Call `invalidate()` after changing one in
 place.
 
-Two further cases the mirror cannot see. Both take the same hatch — `invalidate()` — and there is
-one corner at the end of the second that no hatch reaches:
+There are further cases that the mirror cannot see. A write in a row that Angular keeps from its
+`FormArray` is one, and `invalidate()` does not reach it: see
+[What an expression can name](#what-an-expression-can-name). The two below take the same hatch —
+`invalidate()` — and there is one corner at the end of the second that no hatch reaches:
 
 ### `{ emitEvent: false }` freezes a value
 
@@ -1395,7 +1404,7 @@ Deferred deliberately, each additive when it arrives:
 - **`required` and validators**, which affect form validity rather than presentation.
 - **A template computed by an expression, and a `style` written as CSS text.** A `template` is a
   text, not an expression's value, and a `style` rule gives an object: CSS text in a string is `{}`.
-- **`FormArray` and nested `FormGroup`**, and field-local keys — see
+- **Rules for the rows of a `FormArray`**, nested `FormGroup`s and field-local keys — see
   [What an expression can name](#what-an-expression-can-name).
 - **Anything asynchronous.** Every property is derived synchronously from the form's values and
   its fields' states. `@zvenigora/ng-eval-signals` has had an async signal since

@@ -61,8 +61,9 @@ process is [SR49](docs/standing-rules.md#sr49), not the libraries', and its site
 
 Phases 1 to 7 and 9 to 20 are complete, and so is every track `docs/README.md` lists with a release;
 their plan documents are design records rather than active work. **Phase 21's plan is active**
-(`docs/forms/phase-21-plan.md`): arrays in `eval-forms`, for 0.14.0. Its step 1 is done and step 2
-is next. `ROADMAP.md` has the phases, and says which of them are reserved without a specification.
+(`docs/forms/phase-21-plan.md`): arrays in `eval-forms`, for 0.14.0. Its steps 1 and 2 are done and
+step 3 is next. `ROADMAP.md` has the phases, and says which of them are reserved without a
+specification.
 
 Which release each completed phase and track shipped as, and what each plan is the reference for,
 is [`docs/release-history.md`](docs/release-history.md). It is not imported here: open it when
@@ -146,7 +147,8 @@ than one commit ([SR1](docs/standing-rules.md#sr1)) — as in `docs/a8/`, `docs/
 [SR2](docs/standing-rules.md#sr2)–[SR4](docs/standing-rules.md#sr4),
 [SR8](docs/standing-rules.md#sr8) and [SR33](docs/standing-rules.md#sr33)–[SR35](docs/standing-rules.md#sr35).
 
-- The active plan is Phase 21's, `docs/forms/phase-21-plan.md`: step 1 is done and step 2 is next.
+- The active plan is Phase 21's, `docs/forms/phase-21-plan.md`: steps 1 and 2 are done and step 3 is
+  next.
   `.claude/skills/step/SKILL.md` is retargeted with each new plan and names this one; while none is
   active it names none, and stops at its § 1 if invoked.
 - The completed plans are design records, not work in progress, and each remains the

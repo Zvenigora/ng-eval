@@ -8,7 +8,30 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+- **`/reactive`: a `FormArray` is read as a value.** `bindFieldProperties` takes a group that holds
+  one, and an array added or swapped in later is mirrored; 0.13.0 refuses both. A rule or a template
+  reads it as an array of its rows' values, each at its row's place, the disabled ones too:
+  Angular's `getRawValue()`, where the array's `value` can leave those out. `lines$touched` and the
+  four other states are those of the array itself, and while it is disabled `lines$valid` is `true`
+  and the others are `false`. A nested `FormGroup` in the group is still refused, by a message that
+  says `is not a FormControl or a FormArray`.
+  [The Phase 21 plan](../../docs/forms/phase-21-plan.md).
+- **`/reactive`: `$form` reads the form's own names.** `$form.country` reads the control `country`,
+  and `$form.country$touched` its state, or a mirrored control that has that whole name. A mirrored
+  control named `$form` is read instead of either. In 0.13.0 the name was a key only where a control
+  had it, so a rule that holds it can give another result.
+
+### Changed
+- **`createControlSource` holds a `FormArray` as every row it has**, as a rule reads it, and holds
+  one that is added or swapped in later. 0.13.0 holds the array's `value`, which can lack the
+  disabled rows and controls, and only for an array that was in the group at the call.
+
 ### Fixed
+- **`/reactive`: a control that is added in an `effect` is mirrored**
+  ([D15](../../docs/backlog-retired.md#d15)). In 0.13.0 it was not, until a later event of the form,
+  and Angular's error NG0602 was reported out of band. `createControlSource`'s record had the same
+  defect.
 - **A `text` rule's value that cannot become a string is a failure of the rule, at both entry
   points** ([D16](../../docs/backlog-retired.md#d16)). `String` throws for such a value,
   `{ "toString": "x" }` from JSON being one, and `onError` now decides: under the default the text

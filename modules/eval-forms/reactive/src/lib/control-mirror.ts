@@ -1,13 +1,13 @@
-import { DestroyRef, Injector, Signal, computed, signal } from '@angular/core';
+import { DestroyRef, Injector, Signal, computed, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import type { AbstractControl, FormGroup } from '@angular/forms';
+import { type AbstractControl, FormArray, type FormGroup } from '@angular/forms';
 import type { SignalContextSource } from '@zvenigora/ng-eval-signals';
 import { Observable, Subject, scan, startWith, switchMap, takeUntil } from 'rxjs';
 import {
-  isNotFormControl,
   isPrototypeName,
-  nonFormControlMessage,
+  isRefusedControl,
   prototypeControlMessage,
+  refusedControlMessage,
 } from './control-refusals';
 import { ControlState, controlState, readStateKey } from './field-state';
 
@@ -90,6 +90,40 @@ const follow = <T>(ticks: Signal<number>, read: () => T): (() => T) => {
 };
 
 /**
+ * Reads the value of the control that `current` answers with: a `FormArray`'s
+ * raw one, which keeps the rows and the controls that are disabled. Its `value`
+ * leaves them out, unless the whole of it is disabled, and so moves the rows
+ * after them (the Phase 21 plan's D6).
+ *
+ * `getRawValue()` builds a new array at each call, so the last one is kept, or
+ * each read would answer otherwise than the one before it. It is built again
+ * once `value` is another object. Angular makes a new `value` for each write
+ * that reaches the array, one with `{ emitEvent: false }` and one to a disabled
+ * control among them, which is what `invalidate()` recovers a silent write by. A
+ * write with `{ onlySelf: true }` does not reach the array, and goes unseen here
+ * once a value is kept.
+ */
+const valueReader = (current: () => AbstractControl): (() => unknown) => {
+
+  let last: { readonly value: unknown; readonly raw: unknown } | undefined;
+
+  return () => {
+
+    const control = current();
+
+    if (!(control instanceof FormArray)) {
+      return control.value;
+    }
+
+    if (last === undefined || last.value !== control.value) {
+      last = { value: control.value, raw: control.getRawValue() };
+    }
+
+    return last.raw;
+  };
+};
+
+/**
  * What `createControlMirror` returns: the values of a group's controls, and the
  * reader of their states.
  */
@@ -97,6 +131,9 @@ export interface ControlMirror {
 
   /** The controls' values, by control name: what `createControlSource` returns. */
   readonly source: SignalContextSource;
+
+  /** Whether a control of that name is mirrored now, whatever its value. Not tracked. */
+  readonly holds: (name: string) => boolean;
 
   /**
    * The state a name such as `email$touched` names, tracked, or `undefined` for
@@ -164,7 +201,7 @@ export const createControlMirror = (
     );
 
     Object.defineProperty(source, name, {
-      get: follow<unknown>(ticks, () => channel.control.value),
+      get: follow<unknown>(ticks, valueReader(() => channel.control)),
       enumerable: true,
       configurable: true,
     });
@@ -199,17 +236,17 @@ export const createControlMirror = (
   // **It can throw, and only at its end** (`docs/backlog-retired.md` D1). A
   // control added after construction that construction would have refused -
   // a name off `Object.prototype`, which no expression could read, or a nested
-  // `FormGroup` or `FormArray`, which would reach one as an aggregate value -
-  // is not mirrored, and is refused with the message `bindFieldProperties`
-  // gives at construction, by one throw once every other change in this
-  // emission has been applied. The throw leaves the `group.events` subscriber:
+  // `FormGroup`, which would reach one as an aggregate value - is not
+  // mirrored, and is refused with the message `bindFieldProperties` gives at
+  // construction, by one throw once every other change in this emission has
+  // been applied. The throw leaves the `group.events` subscriber:
   // `addControl` has already returned, rxjs reports it out of band, and the
   // subscription stays open, so later emissions still diff. Measured on this
   // repo's rxjs before the change, with a throw forced out of `open`.
   //
-  // `setControl` swapping a nested group or a `FormArray` in for a mirrored
-  // control is refused the same way: the key is closed, then reported as an
-  // added one would be. A `FormControl` swapped back later is mirrored again.
+  // `setControl` swapping a nested group in for a mirrored control is refused
+  // the same way: the key is closed, then reported as an added one would be. A
+  // `FormControl` or a `FormArray` swapped in later is mirrored again.
   const sync = (): void => {
 
     const live = controls();
@@ -242,10 +279,10 @@ export const createControlMirror = (
       }
 
       // Removed, or swapped by `setControl` for a control construction would
-      // have refused - a nested group or a `FormArray`. Either way the key
-      // closes, and a refused replacement is then met by the loop below
-      // exactly as an added one is, so it is reported there.
-      if (replacement === undefined || isNotFormControl(replacement)) {
+      // have refused, a nested group. Either way the key closes, and a refused
+      // replacement is then met by the loop below exactly as an added one is,
+      // so it is reported there.
+      if (replacement === undefined || isRefusedControl(replacement)) {
         close(name, channel);
         continue;
       }
@@ -264,8 +301,8 @@ export const createControlMirror = (
       // In construction's order: the name first, then the class.
       const refusal = isPrototypeName(name)
         ? prototypeControlMessage(name)
-        : isNotFormControl(control)
-          ? nonFormControlMessage(name)
+        : isRefusedControl(control)
+          ? refusedControlMessage(name)
           : undefined;
 
       if (refusal !== undefined) {
@@ -307,9 +344,14 @@ export const createControlMirror = (
   // performance gate is unaffected.
   const destroyRef = options.injector.get(DestroyRef);
 
+  // `untracked`, because the caller that changes the control set may be an
+  // `effect`: `open`'s `toSignal` refuses to run in a reactive context, so a
+  // control added in one was reported and not mirrored until a later event
+  // (`docs/backlog-retired.md` D15). Nor is what the diff reads the effect's to
+  // depend on.
   const diffing = group.events
     .pipe(takeUntilDestroyed(destroyRef))
-    .subscribe(() => sync());
+    .subscribe(() => untracked(sync));
 
   // `events` and not `statusChanges`: it carries the touched and the dirty
   // changes too. It emits nothing on subscribing, and that is what lets a rule
@@ -371,5 +413,7 @@ export const createControlMirror = (
     return read();
   };
 
-  return { source, readState };
+  const holds = (name: string): boolean => channels.has(name);
+
+  return { source, holds, readState };
 };
