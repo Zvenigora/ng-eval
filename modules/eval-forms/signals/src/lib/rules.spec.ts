@@ -2,6 +2,7 @@ import { WritableSignal, computed, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { FieldTree, Schema, applyEach, form, schema } from '@angular/forms/signals';
 import { EvalContext } from '@zvenigora/ng-eval-core';
+import type { ExpressionErrorPolicy } from '@zvenigora/ng-eval-forms';
 // A spec-only import (plan S 5, whose import list governs **non-spec** files).
 // The adapter must not name this class - S 3.4.1 put the bypass in the core so
 // `/signals` cannot grow its own - but asserting that an assigning expression
@@ -33,6 +34,7 @@ interface Model {
   tags?: string[];
   boom?: () => unknown;
   user?: unknown;
+  data?: unknown;
 }
 
 describe('createExpressionRules', () => {
@@ -761,7 +763,7 @@ describe('createExpressionRules', () => {
       expect(() => f.zip().disabled()).toThrow(SignalContextWriteError);
     });
 
-    it('should coerce outside the policy, so a thrown rule reads as hidden', () => {
+    it('should coerce what the policy answers, so a thrown rule reads as hidden', () => {
       // C4, and it is the only assertion that separates the two nestings
       // S 3.5 chooses between. `!toVisible(applyErrorPolicy(walk, policy))`
       // coerces the policy's `undefined` to `false` and inverts it to `true`;
@@ -838,6 +840,81 @@ describe('createExpressionRules', () => {
         );
 
         expect(f.city().metadata(TEXT)?.()).toBe('handled:boom');
+      });
+    });
+
+    describe('a value that cannot become text, under each policy (docs/backlog-retired.md D16)', () => {
+
+      // `String` throws for it. Up to 0.13.0 the conversion ran after the
+      // policy, so the TypeError left the property whatever `onError` was, and
+      // change detection with it. `/reactive`'s `field-schema.spec.ts` holds the same rows.
+      let write: (value: unknown) => void;
+
+      const read = (
+        value: unknown,
+        onError?: ExpressionErrorPolicy,
+        rule = 'data'
+      ): (() => string | undefined) => {
+        const model = signal<Model>({ city: 'Boston', data: value });
+        write = (next) => model.update((held) => ({ ...held, data: next }));
+        const rules = createExpressionRules(model, { onError });
+        const f = buildForm(model, schema<Model>((p) => { rules.evalText(p.city, rule); }));
+
+        return () => f.city().metadata(TEXT)?.();
+      };
+
+      describe.each<[string, () => unknown]>([
+        ['an object with no prototype', () => Object.create(null)],
+        ['an object from JSON whose toString is data', () => JSON.parse('{"toString":"x"}')],
+        ['an array that holds one', () => JSON.parse('[1,{"toString":"x"}]')],
+      ])('%s', (_label, make) => {
+
+        it('should render an empty text under the default policy', () => {
+          expect(read(make())()).toBe('');
+        });
+
+        it('should throw the TypeError under throw', () => {
+          expect(read(make(), 'throw')).toThrow(TypeError);
+        });
+
+        it('should call a function policy once, and render what it answers', () => {
+          const seen: unknown[] = [];
+
+          expect(read(make(), (error) => { seen.push(error); return 42; })()).toBe('42');
+          expect(seen).toHaveLength(1);
+          expect(seen[0]).toBeInstanceOf(TypeError);
+        });
+      });
+
+      it('should throw for an answer of the function that cannot either, and ask it once', () => {
+        let calls = 0;
+        const answer = (): unknown => { calls++; return Object.create(null); };
+
+        expect(read(Object.create(null), answer)).toThrow(TypeError);
+        expect(calls).toBe(1);
+
+        calls = 0;
+        expect(read('a string', answer, 'data.nope.nope()')).toThrow(TypeError);
+        expect(calls).toBe(1);
+      });
+
+      it('should render the next value that can', () => {
+        const text = read(Object.create(null));
+        expect(text()).toBe('');
+
+        write('back');
+        expect(text()).toBe('back');
+
+        write(Object.create(null));
+        expect(text()).toBe('');
+      });
+
+      it('should not run the rule or ask the function again while nothing it read has changed', () => {
+        let calls = 0;
+        const text = read(Object.create(null), () => { calls++; return 'handled'; });
+
+        expect([text(), text(), text()]).toEqual(['handled', 'handled', 'handled']);
+        expect(calls).toBe(1);
       });
     });
   });

@@ -45,6 +45,14 @@ describe('toVisible', () => {
 
 describe('toText', () => {
 
+  it.each<[string, unknown]>([
+    ['an object with no prototype', Object.create(null)],
+    ['an object from JSON whose toString is data', JSON.parse('{"toString":"x"}')],
+    ['an array that holds one', JSON.parse('[1,{"toString":"x"}]')],
+  ])('should throw a TypeError for %s, as String does (D16)', (_label, value) => {
+    expect(() => toText(value)).toThrow(TypeError);
+  });
+
   it('should map null and undefined to the empty string', () => {
     // Not `String(value)` for these two: `'undefined'` and `'null'` rendered
     // into a label is the failure this rule exists to prevent.

@@ -7121,6 +7121,43 @@ not read between, as in 0.11.0. That is a limit, kept, which the README now stat
 
 ---
 
+<a id="d16"></a>
+## D16 — A text that cannot be made throws past `onError`
+
+**Package** forms · **Kind** fix · **Status** **Retired — fixed 2026-12-31** by md16a, a commit of
+its own before [Phase 21](forms/phase-21-plan.md)'s step 2, for `eval-forms` 0.14.0. Opened by the
+same commit: found 2026-12-31 by the review of that step's first cut, m21-2a, and then measured in
+the published 0.13.0's source
+
+A control, or a key of the `/signals` model, holds `{ "toString": "x" }`, as JSON data may, and a
+`text` rule names it. The read of the property, or of the field's `TEXT`, threw
+`TypeError: Cannot convert object to primitive value`, under the default `onError`, under
+`'undefined'` and under a function, which was not called. In a template that is an error on each
+change detection. `Object.create(null)`, and an array that holds either, did the same.
+
+`toText` is `String(value)`, and each adapter ran it on what the policy had answered, so its throw
+met no policy. `toVisible`, `toClassList` and `toStyleMap` never throw. A template was not affected:
+`eval-template` converts a macro's value inside the macro's own policy.
+
+**Why it was fixed and not scheduled** ([SR48](standing-rules.md#sr48)): it made a published
+sentence false, the README's "Two things are **not** routed through `options.onError`, in either
+adapter", which names two others. Phase 21's `$form` has no prototype, so `text: '$form'` would have
+brought it within reach of a rule's text alone, which is how the review met it. The maintainer chose
+on 2026-12-31 a commit of its own before that step, as recommended, via a question card whose
+wording was Claude's; the others put were the same fix inside the step's second cut, a string form
+for `$form` alone, and a 0.13.1 patch.
+
+*Fixed*: the conversion runs inside the policy, in `coerceText` of `field-schema.ts` and in
+`prepare` of `/signals`' `rules.ts`, by way of its new parameter `convert`. At `/reactive` the
+signal behind a `text` is created under `'throw'` and the policy is applied in front of it, so that
+a function policy is asked once. What the function answers is converted outside the policy, and an
+answer that cannot be converted throws, as the function itself may.
+
+*Verified*: twelve cases in each adapter's spec, one list, and three of `toText` alone. D15 is kept
+for the defect that Phase 21's step 2 opens.
+
+---
+
 # E. Deferred to phases that are not yet defined
 
 <a id="e1"></a>

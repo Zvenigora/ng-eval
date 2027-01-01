@@ -11,7 +11,8 @@ entries changed, from `#a56` to `backlog.md#a56`.
 both adapters, for 0.14.0. Step 1 is done and step 2 is next. [E2](backlog.md#e2) is the one entry
 that sends work to this phase, and the plan's step 5 retires it. The plan's measurements found a
 defect of 0.13.0 at `/reactive`, a control added in an effect, which its step 2 opens and fixes.
-Step 1 fixed no entry and opened none.
+Step 1 fixed no entry and opened none. [D16](backlog-retired.md#d16), which the review of step 2's
+first cut found, was opened and fixed by a commit of its own before that step.
 
 **The backlog batch [A73](backlog-retired.md#a73)**, chosen at the Phase 7 plan's boundary
 ([SR48](standing-rules.md#sr48)), ran without a plan and is complete. The maintainer chose its fix

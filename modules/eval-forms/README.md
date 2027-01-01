@@ -257,6 +257,10 @@ Every *other* falsy value stringifies normally. Mapping all falsy values to `''`
 obvious way to write this rule wrongly, and it blanks a field whose value is legitimately
 zero.
 
+Where `String(value)` throws, `toText` does: a `TypeError` for `Object.create(null)`, and for
+`{ "toString": "x" }` from JSON. In a `text` rule that is a failure of the rule, and `onError`
+decides: see [When a rule fails](#when-a-rule-fails).
+
 ### Class names
 
 `class` is a list of class names, each once, in the order it first appears, by `toClassList`:
@@ -324,7 +328,7 @@ allow-list is the only restriction a `style` map passes through.
 | :--- | :--- |
 | `'undefined'` *(default)* | The property resolves `undefined`, which coerces to `false`, `''`, `[]` or `{}`. Not at a template: see [At a template](#at-a-template). |
 | `'throw'` | Rethrow. |
-| `(error) => unknown` | Your function's return value becomes the property's value, coerced as any other. Not at a template: see [At a template](#at-a-template). |
+| `(error) => unknown` | Your function's return value becomes the property's value, coerced as any other. At a `text` rule, one that `toText` cannot convert throws. Not at a template: see [At a template](#at-a-template). |
 
 The default differs from upstream's because the author differs. An expression that fails in
 `@zvenigora/ng-eval-signals` was written by the developer reading the stack trace; an

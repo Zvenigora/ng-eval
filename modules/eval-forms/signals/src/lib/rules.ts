@@ -404,12 +404,18 @@ export const createExpressionRules = <TModel extends object>(
    * tree, and the closure takes the context Angular hands the `LogicFn`, which
    * a state is read through (the Phase 7 plan's § 3.4). `changes` is the path of
    * a rule that changes its field's state, and is absent for the others (D4).
+   *
+   * **`convert` runs inside the policy**, after the walk's containment: it is for
+   * the one coercion that can throw, `toText`, whose throw is then a failure of
+   * the rule (`docs/backlog-retired.md` D16). What the policy answers with is not
+   * converted here.
    */
   const prepare = (
     caller: string,
     expression: string,
     ruleOptions?: ExpressionRuleOptions,
-    changes?: unknown
+    changes?: unknown,
+    convert: (value: unknown) => unknown = (value) => value
   ): ((context: RuleFieldContext) => unknown) => {
     const resolved = resolveOptions(ruleOptions);
     const reader = createReader(caller, resolved, ruleOptions, changes);
@@ -434,7 +440,9 @@ export const createExpressionRules = <TModel extends object>(
 
     return (fieldContext) =>
       applyErrorPolicy(
-        () => reader.run(fieldContext, () => evaluateRule(compiled, context, resolved.eval)),
+        () => convert(
+          reader.run(fieldContext, () => evaluateRule(compiled, context, resolved.eval))
+        ),
         policy
       );
   };
@@ -456,16 +464,19 @@ export const createExpressionRules = <TModel extends object>(
 
     // `text` has no dedicated primitive, so it is Angular's `metadata` against
     // the module-scope key of `text-key.ts` (S 1.2.8) - its own mechanism
-    // rather than a second one beside it.
+    // rather than a second one beside it. `toText` runs twice: inside the
+    // policy, over the rule's value, and here over what a function policy
+    // answered with. A string is its own text.
     evalText: (path, expression, ruleOptions) => {
-      const evaluated = prepare('evalText', expression, ruleOptions);
+      const evaluated = prepare('evalText', expression, ruleOptions, undefined, toText);
 
       metadata(path, TEXT, (context) => toText(evaluated(context)));
     },
 
     // Managed keys (`class-style-keys.ts`, Phase 18's § 3.7), so an equal list
-    // or map does not notify. The coercion runs outside `applyErrorPolicy`, as
-    // `toText` does above: a value of the wrong shape reaches no `onError`.
+    // or map does not notify. The coercion runs outside `applyErrorPolicy`:
+    // `toClassList` and `toStyleMap` never throw, and a value of the wrong shape
+    // reaches no `onError`.
     evalClass: (path, expression, ruleOptions) => {
       const evaluated = prepare('evalClass', expression, ruleOptions);
 

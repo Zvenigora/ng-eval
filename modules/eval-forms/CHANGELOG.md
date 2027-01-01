@@ -8,6 +8,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+- **A `text` rule's value that cannot become a string is a failure of the rule, at both entry
+  points** ([D16](../../docs/backlog-retired.md#d16)). `String` throws for such a value,
+  `{ "toString": "x" }` from JSON being one, and `onError` now decides: under the default the text
+  is `''`. In 0.13.0 the error was thrown by the read of the text, whatever `onError` was, and a
+  function was not called.
+
 ---
 
 ## [0.13.0] - 2026-12-31

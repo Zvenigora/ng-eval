@@ -40,6 +40,12 @@ export const toVisible = (value: unknown): boolean => !!value;
  * write this rule wrongly, and it would blank a field whose value is
  * legitimately zero.
  *
+ * **It throws what `String` throws**: a `TypeError` for an object that has no way
+ * to a primitive, `Object.create(null)` or `{ "toString": "x" }` from JSON.
+ * `toClassList` and `toStyleMap` never throw, and this one does not hide it: both
+ * adapters convert a rule's value inside its `onError`, so it is a failure of
+ * the rule (`docs/backlog-retired.md` D16).
+ *
  * @param value - Whatever the expression evaluated to.
  * @returns The value as a string, or `''` when it is `null` or `undefined`.
  */

@@ -45,7 +45,9 @@ import { SignalContextWriteError } from '@zvenigora/ng-eval-signals';
  * The union is structurally identical to `EvalSignalOptions['onError']`
  * **deliberately**: `/reactive` resolves the default here and forwards the
  * value to `createEvalSignal` with no mapping between the two unions, which is
- * where two near-identical types would drift apart.
+ * where two near-identical types would drift apart. Its `text` forwards
+ * `'throw'` and applies the policy itself, through {@link applyErrorPolicy}, so
+ * that the policy covers the conversion to a string too.
  *
  * `SignalContextWriteError` is **not** routed through this, in either adapter,
  * matching `phase-3-plan.md` S 3.6.3. A write violation is static - illegal on
@@ -64,7 +66,8 @@ import { SignalContextWriteError } from '@zvenigora/ng-eval-signals';
  * `createEvalSignal` applies the three cases internally, and shipping an
  * unexercised code path is what S 9.1 declined to do for the scope-leak
  * containment. The `/signals` adapter is that caller **from step 4**, where
- * the registrars stop being stubs; `/reactive` does not use the helper at all.
+ * the registrars stop being stubs, and `/reactive` uses it for `text` alone,
+ * whose conversion can throw (`docs/backlog-retired.md` D16).
  */
 export type ExpressionErrorPolicy =
   | 'throw'

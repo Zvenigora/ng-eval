@@ -10,6 +10,7 @@ import { AbstractControl, FormGroup } from '@angular/forms';
 import { ParserService, defaultParserOptions } from '@zvenigora/ng-eval-core';
 import {
   ExpressionErrorPolicy,
+  applyErrorPolicy,
   FieldTemplateOptions,
   createFieldContext,
   guardIdentifiers,
@@ -147,32 +148,19 @@ export interface FormBinding {
 }
 
 /**
- * Puts a coercion in front of an `EvalSignal` without losing the two members
- * that make it one.
- *
- * A second `computed` rather than a coercion inside the walk: the expression
- * is the consumer's and its *value* is what the error policy and the
- * dependency tracking are defined over, so the coercion belongs strictly
- * downstream of both. It is also what keeps a destroyed signal - which reads
- * `undefined` - answering `false` / `''` rather than leaking `undefined` into
- * a template.
+ * A `computed` that reads an `EvalSignal`, with the two members that make it one.
  *
  * `Object.assign` then `defineProperty`, mirroring `createEvalSignal`'s own
  * construction: `assign` copies a getter's *current value*, which would freeze
  * `dependencies` at the empty set it holds before the first recompute.
- *
- * `equal` is the outer `computed`'s, and absent it is Angular's default,
- * `Object.is`. `class` and `style` pass one, because their coercions build a
- * new array or object on every recompute, which `Object.is` never finds equal
- * to the last (Phase 18's reading 17).
  */
-const coerce = <T>(
+const inFront = <T>(
   inner: EvalSignal<unknown>,
-  map: (value: unknown) => T,
+  read: () => T,
   equal?: (previous: T, next: T) => boolean
 ): EvalSignal<T> => {
 
-  const outer = Object.assign(computed(() => map(inner()), { equal }), {
+  const outer = Object.assign(computed(read, { equal }), {
     invalidate: () => inner.invalidate(),
     destroy: () => inner.destroy(),
   }) as EvalSignal<T>;
@@ -185,6 +173,47 @@ const coerce = <T>(
 
   return outer;
 };
+
+/**
+ * Puts a coercion in front of an `EvalSignal` without losing the two members
+ * that make it one.
+ *
+ * A second `computed` rather than a coercion inside the walk: the expression
+ * is the consumer's and its *value* is what the error policy and the
+ * dependency tracking are defined over, so the coercion belongs strictly
+ * downstream of both. `text` is the exception, since its coercion is the one
+ * that can throw: `coerceText`, below. Being in front is also what keeps a
+ * destroyed signal - which reads `undefined` - answering `false` / `''` rather
+ * than leaking `undefined` into a template.
+ *
+ * `equal` is the outer `computed`'s, and absent it is Angular's default,
+ * `Object.is`. `class` and `style` pass one, because their coercions build a
+ * new array or object on every recompute, which `Object.is` never finds equal
+ * to the last (Phase 18's reading 17).
+ */
+const coerce = <T>(
+  inner: EvalSignal<unknown>,
+  map: (value: unknown) => T,
+  equal?: (previous: T, next: T) => boolean
+): EvalSignal<T> => inFront(inner, () => map(inner()), equal);
+
+/**
+ * `toText` in front of an `EvalSignal` that throws what its rule throws, with the
+ * policy applied here and over both, so that a value `toText` cannot convert is a
+ * failure of the rule and not an error out of the property
+ * (`docs/backlog-retired.md` D16).
+ *
+ * The signal is created under `'throw'` and not under the policy, or a function
+ * policy whose answer to a failed rule cannot be converted would be called again
+ * for its own answer. That answer is converted outside the policy, and so throws,
+ * as the function itself may.
+ */
+const coerceText = (
+  inner: EvalSignal<unknown>,
+  policy: ExpressionErrorPolicy
+): EvalSignal<string> =>
+  inFront(inner, () =>
+    toText(applyErrorPolicy<unknown>(() => toText(inner()), policy)));
 
 /** Two class lists are equal when they hold the same names in the same order. */
 const sameClassList = (
@@ -725,12 +754,12 @@ export const bindFieldProperties = (
       }
 
       if (field.text !== undefined) {
-        properties.text = coerce(
+        properties.text = coerceText(
           createEvalSignal(field.text, context, {
             injector: options.injector,
-            onError,
+            onError: 'throw',
           }),
-          toText
+          onError
         );
         created.push(properties.text);
       }

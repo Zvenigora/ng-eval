@@ -7,6 +7,7 @@ import {
 import { TestBed } from '@angular/core/testing';
 import { AbstractControl, FormArray, FormControl, FormGroup } from '@angular/forms';
 import { BlockedWriteError, EvalContext, provideColonIdentifiers } from '@zvenigora/ng-eval-core';
+import type { ExpressionErrorPolicy } from '@zvenigora/ng-eval-forms';
 import { SignalContextWriteError } from '@zvenigora/ng-eval-signals';
 import { Subject } from 'rxjs';
 import * as fieldContext from '../../../src/lib/field-context';
@@ -306,6 +307,84 @@ describe('bindFieldProperties', () => {
         );
 
         expect(bound['country'].text?.()).toBe('handled:boom');
+      });
+    });
+
+    describe('a value that cannot become text, under each policy (docs/backlog-retired.md D16)', () => {
+
+      // `String` throws for it. Up to 0.13.0 the conversion ran after the
+      // policy, so the TypeError left the property whatever `onError` was, and
+      // change detection with it. `/signals`' `rules.spec.ts` holds the same rows.
+      let write: (value: unknown) => void;
+
+      const read = (
+        value: unknown,
+        onError?: ExpressionErrorPolicy,
+        rule = 'data'
+      ): (() => string | undefined) => {
+        const data = new FormControl(value);
+        write = (next) => data.setValue(next);
+        const bound = bindFields(
+          [{ name: 'country', text: rule }],
+          group({ country: new FormControl('CA'), data }),
+          { injector, onError }
+        );
+
+        return () => bound['country'].text?.();
+      };
+
+      describe.each<[string, () => unknown]>([
+        ['an object with no prototype', () => Object.create(null)],
+        ['an object from JSON whose toString is data', () => JSON.parse('{"toString":"x"}')],
+        ['an array that holds one', () => JSON.parse('[1,{"toString":"x"}]')],
+      ])('%s', (_label, make) => {
+
+        it('should render an empty text under the default policy', () => {
+          expect(read(make())()).toBe('');
+        });
+
+        it('should throw the TypeError under throw', () => {
+          expect(read(make(), 'throw')).toThrow(TypeError);
+        });
+
+        it('should call a function policy once, and render what it answers', () => {
+          const seen: unknown[] = [];
+
+          expect(read(make(), (error) => { seen.push(error); return 42; })()).toBe('42');
+          expect(seen).toHaveLength(1);
+          expect(seen[0]).toBeInstanceOf(TypeError);
+        });
+      });
+
+      it('should throw for an answer of the function that cannot either, and ask it once', () => {
+        let calls = 0;
+        const answer = (): unknown => { calls++; return Object.create(null); };
+
+        expect(read(Object.create(null), answer)).toThrow(TypeError);
+        expect(calls).toBe(1);
+
+        calls = 0;
+        expect(read('a string', answer, 'data.nope.nope()')).toThrow(TypeError);
+        expect(calls).toBe(1);
+      });
+
+      it('should render the next value that can', () => {
+        const text = read(Object.create(null));
+        expect(text()).toBe('');
+
+        write('back');
+        expect(text()).toBe('back');
+
+        write(Object.create(null));
+        expect(text()).toBe('');
+      });
+
+      it('should not run the rule or ask the function again while nothing it read has changed', () => {
+        let calls = 0;
+        const text = read(Object.create(null), () => { calls++; return 'handled'; });
+
+        expect([text(), text(), text()]).toEqual(['handled', 'handled', 'handled']);
+        expect(calls).toBe(1);
       });
     });
 
