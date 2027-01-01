@@ -1,7 +1,7 @@
 import { WritableSignal, computed, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { FieldTree, Schema, applyEach, form, schema } from '@angular/forms/signals';
-import { EvalContext } from '@zvenigora/ng-eval-core';
+import { BlockedWriteError, EvalContext } from '@zvenigora/ng-eval-core';
 import type { ExpressionErrorPolicy } from '@zvenigora/ng-eval-forms';
 // A spec-only import (plan S 5, whose import list governs **non-spec** files).
 // The adapter must not name this class - S 3.4.1 put the bypass in the core so
@@ -915,6 +915,16 @@ describe('createExpressionRules', () => {
 
         expect([text(), text(), text()]).toEqual(['handled', 'handled', 'handled']);
         expect(calls).toBe(1);
+      });
+
+      it('should let a refused write out of the conversion past the policy', () => {
+        // Raised by the value's own `toString`, so inside the conversion.
+        const refused = { toString: () => { throw new BlockedWriteError('refused', 'key'); } };
+        let calls = 0;
+
+        expect(read(refused)).toThrow(BlockedWriteError);
+        expect(read(refused, () => { calls++; return 'handled'; })).toThrow(BlockedWriteError);
+        expect(calls).toBe(0);
       });
     });
   });

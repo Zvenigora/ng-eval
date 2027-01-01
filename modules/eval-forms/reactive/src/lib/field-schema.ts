@@ -215,6 +215,20 @@ const coerceText = (
   inFront(inner, () =>
     toText(applyErrorPolicy<unknown>(() => toText(inner()), policy)));
 
+/**
+ * The `equal` of the signal behind a `text`, a `class` and a `style`: no value is
+ * equal to the last, so the coercion in front runs after every run of the rule.
+ * By `Object.is` a rule whose value is an object changed in place gives the same
+ * object, and the property keeps what was made of it before the change, after
+ * `invalidate()` too (`docs/backlog-retired.md` D17). While the property gives a
+ * value, the coercion's own `computed` compares it with the last, and an equal one
+ * does not run what reads the property again. A read that throws has nothing to
+ * compare, and runs it again after each run of the rule.
+ *
+ * `visible` has no need of it: `toVisible` is the same for the same object.
+ */
+const neverEqual = (): boolean => false;
+
 /** Two class lists are equal when they hold the same names in the same order. */
 const sameClassList = (
   previous: readonly string[],
@@ -757,6 +771,7 @@ export const bindFieldProperties = (
         properties.text = coerceText(
           createEvalSignal(field.text, context, {
             injector: options.injector,
+            equal: neverEqual,
             onError: 'throw',
           }),
           onError
@@ -775,6 +790,7 @@ export const bindFieldProperties = (
         properties.class = coerce(
           createEvalSignal(field.class, context, {
             injector: options.injector,
+            equal: neverEqual,
             onError,
           }),
           toClassList,
@@ -787,6 +803,7 @@ export const bindFieldProperties = (
         properties.style = coerce(
           createEvalSignal(field.style, context, {
             injector: options.injector,
+            equal: neverEqual,
             onError,
           }),
           (value) => toStyleMap(value, styleProperties),

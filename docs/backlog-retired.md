@@ -7158,6 +7158,45 @@ for the defect that Phase 21's step 2 opens.
 
 ---
 
+<a id="d17"></a>
+## D17 — `invalidate()` keeps what a property made of an object changed in place
+
+**Package** forms · **Kind** fix · **Status** **Retired — fixed 2027-01-01** by md17a2, a commit of
+its own before [Phase 21](forms/phase-21-plan.md)'s step 2, for `eval-forms` 0.14.0. Opened by the
+same commit: found 2026-12-31 by the review of md16a ([D16](#d16)), in the published 0.13.0 too
+
+At `/reactive` a control holds `['a']`, and a field has `text: 'tags'`, which names that control.
+The host pushes `'b'` into the array and calls the property's `invalidate()`. The text stayed `'a'`.
+`class: 'tags'` stayed `['a']`, and `style: 'look'` over an object whose `color` was changed kept
+the old colour. `text: 'tags.join()'` and `template: '{{ tags }}'` showed the change.
+
+`invalidate()` ran the rule again, and the rule gave the same object. The signal behind the property
+compares by `Object.is`, so it did not change, and the coercion in front of it did not run. A
+`visible` is the same for the same object, changed or not.
+
+**Why it was fixed and not scheduled** ([SR48](standing-rules.md#sr48)): it made a published
+sentence false, the README's "Call `invalidate()` after changing one in place". The maintainer chose
+on 2027-01-01 a commit of its own, as recommended, via a question card whose wording was Claude's;
+the others put were the same fix inside step 2's second cut, and a narrower sentence with the
+behaviour kept.
+
+*Fixed*: the signal behind a `text`, a `class` and a `style` is created with an `equal` that is
+never true, so the coercion runs after each run of the rule. The change is seen without
+`invalidate()` too, once another control that the rule reads changes. While the property gives a
+value, an equal one does not run what reads it again, since the coercion's own `computed` compares
+the two. Where the read throws, what reads it runs again after each run of the rule, as it does for
+a rule that fails under `'throw'`; in 0.13.0 it did not for an unchanged value that cannot become a
+string. A function policy is likewise asked again after each run of the rule for such a value. The
+coercion of an unchanged object is run again too, at a cost that grows with the object.
+
+*Verified*: eleven cases in `/reactive`'s `field-schema.spec.ts`. The same commit gives each
+adapter's spec one case for D16, a refused write raised by the value's own `toString`. The first
+cut, md17a, stopped at its review: it said that what reads the property still runs on a change
+alone. The same review found the README's sentence on an object set again too narrow ("if the
+property was not read in between"), and this commit corrects it.
+
+---
+
 # E. Deferred to phases that are not yet defined
 
 <a id="e1"></a>

@@ -856,7 +856,7 @@ tracking is per key rather than per form.
 
 Values are compared with `Object.is` when the property is next read, so an object changed in place
 can go unseen: setting the same object again is no change, and neither is setting another value and
-then the object, if the property was not read in between. Call `invalidate()` after changing one in
+then the object, if nothing read the control in between. Call `invalidate()` after changing one in
 place.
 
 Two further cases the mirror cannot see. Both take the same hatch — `invalidate()` — and there is

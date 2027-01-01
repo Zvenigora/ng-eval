@@ -14,6 +14,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   `{ "toString": "x" }` from JSON being one, and `onError` now decides: under the default the text
   is `''`. In 0.13.0 the error was thrown by the read of the text, whatever `onError` was, and a
   function was not called.
+- **`/reactive`: `invalidate()` shows an object changed in place that is the whole value of a
+  `text`, `class` or `style` rule** ([D17](../../docs/backlog-retired.md#d17)), as the README says.
+  In 0.13.0 `text: 'tags'` over a control that holds `['a']` stayed `'a'` after a `push('b')` and
+  `invalidate()`, and is now `'a,b'`.
+
+### Documentation
+- The README says that an object changed in place, and set again after another value, can go unseen
+  if nothing read the control in between. It named a read of that property alone, and a read of
+  another property of the binding that reads the control's value counts too.
 
 ---
 

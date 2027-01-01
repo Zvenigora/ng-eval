@@ -386,6 +386,113 @@ describe('bindFieldProperties', () => {
         expect([text(), text(), text()]).toEqual(['handled', 'handled', 'handled']);
         expect(calls).toBe(1);
       });
+
+      it('should let a refused write out of the conversion past the policy', () => {
+        // Raised by the value's own `toString`, so inside the conversion.
+        const refused = { toString: () => { throw new BlockedWriteError('refused', 'key'); } };
+        let calls = 0;
+
+        expect(read(refused)).toThrow(BlockedWriteError);
+        expect(read(refused, () => { calls++; return 'handled'; })).toThrow(BlockedWriteError);
+        expect(calls).toBe(0);
+      });
+    });
+
+    describe('an object changed in place that is the rule\'s whole value (docs/backlog-retired.md D17)', () => {
+
+      // `invalidate()` runs the rule again and it gives the same object. Up to
+      // 0.13.0 that stopped there, and the property kept what it had made of it.
+      const bind = (
+        property: 'text' | 'class' | 'style',
+        rule: string,
+        value: unknown,
+        onError?: ExpressionErrorPolicy
+      ) => bindFields(
+        [{ name: 'country', [property]: rule }],
+        group({
+          country: new FormControl('CA'),
+          data: new FormControl(value),
+          same: new FormControl((held: unknown) => held),
+        }),
+        { injector, onError, styleProperties: ['color'] }
+      )['country'][property] as NonNullable<FieldProperties['text' | 'class' | 'style']>;
+
+      describe.each<['text' | 'class' | 'style', () => unknown, unknown, unknown]>([
+        ['text', () => ['a'], 'a', 'a,b'],
+        ['class', () => ['a'], ['a'], ['a', 'b']],
+        ['style', () => ({ color: 'red' }), { color: 'red' }, { color: 'blue' }],
+      ])('%s', (property, make, before, after) => {
+
+        const change = (value: unknown): void => {
+          if (Array.isArray(value)) {
+            value.push('b');
+          } else {
+            (value as { color: string }).color = 'blue';
+          }
+        };
+
+        it.each(['data', 'same(data)'])('should be seen after invalidate(), for the rule %s', (rule) => {
+          const value = make();
+          const read = bind(property, rule, value);
+          expect(read()).toEqual(before);
+
+          change(value);
+          expect(read()).toEqual(before);
+
+          read.invalidate();
+          expect(read()).toEqual(after);
+        });
+
+        it('should run what reads the property once for the change, and not for invalidate() alone', () => {
+          const value = make();
+          const read = bind(property, 'data', value);
+          let runs = 0;
+          const reader = computed(() => { runs++; return read(); });
+          expect(reader()).toEqual(before);
+
+          read.invalidate();
+          expect(reader()).toEqual(before);
+          expect(runs).toBe(1);
+
+          change(value);
+          read.invalidate();
+          expect(reader()).toEqual(after);
+          expect(runs).toBe(2);
+        });
+      });
+
+      it('should run what reads the property after each run of the rule, where the read throws', () => {
+        // As for a rule that fails under `'throw'`: Angular compares values, and
+        // an error is none. Up to 0.13.0 the rule's unchanged object ended it.
+        const text = bind('text', 'data', JSON.parse('{"toString":"x"}'), 'throw');
+        let runs = 0;
+        const reader = computed(() => {
+          runs++;
+          try { return text(); } catch { return 'threw'; }
+        });
+        expect([reader(), reader()]).toEqual(['threw', 'threw']);
+        expect(runs).toBe(1);
+
+        text.invalidate();
+        expect(reader()).toBe('threw');
+        expect(runs).toBe(2);
+      });
+
+      it('should ask a function policy again for a text that still cannot be made, and then render one that can', () => {
+        let calls = 0;
+        const value = JSON.parse('{"toString":"x"}');
+        const text = bind('text', 'data', value, () => { calls++; return 'handled'; });
+        expect(text()).toBe('handled');
+
+        text.invalidate();
+        expect(text()).toBe('handled');
+        expect(calls).toBe(2);
+
+        value.toString = () => 'repaired';
+        text.invalidate();
+        expect(text()).toBe('repaired');
+        expect(calls).toBe(2);
+      });
     });
 
     it('should let a write violation through the default rather than blanking it', () => {
