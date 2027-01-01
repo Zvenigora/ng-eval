@@ -2,17 +2,18 @@ import {
   DestroyRef,
   EnvironmentInjector,
   Injector,
+  Signal,
   computed,
   createEnvironmentInjector,
   inject,
+  signal,
 } from '@angular/core';
-import { AbstractControl, FormGroup } from '@angular/forms';
+import { AbstractControl, FormArray, FormGroup } from '@angular/forms';
 import { ParserService, defaultParserOptions } from '@zvenigora/ng-eval-core';
 import {
   ExpressionErrorPolicy,
   applyErrorPolicy,
   FieldTemplateOptions,
-  createFieldContext,
   guardIdentifiers,
   toClassList,
   toStyleMap,
@@ -20,15 +21,17 @@ import {
   toVisible,
 } from '@zvenigora/ng-eval-forms';
 import { EvalSignal, createEvalSignal } from '@zvenigora/ng-eval-signals';
-import { CompiledTemplate } from '@zvenigora/ng-eval-template';
-import { createControlMirror } from './control-mirror';
+import { CompiledTemplate, RenderTemplateOptions } from '@zvenigora/ng-eval-template';
+import { ControlMirror, createControlMirror } from './control-mirror';
 import {
   isPrototypeName,
   isRefusedControl,
+  notARowMessage,
+  notRowsMessage,
   prototypeControlMessage,
   refusedControlMessage,
 } from './control-refusals';
-import { createFormObject } from './field-names';
+import { createFormObject, createNamesContext } from './field-names';
 import {
   FieldTemplateSettings,
   compileFieldTemplate,
@@ -36,6 +39,7 @@ import {
   readFieldTemplateOptions,
   toTemplatePolicy,
 } from './field-template';
+import { bindRows, endAll, ownControl } from './row-binding';
 
 /**
  * One field's rules, as strings resolved at runtime.
@@ -79,12 +83,43 @@ export interface FieldSchema {
    * lists; without that option it is `{}`.
    */
   readonly style?: string;
+
+  /**
+   * The fields of each row, for a name whose control is a `FormArray` of
+   * `FormGroup`s. They are bound once for each row, as `rows()` of the field's
+   * {@link FieldProperties}. A rule in one reads the row's names, then those of
+   * the rows around it, then the form's, and `$index`, the row's place from 0. A
+   * field of a row can have `rows` too.
+   *
+   * A name with no control has no rows until a `FormArray` of that name comes.
+   */
+  readonly rows?: readonly FieldSchema[];
 }
 
 /**
- * The signals bound for one field - one per rule the schema supplied.
+ * One row of a `FormArray`, bound: an entry of `rows()`.
  *
- * Typed as `EvalSignal`, not `Signal`, and both extra members are load-bearing
+ * It is the same object until the binding finds the row's `FormGroup` gone from the
+ * array of that name: taken out of it, or gone with the array itself, or with a
+ * row that holds the array. So it can be what `@for` tracks by. From then on its
+ * properties read as a destroyed binding's do, and a `FormGroup` put back has a new
+ * one. The binding looks at each event of the group that holds the array, the form
+ * or a row; a change made with `{ emitEvent: false }` waits for the next.
+ */
+export interface RowBinding {
+
+  /** The bound properties of the row, keyed by field name. */
+  readonly fields: Record<string, FieldProperties>;
+
+  /** The row itself, the array's control. */
+  readonly group: FormGroup;
+}
+
+/**
+ * The signals bound for one field - one per rule the schema supplied, and
+ * `rows` where it supplied those.
+ *
+ * Typed as `EvalSignal`, not `Signal`, but for `rows`, and both extra members are load-bearing
  * on this path (plan S 5): `invalidate()` is trap 3's hatch for a
  * `{ emitEvent: false }` write and S 3.4.2's hatch for a key-set change, and
  * `destroy()` is what step 5's teardown counts. Typing these as `Signal` would
@@ -102,6 +137,10 @@ export interface FieldSchema {
  *
  * `template` is built here rather than by `createEvalSignal`, and its
  * `dependencies` is an empty set.
+ *
+ * `rows` holds a binding for each row, in the array's order, and follows rows
+ * that come, go and move. A row that is not a `FormGroup` has none. It is empty
+ * after the binding's `destroy()`.
  */
 export interface FieldProperties {
   readonly visible?: EvalSignal<boolean>;
@@ -109,6 +148,7 @@ export interface FieldProperties {
   readonly template?: EvalSignal<string>;
   readonly class?: EvalSignal<readonly string[]>;
   readonly style?: EvalSignal<Readonly<Record<string, string>>>;
+  readonly rows?: Signal<readonly RowBinding[]>;
 }
 
 /**
@@ -298,7 +338,35 @@ const readStyleProperties = (
 };
 
 /**
- * The three checks of open question 8.3, plus 8.5's half, plus `/signals`'
+ * A field as the bind keeps it: what was read of it once, when it was checked,
+ * with its template compiled. A row that is added later is bound from this, so a
+ * caller who changes the schema after the bind changes nothing.
+ */
+interface CheckedField {
+  readonly name: string;
+  readonly visible?: string;
+  readonly text?: string;
+  readonly class?: string;
+  readonly style?: string;
+  readonly template?: CompiledTemplate;
+  readonly rows?: readonly CheckedField[];
+}
+
+/** What the fields of a schema are checked with. */
+interface CheckSettings {
+
+  /**
+   * The `ParserService` the rules are compiled through, so the guard walks the
+   * tree that is compiled (`docs/colon-identifiers/phase-9-plan.md` S 3.8).
+   */
+  readonly parser: ParserService;
+
+  /** What each field's template is compiled with. */
+  readonly template: FieldTemplateSettings;
+}
+
+/**
+ * The checks of a schema's fields: open question 8.3's, plus `/signals`'
  * identifier guard over every expression.
  *
  * Each catches something that is otherwise either silent or reported far from
@@ -309,34 +377,37 @@ const readStyleProperties = (
  * (`docs/backlog-retired.md` D2). Everything else an expression may say is
  * `eval-core`'s, and already answered.
  *
- * @param parser - the `ParserService` the rules are compiled through, so the
- *                 guard walks the tree that is compiled
- *                 (`docs/colon-identifiers/phase-9-plan.md` S 3.8).
- * @param templateSettings - what each field's template is compiled with.
- * @returns each field's compiled template, by field name: a template is
- *          compiled here, so one that does not compile throws before the
- *          mirror is built (Phase 18's § 3.3).
+ * A template is compiled here, so one that does not compile throws before the
+ * mirror is built (Phase 18's § 3.3).
+ *
+ * @param around - the names whose `rows` the fields are, from the form's inward;
+ *                 empty for the schema itself. In a row every check is made
+ *                 here, whether or not there is a row, or a wrong rule would
+ *                 wait for the first one that is added (the Phase 21 plan's R9).
  */
-const validate = (
+const checkFields = (
   schema: readonly FieldSchema[],
-  group: FormGroup,
-  parser: ParserService,
-  templateSettings: FieldTemplateSettings
-): Map<string, CompiledTemplate> => {
+  settings: CheckSettings,
+  around: readonly string[] = []
+): readonly CheckedField[] => {
+
+  const inRows = around.length > 0;
+  const place = inRows ? `the rows of '${around.join('.')}'` : 'the schema';
+  const within = inRows ? ` in ${place}` : '';
 
   const seen = new Set<string>();
 
-  const templates = new Map<string, CompiledTemplate>();
+  return schema.map((field): CheckedField => {
 
-  for (const field of schema) {
+    const { name, template, rows } = field;
 
-    if (seen.has(field.name)) {
+    if (seen.has(name)) {
       throw new Error(
-        `Duplicate field name '${field.name}' in the schema: ` +
+        `Duplicate field name '${name}' in ${place}: ` +
         `each field is bound once, so the second would silently replace the first.`
       );
     }
-    seen.add(field.name);
+    seen.add(name);
 
     // The check no other layer can make (S 3.4.3's third precedence layer).
     // A server-supplied field named `constructor`, `toString`, `valueOf` or
@@ -351,20 +422,22 @@ const validate = (
     // library, in `createSignalContext`'s `original`, and S 2 forbids the
     // upstream fix - and this is the only layer that can name the offending
     // field in the message.
-    if (Object.prototype.hasOwnProperty.call(Object.prototype, field.name)) {
+    if (isPrototypeName(name)) {
       throw new Error(
-        `Field name '${field.name}' is a member of Object.prototype and cannot be ` +
+        `Field name '${name}'${within} is a member of Object.prototype and cannot be ` +
         `resolved reliably: an expression naming it reads the prototype's value ` +
         `whenever no control backs it. Rename the field.`
       );
     }
+
+    const rules: { -readonly [K in 'visible' | 'text' | 'class' | 'style']?: string } = {};
 
     for (const property of ['visible', 'text', 'class', 'style'] as const) {
       const rule = field[property];
 
       if (rule !== undefined && typeof rule !== 'string') {
         throw new Error(
-          `Field '${field.name}': ${property} must be a string expression, ` +
+          `Field '${name}'${within}: ${property} must be a string expression, ` +
           `not ${typeof rule}.`
         );
       }
@@ -372,6 +445,8 @@ const validate = (
       if (rule === undefined) {
         continue;
       }
+
+      rules[property] = rule;
 
       // An identifier naming an `Object.prototype` member resolves off the
       // prototype to a function - truthy - for the reason the name checks here
@@ -384,6 +459,8 @@ const validate = (
       // built, so the binding's release-on-failure path still runs for it.
       // Throwing the parse error from here instead would be earlier and
       // equally loud, and would leave that path with no rule that reaches it.
+      // In a row it is thrown from here: nothing compiles the rule until there
+      // is one.
       //
       // The parse is the compile path's own - `ParserService.parse` with
       // `defaultParserOptions`, the call `BaseEval.parse` makes for
@@ -401,8 +478,11 @@ const validate = (
       // declines both alike.
       let node: ReturnType<ParserService['parse']>;
       try {
-        node = parser.parse(rule, defaultParserOptions);
-      } catch {
+        node = settings.parser.parse(rule, defaultParserOptions);
+      } catch (error) {
+        if (inRows) {
+          throw error;
+        }
         continue;
       }
 
@@ -411,38 +491,63 @@ const validate = (
 
     // Not an expression, so not in the loop above: `compileTemplate` refuses
     // an `Object.prototype` name itself, as a problem of the text.
-    if (field.template !== undefined) {
-      if (typeof field.template !== 'string') {
-        throw new Error(
-          `Field '${field.name}': template must be a string, not ${typeof field.template}.`
-        );
-      }
-
-      templates.set(
-        field.name,
-        compileFieldTemplate(field.template, templateSettings, `Field '${field.name}'`)
+    if (template !== undefined && typeof template !== 'string') {
+      throw new Error(
+        `Field '${name}'${within}: template must be a string, not ${typeof template}.`
       );
     }
-  }
 
-  // Checked over the *group*, not over the schema's names, because the mirror
-  // covers every control (S 3.5) - so a control nobody named still reaches
-  // every field's context, where an expression finds it.
-  //
-  // This pass runs once. A control added later reaches the mirror's `sync`
-  // instead, which since 0.3.0 makes both checks below - and the class check
-  // for one `setControl` swaps in: it does not mirror such a control, and
-  // throws the same message at the end of the diff
-  // (`docs/backlog-retired.md` D1). That throw is not the binding's - it
-  // leaves the `group.events` subscriber, which rxjs reports out of band while
-  // the subscription and the diffing carry on; the premise once written here,
-  // that a throw there unsubscribes it and silently ends all diffing, was
-  // false in both halves.
+    const compiled = template === undefined
+      ? undefined
+      : compileFieldTemplate(template, settings.template, `Field '${name}'${within}`);
+
+    if (rows !== undefined && !Array.isArray(rows)) {
+      throw new Error(
+        `Field '${name}'${within}: rows must be an array of fields, ` +
+        `not ${rows === null ? 'null' : typeof rows}.`
+      );
+    }
+
+    return {
+      name,
+      ...rules,
+      ...(compiled === undefined ? {} : { template: compiled }),
+      ...(rows === undefined
+        ? {}
+        : { rows: checkFields(rows, settings, [...around, name]) }),
+    };
+  });
+};
+
+/**
+ * The checks of the controls a bind finds: a group's own, and those of each row
+ * the fields give rules to.
+ *
+ * Checked over the *group*, not over the schema's names, because the mirror
+ * covers every control (S 3.5) - so a control nobody named still reaches
+ * every field's context, where an expression finds it.
+ *
+ * This pass runs once. A control added later reaches the mirror's `sync`
+ * instead, which since 0.3.0 makes both checks below - and the class check
+ * for one `setControl` swaps in: it does not mirror such a control, and
+ * the mirror throws the same message at the end of the diff
+ * (`docs/backlog-retired.md` D1). That throw is not the binding's - it
+ * leaves the `group.events` subscriber, which rxjs reports out of band while
+ * the subscription and the diffing carry on; the premise once written here,
+ * that a throw there unsubscribes it and silently ends all diffing, was
+ * false in both halves. A row added later is checked the same way, by
+ * `bindRows`' `sync` and by its own mirror.
+ */
+const checkControls = (
+  group: FormGroup,
+  fields: readonly CheckedField[]
+): void => {
+
   for (const [name, control] of Object.entries(
     group.controls as Record<string, AbstractControl>
   )) {
-    // The same check as above, over the other source of names rather than a
-    // fourth one - and the mirror does **not** rescue this case, which is
+    // The same check as the fields', over the other source of names rather than
+    // a fourth one - and the mirror does **not** rescue this case, which is
     // easy to believe and wrong. The mirror does define an own accessor for
     // `constructor` on its record, but the record is reached through
     // `lookups`, step 4 of `EvalContext.get`, while `original` - the empty
@@ -459,13 +564,216 @@ const validate = (
     // documented limitation, because the alternative surfaces as a confusing
     // evaluation result far from its cause - a nested group's *aggregate
     // object* arriving where a value was expected. A `FormArray` is a value,
-    // and what its rows are is not asked (the Phase 21 plan's D8).
+    // and what its rows are is asked only where the schema gives it `rows`
+    // (the Phase 21 plan's D8 and R8).
     if (isRefusedControl(control)) {
       throw new Error(refusedControlMessage(name));
     }
   }
 
-  return templates;
+  for (const { name, rows } of fields) {
+    const control = rows === undefined ? undefined : ownControl(group, name);
+
+    if (rows === undefined || control === undefined) {
+      continue;
+    }
+
+    if (!(control instanceof FormArray)) {
+      throw new Error(notRowsMessage(name));
+    }
+
+    control.controls.forEach((row, index) => {
+      if (!(row instanceof FormGroup)) {
+        throw new Error(notARowMessage(name, index));
+      }
+
+      checkControls(row, rows);
+    });
+  }
+};
+
+/** What every field of a binding is bound with, in a row or not. */
+interface BindSettings {
+  readonly injector: Injector;
+  readonly onError: ExpressionErrorPolicy;
+  readonly renderOptions: RenderTemplateOptions;
+  readonly styleProperties: readonly string[] | undefined;
+}
+
+/** Where a list of fields is bound: the form, or a row. */
+interface Level {
+  readonly group: FormGroup;
+
+  /** What the group's mirror ends with. */
+  readonly scope: EnvironmentInjector;
+
+  /** The mirrors of what is around a row, from the nearest outward. */
+  readonly outer: readonly ControlMirror[];
+
+  /** The binding's `$form`, absent at the form itself, which makes it. */
+  readonly form?: object;
+
+  /** The row's `$index`. */
+  readonly index?: Signal<number>;
+
+  /** Is given the message of each control, and of each row, that is refused. */
+  readonly refused: string[];
+
+  /**
+   * Is given what ends each signal and each list of rows, as soon as it exists,
+   * so that a bind that throws part-way is released exactly as far as it got.
+   */
+  readonly ends: (() => void)[];
+}
+
+/**
+ * Binds a list of fields over one group: its mirror, a context and the signals
+ * of each field, and, for a field that has them, a list of rows, each bound by
+ * this function again.
+ *
+ * The rows are made last, when every rule of this level has compiled.
+ */
+const bindLevel = (
+  fields: readonly CheckedField[],
+  level: Level,
+  settings: BindSettings
+): Record<string, FieldProperties> => {
+
+  const { injector, onError, renderOptions, styleProperties } = settings;
+  const { ends } = level;
+
+  const syncs: (() => readonly string[])[] = [];
+  const syncRows = (): readonly string[] => syncs.flatMap((sync) => sync());
+
+  const mirror = createControlMirror(level.group, {
+    injector: level.scope,
+    refused: level.refused,
+    changed: syncRows,
+  });
+
+  const levels = [mirror, ...level.outer] as const;
+
+  // One for the binding, so `$form` is the same object in each of its rules.
+  const form = level.form ?? createFormObject(mirror);
+
+  const bound: Record<string, FieldProperties> = {};
+
+  for (const field of fields) {
+
+    const context = createNamesContext({ levels, form, index: level.index });
+
+    const properties: { -readonly [K in keyof FieldProperties]: FieldProperties[K] } = {};
+
+    // The caller's injector, **not** the scope, and the distinction is not
+    // cosmetic: `createEvalSignal` uses the injector it is given only to
+    // resolve `CompilerService`, in the `options.injector` arm of its
+    // injector / `inject()` fork (`eval-signal.ts`) - it registers no
+    // teardown against it - and the scope's parent is
+    // `caller.get(EnvironmentInjector)`, which for a node injector is an
+    // *ancestor*. Passing the scope would therefore skip providers the
+    // caller declared, silently, and diverge from step 4 for no gain. The
+    // scope exists for the one thing that does need a releasable lifetime,
+    // which is the mirror.
+    //
+    // Each `end` calls through the property rather than a captured reference to
+    // the inner signal: `coerce`'s `destroy` delegates to it, so this is the one
+    // call that reaches both.
+    if (field.visible !== undefined) {
+      const visible = coerce(
+        createEvalSignal(field.visible, context, { injector, onError }),
+        toVisible
+      );
+      properties.visible = visible;
+      ends.push(() => visible.destroy());
+    }
+
+    if (field.text !== undefined) {
+      const text = coerceText(
+        createEvalSignal(field.text, context, {
+          injector,
+          equal: neverEqual,
+          onError: 'throw',
+        }),
+        onError
+      );
+      properties.text = text;
+      ends.push(() => text.destroy());
+    }
+
+    if (field.template !== undefined) {
+      const template = createTemplateSignal(field.template, context, renderOptions);
+      properties.template = template;
+      ends.push(() => template.destroy());
+    }
+
+    if (field.class !== undefined) {
+      const classes = coerce(
+        createEvalSignal(field.class, context, {
+          injector,
+          equal: neverEqual,
+          onError,
+        }),
+        toClassList,
+        sameClassList
+      );
+      properties.class = classes;
+      ends.push(() => classes.destroy());
+    }
+
+    if (field.style !== undefined) {
+      const style = coerce(
+        createEvalSignal(field.style, context, {
+          injector,
+          equal: neverEqual,
+          onError,
+        }),
+        (value) => toStyleMap(value, styleProperties),
+        sameStyleMap
+      );
+      properties.style = style;
+      ends.push(() => style.destroy());
+    }
+
+    const inRow = field.rows;
+
+    if (inRow !== undefined) {
+      const list = bindRows(level.group, field.name, (group, place, refused) => {
+
+        // Its own, so that a row that is taken out ends its mirror alone.
+        const scope = createEnvironmentInjector([], level.scope);
+        const index = signal(place);
+        const rowEnds: (() => void)[] = [];
+        const end = (): void => endAll([...rowEnds, () => scope.destroy()]);
+
+        try {
+          const rowFields = bindLevel(
+            inRow,
+            { group, scope, outer: levels, form, index, refused, ends: rowEnds },
+            settings
+          );
+
+          return {
+            binding: { fields: rowFields, group },
+            moveTo: (to) => index.set(to),
+            end,
+          };
+        } catch (error) {
+          end();
+          throw error;
+        }
+      });
+
+      properties.rows = list.rows;
+      ends.push(list.end);
+      syncs.push(list.sync);
+    }
+
+    bound[field.name] = properties;
+  }
+
+  level.refused.push(...syncRows());
+
+  return bound;
 };
 
 /**
@@ -491,7 +799,7 @@ const validate = (
  * the same name for that window, and anything that strands a scope rather than
  * popping it would do so for the life of the form. The count is N contexts for
  * N fields, and not N x M: the properties of one field resolve against the
- * same names.
+ * same names. In a row it is N contexts for each row.
  *
  * **The field half of each context is empty in this phase.**
  * `createFieldContext` takes two sources and the second is `{}` here. What a
@@ -502,9 +810,9 @@ const validate = (
  * rather than left to be found: S 3.4.3's precedence rule is asserted at the
  * core in `field-context.spec.ts` and ships **untested end to end**, because
  * no `/reactive` path produces a field-local key. It gets settled by whichever
- * phase first has a consumer for one. Until then the field half's lookup is
- * removed, so `get` consults the form's resolver and, for a key it does not
- * answer, the one that reads a control's state.
+ * phase first has a consumer for one. Until then the context's lookups are
+ * `createNamesContext`'s: the one that reads a control's value and, for a key it
+ * does not answer, the one that reads a control's state.
  *
  * **A rule or a template reads a control's state by name**: `email$touched`,
  * `email$dirty`, `email$valid`, `email$invalid` and `email$pending`, for a
@@ -513,10 +821,16 @@ const validate = (
  * **A `FormArray` is read as a value**, every row of it, the disabled ones too,
  * so `items[1]` is its second row.
  *
- * **`$form` reads the form's own names**, `$form.email` and
- * `$form.email$touched`. A mirrored control named `$form` is read instead.
+ * **A field's `rows` are bound once for each row of the `FormArray` of its name**,
+ * as `binding.fields['items'].rows()`, a signal of one {@link RowBinding} a row.
+ * A rule in a row reads a name of the row's controls, then of the rows' around it,
+ * then of the form's, and takes the first that is there, whatever its value.
  *
- * **The mirror is built once, for the whole form.** Per field
+ * **`$form` reads the form's own names**, `$form.email` and
+ * `$form.email$touched`, and **`$index` a row's place**, from 0; it is absent in
+ * a rule that is in no row. A mirrored control of either name is read instead.
+ *
+ * **The mirror is built once, for the whole form, and once for each row.** Per field
  * would build N mirrors over one group: N x the live `toSignal` subscriptions
  * step 5 counts, and trap 5's O(N) diff running N times per `group.events`
  * emission, on a signal that already fires several times per interaction.
@@ -538,6 +852,9 @@ const validate = (
  * that destroying the injector drops every control's observer count to 0 and
  * ends the diffing.
  *
+ * A row has a child of that child, which ends when the row leaves the array or
+ * with the binding.
+ *
  * The `EvalSignal`s are **not** covered by that, and that is the point of the
  * count: built with an explicit injector, they take no `DestroyRef`
  * registration, so `destroy()` walks them itself and N x M of them is what a
@@ -557,7 +874,12 @@ const validate = (
  *                 `provideColonIdentifiers()` is absent. A rule that does not
  *                 parse throws from its compile, later in this call. A
  *                 `template` that is not a string throws here, and so does one
- *                 that does not compile, its message listing each problem.
+ *                 that does not compile, its message listing each problem. The
+ *                 fields of `rows` are checked too, whether or not there is a
+ *                 row, and there a rule that does not parse throws here. So do
+ *                 a `rows` that is not an array, one for a control that is not a
+ *                 `FormArray`, and one for an array with a row that is not a
+ *                 `FormGroup`. It is read once, here.
  * @param group - A `FormGroup` of `FormControl`s and `FormArray`s.
  * @param options - `injector` is **required**, not optional: S 3.7's argument
  *                  is that every `EvalSignal` here has no auto-teardown, and
@@ -599,7 +921,7 @@ export const bindFieldProperties = (
   //
   // First, ahead of the parser below, because NG0203 names the token whose
   // injection failed: so the error a caller with no injector sees outside a
-  // context still names `EnvironmentInjector`. It opens nothing, so `validate`
+  // context still names `EnvironmentInjector`. It opens nothing, so `checkFields`
   // still runs before any subscription exists - but after this line and the
   // parser's, so an error resolving from the injector now precedes the
   // schema's: NG0203 for a caller with no injector outside a context, NG0205
@@ -613,7 +935,7 @@ export const bindFieldProperties = (
   // `ParserService` the rules are compiled through - for every bind, whether or
   // not the schema holds a rule. Without an injector the binding throws below
   // whatever this resolves; the fallback is reached only inside a context,
-  // where it succeeds, and it is what lets `validate` report a schema's error
+  // where it succeeds, and it is what lets `checkFields` report a schema's error
   // ahead of the missing injector there, as up to 0.4.x.
   const parser = options?.injector
     ? options.injector.get(ParserService)
@@ -627,10 +949,12 @@ export const bindFieldProperties = (
     'bindFieldProperties'
   );
 
-  // Before the mirror, deliberately. A schema rejection then opens no
+  // Before the mirror, deliberately. A rejection then opens no
   // subscription at all, which is a stronger statement than "the catch below
   // releases it" and is asserted separately.
-  const templates = validate(schema, group, parser, templateSettings);
+  const checked = checkFields(schema, { parser, template: templateSettings });
+
+  checkControls(group, checked);
 
   // With the schema's checks, and for the same reason: whether or not a field
   // has a `style` rule, a wrong `styleProperties` is the caller's error, and
@@ -665,12 +989,11 @@ export const bindFieldProperties = (
       : { onErrorPrint: templateSettings.onErrorPrint }),
   };
 
-  const fields: Record<string, FieldProperties> = {};
-
-  // The signals, in creation order, so the `catch` below releases exactly what
-  // exists rather than walking `fields` - which holds nothing for the field
-  // that threw and nothing at all for a throw in `createControlMirror`.
-  const created: EvalSignal<unknown>[] = [];
+  // What ends each signal, in creation order, so the `catch` below releases
+  // exactly what exists rather than walking the fields - which hold nothing for
+  // the field that threw and nothing at all for a throw in
+  // `createControlMirror`.
+  const ends: (() => void)[] = [];
 
   let destroyed = false;
 
@@ -695,25 +1018,16 @@ export const bindFieldProperties = (
     unregister = undefined;
     release?.();
 
-    try {
-      // Called through the property rather than a captured reference: it is
-      // the object the caller holds, and `coerce`'s `destroy` delegates to the
-      // inner signal, so this is the one call that reaches both.
-      for (const signal of created) {
-        signal.destroy();
-      }
-    } finally {
-      // In a `finally` because `destroyed` is already set: a signal whose
-      // `destroy` throws - a consumer calling this from inside a `computed()`
-      // reaches NG0600 - would otherwise leave the scope alive with the retry
-      // guarded into a no-op, and every mirror subscription live with no way
-      // back.
-      //
-      // Last, and idempotence is why the guard above exists at all:
-      // `R3Injector.destroy()` opens with `assertNotDestroyed` and throws
-      // NG0205 on a second call.
-      scope.destroy();
-    }
+    // The scope is ended whatever a signal's `destroy` did, because `destroyed`
+    // is already set: one that throws - a consumer calling this from inside a
+    // `computed()` reaches NG0600 - would otherwise leave the scope alive with
+    // the retry guarded into a no-op, and every mirror subscription live with no
+    // way back.
+    //
+    // Last, and idempotence is why the guard above exists at all:
+    // `R3Injector.destroy()` opens with `assertNotDestroyed` and throws NG0205
+    // on a second call.
+    endAll([...ends, () => scope.destroy()]);
   };
 
   // **The scope is detached, not merely shorter-lived.**
@@ -734,110 +1048,22 @@ export const bindFieldProperties = (
 
     // Scoped to the child, not to the caller's injector: it is what makes the
     // mirror's subscriptions releasable at all without a handle.
-    const mirror = createControlMirror(group, { injector: scope });
+    //
+    // Nothing is left to refuse: `checkControls` has met every control there is.
+    const fields = bindLevel(
+      checked,
+      { group, scope, outer: [], refused: [], ends },
+      { injector: options.injector, onError, renderOptions, styleProperties }
+    );
 
-    // One for the binding, so `$form` is the same object in each of its rules.
-    const form = createFormObject(mirror);
-
-    for (const field of schema) {
-
-      const context = createFieldContext(mirror.source, {});
-
-      // The field half's lookup goes, so the form's is the first. It runs
-      // over the `{}` above and can never answer, but `createFieldContext`
-      // pushes it first and `get` stops only at an answer, so it ran ahead of
-      // the form's on every identifier (`docs/backlog-retired.md` D5). Removed
-      // here rather than never built, because `createFieldContext` is public
-      // and stays as it is. A phase that gives fields keys of their own takes
-      // this line out.
-      context.lookups.shift();
-
-      // After the form's, which `get` asks first and stops at if it answers. It
-      // does not for a control whose value is `undefined`, so `holds` is asked:
-      // a control named `$form` wins by being there, as one named
-      // `email$touched` does (the Phase 21 plan's R3).
-      context.lookups.push((key) =>
-        key === '$form' && !mirror.holds('$form') ? form : mirror.readState(key));
-
-      const properties: { -readonly [K in keyof FieldProperties]: FieldProperties[K] } = {};
-
-      // `options.injector`, **not** the scope, and the distinction is not
-      // cosmetic: `createEvalSignal` uses the injector it is given only to
-      // resolve `CompilerService`, in the `options.injector` arm of its
-      // injector / `inject()` fork (`eval-signal.ts`) - it registers no
-      // teardown against it - and the scope's parent is
-      // `caller.get(EnvironmentInjector)`, which for a node injector is an
-      // *ancestor*. Passing the scope would therefore skip providers the
-      // caller declared, silently, and diverge from step 4 for no gain. The
-      // scope exists for the one thing that does need a releasable lifetime,
-      // which is the mirror.
-      if (field.visible !== undefined) {
-        properties.visible = coerce(
-          createEvalSignal(field.visible, context, {
-            injector: options.injector,
-            onError,
-          }),
-          toVisible
-        );
-        created.push(properties.visible);
-      }
-
-      if (field.text !== undefined) {
-        properties.text = coerceText(
-          createEvalSignal(field.text, context, {
-            injector: options.injector,
-            equal: neverEqual,
-            onError: 'throw',
-          }),
-          onError
-        );
-        created.push(properties.text);
-      }
-
-      const template = templates.get(field.name);
-
-      if (template !== undefined) {
-        properties.template = createTemplateSignal(template, context, renderOptions);
-        created.push(properties.template);
-      }
-
-      if (field.class !== undefined) {
-        properties.class = coerce(
-          createEvalSignal(field.class, context, {
-            injector: options.injector,
-            equal: neverEqual,
-            onError,
-          }),
-          toClassList,
-          sameClassList
-        );
-        created.push(properties.class);
-      }
-
-      if (field.style !== undefined) {
-        properties.style = coerce(
-          createEvalSignal(field.style, context, {
-            injector: options.injector,
-            equal: neverEqual,
-            onError,
-          }),
-          (value) => toStyleMap(value, styleProperties),
-          sameStyleMap
-        );
-        created.push(properties.style);
-      }
-
-      fields[field.name] = properties;
-    }
+    return { fields, destroy };
 
   } catch (error) {
     // A *parse* error is the reachable case (S 3.4.4's amendment):
     // `createEvalSignal` compiles eagerly, so `visible: 'country ==='` throws
-    // from inside this loop with the mirror already open - and the caller
+    // from inside `bindLevel` with the mirror already open - and the caller
     // holds no handle to any of it, because the binding never returned.
     destroy();
     throw error;
   }
-
-  return { fields, destroy };
 };

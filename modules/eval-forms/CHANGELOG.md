@@ -9,6 +9,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## [Unreleased]
 
 ### Added
+- **`/reactive`: rules for the rows of a `FormArray`.** `{ name: 'lines', rows: [ … ] }` in a schema
+  binds the fields of `rows` once for each row, and `binding.fields['lines'].rows()`, a signal,
+  holds one `RowBinding` a row, with its `fields` and its `group`. It follows rows that are added,
+  taken out or moved. In a row a name is the row's control, then one of the row around it, then the
+  form's, and `$index` is the row's place, from 0. `RowBinding` is a new export, and `rows` a new
+  optional member of `FieldSchema` and of `FieldProperties`.
+  [The Phase 21 plan](../../docs/forms/phase-21-plan.md).
 - **`/reactive`: a `FormArray` is read as a value.** `bindFieldProperties` takes a group that holds
   one, and an array added or swapped in later is mirrored; 0.13.0 refuses both. A rule or a template
   reads it as an array of its rows' values, each at its row's place, the disabled ones too:

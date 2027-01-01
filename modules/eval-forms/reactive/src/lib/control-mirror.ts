@@ -135,6 +135,9 @@ export interface ControlMirror {
   /** Whether a control of that name is mirrored now, whatever its value. Not tracked. */
   readonly holds: (name: string) => boolean;
 
+  /** Whether the group has a control of that name that was refused. Not tracked. */
+  readonly refuses: (name: string) => boolean;
+
   /**
    * The state a name such as `email$touched` names, tracked, or `undefined` for
    * any other key: a lookup of an `EvalContext`, to be asked after the form's.
@@ -154,11 +157,20 @@ export interface ControlMirror {
  * the injector.
  *
  * @param group - as `createControlSource`'s.
- * @param options - as `createControlSource`'s.
+ * @param options - `injector` as `createControlSource`'s. `refused`, where it is
+ *                  given, has the controls the group holds now checked as later
+ *                  ones are: one that is refused is not mirrored, and its
+ *                  message is added to the list. `changed` is called after each
+ *                  later comparison of the control set, and answers with what it
+ *                  refused, which is reported with the mirror's own.
  */
 export const createControlMirror = (
   group: FormGroup,
-  options: { injector: Injector }
+  options: {
+    injector: Injector;
+    refused?: string[];
+    changed?: () => readonly string[];
+  }
 ): ControlMirror => {
 
   const source: SignalContextSource = {};
@@ -233,13 +245,13 @@ export const createControlMirror = (
   // (S 3.5.5). Deleting the entry being visited is safe: `Map` iteration
   // tolerates it.
   //
-  // **It can throw, and only at its end** (`docs/backlog-retired.md` D1). A
+  // **It answers with what it refused** (`docs/backlog-retired.md` D1). A
   // control added after construction that construction would have refused -
   // a name off `Object.prototype`, which no expression could read, or a nested
   // `FormGroup`, which would reach one as an aggregate value - is not
   // mirrored, and is refused with the message `bindFieldProperties` gives at
-  // construction, by one throw once every other change in this emission has
-  // been applied. The throw leaves the `group.events` subscriber:
+  // construction, by one throw of the subscriber below once every other change
+  // in this emission has been applied. The throw leaves `group.events`:
   // `addControl` has already returned, rxjs reports it out of band, and the
   // subscription stays open, so later emissions still diff. Measured on this
   // repo's rxjs before the change, with a throw forced out of `open`.
@@ -247,7 +259,7 @@ export const createControlMirror = (
   // `setControl` swapping a nested group in for a mirrored control is refused
   // the same way: the key is closed, then reported as an added one would be. A
   // `FormControl` or a `FormArray` swapped in later is mirrored again.
-  const sync = (): void => {
+  const sync = (): string[] => {
 
     const live = controls();
 
@@ -317,13 +329,15 @@ export const createControlMirror = (
       open(name, control);
     }
 
-    if (refused.length > 0) {
-      throw new Error(refused.join('\n'));
-    }
+    return refused;
   };
 
-  for (const [name, control] of Object.entries(controls())) {
-    open(name, control);
+  if (options.refused === undefined) {
+    for (const [name, control] of Object.entries(controls())) {
+      open(name, control);
+    }
+  } else {
+    options.refused.push(...sync());
   }
 
   // After the channels, deliberately: with the injector missing - which the
@@ -348,10 +362,16 @@ export const createControlMirror = (
   // `effect`: `open`'s `toSignal` refuses to run in a reactive context, so a
   // control added in one was reported and not mirrored until a later event
   // (`docs/backlog-retired.md` D15). Nor is what the diff reads the effect's to
-  // depend on.
+  // depend on. A row's mirror is opened by `changed`, so the same holds of it.
   const diffing = group.events
     .pipe(takeUntilDestroyed(destroyRef))
-    .subscribe(() => untracked(sync));
+    .subscribe(() => {
+      const refused = untracked(() => [...sync(), ...(options.changed?.() ?? [])]);
+
+      if (refused.length > 0) {
+        throw new Error(refused.join('\n'));
+      }
+    });
 
   // `events` and not `statusChanges`: it carries the touched and the dirty
   // changes too. It emits nothing on subscribing, and that is what lets a rule
@@ -415,5 +435,7 @@ export const createControlMirror = (
 
   const holds = (name: string): boolean => channels.has(name);
 
-  return { source, holds, readState };
+  const refuses = (name: string): boolean => reported.has(name);
+
+  return { source, holds, refuses, readState };
 };

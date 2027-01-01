@@ -1,6 +1,6 @@
 # Phase 21 Plan — `@zvenigora/ng-eval-forms` 0.14.0, arrays
 
-**Status: Revision 1, active: steps 1 and 2 done, step 3 next.** Step 1 made the plan active.
+**Status: Revision 1, active: steps 1 to 3 done, step 4 next.** Step 1 made the plan active.
 
 A form can hold rows: the lines of an order, the people of a household. This phase lets the
 expressions of `eval-forms` work in a row, by the same names at both entry points: `quantity` in a
@@ -160,11 +160,13 @@ the step that ships it pins it with a case.
   does not parse, one that `guardIdentifiers` refuses, a template that does not compile, a name
   given twice in one `rows`, and a `rows` that is not an array. Otherwise a bad rule would wait for
   the first push.
-- **R10. A row's binding is its control's.** It is kept while the control stays in the array,
-  wherever it moves in one change. A row taken out ends: its properties read as destroyed ones do,
-  and the same `FormGroup` put back gets a new binding. After `destroy()`, `rows()` is empty.
+- **R10. A row's binding is its control's.** It is kept while the control is in the form's array of
+  that name, wherever it moves in one change. A row that is gone ends: its properties read as
+  destroyed ones do, and the same `FormGroup` put back gets a new binding. After `destroy()`,
+  `rows()` is empty.
 - **R11. No hatch for a silent change of the rows** (**P-1**). A `push` with `{ emitEvent: false }`
-  is seen at the form's next event, as a silent `addControl` is today. `rows` is a plain `Signal`.
+  is seen at the next event of the group that holds the array, the form or a row, as a silent
+  `addControl` is at that of its group. `rows` is a plain `Signal`.
 - **R12. An array's state at `/reactive`** is
   [Phase 7's formula](phase-7-plan.md#33-the-states-at-reactive) over the `FormArray`'s own flags,
   so `items$valid` agrees with `form.valid`. Finding 8's differences go into the README's table.
@@ -413,6 +415,51 @@ states of [§ 3.1](#31-what-an-expression-reads) and rows in rows (D7).
 asked before the outer values, which R3's row turns red; bindings kept by position, which the
 insert's same-object row turns red; rows made when `rows()` is read, which a read inside a
 `computed` turns red; a row's rules checked when a row is made, which R9's rows turn red.
+
+- **Outcome** (written 2027-01-01, Revision 1). A field's `rows` are bound: `row-binding.ts` keeps
+  one `RowBinding` for each `FormGroup` of the array and compares the two after each event of the
+  form (R8, R10, R11). `field-schema.ts`' `bindLevel` binds the form and each row by the same code,
+  and is called again for a row in a row (D7). `field-names.ts` is the lookup of a field's names
+  over the levels, in R3's order. `control-mirror.ts` answers with what it refused, its own and the
+  rows', and its subscriber throws it once (§ 3.5).
+
+  **The schema is read once, at the bind.** A row that comes later is bound from what was checked
+  then, so a caller who changes the schema's objects afterwards changes nothing. § 3.5 rested on a
+  schema that does not change, and nothing held it to that.
+
+  **A control that is refused holds its name all the same.** A later row with a nested group `at` is
+  reported, and a rule of that row that names `at` reads `undefined`, and not the form's `at`: R2's
+  presence is the control's, and not its mirror's.
+
+  **A nested group put in the array's place is reported once, by the mirror's message**, and not by
+  a second one of the rows'. A teardown goes on past a signal that throws as it ends, in the form's
+  own fields too, and then throws the first error: a row's injector does not end with the one it was
+  made under.
+
+  `eval-forms` 1075 → 1174 (+99): `field-schema.rows.spec.ts` and `field-schema.rows-throw.spec.ts`,
+  which makes the factory of the signals throw, since no schema and no form can make a bind throw
+  once it has made a row. No case of step 2 changed. The five wrong implementations, and 28 more,
+  are the probes of the packs m21-3a and m21-3a2, each applied alone and reverted.
+
+  **This is the second cut.** The first, m21-3a, stopped at its review, on two sentences and not on
+  the code, which is the same but for comments. A silent change inside a row is learnt at an event
+  of that row, and not at any event of the form, since each row has a mirror of its own; R11 said
+  the form's. And a row that stays in its array has a new binding if the array is taken out of the
+  form and put back; R10 is narrowed too.
+
+  **A refused control of a state's whole name hides the state**, at the form too: a nested group
+  added under the name `price$touched` is reported, and a rule's `price$touched` then reads
+  `undefined`, where 0.13.0 read the state of `price`. `$form.price$touched` still reads it. Kept:
+  the name is the refused control's.
+
+  In the README: `rows` in the schema, its refusals, what a name is in a row, `RowBinding`, and the
+  sentences that this made false or too narrow. One was false before: a silent change of the control
+  set is learnt at a later event of the group, where the README said never. The example, and the
+  sections on `$form` and on an array's states, are step 6's.
+
+  The gate on the final tree: `eval-core` 4008, `eval-signals` 524, `eval-forms` 1174, `eval-rules`
+  1106, `demo` 63 and `eval-template` 1150; doc-links 575 files, 5073 links, 30 published, 0
+  dangling; release-tags 77 rows, 87 tags, all annotated, 0 failing. Ships in `eval-forms` 0.14.0.
 
 ### Step 4 — `/signals`: names in a row
 

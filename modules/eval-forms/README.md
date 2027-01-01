@@ -209,8 +209,9 @@ depends on it directly.
 | :--- | :--- | :--- |
 | `bindFieldProperties(schema, group, options)` | `/reactive` | The primary API. Validates the schema, mirrors the group, returns a `FormBinding`. |
 | `FormBinding` | `/reactive` | `{ fields: Record<string, FieldProperties>; destroy(): void }`. |
-| `FieldSchema` | `/reactive` | `{ name, visible?, text?, template?, class?, style? }` — one field's rules. |
-| `FieldProperties` | `/reactive` | `{ visible?: EvalSignal<boolean>; text?: EvalSignal<string>; template?: EvalSignal<string>; class?: EvalSignal<readonly string[]>; style?: EvalSignal<Readonly<Record<string, string>>> }`. Each optional, because the schema's rules are. |
+| `FieldSchema` | `/reactive` | `{ name, visible?, text?, template?, class?, style?, rows? }` — one field's rules, and those of its rows. |
+| `FieldProperties` | `/reactive` | `{ visible?: EvalSignal<boolean>; text?: EvalSignal<string>; template?: EvalSignal<string>; class?: EvalSignal<readonly string[]>; style?: EvalSignal<Readonly<Record<string, string>>>; rows?: Signal<readonly RowBinding[]> }`. Each optional, because the schema's rules are. |
+| `RowBinding` | `/reactive` | `{ fields: Record<string, FieldProperties>; group: FormGroup }` — one row of a `FormArray`, an entry of `rows()`. |
 | `createControlSource(group, options)` | `/reactive` | The mirror of the controls' values on its own, for callers composing contexts by hand. It holds no control's state. |
 | `createFieldContext(formSource, fieldSource, options?)` | core | Composes one `EvalContext` out of a form-wide and a field-local source. |
 | `toVisible(value)` / `toText(value)` / `toClassList(value)` / `toStyleMap(value, allowed)` | core | The coercions, exported so an adapter or a test can apply the same rule — see [Coercion](#coercion). |
@@ -224,7 +225,7 @@ depends on it directly.
 | `TEXT` | `/signals` | The metadata key `evalText` writes through and `field().metadata(TEXT)` reads back. |
 | `TEMPLATE` / `CLASS` / `STYLE` | `/signals` | The metadata keys `evalTemplate`, `evalClass` and `evalStyle` write through, read back the same way — see [Template, class and style rules](#template-class-and-style-rules). |
 
-`FieldProperties` members are `EvalSignal`, not plain `Signal`, and both extra members
+`FieldProperties` members but `rows` are `EvalSignal`, not plain `Signal`, and both extra members
 matter here: `invalidate()` is the escape hatch described under
 [Reactivity](#reactivity-and-its-limits), and `destroy()` is what
 [Lifetime](#lifetime) counts.
@@ -530,6 +531,7 @@ interface FieldSchema {
   readonly template?: string;  // a template, rendered to a string
   readonly class?: string;     // coerced to a list of class names
   readonly style?: string;     // coerced to a style map of the names styleProperties lists
+  readonly rows?: readonly FieldSchema[];  // the fields of each row of a FormArray
 }
 ```
 
@@ -539,6 +541,15 @@ That is the whole descriptor. It is deliberately **not** a schema language — s
 A field does **not** have to name a control. `{ name: 'state', … }` is legal on a form with
 no `state` control; the name is how you look the properties up in `binding.fields`, and
 rules naming a missing field resolve `undefined`.
+
+**`rows` gives rules to each row of a `FormArray`** whose rows are `FormGroup`s:
+`{ name: 'lines', rows: [{ name: 'total', text: 'price * quantity' }] }`.
+`binding.fields['lines'].rows?.()` is then a list of one `RowBinding` a row, in the array's order:
+its `fields` are the row's own properties, and its `group` is the row. It follows a row that is
+added, taken out or moved, and a row has the same `RowBinding` until the binding finds its
+`FormGroup` gone from the array of that name: taken out of it, or gone with the array itself, or
+with a row that holds the array. A field of a row can have `rows` too. What a rule in a row can name
+is in [What an expression can name](#what-an-expression-can-name).
 
 ### It is validated when you bind
 
@@ -555,12 +566,17 @@ later as an evaluation result nobody can trace:
 | A `styleProperties` that is not an array of strings | Every `style` property reads it, and it is read once, here, rather than on each evaluation. |
 | A field name that is a member of `Object.prototype` | See below. |
 | A control in the group that is neither a `FormControl` nor a `FormArray` | Nested groups are out of scope; the alternative is a group's *aggregate object* arriving where a value was expected. |
+| A `rows` that is not an array, or one for a control that is not a `FormArray`, or for an array with a row that is not a `FormGroup` | There is nothing to bind the fields to. A name with no control is accepted: it has no rows until a `FormArray` of that name is added. |
 | An expression naming a member of `Object.prototype` | The same failure as the name, reached through the expression — see [Expressions are validated too](#expressions-are-validated-too). |
 | An expression holding a statement `eval-core` does not evaluate — a label, a `while`, a `switch` — anywhere in it, a function body or an untaken branch included | Such a statement throws each time evaluation reaches it, so the rule would render blank; one in a branch or a function that never runs is code that can never evaluate, and is refused at the bind rather than left to a later evaluation. A rule that starts with a colon-joined name parses as a label when colon-joined names are off — see [Colon-joined names](#colon-joined-names). |
 
 A rule that does not parse ([When a rule fails](#when-a-rule-fails)) throws from
-`bindFieldProperties` too, after the fields before it are built, and the binding
-releases everything it had already built before rethrowing.
+`bindFieldProperties` too, after the fields before it are built, and the binding releases everything
+it had already built before rethrowing.
+
+The fields of `rows` are checked when you bind as well, whether or not the array has a row yet: each
+of them as the table says, and for a rule that does not parse. So are the controls of each row there
+is.
 
 **Field and control names may not be `constructor`, `toString`, `valueOf`,
 `hasOwnProperty`, `__proto__` or any other member of `Object.prototype`.** `FormGroup`
@@ -581,6 +597,10 @@ mirror runs in a `group.events` subscriber, so rxjs reports the error from a tim
 `config.onUnhandledError` when one is set, otherwise by rethrowing it from that timer, where
 your host's global error handling receives it (rxjs 7.8.2's `reportUnhandledError`). The rest
 of that change is applied first, and later changes are still mirrored.
+
+For a field with `rows`, a row added later that is not a `FormGroup` is reported the same way, and
+the rows beside it are bound; and a control that is not a `FormArray`, swapped in for the array, is
+reported and leaves `rows()` empty. The controls of a later row are checked as the form's are.
 
 ### Expressions are validated too
 
@@ -740,12 +760,19 @@ other rules read the same one, so a function of yours that is handed it has to c
 **A field's state**, by the field's name, a `$` and the state's, such as `email$touched`: see
 [A field's state](#a-fields-state).
 
+**In a rule of a row**, a name is looked for among the row's controls, then among those of the row
+around it, if there is one, and then among the form's. The first that has a control of that name
+answers, and for a state's name, such as `price$touched`, the first that has `price`, unless one of
+them has a control of the whole name. `$index` is the row's place in its array, from 0, and
+`$form.price` is the form's `price`, where the row has one too.
+
 Not addressable in this release:
 
 - **Any other state.** `pristine`, `untouched` and `status` are not among the five of
   [A field's state](#a-fields-state), and neither is a state of the form as a whole.
 - **Nested groups.** A `FormGroup` in the group is refused, which is enforced rather than documented
-  — see the validation table above. In a row of a `FormArray` one is part of the array's value.
+  — see the validation table above. In a row of a `FormArray` one is part of the array's value,
+  unless the schema gives the array `rows`: then it is refused too.
 - **Field-local keys.** `createFieldContext` takes a second, field-local source and the
   `/reactive` binding passes `{}`. What a field-local key set should *contain* is not
   specified anywhere yet, and inventing keys to fill a parameter is how a public surface
@@ -807,6 +834,9 @@ though the field were not there:
 
 This is a limitation, not a design goal; distinguishing the two would need a sentinel
 threaded through `EvalContext.get`, which belongs to `@zvenigora/ng-eval-core`.
+
+In a row an empty control is still the row's: where the row and the form both have a `price`, and
+the row's is `undefined`, a rule of the row reads `undefined`, and not the form's.
 
 ### Colon-joined names
 
@@ -938,11 +968,17 @@ From the next recompute onward it is reactive again against whatever now holds t
 one `invalidate()` per structural change is the whole obligation. **The properties to
 invalidate are the ones whose expressions name the affected key.**
 
+The rows of an array are another matter: `rows()` is a signal, and what reads it runs again when a
+row is added, taken out or moved, with no `invalidate()`. So does a rule that reads the array.
+
 And there is one corner with **no hatch at all**: `addControl` / `removeControl` /
-`setControl` called with `{ emitEvent: false }` suppress `group.events`, so the mirror
-never learns the control set changed. `invalidate()` cannot rescue that — re-running the
-expression finds the same stale mirror. Do not pass `{ emitEvent: false }` to the
-control-set methods on a mirrored group.
+`setControl` called with `{ emitEvent: false }` suppress `group.events`, so the mirror does not
+learn that the control set changed, until a later event of that group: the form, or the row whose
+controls changed. `invalidate()` cannot rescue that — re-running the expression finds the same stale
+mirror. So it is with `rows()` and a `push`, or any other change of an array's rows, with
+`{ emitEvent: false }`, until a later event of the group that holds the array. An event elsewhere in
+the form is not enough for a row. Do not pass `{ emitEvent: false }` to the control-set methods on a
+mirrored group, or on an array whose rows are bound.
 
 ## Lifetime
 
@@ -958,7 +994,8 @@ binding.destroy();   // releases every property signal and every subscription
 ```
 
 It is idempotent, and it releases the whole mirror — every per-control subscription and the
-`group.events` one — in a single call.
+`group.events` one, and those of each row — in a single call. What is bound for a row ends with the
+row too, when its `FormGroup` is taken out of the array.
 
 There is a **net** under that, and it is a net rather than a substitute: the binding
 registers its teardown on the `DestroyRef` of the injector you passed, so a binding wired to
@@ -1404,7 +1441,7 @@ Deferred deliberately, each additive when it arrives:
 - **`required` and validators**, which affect form validity rather than presentation.
 - **A template computed by an expression, and a `style` written as CSS text.** A `template` is a
   text, not an expression's value, and a `style` rule gives an object: CSS text in a string is `{}`.
-- **Rules for the rows of a `FormArray`**, nested `FormGroup`s and field-local keys — see
+- **Nested `FormGroup`s at `/reactive`, and field-local keys** — see
   [What an expression can name](#what-an-expression-can-name).
 - **Anything asynchronous.** Every property is derived synchronously from the form's values and
   its fields' states. `@zvenigora/ng-eval-signals` has had an async signal since

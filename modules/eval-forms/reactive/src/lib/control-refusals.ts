@@ -1,9 +1,9 @@
 import { AbstractControl, FormArray, FormControl } from '@angular/forms';
 
 /**
- * The two reasons a control is refused, shared by `field-schema.ts`'s
- * `validate` at construction and `control-mirror.ts`'s `sync` for a control
- * added later, so a consumer meets the same words either way and the two
+ * The reasons a control is refused, shared by `field-schema.ts`'s
+ * checks at construction, and `control-mirror.ts`'s and `row-binding.ts`'s for a
+ * control added later, so a consumer meets the same words either way and the
  * checks cannot drift apart. Not exported from the entry point.
  */
 
@@ -35,3 +35,11 @@ export const isRefusedControl = (control: AbstractControl): boolean =>
 /** The message a nested group is refused with. */
 export const refusedControlMessage = (name: string): string =>
   `Control '${name}' is not a FormControl or a FormArray. Nested groups are out of scope.`;
+
+/** The message for a control that is not an array, where the schema gives its name `rows`. */
+export const notRowsMessage = (name: string): string =>
+  `Control '${name}' is not a FormArray, and the schema gives it rows.`;
+
+/** The message for a row that is not a group, where the schema gives `rows`. */
+export const notARowMessage = (name: string, index: number): string =>
+  `Row ${index} of '${name}' is not a FormGroup, and the schema gives '${name}' rows.`;
