@@ -228,6 +228,8 @@ does.
   input. See the [package README](../../modules/eval-forms/README.md).
 - **A control's state**, such as `state$touched`: a rule can read it. See the package README's
   [A field's state](../../modules/eval-forms/README.md#a-fields-state).
-- **A `FormArray`**: a rule reads it as an array of its rows' values. See the package README's
-  [What an expression can name](../../modules/eval-forms/README.md#what-an-expression-can-name).
+- **A `FormArray`**: a rule reads it as an array of its rows' values, and the schema can give rules
+  to each row. See the package README's
+  [What an expression can name](../../modules/eval-forms/README.md#what-an-expression-can-name) and
+  [The rows of a `FormArray`](../../modules/eval-forms/README.md#the-rows-of-a-formarray).
 - **Nested groups**: rejected at bind time.

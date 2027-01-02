@@ -8,7 +8,7 @@ that the register's preamble and its entries are read without it. Only its links
 entries changed, from `#a56` to `backlog.md#a56`.
 
 **The [Phase 21 plan](forms/phase-21-plan.md) is active**, at Revision 1: arrays in `eval-forms`, at
-both adapters, for 0.14.0. Steps 1 to 5 are done and step 6 is next. [E2](backlog-retired.md#e2),
+both adapters, for 0.14.0. Steps 1 to 6 are done and step 7 is next. [E2](backlog-retired.md#e2),
 the one entry that sent work to this phase, is fixed by steps 2 to 5 and retired by step 5. Step 2
 opened [D15](backlog-retired.md#d15) and fixed it: the plan's measurements had found it in the
 published 0.13.0, where it made a sentence of the README false. No other step opened an entry.

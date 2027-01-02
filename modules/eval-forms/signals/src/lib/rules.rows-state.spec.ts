@@ -6,6 +6,7 @@ import {
   apply,
   applyEach,
   applyWhen,
+  disabled,
   form,
   required,
   schema,
@@ -357,6 +358,50 @@ describe('createExpressionRules - states in a row (Phase 21 step 5)', () => {
       edit(model, (rows) => rows.slice(0, 2));
       expect(held.metadata(TEXT)?.()).toEqual('true');
       expect(texts(f)).toEqual(['false', 'false']);
+    });
+  });
+
+  /** The plan's finding 8: `/reactive`'s `field-schema.array.spec.ts` has the other answers. */
+  describe('an array\'s own state', () => {
+
+    const states = (f: FieldTree<Order>): string | undefined => f.x().metadata(TEXT)?.();
+
+    const onForm = (model: WritableSignal<Order>, off: () => boolean = () => false) =>
+      build(model, (p) => {
+        createExpressionRules(model, { onError: 'throw', root: p })
+          .evalText(p.x, "'' + lines$touched + lines$dirty");
+        applyEach(p.lines, (item) => disabled(item.sku, off));
+      });
+
+    it('should go with the row that was touched', () => {
+      const model = order();
+      const f = onForm(model);
+      f.lines[0].sku().markAsTouched();
+      f.lines[0].sku().markAsDirty();
+      expect(states(f)).toEqual('truetrue');
+
+      edit(model, ([, ...rows]) => rows);
+      expect(states(f)).toEqual('falsefalse');
+    });
+
+    it('should be its rows\' too, where the array itself is marked as touched', () => {
+      const f = onForm(order());
+      expect(states(f)).toEqual('falsefalse');
+
+      f.lines().markAsTouched();
+
+      expect(states(f)).toEqual('truefalse');
+      expect([f.lines[1]().touched(), f.lines[1].sku().touched()]).toEqual([true, true]);
+    });
+
+    it('should not be touched by a field that is disabled when it is marked, nor later', () => {
+      const off = signal(true);
+      const f = onForm(order(), off);
+      f.lines[0].sku().markAsTouched();
+      expect(states(f)).toEqual('falsefalse');
+
+      off.set(false);
+      expect(states(f)).toEqual('falsefalse');
     });
   });
 

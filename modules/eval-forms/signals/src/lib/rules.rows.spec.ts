@@ -656,6 +656,23 @@ describe('createExpressionRules - names in a row (Phase 21 step 4)', () => {
 
       expect(runs.sort()).toEqual(expected);
     });
+
+    it('should be for a write in any row, for a rule that reads the array', () => {
+      const f = withRule(model, "tick('array', lines[$index].quantity)");
+      texts(f);
+      runs = [];
+
+      row(1, { quantity: 9 })();
+      texts(f);
+
+      expect(runs).toEqual(['array', 'array', 'array']);
+    });
+  });
+
+  it('should not call a signal that a row holds where it is read through the array', () => {
+    const model = order({ lines: [line('a', 1, { ready: signal('called') })] });
+
+    expect(answers(model, "ready + ' ' + typeof lines[0].ready")).toEqual(['called function']);
   });
 
   it('should read a schema applied to a group, with rows of its own', () => {

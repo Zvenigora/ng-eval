@@ -1,8 +1,15 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import { Injectable, Injector, OnDestroy, inject } from '@angular/core';
+import { Component, Injectable, Injector, OnDestroy, inject } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { AbstractControl, FormControl, FormGroup, Validators } from '@angular/forms';
+import {
+  AbstractControl,
+  FormArray,
+  FormControl,
+  FormGroup,
+  ReactiveFormsModule,
+  Validators,
+} from '@angular/forms';
 import { provideColonIdentifiers } from '@zvenigora/ng-eval-core';
 // Through the published specifier, which is legal from *this* folder only for
 // the core: `@nx/enforce-module-boundaries` exempts a self-import that crosses
@@ -35,7 +42,7 @@ import {
  * sections both adapters share, up to, not including,
  * `## Signal Forms — /signals`.
  */
-const README_REACTIVE_TS_BLOCKS = 16;
+const README_REACTIVE_TS_BLOCKS = 17;
 
 /** The ` ```ts ` fences in `docs/forms/worked-example.md`. */
 const WORKED_EXAMPLE_TS_BLOCKS = 11;
@@ -66,8 +73,8 @@ const WORKED_EXAMPLE_TS_BLOCKS = 11;
  * to, not including, `## Signal Forms — /signals`. The shared sections come
  * first; two of them hold blocks, `## Coercion` and `## When a rule fails`,
  * and those blocks live here rather than under `src/lib/` because a spec
- * there could not import `bindFieldProperties` to sit beside them. The third,
- * `## The template option`, holds none.
+ * there could not import `bindFieldProperties` to sit beside them.
+ * `## The template option` and `## Rows of an array` hold none.
  *
  * Executed here, in document order:
  *
@@ -81,10 +88,12 @@ const WORKED_EXAMPLE_TS_BLOCKS = 11;
  *    binding the first builds.
  * 7. `## Template, class and style`, its two blocks, a case each - Phase 18
  *    step 7.
- * 8. `### Colon-joined names`, under the root providers it declares - Phase 9
+ * 8. `## The rows of a FormArray` - Phase 21 step 6. Its `html` block is
+ *    rendered too, in a case of its own.
+ * 9. `### Colon-joined names`, under the root providers it declares - Phase 9
  *    step 7.
- * 9. `### {emitEvent: false} freezes a value`.
- * 10. `### The key set is not reactive`.
+ * 10. `### {emitEvent: false} freezes a value`.
+ * 11. `### The key set is not reactive`.
  *
  * Executed by `signals/src/lib/readme-examples.spec.ts` instead, and this
  * sentence exists because the file's location would otherwise imply it is
@@ -699,6 +708,91 @@ describe('documented examples', () => {
       }
 
       binding.destroy();
+    });
+  });
+
+  describe('README - The rows of a FormArray', () => {
+
+    const line = (price: number, quantity: number) =>
+      new FormGroup({ price: new FormControl(price), quantity: new FormControl(quantity) });
+
+    const schema: FieldSchema[] = [
+      {
+        name: 'lines',
+        rows: [
+          { name: 'total', text: "price * quantity + ' ' + currency" },
+          { name: 'label', text: "'Line ' + ($index + 1) + ' of ' + lines.length" },
+        ],
+      },
+    ];
+
+    it('should answer the values the README prints, before and after a write and an insert', () => {
+      const lines = new FormArray([line(2, 3), line(5, 1)]);
+      const form = new FormGroup({ currency: new FormControl('EUR'), lines });
+
+      const binding = bindFieldProperties(schema, form, { injector });
+
+      const read = (name: string) =>
+        binding.fields['lines'].rows?.().map((row) => row.fields[name].text?.());
+
+      expect(read('total')).toEqual(['6 EUR', '5 EUR']);
+      expect(read('label')).toEqual(['Line 1 of 2', 'Line 2 of 2']);
+
+      lines.at(1).controls.quantity.setValue(4);
+      lines.insert(0, line(1, 1));
+
+      expect(read('total')).toEqual(['1 EUR', '6 EUR', '20 EUR']);
+      expect(read('label')).toEqual(['Line 1 of 3', 'Line 2 of 3', 'Line 3 of 3']);
+    });
+
+    it('should render the README\'s template, a row keeping its elements with its binding', () => {
+      const lines = new FormArray([line(2, 3), line(5, 1)]);
+      const form = new FormGroup({ currency: new FormControl('EUR'), lines });
+
+      // `orderForm` is the README's service, held here by the component.
+      @Component({
+        selector: 'zvenigora-order-lines',
+        imports: [ReactiveFormsModule],
+        template: `
+          <form [formGroup]="orderForm.form">
+            @for (row of orderForm.binding.fields['lines'].rows?.(); track row) {
+              <p [formGroup]="row.group">
+                <input type="number" formControlName="quantity" /> {{ row.fields['total'].text?.() }}
+              </p>
+            }
+          </form>
+        `,
+      })
+      class OrderLinesComponent {
+        orderForm = { form, binding: bindFieldProperties(schema, form, { injector }) };
+      }
+
+      const fixture = TestBed.createComponent(OrderLinesComponent);
+      const host: HTMLElement = fixture.nativeElement;
+      const rows = (): HTMLElement[] => Array.from(host.querySelectorAll('p'));
+      const totals = () => rows().map((row) => row.textContent?.trim());
+      fixture.detectChanges();
+      expect(totals()).toEqual(['6 EUR', '5 EUR']);
+
+      const [first, second] = rows();
+      lines.insert(0, line(1, 1));
+      fixture.detectChanges();
+      expect(totals()).toEqual(['1 EUR', '6 EUR', '5 EUR']);
+      expect(rows()[1] === first && rows()[2] === second).toBe(true);
+
+      const moved = lines.at(1);
+      lines.removeAt(1);
+      lines.insert(0, moved);
+      fixture.detectChanges();
+      expect(totals()).toEqual(['6 EUR', '1 EUR', '5 EUR']);
+      expect([rows()[0] === first, rows()[2] === second]).toEqual([false, true]);
+
+      const input = second.querySelector('input') as HTMLInputElement;
+      input.value = '4';
+      input.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+      expect(totals()).toEqual(['6 EUR', '1 EUR', '20 EUR']);
+      expect(lines.at(2).value).toEqual({ price: 5, quantity: 4 });
     });
   });
 

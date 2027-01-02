@@ -1,6 +1,6 @@
 # Phase 21 Plan — `@zvenigora/ng-eval-forms` 0.14.0, arrays
 
-**Status: Revision 1, active: steps 1 to 5 done, step 6 next.** Step 1 made the plan active.
+**Status: Revision 1, active: steps 1 to 6 done, step 7 next.** Step 1 made the plan active.
 
 A form can hold rows: the lines of an order, the people of a household. This phase lets the
 expressions of `eval-forms` work in a row, by the same names at both entry points: `quantity` in a
@@ -606,6 +606,71 @@ Each sentence gets a claim → witness row here ([SR21](../standing-rules.md#sr2
 [SR45](../standing-rules.md#sr45)), and is run by a script before the review.
 
 **Exit criteria**: each new sentence has its row; the README gates green; the gate green.
+
+- **Outcome** (written 2027-01-02, Revision 1). The README has three places for rows. "Rows of an
+  array", among the sections that both entry points share, is a table of what a rule in a row can
+  name, with R2, R3, `$form`, and the two things that nothing names. "The rows of a `FormArray`" has
+  `/reactive`'s example, its template, and the life of a `RowBinding`. "Rules in a row" has
+  `/signals`' example, D14, `root` and the refusal. What steps 2 to 5 had said in two places is said
+  once. No code changed.
+
+  **Two things the reviews of steps 3 and 4 had left for this step** are in: that a subscriber of
+  the array itself hears of a change before the form does, so `rows()` and the rows' rules can
+  answer as before it there, and for a subscriber of the form's `events` that was there before the
+  binding; and that a signal in a row is called where the rule names it, and not as
+  `lines[0].ready`.
+
+  **The move of a row at `/reactive`.** A `FormArray` has no call that moves a row, and `removeAt`
+  with `insert` are two changes, so the binding finds the row gone in between: it gets a new
+  `RowBinding`, and in a template new elements. The first draft said that the elements move with the
+  row, and its case showed it false.
+
+  "An empty control reads as absent" says of a row that the form's value does not show through.
+  Finding 8's rows are in the table of differences, for `touched`, with one for a field whose value
+  is `undefined`. `SECURITY.md` and the root README name nothing of an array, and do not change.
+
+  **This is the second cut.** The first, m21-6a, stopped at its review, on three sentences that a
+  run showed false. "Not seen at all until a later event", of a row added with no event, was false
+  of a rule that reads the array; the key of the whole name that needs `root` at `/signals` was said
+  of the line alone, and is so of the row around it too; and "Development" still said that no
+  template block is executed, while the new case renders one. The pack's script had run `rows()` for
+  the first, and the line for the second. No case and no code differs between the two cuts. Of the
+  review's Minors, the missing rows of the table below, the sentence on a key of the model, the
+  state of a field whose value is `undefined`, the CHANGELOG's "each" and the template's `orderForm`
+  are corrected.
+
+  The new sentences and what goes red ([SR21](../standing-rules.md#sr21)). The paragraphs on D14,
+  `root` and the refusal have the cases of steps 4 and 5:
+
+  | Claim | Witness |
+  | :--- | :--- |
+  | `price` is the line's, the row's around it, then the form's | `/reactive`, `field-schema.rows.spec.ts`: "should be %s" under "what a name reads"; "should read the line, then its order, then the form, $index being the line's". `/signals`, `rules.rows.spec.ts`: the rows of "what a name reads", and those on rows in rows |
+  | `undefined` and `null` are the row's; a name that it lacks is the form's | `field-schema.rows.spec.ts`: "should be the row's as undefined and as null, and the form's where there is none"; `rules.rows.spec.ts`: "should read a name that the row holds as undefined or null as the row's", and the rows of "what a name reads" |
+  | A state is that of the field that the name is; through `$form`, the form's | `field-schema.rows.spec.ts`: "should have the row's state then, and not the form's"; `rules.rows-state.spec.ts`: "whose state a name is" |
+  | A key of the whole name, and one named `$index` or `$form`, first | `field-schema.rows.spec.ts`: "should be a row's key of the whole name before the row's state"; "should be a control named $index or $form, a row's first, before the names' own"; `rules.rows.spec.ts`: "which of two answers" |
+  | The state of a field whose value is `undefined`: its control's, or absent | `field-schema.rows.spec.ts`: "should have the row's state then, and not the form's"; `rules.rows-state.spec.ts`: "should follow a row that gains the name, holds it as undefined, and loses it"; `rules.state.spec.ts`: "should follow a field the model gains, loses, and holds as undefined" |
+  | At `/signals`, a key of the whole name needs `root` where it is of a row, and not where it is of the model | `rules.rows-state.spec.ts`: "should refuse %s at registration, whatever a row has"; "should read a key of the model of the whole name, which registers". Of a row around the line, a check of the pack's `lines.mjs` |
+  | `$form` in no row; its names; no write; a string of it fails | `field-schema.form-name.spec.ts`: "should read %s"; "should refuse the write %s under every policy, and leave the form as it was"; "should not turn into a string, which is a failure of the rule: %s"; `rules.rows.spec.ts`: its block on `$form` |
+  | The array has its disabled rows, at their places | `field-schema.array.spec.ts`: "should hold a disabled row and a disabled control, at their own places"; at `/signals`, a check of the pack's `lines.mjs` |
+  | A rule that names `price` does not run for another line's, and one that reads the array can for any | both, "should be as its names say, for %s"; "should be for a write in any row, for a rule that reads the array" (new) |
+  | The values of the two examples, and the template's elements | both `readme-examples.spec.ts`: "should answer the values the README prints, before and after a write and an insert"; "should render the README's template, a row keeping its elements with its binding"; "should answer the four values the README prints" (new) |
+  | A row added with no event is not in `rows()`, and a rule that reads the array can see it | `field-schema.rows.spec.ts`: "should see a silent push at the form's next event, and not before (R11)"; "should see a silent push into an inner array at an event of its order alone"; `field-schema.array.spec.ts`: "should not see %s with { emitEvent: false } until invalidate()" |
+  | A `RowBinding` is kept, and ends; a row taken out and put back gets a new one, and new elements | `field-schema.rows.spec.ts`: "should keep rows() the same array while no row comes, goes or moves"; "should read a row that was taken out as a destroyed binding"; "should bind the inner rows anew when their order is taken out and put back"; `/reactive`'s `readme-examples.spec.ts`: "should render the README's template, a row keeping its elements with its binding" (new) |
+  | Inside a subscriber of the array, or an earlier one of the form | `field-schema.rows.spec.ts`: "should be as before the change for a subscriber that hears of it first" (new); for an effect, "should bind a row pushed in an effect, and leave the effect at one run (D15)" |
+  | An array with no `rows` is a value, and can hold bare controls; one with `rows` cannot | `field-schema.array.spec.ts`: "should read an array of controls, and one with nested groups in its rows"; `field-schema.rows.spec.ts`: "should ask nothing of the rows of an array that the schema gives no rows"; "should throw at the bind for %s, and leave no subscription" |
+  | An array's own `touched`, three rows of the table | `/reactive`, `field-schema.array.spec.ts`: "should keep its flags when the row that set them is removed"; "should be touched alone by its own markAsTouched()"; "should be touched and dirty by a control marked while that one is disabled". `/signals`, `rules.rows-state.spec.ts`: the three of "an array's own state" (new) |
+  | A signal that a row holds is called by its name, and not through the array | `rules.rows.spec.ts`: "should not call a signal that a row holds where it is read through the array" (new) |
+
+  `eval-forms` 1423 → 1433 (+10). The new cases are red under at least one of the step's seven wrong
+  implementations, the probes of the pack m21-6a, which ran over the same code and cases. In two
+  cases of "an array's own state" the red is an assertion before the one that the title is about:
+  that marking the array marks its rows, and that a field marked while it is disabled does not touch
+  the array once it is enabled, is Angular's doing, and no probe of this package shows it. The step
+  fixes no entry and opens none.
+
+  The gate on the final tree: `eval-core` 4008, `eval-signals` 524, `eval-forms` 1433, `eval-rules`
+  1106, `demo` 63 and `eval-template` 1150; doc-links 579 files, 5101 links, 30 published, 0
+  dangling; release-tags 77 rows, 87 tags, all annotated, 0 failing. Ships in `eval-forms` 0.14.0.
 
 ### Step 7 — The demo's two examples
 

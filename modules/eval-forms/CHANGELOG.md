@@ -72,6 +72,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   `invalidate()`, and is now `'a,b'`.
 
 ### Documentation
+- The README has a section on rows for both entry points,
+  [Rows of an array](README.md#rows-of-an-array), one on
+  [the rows of a `FormArray`](README.md#the-rows-of-a-formarray), and an example for each entry
+  point. The table of what the two entry points answer differently gains an array's own `touched`,
+  and a field whose value is `undefined`.
 - The README says that an object changed in place, and set again after another value, can go unseen
   if nothing read the control in between. It named a read of that property alone, and a read of
   another property of the binding that reads the control's value counts too.

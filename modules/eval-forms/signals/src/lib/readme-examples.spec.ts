@@ -3,7 +3,7 @@ import * as path from 'path';
 import { Injectable, Injector, WritableSignal, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { FormControl, FormGroup } from '@angular/forms';
-import { FieldTree, Schema, form, required, schema } from '@angular/forms/signals';
+import { FieldTree, Schema, applyEach, form, required, schema } from '@angular/forms/signals';
 // Through the published specifier, and legal from *this* folder for the reason
 // step 1 recorded: `@nx/enforce-module-boundaries` exempts a self-import that
 // **crosses** entry points and rejects one that does not. So `/reactive`
@@ -26,7 +26,7 @@ import {
 } from '../public-api';
 
 /** The fenced blocks under `modules/eval-forms/README.md`'s `## Signal Forms — /signals`, any language. */
-const README_SIGNALS_BLOCKS = 9;
+const README_SIGNALS_BLOCKS = 10;
 
 /** The fenced blocks under the same file's `### Expressions are validated too`, a `/reactive` section. */
 const README_ASYMMETRY_BLOCKS = 1;
@@ -205,6 +205,34 @@ describe('documented examples - /signals', () => {
       contactForm.email().markAsTouched();
 
       expect(contactForm.email().metadata(TEXT)?.()).toBe('Enter an email address');
+    });
+  });
+
+  describe('README - Rules in a row', () => {
+
+    it('should answer the four values the README prints', () => {
+      const cart = signal({
+        currency: 'EUR',
+        lines: [{ price: 2, quantity: 3 }, { price: 5, quantity: 1 }],
+      });
+
+      const cartForm = TestBed.runInInjectionContext(() => form(cart, (p) => {
+        const rules = createExpressionRules(cart, { root: p });
+
+        applyEach(p.lines, (line) => {
+          rules.evalText(line.quantity, "price * quantity + ' ' + currency");
+          rules.evalText(line.price, "price$dirty ? 'Line ' + ($index + 1) + ' was changed' : ''");
+        });
+      }));
+
+      expect(cartForm.lines[1].quantity().metadata(TEXT)?.()).toBe('5 EUR');
+
+      cartForm.lines[1].price().value.set(6);
+      cartForm.lines[1].price().markAsDirty();
+
+      expect(cartForm.lines[1].quantity().metadata(TEXT)?.()).toBe('6 EUR');
+      expect(cartForm.lines[1].price().metadata(TEXT)?.()).toBe('Line 2 was changed');
+      expect(cartForm.lines[0].price().metadata(TEXT)?.()).toBe('');
     });
   });
 

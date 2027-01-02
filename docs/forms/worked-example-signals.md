@@ -240,7 +240,8 @@ does.
   [package README](../../modules/eval-forms/README.md#caseinsensitive-per-registration).
 - **A field's state**, such as `state$touched`: a rule can read it, given the schema's root path as
   `root`. See the [package README](../../modules/eval-forms/README.md#a-fields-state-and-root).
-- **Arrays**: a rule inside Angular's `applyEach` reads the names of its row. See the
-  [package README](../../modules/eval-forms/README.md#rules-in-a-row).
+- **Arrays**: a rule inside Angular's `applyEach` reads the names of its row. See the package
+  README's [Rows of an array](../../modules/eval-forms/README.md#rows-of-an-array) and
+  [Rules in a row](../../modules/eval-forms/README.md#rules-in-a-row).
 - **A field-local key** such as `/reactive`'s planned per-field keys: every key an expression
   names here is a model key.

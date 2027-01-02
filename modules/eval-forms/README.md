@@ -37,12 +37,14 @@ each adapter's:
   - [When a rule fails](#when-a-rule-fails)
     - [At a template](#at-a-template)
   - [The `template` option](#the-template-option)
+  - [Rows of an array](#rows-of-an-array)
 - **`/reactive`**
   - [Quick start — Reactive Forms (`/reactive`)](#quick-start--reactive-forms-reactive)
   - [The field schema](#the-field-schema)
     - [It is validated when you bind](#it-is-validated-when-you-bind)
     - [Expressions are validated too](#expressions-are-validated-too)
   - [Template, class and style](#template-class-and-style)
+  - [The rows of a `FormArray`](#the-rows-of-a-formarray)
   - [What an expression can name](#what-an-expression-can-name)
     - [A field's state](#a-fields-state)
     - [An empty control reads as absent](#an-empty-control-reads-as-absent)
@@ -461,6 +463,44 @@ holds a value other than `undefined`:
 - `colonIdentifiers`, which it sets as the rules beside the template are parsed: a template reads
   colon-joined names when they do.
 
+## Rows of an array
+
+A form can hold rows, such as the lines of an order: an array of objects in the model at `/signals`,
+and a `FormArray` of `FormGroup`s at `/reactive`. A rule can be given to each row, at `/reactive` by
+[`rows` in the schema](#the-rows-of-a-formarray), and at `/signals`
+[under Angular's `applyEach`](#rules-in-a-row). What it can name is the same at both:
+
+| In a rule of a line | What it reads |
+| :--- | :--- |
+| `price` | The line's, where the line has a `price`, and else the form's. Where the lines are in the rows of another array, that row's comes before the form's. |
+| `price$touched`, and the four other states | The state of the field that `price` is. At `/signals` it is read through [`root`](#a-fields-state-and-root). |
+| `$index` | The line's place in its array, from 0. |
+| `$form.price`, `$form.price$touched` | The form's own, whatever the line has. |
+| `lines`, `lines[0].price`, `lines.length` | The array, the disabled rows among the others. |
+
+**A row has a name where it has a control of that name, or a key of it in the model, whatever the
+value.** Where a line's `price` is `undefined` or `null`, so is `price`, and the form's does not
+show through. The state of an `undefined` one is [not the same at both](#a-fields-state). A name
+that the line lacks is looked for further out, with no error: a line with no `discount` reads the
+order's `discount`.
+
+A control or a key that has the whole name `price$touched`, of the line or further out, is read
+instead of the state; at `/signals` one of a row is so [given `root`](#rules-in-a-row). One that is
+named `$index` or `$form` is read instead of what the table says of that name.
+
+`$form` can be named in a rule of no row too, and reads the same there; `$index` is absent there.
+`$form` has the names of the form, with their states, and no others: `$form.$index` is absent. It
+cannot be written to, and a rule that makes a string of it, as `'' + $form` does,
+[fails](#when-a-rule-fails).
+
+In rows of rows, `$index` is the place of the inner row, and `$form` is the whole form still. So two
+things have no name of their own: the place of the outer row, and a field of the outer row where the
+inner row has one of the same name.
+
+**Name the field of the row, and not the array, where either would do.** A rule that names `price`
+does not run again for a write to another line's. One that reads the array, as `lines[$index].price`
+does, can run again for a write in any line.
+
 ## Quick start — Reactive Forms (`/reactive`)
 
 Everything from here to [Constructed, not computed](#constructed-not-computed) is the
@@ -543,14 +583,8 @@ A field does **not** have to name a control. `{ name: 'state', … }` is legal o
 no `state` control; the name is how you look the properties up in `binding.fields`, and
 rules naming a missing field resolve `undefined`.
 
-**`rows` gives rules to each row of a `FormArray`** whose rows are `FormGroup`s:
-`{ name: 'lines', rows: [{ name: 'total', text: 'price * quantity' }] }`.
-`binding.fields['lines'].rows?.()` is then a list of one `RowBinding` a row, in the array's order:
-its `fields` are the row's own properties, and its `group` is the row. It follows a row that is
-added, taken out or moved, and a row has the same `RowBinding` until the binding finds its
-`FormGroup` gone from the array of that name: taken out of it, or gone with the array itself, or
-with a row that holds the array. A field of a row can have `rows` too. What a rule in a row can name
-is in [What an expression can name](#what-an-expression-can-name).
+**`rows` gives rules to each row of a `FormArray`**: see
+[The rows of a `FormArray`](#the-rows-of-a-formarray).
 
 ### It is validated when you bind
 
@@ -744,6 +778,80 @@ bindFieldProperties([{ name: 'greeting', template: 'Hi {{ name ' }], form, { inj
 //         unclosed-tag at offset 6: No }} closes this tag.
 ```
 
+## The rows of a `FormArray`
+
+`rows`, in the field of the schema that is named for the array, gives rules to each of its rows,
+which are `FormGroup`s. What the rules can name is in [Rows of an array](#rows-of-an-array):
+
+```ts
+const line = (price: number, quantity: number) =>
+  new FormGroup({ price: new FormControl(price), quantity: new FormControl(quantity) });
+
+const lines = new FormArray([line(2, 3), line(5, 1)]);
+const form = new FormGroup({ currency: new FormControl('EUR'), lines });
+
+const binding = bindFieldProperties(
+  [
+    {
+      name: 'lines',
+      rows: [
+        { name: 'total', text: "price * quantity + ' ' + currency" },
+        { name: 'label', text: "'Line ' + ($index + 1) + ' of ' + lines.length" },
+      ],
+    },
+  ],
+  form,
+  { injector }
+);
+
+const read = (name: string) =>
+  binding.fields['lines'].rows?.().map((row) => row.fields[name].text?.());
+
+read('total');   // => ['6 EUR', '5 EUR']
+read('label');   // => ['Line 1 of 2', 'Line 2 of 2']
+
+lines.at(1).controls.quantity.setValue(4);
+lines.insert(0, line(1, 1));
+
+read('total');   // => ['1 EUR', '6 EUR', '20 EUR']
+read('label');   // => ['Line 1 of 3', 'Line 2 of 3', 'Line 3 of 3']
+```
+
+`rows` is a signal, and `rows()` a list with one `RowBinding` for each `FormGroup` in the array, in
+the array's order. Its `fields` are the row's own properties, read as `binding.fields` is, and its
+`group` is the row's `FormGroup`, for the row's inputs. In a template, where `orderForm` holds the
+`form` and the `binding` above:
+
+```html
+<form [formGroup]="orderForm.form">
+  @for (row of orderForm.binding.fields['lines'].rows?.(); track row) {
+    <p [formGroup]="row.group">
+      <input type="number" formControlName="quantity" /> {{ row.fields['total'].text?.() }}
+    </p>
+  }
+</form>
+```
+
+It follows a row that is added, taken out or moved. A row has the same `RowBinding` until the
+binding finds its `FormGroup` gone from the array of that name: taken out of it, or gone with the
+array itself, or with a row that holds the array. So with `track row` a row keeps its elements while
+others are added and taken out. A row that `removeAt` takes out and `insert` puts back, each with
+its event, gets a new `RowBinding`, and new elements.
+
+A field of a row can have `rows` too, for an array that the row holds. An array whose field has no
+`rows`, or that the schema does not name, is a value as
+[any other control's](#what-an-expression-can-name), and can hold bare controls, which one with
+`rows` cannot. What else is refused, when you bind and later, is under
+[It is validated when you bind](#it-is-validated-when-you-bind).
+
+**Inside a subscriber of the array itself**, such as `lines.valueChanges`, `rows()` and the rules of
+the rows can still be as before the change, or partly so, `$index` the old one and `lines` the new:
+the array tells its own subscribers before the form hears of it. It can be so in a subscriber of the
+form's `events` too, if it was there before the binding. An `effect` and a template read them after
+that. A row added with `{ emitEvent: false }` is not in `rows()` until a later event of the group
+that holds the array, though a rule that reads the array can see it before that: see
+[The key **set** is not reactive](#the-key-set-is-not-reactive).
+
 ## What an expression can name
 
 **The values of the form's controls, by control name.** Every control is mirrored,
@@ -761,12 +869,8 @@ other rules read the same one, so a function of yours that is handed it has to c
 **A field's state**, by the field's name, a `$` and the state's, such as `email$touched`: see
 [A field's state](#a-fields-state).
 
-**In a rule of a row**, a name is looked for among the row's controls, then among those of the row
-around it, if there is one, and then among the form's. The first that has a control of that name
-answers, and for a state's name, such as `price$touched`, the first that has `price`, unless one of
-them has a control of the whole name. `$index` is the row's place in its array, from 0, and
-`$form.price` is the form's `price`, where the row has one too. At `/signals`, a name is looked for
-in the model: see [Rules in a row](#rules-in-a-row).
+**In a rule of a row**, the names are those of the row's controls first, and `$index` is the row's
+place: see [Rows of an array](#rows-of-an-array).
 
 Not addressable in this release:
 
@@ -823,6 +927,10 @@ The same name can answer differently at the two entry points:
 | hidden by its `visible` rule | As its control is: the rule changes nothing in the form | Not touched, not dirty and valid |
 | first marked as touched while it is disabled, and then enabled | Touched | Not touched |
 | read-only | Reactive Forms has no such state | Not touched, not dirty and valid |
+| one whose value is `undefined`, in a row or not | As its control is | Absent: each of the five reads as `undefined` |
+| an array, when the one row that was touched is taken out | Still touched | Not touched |
+| an array on which `markAsTouched()` is called | Touched, and its rows as they were | Touched, and its rows too |
+| an array, when a field of a row is first marked as touched while that field is disabled | Touched | Not touched |
 
 ### An empty control reads as absent
 
@@ -837,8 +945,8 @@ though the field were not there:
 This is a limitation, not a design goal; distinguishing the two would need a sentinel
 threaded through `EvalContext.get`, which belongs to `@zvenigora/ng-eval-core`.
 
-In a row an empty control is still the row's: where the row and the form both have a `price`, and
-the row's is `undefined`, a rule of the row reads `undefined`, and not the form's.
+In a row an empty control is still the row's, and the form's value does not show through: see
+[Rows of an array](#rows-of-an-array).
 
 ### Colon-joined names
 
@@ -1131,28 +1239,46 @@ function which another rule hands out: the check is on the names in the rule its
 
 ### Rules in a row
 
-A rule inside Angular's `applyEach` over an array reads the names of its row, such as
-`applyEach(p.lines, (line) => rules.evalText(line.total, 'price * quantity'))`.
+```ts
+const cart = signal({
+  currency: 'EUR',
+  lines: [{ price: 2, quantity: 3 }, { price: 5, quantity: 1 }],
+});
 
-A name is looked for among the row's keys in the model, then among those of the row around it, if
-there is one, and then among the model's own. The first that has the key answers, even while the
-key's value is `undefined`. `$index` is the row's place in its array, from 0. `$form.price` is the
-model's own `price`, where the row has one too, and it reads the same in a rule of no row. A key
-named `$index` or `$form`, of a row or of the model, is read instead of either.
+const cartForm = form(cart, (p) => {
+  const rules = createExpressionRules(cart, { root: p });
+
+  applyEach(p.lines, (line) => {
+    rules.evalText(line.quantity, "price * quantity + ' ' + currency");
+    rules.evalText(line.price, "price$dirty ? 'Line ' + ($index + 1) + ' was changed' : ''");
+  });
+});
+
+cartForm.lines[1].quantity().metadata(TEXT)?.();   // => '5 EUR'
+
+cartForm.lines[1].price().value.set(6);
+cartForm.lines[1].price().markAsDirty();
+
+cartForm.lines[1].quantity().metadata(TEXT)?.();   // => '6 EUR'
+cartForm.lines[1].price().metadata(TEXT)?.();      // => 'Line 2 was changed'
+cartForm.lines[0].price().metadata(TEXT)?.();      // => ''
+```
+
+A rule inside Angular's `applyEach` over an array is a rule of each row, and
+[Rows of an array](#rows-of-an-array) says what it can name. What a row has here is the own keys of
+its object in the model.
 
 A row is an item of an array. An item that is a string or an array has no names of its own, and has
 its `$index`. An entry of an object that `applyEach` goes through is not a row: a rule there reads
 what a rule beside the object reads.
 
-**`price$touched` is the state of the field that `price` is**: the row's where the row has the key,
-then that of the row around it, then the form's. Given `root`, a key of the row or of the model that
-has the whole name is read instead. `$form.price$touched` is the state of the form's own `price`.
-The states are read through `root`, which is the root path of the schema in a row's rule too, and
-not the row's path.
+The states of a row's fields are read through `root`, which is the root path of the schema in a
+row's rule too, and not the row's path. Given `root`, a key of a row that has the whole name is read
+instead. A key of the model itself is, with `root` or without it.
 
 With no `root`, a rule of a row that reads such a name as a variable throws from `form()`, as
-[above](#a-fields-state-and-root), and a key of the row that has the whole name does not change
-that, since no row is known there.
+[above](#a-fields-state-and-root), where no key of the model itself has the whole name. A key of a
+row does not change that, since no row is known there.
 
 An `evalVisible` or `evalDisabled` rule on `line.price` can name `quantity$valid`, the state of
 another field of the line, and not `price$valid` or `lines$valid`. One on the line itself cannot
@@ -1454,7 +1580,8 @@ no `invalidate()` at this entry point and nothing to call it on.
   model key resolves through a lookup instead, where nothing scans. Widening the scan would not
   recover it. A *top-level* key holding a signal is not this case: `{ ready: signal(false) }`
   resolves `ready` to `false`, as `createSignalContext` resolves it, and a rule naming `ready`
-  re-runs when that signal changes.
+  re-runs when that signal changes. A key of a row is called too, where a rule of that
+  row names it `ready`, and not where it is read as `lines[0].ready`.
 - **The form's key set is not enumerable from upstream**, because the memo is deliberately
   private. That is the fix rather than the cost: an enumerable record is exactly what froze a
   case-insensitively matched key to its first spelling for the life of the form. It is the
@@ -1476,6 +1603,8 @@ Deferred deliberately, each additive when it arrives:
 - **`required` and validators**, which affect form validity rather than presentation.
 - **A template computed by an expression, and a `style` written as CSS text.** A `template` is a
   text, not an expression's value, and a `style` rule gives an object: CSS text in a string is `{}`.
+- **Rules for each control of a `FormArray` of bare controls.** `rows` takes an array of
+  `FormGroup`s, and a rule reads any other as a value.
 - **Nested `FormGroup`s at `/reactive`, and field-local keys** — see
   [What an expression can name](#what-an-expression-can-name).
 - **Anything asynchronous.** Every property is derived synchronously from the form's values and
@@ -1500,6 +1629,8 @@ the shared core's [Coercion](#coercion) blocks and its
 the one under `signals/src/lib/` covers the `/signals` blocks and the `/signals`
 [worked example](https://github.com/zvenigora/ng-eval/blob/master/docs/forms/worked-example-signals.md),
 **plus the one `/reactive` block whose subject is the difference between the two entry points**,
-because that claim is a pair and splitting it would let either half drift alone. So a documented example that stops working fails
-the suite rather than shipping. Not executed: the opening rule, the field schema's interface and the
-Lifetime fragment, which are not programs, and the template, manifest and `sh` blocks.
+because that claim is a pair and splitting it would let either half drift alone. The `html` block of
+[The rows of a `FormArray`](#the-rows-of-a-formarray) is rendered. So a documented example that
+stops working fails the suite rather than shipping. Not executed: the opening rule, the field
+schema's interface and the Lifetime fragment, which are not programs, and the other template blocks,
+the manifest and the `sh` blocks.

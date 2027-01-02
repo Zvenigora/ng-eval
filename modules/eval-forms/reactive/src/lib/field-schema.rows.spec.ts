@@ -402,6 +402,29 @@ describe('bindFieldProperties - the rows of a FormArray (Phase 21 step 3)', () =
       expect(read()).toEqual('row');
     });
 
+    it('should be as before the change for a subscriber that hears of it first', () => {
+      const heard: string[] = [];
+      const held: { binding?: FormBinding } = {};
+      const say = (who: string) => (): void => {
+        heard.push(`${who}: ${held.binding && texts(held.binding).join()}`);
+      };
+      form.events.subscribe(say('early'));
+      const binding = bindRows([{ name: 'x', text: 'sku + $index + lines.length' }]);
+      held.binding = binding;
+      texts(binding);
+      lines.valueChanges.subscribe(say('array'));
+      form.valueChanges.subscribe(say('form'));
+
+      lines.insert(0, line('z', 0));
+
+      const before = 'a04,b14,c24';
+      const after = 'z04,a14,b24,c34';
+      expect(heard.find((one) => one.startsWith('early'))).toEqual(`early: ${before}`);
+      expect(heard.find((one) => one.startsWith('array'))).toEqual(`array: ${before}`);
+      expect(heard.find((one) => one.startsWith('form'))).toEqual(`form: ${after}`);
+      expect(texts(binding).join()).toEqual(after);
+    });
+
     it('should bind a row pushed in an effect, and leave the effect at one run (D15)', () => {
       const go = signal(false);
       let runs = 0;
@@ -984,6 +1007,17 @@ describe('bindFieldProperties - the rows of a FormArray (Phase 21 step 3)', () =
       read();
 
       expect(runs.sort()).toEqual(expected);
+    });
+
+    it('should be for a write in any row, for a rule that reads the array', () => {
+      const all = bindRows([{ name: 'x', text: "tick('array', lines[$index].quantity)" }]);
+      texts(all);
+      runs = [];
+
+      lines.at(1).get('quantity')?.setValue(9);
+      texts(all);
+
+      expect(runs).toEqual(['array', 'array', 'array']);
     });
 
     it('should hold one subscription a control, one a group, one for states read', () => {
