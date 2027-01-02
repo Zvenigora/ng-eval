@@ -128,7 +128,8 @@ export interface ModelSource {
    * under the options it is handed - the registration's resolved `eval` -
    * or the source's own when it is handed none. `readState` is asked for a key
    * whose value is absent, inside the context's one lookup, and so runs in the
-   * rule's own derivation.
+   * rule's own derivation. It is handed `place` for a name of the rule's, and
+   * nothing for one of `$form`'s, which is the form's alone.
    *
    * `place` is given for a rule that runs in a row: its names are looked for
    * there first, and `$index` is its position (the Phase 21 plan's § 3.3). Such
@@ -137,7 +138,7 @@ export interface ModelSource {
    */
   createRuleContext: (
     options?: EvalOptions,
-    readState?: (key: string) => unknown,
+    readState?: (key: string, place?: Place) => unknown,
     place?: Place
   ) => EvalContext;
 
@@ -278,7 +279,7 @@ export const createModelSource = <TModel extends object>(
 
   const createRuleContext = (
     ruleOptions: EvalOptions | undefined = options,
-    readState?: (key: string) => unknown,
+    readState?: (key: string, place?: Place) => unknown,
     place?: Place
   ): EvalContext => {
 
@@ -326,11 +327,11 @@ export const createModelSource = <TModel extends object>(
     // A key with no value may name a field's state, `email$touched`, which
     // `readState` answers. The model has been asked by then, so the rule
     // follows a key of that whole name that the model gains.
-    const readForm = (name: string): unknown => {
+    const readForm = (name: string, from?: Place): unknown => {
       const value = keySignal(name, caseInsensitive)();
 
       if (value === undefined && readState !== undefined) {
-        return readState(name);
+        return readState(name, from);
       }
 
       return isSignal(value) ? value() : value;
@@ -340,7 +341,7 @@ export const createModelSource = <TModel extends object>(
 
     const form = createFormObject({
       holds,
-      read: readForm,
+      read: (name) => readForm(name),
       keys: () => Object.keys(model()),
     });
 
@@ -373,7 +374,7 @@ export const createModelSource = <TModel extends object>(
         return rows.index(place);
       }
 
-      return readForm(name);
+      return readForm(name, place);
     });
 
     return context;

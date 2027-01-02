@@ -79,8 +79,9 @@ export interface ExpressionRuleOptions {
    * The root path of the schema, the `p` of `schema((p) => …)`: what a rule or
    * a template reads another field's state through, `email$touched`,
    * `email$dirty`, `email$valid`, `email$invalid` and `email$pending` for the
-   * model's top-level `email`. A model that holds the whole name as a key is
-   * read instead.
+   * model's top-level `email`. In a rule that runs in a row, `price$touched` is
+   * the state of the field that `price` is: the row's where it has one. Given
+   * `root`, a model or a row that holds the whole name as a key is read instead.
    *
    * A factory made inside the schema function takes it once. One made outside
    * is given it at each registration that names a state, and a registration's
@@ -88,17 +89,19 @@ export interface ExpressionRuleOptions {
    *
    * With no `root`, reading a state throws, whatever `onError` is: when the
    * rule registers, where the rule reads the name as a variable and neither
-   * binds nor assigns it, and otherwise when it is read, as in a template or
-   * for `this.email$touched`. `root` has to stand for the whole of the form:
+   * binds nor assigns it, and the model has no key of the whole name, whether or
+   * not a row has one; and otherwise when it is read, as in a template or for
+   * `this.email$touched`. `root` has to stand for the whole of the form:
    * where its value in the form is not the object that the factory's model
    * holds, as for a path below the root or one of another form, reading a state
    * of a field that the model has throws too.
    *
    * An `evalVisible` or `evalDisabled` rule cannot name a state that depends on
-   * the rule: that of its own field, of a field that holds it or, for a rule on
-   * the whole form, of any field. That throws as well, from `form()` or when the
-   * rule runs, where the rule reads the name as a variable and neither binds nor
-   * assigns it, and otherwise when the name is read while the rule runs.
+   * the rule: that of its own field, of a field that holds it or of one inside
+   * it, as any field is for a rule on the whole form, and a row's for a rule on
+   * the row. That throws as well, from `form()` or when the rule runs, where the
+   * rule reads the name as a variable and neither binds nor assigns it, and
+   * otherwise when the name is read while the rule runs.
    */
   root?: SchemaPath<object>;
 

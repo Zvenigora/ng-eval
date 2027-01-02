@@ -6287,7 +6287,7 @@ not mirrored, reported once, thrown after the rest of the emission. The two mess
 predicates now live together in a module-private `control-refusals.ts`; a late control is checked
 in construction's order, the name first. A key that already had a channel was not re-checked at
 first, so `setControl` replacing a mirrored control with a group still re-pointed it; that was
-closed the same day, below. Lifting flat-only is still [E2](backlog.md#e2)'s. Specs (6): the
+closed the same day, below. Lifting flat-only is still [E2](#e2)'s. Specs (6): the
 report-once, same-emission and later-emissions rows, for a late `FormGroup` and a late
 `FormArray`; `eval-forms` 292 → 298. Probes, each reverted: the class check dropped, 6 failed —
 all six rows, the prototype-name rows green; a late group mirrored anyway, still reported, 2 —
@@ -7274,6 +7274,43 @@ and `rules.own-state.spec.ts` at `/signals`.
 
 *Recorded*: [`forms/phase-4-plan.md` § 3.5.6](forms/phase-4-plan.md) and § 8 q2;
 [`forms/phase-6-plan.md` § 8.2](forms/phase-6-plan.md).
+
+<a id="e2"></a>
+## E2 — Arrays
+
+**Package** forms · **Kind** phase · **Status** **Retired — fixed 2027-01-01** by steps 2 to 5 of
+the [Phase 21 plan](forms/phase-21-plan.md), for `eval-forms` 0.14.0
+
+**The brief.** The same problem at both adapters: an expression inside row 3 that says `quantity`
+means *this row's* `quantity`. At `/signals` the rows come by Angular's `applyEach`, and Phase 6
+§ 8.4 leaves them as the only one of its six open questions still open. At `/reactive` they are a
+`FormArray`, which the binding refuses.
+
+**Phase 21's [plan](forms/phase-21-plan.md) designs it** for `eval-forms` 0.14.0: a name reads the
+row, then the form; `$index` is the row's position and `$form` the form's own names;
+`quantity$touched` is the state of the row's field; and at `/reactive` the schema gives the rows'
+rules, `{ name: 'items', rows: [ … ] }`. Its
+[§ 1.2](forms/phase-21-plan.md#12-findings-that-shape-the-plan) corrects four things this entry
+said, or left out, until then:
+
+- That a per-row rule at `/signals` would read `ctx.index`. Only a rule on the row itself has one; a
+  rule on a row's field throws. The rule's place comes from `ctx.pathKeys`.
+- That the composition has no third level. Nothing limits it to two.
+- That it is additive, not a change to what exists. A rule under `applyEach` already registers, and
+  reads the form's names, so a name that the row holds too changes its answer.
+- It did not say that a `FormArray`'s `value` leaves its disabled rows out, so that an index into it
+  is not the row's.
+
+*Fixed* in 2171c19, arrays as values and `$form` at `/reactive`; c7a602d, its `rows`; 2e7b4c8, the
+names of a row at `/signals`; and the commit that retires this entry, the states of a row's fields
+there, with the refusal of a state that depends on the rule told by path.
+
+*Verified* by the cases of `field-schema.array.spec.ts`, `field-schema.form-name.spec.ts` and
+`field-schema.rows.spec.ts` at `/reactive`, and of `rules.rows.spec.ts`, `rules.rows-count.spec.ts`
+and `rules.rows-state.spec.ts` at `/signals`.
+
+*Recorded*: [`forms/phase-6-plan.md` § 8.4](forms/phase-6-plan.md);
+[`forms/phase-4-plan.md` § 8 q5](forms/phase-4-plan.md).
 
 <a id="e6"></a>
 ## E6 — `exit` has no mark to bound its scan

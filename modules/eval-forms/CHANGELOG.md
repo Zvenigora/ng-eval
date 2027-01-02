@@ -15,6 +15,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   `$form.country` reads the model's own `country`, and `$form.country$touched` names that field's
   state, as `country$touched` does in a rule of no row.
   [The Phase 21 plan](../../docs/forms/phase-21-plan.md).
+- **`/signals`: a rule in a row reads the states of the row's fields.** `price$touched`, and the
+  four other states, are those of the row's `price` where the row has that key, and
+  `$form.price$touched` that of the form's own. They are read through `root`, the root path of the
+  schema. [The Phase 21 plan](../../docs/forms/phase-21-plan.md).
 - **`/reactive`: rules for the rows of a `FormArray`.** `{ name: 'lines', rows: [ … ] }` in a schema
   binds the fields of `rows` once for each row, and `binding.fields['lines'].rows()`, a signal,
   holds one `RowBinding` a row, with its `fields` and its `group`. It follows rows that are added,
@@ -41,6 +45,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   `price`, its `price` is the order's there, and the line's now. `$form.price` is the order's. And
   `$index`, in a row, and `$form` have a value, where 0.13.0 reads them as absent unless the model
   has a key of the name, which is still read.
+- **`/signals`: a state's name in a row goes with the name.** Where a line has a `price`,
+  `price$touched` in a rule inside `applyEach`, given `root`, is the state of the line's `price`. In
+  0.13.0 it is that of the order's, or absent where the order has no `price`. So an `evalVisible` or
+  `evalDisabled` rule on the line's `price` that names `price$valid`, which 0.13.0 accepts in both
+  cases, throws when it runs: the state is that of its own field. `$form.price$valid` is the
+  order's, and such a rule can name it. The error for a state that depends on the rule ends in "or
+  of a field inside it", where it spoke of a rule on the whole form.
 - **`createControlSource` holds a `FormArray` as every row it has**, as a rule reads it, and holds
   one that is added or swapped in later. 0.13.0 holds the array's `value`, which can lack the
   disabled rows and controls, and only for an array that was in the group at the call.

@@ -765,7 +765,7 @@ give either a meaning, and a rule that holds one can then give another result.
 `createControlSource`'s record holds values only (R9). A refusal of 0.12.0 can be lifted, and an
 acceptance cannot be withdrawn: [§ 10.2](#102-p-1-counted) lists the refusals that were readings.
 
-**What [E2](../backlog.md#e2), arrays, inherits.** A state name reads a top-level field, at both
+**What [E2](../backlog-retired.md#e2), arrays, inherits.** A state name reads a top-level field, at both
 entry points: no name reads the state of a field inside a group or of a row's own field. At
 `/signals`, `items$valid` is the state of the whole array, and an `evalVisible` or `evalDisabled`
 rule on a field of one item is refused it, since the check goes by the rule's top-level field (R5,
@@ -887,7 +887,7 @@ At this phase boundary the maintainer chose the backlog batch ([SR48](../standin
 [A73](../backlog-retired.md#a73), alone, `caseInsensitive` read in places that can disagree. Claude had
 recommended no batch, as it knew of no live entry past the fix bar; the other alternative put was
 [A64](../backlog.md#a64). A73's fix is a decision not yet made, and comes first. The phase after the
-batch is arrays in `eval-forms`, [E2](../backlog.md#e2), where Claude had recommended an async
+batch is arrays in `eval-forms`, [E2](../backlog-retired.md#e2), where Claude had recommended an async
 `/signals` engine in `eval-rules` 0.6.0; the other alternatives put were [E13](../backlog.md#e13)'s
 two minors and [E3](../backlog.md#e3). `ROADMAP.md` reserves it as Phase 21, a number of Claude's
 choosing. It has no design session and no plan.

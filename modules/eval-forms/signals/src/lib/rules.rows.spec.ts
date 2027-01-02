@@ -20,7 +20,7 @@ import { TEMPLATE, TEXT } from './text-key';
  * runs (M11). The cases of the first three blocks are those of `/reactive`'s
  * `field-schema.rows.spec.ts`, so that a difference between the two shows.
  *
- * The states of a row's fields are step 5's.
+ * The states of a row's fields are in `rules.rows-state.spec.ts`.
  */
 
 interface Line {

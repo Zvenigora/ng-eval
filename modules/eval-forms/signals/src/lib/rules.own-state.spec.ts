@@ -31,7 +31,7 @@ const POLICIES: (ExpressionErrorPolicy | undefined)[] = [undefined, 'undefined',
 
 const refused = (caller: string, key: string): string =>
   `${caller}: '${key}' names a state that depends on this rule: that of the rule's own field, of a ` +
-  'field that holds it or, for a rule on the whole form, of any field.';
+  'field that holds it or of a field inside it.';
 
 describe('createExpressionRules - a state that depends on the rule (Phase 7 step 4)', () => {
 

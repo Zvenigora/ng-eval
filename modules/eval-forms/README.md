@@ -1104,7 +1104,8 @@ even while its value is `undefined`, and the state of a field that the model lac
 
 A top-level group or array has a state too, Angular's for the whole of it, such as
 `address$touched`. Under `caseInsensitive`, the field is found as a model key is, by its exact
-spelling first, and the state's name in any case, so `EMAIL$TOUCHED` reads the state of `email`.
+spelling first, and the state's name in any case, so `EMAIL$TOUCHED` reads the state of `email`. In
+a rule of a row, such a name can be that of a row's field: see [Rules in a row](#rules-in-a-row).
 
 **With no `root`, reading a state throws, whatever `onError` is.** It throws from `form()` where a
 rule reads the name as a variable and neither binds nor assigns it, though the model has no such
@@ -1114,12 +1115,12 @@ the factory's model holds, as for a path below the root or one of another form, 
 field that the model has throws, whatever `onError` is.
 
 **An `evalVisible` or `evalDisabled` rule cannot name a state that depends on the rule**: that of
-its own field, of a group or an array that holds the field or, for a rule on the whole form, of any
-field. In a form made by `form()`, whether a field is hidden or disabled is part of these states, so
-such a rule would wait on itself. Naming one throws, whatever `onError` is: from `form()` or when
-the rule runs, where the rule reads the name as a variable and neither binds nor assigns it, though
-the branch it takes does not read it, and otherwise when the name is read while the rule runs.
-`evalText`, `evalClass`, `evalStyle` and `evalTemplate` can read such a state.
+its own field, of a group or an array that holds the field, or of a field inside it, as any field is
+for a rule on the whole form. In a form made by `form()`, whether a field is hidden or disabled is
+part of these states, so such a rule would wait on itself. Naming one throws, whatever `onError` is:
+from `form()` or when the rule runs, where the rule reads the name as a variable and neither binds
+nor assigns it, though the branch it takes does not read it, and otherwise when the name is read
+while the rule runs. `evalText`, `evalClass`, `evalStyle` and `evalTemplate` can read such a state.
 
 **Two rules that wait on each other are not detected**, such as `!city$valid` as an `evalVisible`
 rule on `email` and `!email$valid` as one on `city`. Angular throws its error for a cycle where a
@@ -1143,11 +1144,20 @@ A row is an item of an array. An item that is a string or an array has no names 
 its `$index`. An entry of an object that `applyEach` goes through is not a row: a rule there reads
 what a rule beside the object reads.
 
-A state's name in a row is that of a top-level field too: `price$touched` is the state of the form's
-`price`, where the row has a `price` too. The checks above, of a rule with no `root` and of an
-`evalVisible` or `evalDisabled` rule, go by the model's own keys alone, so they can refuse a name
-such as `price$touched` where a key of the row is that whole name. Where they do not, the row's key
-is read.
+**`price$touched` is the state of the field that `price` is**: the row's where the row has the key,
+then that of the row around it, then the form's. Given `root`, a key of the row or of the model that
+has the whole name is read instead. `$form.price$touched` is the state of the form's own `price`.
+The states are read through `root`, which is the root path of the schema in a row's rule too, and
+not the row's path.
+
+With no `root`, a rule of a row that reads such a name as a variable throws from `form()`, as
+[above](#a-fields-state-and-root), and a key of the row that has the whole name does not change
+that, since no row is known there.
+
+An `evalVisible` or `evalDisabled` rule on `line.price` can name `quantity$valid`, the state of
+another field of the line, and not `price$valid` or `lines$valid`. One on the line itself cannot
+name the state of any of the line's fields. Given `root`, such a name throws when the rule runs, and
+not from `form()`.
 
 ### Visible, text and disabled, and their polarity
 

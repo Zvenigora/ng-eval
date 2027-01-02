@@ -14,6 +14,23 @@ export interface RowValue {
 }
 
 /**
+ * Which row holds a name, and under which spelling. Of this only `absent` changes
+ * with the name's value, and nothing with the row's position, so a rule that
+ * reads the state of a row's field does not run again as its row moves.
+ */
+export interface RowKey {
+
+  /** How many of the place's keys lead to the row from the form's root. */
+  readonly depth: number;
+
+  /** The row's own spelling of the name. */
+  readonly name: string;
+
+  /** Whether the value is `undefined`, for which Angular has no field. */
+  readonly absent: boolean;
+}
+
+/**
  * The rows that a place is in, asked by name (the Phase 21 plan's § 3.3). Each
  * answer is tracked.
  */
@@ -34,38 +51,66 @@ export interface RowScope {
     key: string,
     caseInsensitive: boolean
   ) => RowValue | undefined;
+
+  /** `value`'s row, by its depth, or `undefined` where no row holds the name. */
+  readonly holder: (
+    place: Place,
+    key: string,
+    caseInsensitive: boolean
+  ) => RowKey | undefined;
 }
 
 /** An item of an array that is at a place or around it. */
 interface Item {
   readonly value: unknown;
   readonly index: number;
+
+  /** How many keys lead to it from the form's root. */
+  readonly depth: number;
+}
+
+/** An item that has names. */
+interface Row extends Item {
+  readonly value: Record<string, unknown>;
+}
+
+const hasNames = (item: Item): item is Row =>
+  typeof item.value === 'object' && item.value !== null && !Array.isArray(item.value);
+
+/** One `computed` for each name, per casing rule. */
+interface Cells<T> {
+  readonly exact: Map<string, Signal<T | undefined>>;
+  readonly folded: Map<string, Signal<T | undefined>>;
 }
 
 /** What is kept for a place. */
 interface Memo {
-  readonly rows: Signal<readonly Record<string, unknown>[]>;
+  readonly rows: Signal<readonly Row[]>;
   readonly index: Signal<number | undefined>;
   readonly inRow: Signal<boolean>;
-
-  /** One `computed` for each name, per casing rule. */
-  readonly exact: Map<string, Signal<RowValue | undefined>>;
-  readonly folded: Map<string, Signal<RowValue | undefined>>;
+  readonly values: Cells<RowValue>;
+  readonly holders: Cells<RowKey>;
 }
 
 const sameValue = (a: RowValue | undefined, b: RowValue | undefined): boolean =>
   a === b || (a !== undefined && b !== undefined && Object.is(a.value, b.value));
 
+const sameKey = (a: RowKey | undefined, b: RowKey | undefined): boolean =>
+  a === b || (
+    a !== undefined && b !== undefined &&
+    a.depth === b.depth && a.name === b.name && a.absent === b.absent
+  );
+
 /**
- * The keys of a place, or none once its field has left the form: Angular throws
- * NG01904 for the place of a row that was taken out of its array, and a rule
+ * The keys of a place, or `undefined` once its field has left the form: Angular
+ * throws NG01904 for the place of a row that was taken out of its array. A rule
  * there reads the form's names, as one in no row does.
  */
-const keysOf = (place: Place): readonly string[] => {
+export const keysOf = (place: Place): readonly string[] | undefined => {
   try {
     return place();
   } catch {
-    return [];
+    return undefined;
   }
 };
 
@@ -110,7 +155,7 @@ export const createRowScope = (
     const items: Item[] = [];
     let held: unknown = model();
 
-    for (const key of keysOf(place)) {
+    for (const [at, key] of (keysOf(place) ?? []).entries()) {
 
       if (typeof held !== 'object' || held === null) {
         break;
@@ -120,7 +165,7 @@ export const createRowScope = (
       held = (held as Record<string, unknown>)[key];
 
       if (isItem) {
-        items.unshift({ value: held, index: Number(key) });
+        items.unshift({ value: held, index: Number(key), depth: at + 1 });
       }
     }
 
@@ -135,22 +180,17 @@ export const createRowScope = (
       const items = computed(() => walk(place));
 
       memo = {
-        rows: computed(() =>
-          items()
-            .map(({ value }) => value)
-            .filter((value): value is Record<string, unknown> =>
-              typeof value === 'object' && value !== null && !Array.isArray(value))
-        ),
+        rows: computed(() => items().filter(hasNames)),
         index: computed(() => items()[0]?.index),
         // Not the walk for a field of the form itself, and a `computed`, so that
         // a rule does not run again for its keys, which an insert above changes.
         inRow: computed(() => {
-          const { length } = keysOf(place);
+          const { length } = keysOf(place) ?? [];
 
           return length > 1 ? items().length > 0 : length === 1 && isArrayModel();
         }),
-        exact: new Map(),
-        folded: new Map(),
+        values: { exact: new Map(), folded: new Map() },
+        holders: { exact: new Map(), folded: new Map() },
       };
       memos.set(place, memo);
     }
@@ -158,30 +198,33 @@ export const createRowScope = (
     return memo;
   };
 
-  const value = (
-    place: Place,
+  /** What `answer` makes of the innermost row that holds the name, kept in `cells`. */
+  const find = <T>(
+    { rows }: Memo,
+    { exact, folded }: Cells<T>,
     key: string,
-    caseInsensitive: boolean
-  ): RowValue | undefined => {
+    caseInsensitive: boolean,
+    answer: (row: Row, name: string) => T,
+    equal: (a: T | undefined, b: T | undefined) => boolean
+  ): T | undefined => {
 
-    const memo = memoOf(place);
-    const cells = caseInsensitive ? memo.folded : memo.exact;
+    const cells = caseInsensitive ? folded : exact;
     let cell = cells.get(key);
 
     if (cell === undefined) {
       cell = computed(
         () => {
-          for (const row of memo.rows()) {
-            const name = findKey(row, key, caseInsensitive);
+          for (const row of rows()) {
+            const name = findKey(row.value, key, caseInsensitive);
 
             if (name !== undefined) {
-              return { value: row[name] };
+              return answer(row, name);
             }
           }
 
           return undefined;
         },
-        { equal: sameValue }
+        { equal }
       );
       cells.set(key, cell);
     }
@@ -192,6 +235,17 @@ export const createRowScope = (
   return {
     inRow: (place) => memoOf(place).inRow(),
     index: (place) => memoOf(place).index(),
-    value,
+    value: (place, key, caseInsensitive) => {
+      const memo = memoOf(place);
+
+      return find<RowValue>(memo, memo.values, key, caseInsensitive,
+        ({ value }, name) => ({ value: value[name] }), sameValue);
+    },
+    holder: (place, key, caseInsensitive) => {
+      const memo = memoOf(place);
+
+      return find<RowKey>(memo, memo.holders, key, caseInsensitive,
+        ({ value, depth }, name) => ({ depth, name, absent: value[name] === undefined }), sameKey);
+    },
   };
 };

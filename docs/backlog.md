@@ -294,7 +294,7 @@ and `v0.2.3`: lightweight tags from before the `<project>@<version>` names, whic
 | [D16](backlog-retired.md#d16) | A `text` rule whose value cannot become a string throws out of the read, whatever `onError` is | forms | fix | **Retired — fixed 2026-12-31** by md16a, a commit of its own before Phase 21's step 2, for `eval-forms` 0.14.0: it made a published sentence of the README false. Opened by the same commit |
 | [D17](backlog-retired.md#d17) | `/reactive`: `invalidate()` does not show an object changed in place that is a rule's whole value | forms | fix | **Retired — fixed 2027-01-01** by md17a2, a commit of its own before Phase 21's step 2, for `eval-forms` 0.14.0: it made a published sentence of the README false. Opened by the same commit |
 | [E1](backlog-retired.md#e1) | Form-state keys across both adapters | forms | phase | **Retired — fixed 2026-12-30** by steps 2 to 4 of the [Phase 7 plan](forms/phase-7-plan.md); released in `eval-forms` 0.12.0, published 2026-12-31, tagged at 33a49ae: an expression reads `email$touched`, `email$dirty`, `email$valid`, `email$invalid` and `email$pending` at both entry points |
-| [E2](#e2) | Arrays — `applyEach` at `/signals`, `FormArray` at `/reactive` | forms | phase | Open — **Phase 21**, its [plan](forms/phase-21-plan.md) active |
+| [E2](backlog-retired.md#e2) | Arrays — `applyEach` at `/signals`, `FormArray` at `/reactive` | forms | phase | **Retired — fixed 2027-01-01** by steps 2 to 5 of the [Phase 21 plan](forms/phase-21-plan.md), for `eval-forms` 0.14.0: a rule in a row reads the row's names and states, then the form's, with `$index` and `$form`, at both entry points |
 | [E3](#e3) | `dependencies` introspection at form scale | forms | phase | Open |
 | [E4](#e4) | Short-circuiting / value-rewriting hooks | core | phase | Open, by design |
 | [E5](backlog-retired.md#e5) | The options-first style cannot read `hookErrors` | core | decision | **Retired — decided 2026-09-30: closed with documentation**; no API. The README names the two routes, state-first or `onHookError: 'throw'` |
@@ -1269,36 +1269,6 @@ documented in the package README.
 ---
 
 # E. Deferred to phases that are not yet defined
-
-<a id="e2"></a>
-## E2 — Arrays
-
-**Package** forms · **Kind** phase · **Status** Open — **Phase 21**, its
-[plan](forms/phase-21-plan.md) active. Chosen at the [Phase 7 plan](forms/phase-7-plan.md)'s
-boundary, after the backlog batch [A73](backlog-retired.md#a73)
-
-**The brief.** The same problem at both adapters: an expression inside row 3 that says `quantity`
-means *this row's* `quantity`. At `/signals` the rows come by Angular's `applyEach`, and Phase 6
-§ 8.4 leaves them as the only one of its six open questions still open. At `/reactive` they are a
-`FormArray`, which the binding refuses.
-
-**Phase 21's [plan](forms/phase-21-plan.md) designs it** for `eval-forms` 0.14.0: a name reads the
-row, then the form; `$index` is the row's position and `$form` the form's own names;
-`quantity$touched` is the state of the row's field; and at `/reactive` the schema gives the rows'
-rules, `{ name: 'items', rows: [ … ] }`. Its
-[§ 1.2](forms/phase-21-plan.md#12-findings-that-shape-the-plan) corrects four things this entry
-said, or left out, until then:
-
-- That a per-row rule at `/signals` would read `ctx.index`. Only a rule on the row itself has one; a
-  rule on a row's field throws. The rule's place comes from `ctx.pathKeys`.
-- That the composition has no third level. Nothing limits it to two.
-- That it is additive, not a change to what exists. A rule under `applyEach` already registers, and
-  reads the form's names, so a name that the row holds too changes its answer.
-- It did not say that a `FormArray`'s `value` leaves its disabled rows out, so that an index into it
-  is not the row's.
-
-*Recorded*: [`forms/phase-6-plan.md` § 8.4](forms/phase-6-plan.md);
-[`forms/phase-4-plan.md` § 8 q5](forms/phase-4-plan.md).
 
 <a id="e3"></a>
 ## E3 — `dependencies` introspection at form scale

@@ -1,6 +1,6 @@
 # Phase 21 Plan — `@zvenigora/ng-eval-forms` 0.14.0, arrays
 
-**Status: Revision 1, active: steps 1 to 4 done, step 5 next.** Step 1 made the plan active.
+**Status: Revision 1, active: steps 1 to 5 done, step 6 next.** Step 1 made the plan active.
 
 A form can hold rows: the lines of an order, the people of a household. This phase lets the
 expressions of `eval-forms` work in a row, by the same names at both entry points: `quantity` in a
@@ -8,7 +8,7 @@ row's rule is that row's `quantity`, `$index` is the row's position, `$form.quan
 own, and `quantity$touched` is the state of the row's field. At `/signals` such a rule is registered
 under Angular's `applyEach`, and at `/reactive` it is given in the schema,
 `{ name: 'items', rows: [ … ] }`, over a `FormArray`. The phase is reserved in
-[`ROADMAP.md`](../../ROADMAP.md), and its brief is [E2](../backlog.md#e2), whose premises
+[`ROADMAP.md`](../../ROADMAP.md), and its brief is [E2](../backlog-retired.md#e2), whose premises
 [§ 1.2](#12-findings-that-shape-the-plan) corrected. What it starts from is
 [Phase 7's § 9](phase-7-plan.md#9-contract-after-this-lands).
 
@@ -255,7 +255,7 @@ not bound, anything is a value: a nested group there is not refused.
 
 | Not in 0.14.0 | Goes to |
 | :--- | :--- |
-| A nested `FormGroup` at `/reactive` | [E2](../backlog.md#e2) does not ask for it. Still refused (D8) |
+| A nested `FormGroup` at `/reactive` | [E2](../backlog-retired.md#e2) does not ask for it. Still refused (D8) |
 | A field of the row around a row, once the inner row holds the same name, and that outer row's position | Here, and in the README. `$form` reaches the form alone, and `$index` is the inner row's, so nothing names either. A later minor can add a name |
 | Rules on the items of a `FormArray` of bare controls | Here. The array is a value; `rows` refuses it (R8) |
 | An entry of an object as a row (D14) | Here |
@@ -308,7 +308,7 @@ moved.
 - **Outcome** (written 2026-12-31, Revision 1). `CLAUDE.md`, the skill, `ROADMAP.md`, whose table of
   phases gains Phase 21's row, `docs/README.md`, `docs/release-history.md` and
   `docs/backlog-in-flight.md` name this plan active, step 1 done and step 2 next.
-  [E2](../backlog.md#e2)'s status said that no step had run; it and the entry's index row now say
+  [E2](../backlog-retired.md#e2)'s status said that no step had run; it and the entry's index row now say
   that the plan is active, and this step's Files row names `docs/backlog.md` for it
   ([SR4](../standing-rules.md#sr4)). E2 is the one live entry that names this phase. The step fixes
   no entry and opens none.
@@ -544,13 +544,53 @@ By [§ 3.4](#34-states-in-a-row), R5 and R6.
   accepted as in 0.13.0.
 - Finding 2's rule refused.
 - A rule on a cell's state does not run again for a write to the cell, and runs once for a touch.
-- [E2](../backlog.md#e2) retired, and every link to it re-pointed.
+- [E2](../backlog-retired.md#e2) retired, and every link to it re-pointed.
 - The gate green.
 
 **The wrong implementation**: the check by the top-level field, as today, which another cell's row
 turns red; the check that asks only whether the named field holds the rule's, which the rule on the
 row turns red; the path taken from the `computed` that holds the value, which the count row turns
 red.
+
+- **Outcome** (written 2027-01-01, Revision 1). `price$touched` in a row is the state of the field
+  that `price` is, by R3, at the innermost level that holds it. `state-reader.ts` asks
+  `row-scope.ts` which row holds the name, and finds the field below the one that `root` stands for,
+  along the keys of the rule's place. A name through `$form` is the form's alone.
+
+  **What is kept is the row's depth and the name's spelling, and not the path** that
+  [§ 3.3](#33-names-in-a-row-at-signals) proposes. A path has the row's position in it, so a rule
+  that reads a state would run again at each insert above its row. The field itself is found in a
+  `computed`, which gives the same field after a move. Such a rule runs again for the state, and not
+  for a write to the cell or a move of its row.
+
+  **R6 by path.** The field that the rule names is refused where its path and the rule's are the
+  start of one another. A row's rule is refused when it runs; the check at registration is Phase 7's
+  and knows the form's own fields alone. The message ends in "or of a field inside it", which is
+  true of a rule on the whole form and of one on a row. A field whose row was taken out is refused
+  nothing, since it counts for no state in the form.
+
+  `eval-forms` 1249 → 1423 (+174), in `rules.rows-state.spec.ts`. One case file of an earlier step
+  changed, in the words of the message. The three wrong implementations, and 31 more, are the probes
+  of the pack m21-5a, each applied alone and reverted. That pack was the first cut, and this is the
+  second, m21-5a2. M9's script runs at both entry points in the pack, since a spec does not import
+  another entry point: eight of its eleven changes give equal answers, and the other three are
+  finding 8's.
+
+  **This is the second cut.** The first, m21-5a, stopped at its review, on a sentence of the JSDoc
+  of `root` and not on the code: that a row's key of the whole name is read instead of the state,
+  which is so only given `root` (R5). The sentence was Claude's, and is narrowed there and in the
+  README; the CHANGELOG's line now has the name that only a row holds, too. The code is the same but
+  for that comment. One thing that the review noticed is 0.13.0's too, and is kept with no entry:
+  over a model that is itself an array, `length$valid` in a row's rule fails with a `TypeError`,
+  since Angular answers a number for `length` there.
+
+  The README's "Rules in a row" says whose state a name is, `root`, and the refusal; the paragraph
+  that step 4 wrote is gone. [E2](../backlog-retired.md#e2) is retired, and the links to it
+  re-pointed: 115 opened, 136 closed, 21 live.
+
+  The gate on the final tree: `eval-core` 4008, `eval-signals` 524, `eval-forms` 1423, `eval-rules`
+  1106, `demo` 63 and `eval-template` 1150; doc-links 579 files, 5081 links, 30 published, 0
+  dangling; release-tags 77 rows, 87 tags, all annotated, 0 failing. Ships in `eval-forms` 0.14.0.
 
 ### Step 6 — The README
 

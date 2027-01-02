@@ -1,9 +1,10 @@
-import { Signal, untracked } from '@angular/core';
+import { Signal, computed, untracked } from '@angular/core';
 import type { RootFieldContext, SchemaPath } from '@angular/forms/signals';
 import type { parse } from '@zvenigora/ng-eval-core';
 import { simple } from 'acorn-walk';
 import { FieldState, FieldStateError, readStateKey } from './field-state';
 import type { ModelSource } from './model-source';
+import { type Place, keysOf } from './row-scope';
 
 /**
  * What a rule finds the form's root and its own place in it through: the context
@@ -11,9 +12,10 @@ import type { ModelSource } from './model-source';
  */
 export type RuleFieldContext = Pick<RootFieldContext<unknown>, 'fieldTreeOf' | 'pathKeys'>;
 
-/** The root field: its state when called, and the fields below it by key. */
-type RootField = (() => { value: () => unknown }) &
-  Readonly<Record<string, (() => Record<FieldState, () => boolean>) | undefined>>;
+/** A field: its state when called, and the fields below it by key. */
+type Field = (() => { value: () => unknown } & Record<FieldState, () => boolean>) & {
+  readonly [key: string]: Field | undefined;
+};
 
 /** What one registration reads the states of fields through. */
 export interface StateReader {
@@ -32,9 +34,10 @@ export interface StateReader {
 
   /**
    * The state a key names, tracked, or `undefined` for any other key. Asked for
-   * a key whose value the model does not have.
+   * a key whose value neither the model nor a row has. `place` is a rule's that
+   * runs in a row, and the field is then looked for in its rows first.
    */
-  read: (key: string) => unknown;
+  read: (key: string, place?: Place) => unknown;
 }
 
 /** What `createStateReader` is given. */
@@ -131,6 +134,11 @@ const freeNames = (node: ReturnType<typeof parse>, caseInsensitive: boolean): st
  * it, while its value is `undefined` too (R2). Each question about the model is
  * asked through the source's memo, so a rule follows a field, or a key of the
  * whole name, that comes and goes (R3).
+ *
+ * **In a row, `price$touched` is the state of the field that `price` is**: that
+ * of the innermost row that holds `price`, and of the form where none does (the
+ * Phase 21 plan's R3, § 3.4). What depends on the rule is told by path, since
+ * another cell of the row has a state that a rule on this one can read (R6).
  */
 export const createStateReader = (
   { source, model, root, caseInsensitive, caller, changes }: StateReaderOptions
@@ -143,7 +151,7 @@ export const createStateReader = (
   // It is not found when a state is read, since such a function can be called
   // inside another field's rule: Angular climbs from a context by the depth of
   // the rule that is running, and keeps what it finds, or its error.
-  let form: RootField | undefined;
+  let form: Field | undefined;
 
   // The context of the run under way, and of none between runs. One
   // registration can run for several fields, of a schema that two groups share,
@@ -152,6 +160,11 @@ export const createStateReader = (
 
   // The states' names written in the rule, for `run`'s check.
   let written: readonly string[] = [];
+
+  // The field of a row that a name is, for each place that asked: a `computed`,
+  // so that a rule does not run again as its row moves, for the field goes with
+  // the row. Held by the place, weakly, as the rows are.
+  const rowFields = new WeakMap<Place, Map<string, Signal<Field | undefined>>>();
 
   /** The state a key names where the model does not hold the key itself. */
   const named = (key: string): { field: string; state: FieldState } | undefined => {
@@ -162,6 +175,44 @@ export const createStateReader = (
       : parsed;
   };
 
+  /** The row of `place` that holds the name, where the place is in one. */
+  const holderOf = (place: Place | undefined, name: string) =>
+    place === undefined || !source.rows.inRow(place)
+      ? undefined
+      : source.rows.holder(place, name, caseInsensitive);
+
+  /** The field a name is in the row that holds it, below the form's `root`. */
+  const rowField = (root: Field, place: Place, name: string): Field | undefined => {
+
+    let fields = rowFields.get(place);
+
+    if (fields === undefined) {
+      rowFields.set(place, fields = new Map());
+    }
+
+    let cell = fields.get(name);
+
+    if (cell === undefined) {
+      cell = computed(() => {
+        const holder = holderOf(place, name);
+
+        return holder === undefined
+          ? undefined
+          : [...(keysOf(place) ?? []).slice(0, holder.depth), holder.name]
+            .reduce<Field | undefined>((field, key) => field?.[key], root);
+      });
+      fields.set(name, cell);
+    }
+
+    return cell();
+  };
+
+  const dependsOnRule = (key: string): FieldStateError =>
+    new FieldStateError(
+      `${caller}: '${key}' names a state that depends on this rule: that of the rule's own ` +
+      `field, of a field that holds it or of a field inside it.`
+    );
+
   /**
    * Refuses the state of a field that `isOwn` says depends on the rule, which is
    * on that field, below it, or on the whole form (D4, R5). `isOwn` is asked of
@@ -170,22 +221,42 @@ export const createStateReader = (
    */
   const refuseOwn = (key: string, field: string, isOwn: (name: string) => boolean): void => {
     if (isOwn(source.heldKey(field, caseInsensitive)() ?? field)) {
-      throw new FieldStateError(
-        `${caller}: '${key}' names a state that depends on this rule: that of the rule's own ` +
-        `field, of a field that holds it or, for a rule on the whole form, of any field.`
-      );
+      throw dependsOnRule(key);
     }
   };
 
-  /** `refuseOwn` by the place of the run under way, for a rule that changes state. */
-  const refuseRunning = (key: string, field: string): void => {
+  /**
+   * The same by the place of the run under way, for a rule that changes state:
+   * the field named is the rule's own, holds it or is inside it, where the path
+   * of one is the start of the other's (the Phase 21 plan's R6). A field that
+   * has left the form is none of these, and counts for no state in it.
+   *
+   * The paths are read untracked: fields that hold one another go on doing so
+   * as rows move. Which row holds the name is tracked, as it can change.
+   */
+  const refuseRunning = (key: string, field: string, place: Place | undefined): void => {
     if (changes === undefined || running === undefined) {
       return;
     }
 
-    const keys = untracked(running.pathKeys);
+    const { pathKeys } = running;
+    const keys = untracked(() => keysOf(pathKeys));
+    const holder = holderOf(place, field);
 
-    refuseOwn(key, field, (name) => keys.length === 0 || keys[0] === name);
+    if (keys === undefined) {
+      return;
+    }
+
+    if (place === undefined || holder === undefined) {
+      refuseOwn(key, field, (name) => keys.length === 0 || keys[0] === name);
+      return;
+    }
+
+    const path = [...untracked(() => keysOf(place) ?? []).slice(0, holder.depth), holder.name];
+
+    if (path.every((step, at) => at >= keys.length || step === keys[at])) {
+      throw dependsOnRule(key);
+    }
   };
 
   const needsRoot = (key: string): FieldStateError =>
@@ -199,7 +270,7 @@ export const createStateReader = (
   // value is not the model's. The path of a schema applied to the whole form,
   // as `applyWhen(p, …)` applies one, is as good as the form's own. Untracked,
   // or the rule would depend on the whole model.
-  const isRoot = (field: RootField): boolean =>
+  const isRoot = (field: Field): boolean =>
     untracked(() => field().value() === model());
 
   return {
@@ -238,7 +309,7 @@ export const createStateReader = (
       try {
         if (root !== undefined) {
           try {
-            form = untracked(() => context.fieldTreeOf(root as never)) as unknown as RootField;
+            form = untracked(() => context.fieldTreeOf(root as never)) as unknown as Field;
           } catch {
             form = undefined;
           }
@@ -246,10 +317,10 @@ export const createStateReader = (
           // Before the walk, so that a rule fails when it is tried, and not when
           // its data takes it to the branch that names the state.
           for (const name of changes === undefined ? [] : written) {
-            const found = named(name);
+            const found = holderOf(context.pathKeys, name) === undefined ? named(name) : undefined;
 
             if (found !== undefined) {
-              refuseRunning(name, found.field);
+              refuseRunning(name, found.field, context.pathKeys);
             }
           }
         }
@@ -260,7 +331,7 @@ export const createStateReader = (
       }
     },
 
-    read: (key) => {
+    read: (key, place) => {
       const found = named(key);
 
       if (found === undefined) {
@@ -271,11 +342,15 @@ export const createStateReader = (
         throw needsRoot(key);
       }
 
-      refuseRunning(key, found.field);
+      refuseRunning(key, found.field, place);
+
+      const holder = holderOf(place, found.field);
 
       // Angular has no field for a key the model lacks, nor for one whose value
       // is `undefined`.
-      const field = source.fieldKey(found.field, caseInsensitive)();
+      const field = holder === undefined
+        ? source.fieldKey(found.field, caseInsensitive)()
+        : holder.absent ? undefined : holder.name;
 
       if (field === undefined) {
         return undefined;
@@ -290,7 +365,9 @@ export const createStateReader = (
 
       // Not `form[field]?.()`, whose ES2016 form asks a field for `call`, which
       // Angular answers with a child of that name.
-      const child = form[field];
+      const child = place === undefined || holder === undefined
+        ? form[field]
+        : rowField(form, place, found.field);
 
       return child === undefined ? undefined : child()[found.state]();
     },

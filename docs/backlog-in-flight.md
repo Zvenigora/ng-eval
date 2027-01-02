@@ -8,11 +8,11 @@ that the register's preamble and its entries are read without it. Only its links
 entries changed, from `#a56` to `backlog.md#a56`.
 
 **The [Phase 21 plan](forms/phase-21-plan.md) is active**, at Revision 1: arrays in `eval-forms`, at
-both adapters, for 0.14.0. Steps 1 to 4 are done and step 5 is next. [E2](backlog.md#e2) is the one
-entry that sends work to this phase, and the plan's step 5 retires it. Step 2 opened
-[D15](backlog-retired.md#d15) and fixed it: the plan's measurements had found it in the published
-0.13.0, where it made a sentence of the README false. Steps 1, 3 and 4 fixed no entry and opened
-none. [D16](backlog-retired.md#d16), which the review of step 2's first cut found, and
+both adapters, for 0.14.0. Steps 1 to 5 are done and step 6 is next. [E2](backlog-retired.md#e2),
+the one entry that sent work to this phase, is fixed by steps 2 to 5 and retired by step 5. Step 2
+opened [D15](backlog-retired.md#d15) and fixed it: the plan's measurements had found it in the
+published 0.13.0, where it made a sentence of the README false. No other step opened an entry.
+[D16](backlog-retired.md#d16), which the review of step 2's first cut found, and
 [D17](backlog-retired.md#d17), which D16's review found, were opened and fixed by a commit each
 between the two steps. One Minor of D16's review is kept, with no entry: at `/reactive` an `onError`
 outside its type, such as `'Throw'`, makes a failing `text` rule throw "policy is not a function"
@@ -49,7 +49,7 @@ fixed it: step 2's writing had found it in the published 0.11.0, where it made a
 README false. Between steps 8 and 9, mdeps6 (67450f1) lifted four Dependabot alerts and recorded two
 in [F16](backlog.md#f16). At the plan's boundary, step 9 records the batch the maintainer chose
 ([SR48](standing-rules.md#sr48)): [A73](backlog-retired.md#a73), alone; and the phase after it,
-arrays in `eval-forms`, [E2](backlog.md#e2).
+arrays in `eval-forms`, [E2](backlog-retired.md#e2).
 
 **The backlog batch [A67](backlog-retired.md#a67)**, chosen at the Phase 20 plan's boundary
 ([SR48](standing-rules.md#sr48)), ran without a plan and is complete. The maintainer chose its fix
