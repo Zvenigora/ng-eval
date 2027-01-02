@@ -83,8 +83,9 @@ import { EvalContext, EvalOptions, EvalState, call, stateCallback } from '@zveni
  *                   once and holds the callback; nothing recompiles per
  *                   invocation.
  * @param context - The rule's context, from `ModelSource.createRuleContext()`.
- *                  One per rule per `form()` (S 3.6), reused across every
- *                  invocation of that rule.
+ *                  One per rule per `form()` (S 3.6), and one more for
+ *                  each field in a row, reused across every invocation of that
+ *                  rule for the fields it is for.
  * @param options - The walk's options, which are **not** the context's:
  *                  visitors read `caseInsensitive` off the state, so it has to
  *                  reach both to correct property names as well as identifier

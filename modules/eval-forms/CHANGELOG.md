@@ -9,6 +9,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## [Unreleased]
 
 ### Added
+- **`/signals`: a rule in a row reads the row's names.** In a rule inside Angular's `applyEach` over
+  an array, `price` is the row's `price` in the model where the row has that key, then that of the
+  row around it, then the model's own, and `$index` is the row's place, from 0. In every rule
+  `$form.country` reads the model's own `country`, and `$form.country$touched` names that field's
+  state, as `country$touched` does in a rule of no row.
+  [The Phase 21 plan](../../docs/forms/phase-21-plan.md).
 - **`/reactive`: rules for the rows of a `FormArray`.** `{ name: 'lines', rows: [ … ] }` in a schema
   binds the fields of `rows` once for each row, and `binding.fields['lines'].rows()`, a signal,
   holds one `RowBinding` a row, with its `fields` and its `group`. It follows rows that are added,
@@ -30,6 +36,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   had it, so a rule that holds it can give another result.
 
 ### Changed
+- **`/signals`: a name that a row has is the row's, and not the model's.** In 0.13.0 a rule inside
+  `applyEach` reads the model's names and not the row's: where a line and the order both have a
+  `price`, its `price` is the order's there, and the line's now. `$form.price` is the order's. And
+  `$index`, in a row, and `$form` have a value, where 0.13.0 reads them as absent unless the model
+  has a key of the name, which is still read.
 - **`createControlSource` holds a `FormArray` as every row it has**, as a rule reads it, and holds
   one that is added or swapped in later. 0.13.0 holds the array's `value`, which can lack the
   disabled rows and controls, and only for an array that was in the group at the call.

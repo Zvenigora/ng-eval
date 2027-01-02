@@ -55,6 +55,7 @@ each adapter's:
 - **`/signals`**
   - [Signal Forms — `/signals`](#signal-forms--signals)
     - [A field's state, and `root`](#a-fields-state-and-root)
+    - [Rules in a row](#rules-in-a-row)
     - [Visible, text and disabled, and their polarity](#visible-text-and-disabled-and-their-polarity)
     - [Template, class and style rules](#template-class-and-style-rules)
     - [Lifetime — there is nothing to destroy](#lifetime--there-is-nothing-to-destroy)
@@ -764,7 +765,8 @@ other rules read the same one, so a function of yours that is handed it has to c
 around it, if there is one, and then among the form's. The first that has a control of that name
 answers, and for a state's name, such as `price$touched`, the first that has `price`, unless one of
 them has a control of the whole name. `$index` is the row's place in its array, from 0, and
-`$form.price` is the form's `price`, where the row has one too.
+`$form.price` is the form's `price`, where the row has one too. At `/signals`, a name is looked for
+in the model: see [Rules in a row](#rules-in-a-row).
 
 Not addressable in this release:
 
@@ -1126,6 +1128,27 @@ read meets it. That can be in the form's own `valid()`, or inside one of the two
 valid, with no error. Nor is a rule refused a state that depends on it and that it reaches through a
 function which another rule hands out: the check is on the names in the rule itself.
 
+### Rules in a row
+
+A rule inside Angular's `applyEach` over an array reads the names of its row, such as
+`applyEach(p.lines, (line) => rules.evalText(line.total, 'price * quantity'))`.
+
+A name is looked for among the row's keys in the model, then among those of the row around it, if
+there is one, and then among the model's own. The first that has the key answers, even while the
+key's value is `undefined`. `$index` is the row's place in its array, from 0. `$form.price` is the
+model's own `price`, where the row has one too, and it reads the same in a rule of no row. A key
+named `$index` or `$form`, of a row or of the model, is read instead of either.
+
+A row is an item of an array. An item that is a string or an array has no names of its own, and has
+its `$index`. An entry of an object that `applyEach` goes through is not a row: a rule there reads
+what a rule beside the object reads.
+
+A state's name in a row is that of a top-level field too: `price$touched` is the state of the form's
+`price`, where the row has a `price` too. The checks above, of a rule with no `root` and of an
+`evalVisible` or `evalDisabled` rule, go by the model's own keys alone, so they can refuse a name
+such as `price$touched` where a key of the row is that whole name. Where they do not, the row's key
+is read.
+
 ### Visible, text and disabled, and their polarity
 
 | Registrar | Registers | A **true** expression means |
@@ -1236,11 +1259,13 @@ form(inbox, greeting);
 
 Unlike [`/reactive`](#lifetime), this entry point creates no `EvalSignal`, registers nothing with a
 `DestroyRef`, and has **no `destroy()`**. Angular owns the field tree's lifetime and the rules die
-with the schema. What is retained, on two different clocks: **per factory**, one private memo of
+with the schema. What is retained, on three different clocks: **per factory**, one private memo of
 `computed`s, bounded by the names the rules read and the casing rules they read them under, which
 lives as long as the `createExpressionRules` value does, which for a factory built at module scope
-is longer than any one form; and **per rule per `form()`**, one evaluation context and one compiled
-expression, or template, garbage when that form is.
+is longer than any one form; **per rule per `form()`**, one evaluation context and one compiled
+expression, or template, garbage when that form is; and **per field below the form's root**,
+`computed`s that find the rows it is in and, in a row, one evaluation context more for each rule
+that has run for it and `computed`s for the names those rules read, garbage when that field is.
 
 ### Reuse a schema *function*, not a schema *value*
 

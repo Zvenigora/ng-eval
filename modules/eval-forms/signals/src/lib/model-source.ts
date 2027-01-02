@@ -1,6 +1,7 @@
 import { Signal, WritableSignal, computed, isSignal } from '@angular/core';
 import { EvalContext, EvalOptions } from '@zvenigora/ng-eval-core';
 import { createFieldContext } from '@zvenigora/ng-eval-forms';
+import { type Place, type RowScope, createRowScope } from './row-scope';
 
 /**
  * The model's own spelling of a key, preferring an exact match, or `undefined`
@@ -41,6 +42,49 @@ const readProperty = (
   const held = findKey(model, key, caseInsensitive);
   return held === undefined ? undefined : model[held];
 };
+
+const refuse = (): boolean => false;
+
+/** What `$form` asks the form's names through, under one rule's options. */
+interface FormNames {
+
+  /** Whether the model has the name. */
+  readonly holds: (name: string) => boolean;
+
+  /** The name's value or, where the model lacks it, the state it names. */
+  readonly read: (name: string) => unknown;
+
+  /** The model's own keys. */
+  readonly keys: () => string[];
+}
+
+/**
+ * `$form`: the form's own names, past what a row holds (the Phase 21 plan's D9,
+ * R4). `/reactive`'s `createFormObject`, written again here over the model, as
+ * `field-state.ts`' reader is: an entry point reaches another only through a
+ * published specifier.
+ *
+ * It has no prototype, so it answers for no name that the form does not hold, and
+ * turning it into a string throws a `TypeError`. It is read-only, to a function
+ * of the host's that a rule hands it to as well.
+ */
+const createFormObject = ({ holds, read, keys }: FormNames): object =>
+  new Proxy(Object.create(null) as object, {
+    get: (_target, key) => (typeof key === 'string' ? read(key) : undefined),
+    has: (_target, key) => typeof key === 'string' && holds(key),
+    ownKeys: keys,
+    // `configurable`, or the engine refuses a description of a property that the
+    // target, which stays empty, does not have.
+    getOwnPropertyDescriptor: (_target, key) =>
+      typeof key === 'string' && holds(key)
+        ? { value: read(key), enumerable: true, configurable: true, writable: false }
+        : undefined,
+    set: refuse,
+    defineProperty: refuse,
+    deleteProperty: refuse,
+    preventExtensions: refuse,
+    setPrototypeOf: refuse,
+  });
 
 /** Answers with a key's spelling in the model, tracked, under a casing rule. */
 export type KeyMemo = (key: string, caseInsensitive: boolean) => Signal<string | undefined>;
@@ -85,11 +129,20 @@ export interface ModelSource {
    * or the source's own when it is handed none. `readState` is asked for a key
    * whose value is absent, inside the context's one lookup, and so runs in the
    * rule's own derivation.
+   *
+   * `place` is given for a rule that runs in a row: its names are looked for
+   * there first, and `$index` is its position (the Phase 21 plan's § 3.3). Such
+   * a context is that field's alone, so a function that the rule hands out reads
+   * its own row after another row's rule has run.
    */
   createRuleContext: (
     options?: EvalOptions,
-    readState?: (key: string) => unknown
+    readState?: (key: string) => unknown,
+    place?: Place
   ) => EvalContext;
+
+  /** The rows of a place. */
+  rows: RowScope;
 }
 
 /**
@@ -221,9 +274,12 @@ export const createModelSource = <TModel extends object>(
   const heldKey = memoOf(() => true);
   const fieldKey = memoOf((value) => value !== undefined);
 
+  const rows = createRowScope(model, findKey);
+
   const createRuleContext = (
     ruleOptions: EvalOptions | undefined = options,
-    readState?: (key: string) => unknown
+    readState?: (key: string) => unknown,
+    place?: Place
   ): EvalContext => {
 
     // The rule's own casing, so its identifiers resolve through the memo
@@ -270,19 +326,58 @@ export const createModelSource = <TModel extends object>(
     // A key with no value may name a field's state, `email$touched`, which
     // `readState` answers. The model has been asked by then, so the rule
     // follows a key of that whole name that the model gains.
-    context.lookups.push((key) => {
-      const name = typeof key === 'string' ? key : typeof key === 'number' ? String(key) : undefined;
-      const value = name === undefined ? undefined : keySignal(name, caseInsensitive)();
+    const readForm = (name: string): unknown => {
+      const value = keySignal(name, caseInsensitive)();
 
-      if (value === undefined && name !== undefined && readState !== undefined) {
+      if (value === undefined && readState !== undefined) {
         return readState(name);
       }
 
       return isSignal(value) ? value() : value;
+    };
+
+    const holds = (name: string): boolean => heldKey(name, caseInsensitive)() !== undefined;
+
+    const form = createFormObject({
+      holds,
+      read: readForm,
+      keys: () => Object.keys(model()),
+    });
+
+    // `$form` and `$index` are asked for last, where the form holds no key of
+    // the name, and under the rule's casing rule as any name is (the Phase 21
+    // plan's R3). `$index` reads as absent in no row.
+    const isOwnName = (name: string, own: string): boolean =>
+      (caseInsensitive ? name.toLowerCase() : name) === own;
+
+    context.lookups.push((key) => {
+      const name =
+        typeof key === 'string' ? key : typeof key === 'number' ? String(key) : undefined;
+
+      if (name === undefined) {
+        return undefined;
+      }
+
+      // By presence: a row that holds the name as `undefined` answers for it.
+      const held = place === undefined ? undefined : rows.value(place, name, caseInsensitive);
+
+      if (held !== undefined) {
+        return isSignal(held.value) ? held.value() : held.value;
+      }
+
+      if (isOwnName(name, '$form') && !holds(name)) {
+        return form;
+      }
+
+      if (place !== undefined && isOwnName(name, '$index') && !holds(name)) {
+        return rows.index(place);
+      }
+
+      return readForm(name);
     });
 
     return context;
   };
 
-  return { keySignal, heldKey, fieldKey, createRuleContext };
+  return { keySignal, heldKey, fieldKey, createRuleContext, rows };
 };

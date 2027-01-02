@@ -169,7 +169,7 @@ unrelated subjects.
 
 ## Plans written and not released
 
-Phase 21's is active, steps 1 to 3 done:
+Phase 21's is active, steps 1 to 4 done:
 
 - [`forms/phase-21-plan.md`](forms/phase-21-plan.md) — Phase 21, arrays in `eval-forms`: active, to
   ship as `eval-forms` 0.14.0.

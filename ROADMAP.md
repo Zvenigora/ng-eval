@@ -81,7 +81,7 @@ summary of every phase.
 | 19 | A demo application at `apps/demo` | Ships in no package: an application at `apps/demo` and the site at [`zvenigora.github.io/ng-eval`](https://zvenigora.github.io/ng-eval/) | [`demo/plan.md`](docs/demo/plan.md) | [Its § 10](docs/demo/plan.md#10-retrospect) |
 | 20 | Documentation in two sets, for customers and for maintainers, with a guide at `guide/` | No release of its own: its edits to each package's README shipped in that package's next release | [`documentation/phase-20-plan.md`](docs/documentation/phase-20-plan.md) | [Its § 10](docs/documentation/phase-20-plan.md#10-retrospect) |
 | 7 | A field's state in an expression, at both `eval-forms` adapters | `@zvenigora/ng-eval-forms` 0.12.0, published 2026-12-31 | [`forms/phase-7-plan.md`](docs/forms/phase-7-plan.md) | [Its § 10](docs/forms/phase-7-plan.md#10-retrospect) |
-| 21 | Arrays in `eval-forms`: `applyEach` at `/signals`, `FormArray` at `/reactive` | To ship as `@zvenigora/ng-eval-forms` 0.14.0 | [`forms/phase-21-plan.md`](docs/forms/phase-21-plan.md), steps 1 to 3 done | — |
+| 21 | Arrays in `eval-forms`: `applyEach` at `/signals`, `FormArray` at `/reactive` | To ship as `@zvenigora/ng-eval-forms` 0.14.0 | [`forms/phase-21-plan.md`](docs/forms/phase-21-plan.md), steps 1 to 4 done | — |
 
 Phases 1 to 7 and 9 to 20 are complete, Phase 7 the last of them. Phase 11 shipped as `eval-forms`
 0.7.1 and retired [F28](docs/backlog-retired.md#f28). Phase 12 shipped as `eval-rules` 0.1.0,
@@ -122,8 +122,8 @@ Reserved on 2026-12-30: the maintainer chose it at Phase 7's boundary, with a ba
 it, [BL-A73](docs/backlog-retired.md#a73), which is complete. Its brief is
 [BL-E2](docs/backlog.md#e2), `applyEach` at `/signals` and `FormArray` at `/reactive`, and what it
 starts from is [Phase 7's § 9](docs/forms/phase-7-plan.md#9-contract-after-this-lands). It was
-designed on 2026-12-31, and its [plan](docs/forms/phase-21-plan.md) is active, steps 1 to 3 done
-and step 4 next; it is to ship as `eval-forms` 0.14.0.
+designed on 2026-12-31, and its [plan](docs/forms/phase-21-plan.md) is active, steps 1 to 4 done
+and step 5 next; it is to ship as `eval-forms` 0.14.0.
 
 ### Phases 12 to 16 — `@zvenigora/ng-eval-rules`
 

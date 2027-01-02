@@ -1,6 +1,6 @@
 # Phase 21 Plan — `@zvenigora/ng-eval-forms` 0.14.0, arrays
 
-**Status: Revision 1, active: steps 1 to 3 done, step 4 next.** Step 1 made the plan active.
+**Status: Revision 1, active: steps 1 to 4 done, step 5 next.** Step 1 made the plan active.
 
 A form can hold rows: the lines of an order, the people of a household. This phase lets the
 expressions of `eval-forms` work in a row, by the same names at both entry points: `quantity` in a
@@ -488,6 +488,44 @@ published between them.
 context made at the first run, which the registration's rows turn red; the row found by
 `fieldTreeOf`, which the `undefined` row turns red; one `computed` for the whole row, which the
 counts turn red.
+
+- **Outcome** (written 2027-01-01, Revision 1). A rule inside `applyEach` reads its row:
+  `row-scope.ts` finds the rows of a place by a walk of the model, and keeps one `computed` for each
+  name that a place is asked for, held by the place. `model-source.ts` asks the row, then the form,
+  then a state, and `$index` and `$form` where the form has no key of the name (R3). `rules.ts`'
+  `createContexts` makes one context at registration and one more for each field in a row, when the
+  rule first runs for it.
+
+  **Whether a rule is in a row is a `computed` of its own.** Read in the rule, the keys of the place
+  ran every rule of the array again at an insert, for a position that no rule had named. A field of
+  the form itself is in a row only where the model is an array, so a rule on one walks nothing.
+
+  **A row that is gone.** Angular throws NG01904 when a rule reads its place after its row was taken
+  out of the array. A rule there reads the form's names, as it did in 0.13.0, and does not throw.
+
+  **`$form` is written again here**, over the model, as Phase 7's reader of a state is: one entry
+  point reaches another through a published specifier alone. The specs of both hold most of the same
+  rows, and the pack's script runs 31 rules at both entry points.
+
+  `eval-forms` 1174 → 1249 (+75): `rules.rows.spec.ts`, and `rules.rows-count.spec.ts`, which counts
+  the contexts over a mock and so has a file of its own. No case of an earlier step changed. The
+  four wrong implementations, and 32 more, are the probes of the pack m21-4a, each applied alone and
+  reverted. That pack was the first cut, and this is the second, m21-4a2.
+
+  **This is the second cut.** The first, m21-4a, stopped at its review, on a sentence of the README
+  and not on the code: that a row's key `price$touched` is read instead of the state, which is
+  refused in a rule with no `root`, as R5 has it, and can be refused in an `evalVisible` or
+  `evalDisabled` rule. The sentence, and a line of the CHANGELOG on `$form.country$touched`, were
+  Claude's, and are narrowed. The code is the same but for two comments.
+
+  In the README: "Rules in a row" at `/signals`, without an example, and the lifetime of what a
+  row's field keeps; the worked example said that `applyEach` has no counterpart. That a state's
+  name is the form's in a row is written there as it is between this step and the next, and step 5
+  replaces it.
+
+  The gate on the final tree: `eval-core` 4008, `eval-signals` 524, `eval-forms` 1249, `eval-rules`
+  1106, `demo` 63 and `eval-template` 1150; doc-links 578 files, 5077 links, 30 published, 0
+  dangling; release-tags 77 rows, 87 tags, all annotated, 0 failing. Ships in `eval-forms` 0.14.0.
 
 ### Step 5 — `/signals`: states in a row, and their refusal
 

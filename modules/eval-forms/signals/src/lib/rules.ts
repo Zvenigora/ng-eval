@@ -1,6 +1,12 @@
 import { WritableSignal } from '@angular/core';
 import { type PathKind, type SchemaPath, type SchemaPathRules, disabled, hidden, metadata } from '@angular/forms/signals';
-import { type EvalOptions, compile, defaultParserOptions, parse } from '@zvenigora/ng-eval-core';
+import {
+  type EvalContext,
+  type EvalOptions,
+  compile,
+  defaultParserOptions,
+  parse,
+} from '@zvenigora/ng-eval-core';
 import {
   type ExpressionErrorPolicy,
   type FieldTemplateOptions,
@@ -16,6 +22,7 @@ import { CLASS, STYLE } from './class-style-keys';
 import { evaluateRule } from './evaluate-rule';
 import { stateErrorPolicy } from './field-state';
 import { createModelSource } from './model-source';
+import type { Place, RowScope } from './row-scope';
 import { type RuleFieldContext, createStateReader, readRoot } from './state-reader';
 import {
   compileRuleTemplate,
@@ -261,6 +268,40 @@ const readStyleProperties = (
 };
 
 /**
+ * The contexts of one registration: one made here, for every field the rule runs
+ * for outside a row, and one more for each field in a row, made when the rule
+ * first runs for it (the Phase 21 plan's § 3.3).
+ *
+ * The first is made at registration, which is where a wrong `caseInsensitive`
+ * is refused. Those of the rows are held by their fields' places, weakly, so
+ * they go with the rows.
+ */
+const createContexts = (
+  { inRow }: RowScope,
+  create: (place?: Place) => EvalContext
+): ((context: RuleFieldContext) => EvalContext) => {
+
+  const outside = create();
+  const inside = new WeakMap<Place, EvalContext>();
+
+  return ({ pathKeys }) => {
+
+    if (!inRow(pathKeys)) {
+      return outside;
+    }
+
+    let context = inside.get(pathKeys);
+
+    if (context === undefined) {
+      context = create(pathKeys);
+      inside.set(pathKeys, context);
+    }
+
+    return context;
+  };
+};
+
+/**
  * Binds one model signal and returns the expression-driven registrars.
  *
  * **A factory rather than free functions, because a `LogicFn` cannot recover
@@ -279,6 +320,10 @@ const readStyleProperties = (
  * const f = form(model, s);
  * ```
  *
+ * A rule that runs in a row, for a path inside `applyEach` of an array, reads
+ * the row's names before the model's, and its position as `$index`. `$form`
+ * holds the model's names in every rule.
+ *
  * **A schema *value* shared across models is the unsupported shape.** Nothing
  * stops two `form()` calls from one schema - Angular re-invokes the schema
  * body once per `form()`, so each form mints its own contexts - but the
@@ -294,10 +339,12 @@ const readStyleProperties = (
  *
  * What one factory retains: **one private memo**, per factory, bounded by the
  * names the rules read and the casing rules they read them under; and, per rule
- * per `form()`, one
- * `EvalContext` and one compiled callback, or one compiled template. Nothing
- * registers with a `DestroyRef` and there is no `destroy()` - it all becomes
- * garbage with the form (S 3.6).
+ * per `form()`, one `EvalContext` and one compiled callback, or one compiled
+ * template. For each field below the form's root there is a memo that finds its
+ * rows, and in a row it has the names its rules read, and there is one more
+ * `EvalContext` for each rule that has run for the field. Nothing registers
+ * with a `DestroyRef` and there is no `destroy()` - what is per rule becomes
+ * garbage with the form (S 3.6), and what is per field with the field.
  */
 export const createExpressionRules = <TModel extends object>(
   model: WritableSignal<TModel>,
@@ -373,7 +420,8 @@ export const createExpressionRules = <TModel extends object>(
    * **Called once per registration**, so `parse` + `compile` and
    * `createRuleContext()` happen at schema-body time - which Angular re-runs
    * once per `form()` (Q8), giving S 3.6's count of one context and one
-   * compiled callback per rule per form. Nothing here re-parses per
+   * compiled callback per rule per form, and one more context for each field
+   * in a row that the rule runs for (`createContexts`). Nothing here re-parses per
    * derivation; risk 8 is a compile that drifts into the returned closure, and
    * `rules.invocation-count.spec.ts` counts `compile` to say it has not.
    *
@@ -435,13 +483,15 @@ export const createExpressionRules = <TModel extends object>(
     reader.checkNames(node);
 
     const compiled = compile(node);
-    const context = source.createRuleContext(resolved.eval, reader.read);
+    const contextOf = createContexts(source.rows, (place) =>
+      source.createRuleContext(resolved.eval, reader.read, place));
     const policy = stateErrorPolicy(resolved.onError);
 
     return (fieldContext) =>
       applyErrorPolicy(
         () => convert(
-          reader.run(fieldContext, () => evaluateRule(compiled, context, resolved.eval))
+          reader.run(fieldContext, () =>
+            evaluateRule(compiled, contextOf(fieldContext), resolved.eval))
         ),
         policy
       );
@@ -534,11 +584,13 @@ export const createExpressionRules = <TModel extends object>(
       // A compiled template tells no names, so a state it names is refused when
       // it is read, and not here (the Phase 7 plan's D11).
       const reader = createReader('evalTemplate', resolved, ruleOptions);
-      const context = source.createRuleContext(resolved.eval, reader.read);
+      const contextOf = createContexts(source.rows, (place) =>
+        source.createRuleContext(resolved.eval, reader.read, place));
       const renderOptions = toRenderOptions(settings, stateErrorPolicy(resolved.onError));
 
       metadata(path, TEMPLATE, (fieldContext) =>
-        reader.run(fieldContext, () => renderTemplate(template, context, renderOptions)));
+        reader.run(fieldContext, () =>
+          renderTemplate(template, contextOf(fieldContext), renderOptions)));
     },
 
     // Angular's polarity, uninverted: `/reactive` ships no `disabled`, so no

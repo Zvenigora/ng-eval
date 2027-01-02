@@ -8,11 +8,11 @@ that the register's preamble and its entries are read without it. Only its links
 entries changed, from `#a56` to `backlog.md#a56`.
 
 **The [Phase 21 plan](forms/phase-21-plan.md) is active**, at Revision 1: arrays in `eval-forms`, at
-both adapters, for 0.14.0. Steps 1 to 3 are done and step 4 is next. [E2](backlog.md#e2) is the one
+both adapters, for 0.14.0. Steps 1 to 4 are done and step 5 is next. [E2](backlog.md#e2) is the one
 entry that sends work to this phase, and the plan's step 5 retires it. Step 2 opened
 [D15](backlog-retired.md#d15) and fixed it: the plan's measurements had found it in the published
-0.13.0, where it made a sentence of the README false. Steps 1 and 3 fixed no entry and opened none.
-[D16](backlog-retired.md#d16), which the review of step 2's first cut found, and
+0.13.0, where it made a sentence of the README false. Steps 1, 3 and 4 fixed no entry and opened
+none. [D16](backlog-retired.md#d16), which the review of step 2's first cut found, and
 [D17](backlog-retired.md#d17), which D16's review found, were opened and fixed by a commit each
 between the two steps. One Minor of D16's review is kept, with no entry: at `/reactive` an `onError`
 outside its type, such as `'Throw'`, makes a failing `text` rule throw "policy is not a function"
