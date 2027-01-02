@@ -210,6 +210,20 @@ export const REGISTRY: readonly RegistryEntry[] = [
     readme: { file: 'modules/eval-forms/README.md', anchor: 'a-fields-state' },
   },
   {
+    path: 'features/forms-reactive/rows',
+    title: 'The rows of a FormArray',
+    summary: 'Binds the expression as a `text` rule of each line, by `rows` in the schema of '
+      + '`bindFieldProperties`, over a `FormGroup` with a `currency` and a `FormArray` of lines that '
+      + 'start from the data. The third column is the rule\'s text: `price` and `quantity` are the '
+      + 'line\'s, `$index` is its place, and `currency` is the form\'s. The buttons add a line and '
+      + 'take one out.',
+    file: 'features/forms-reactive/rows.example.ts',
+    load: () => import('./features/forms-reactive/rows.example').then((m) => m.ReactiveRowsExample),
+    expression: "'Line ' + ($index + 1) + ': ' + price * quantity + ' ' + currency",
+    data: '{ "currency": "EUR", "lines": [{ "price": 2, "quantity": 3 }, { "price": 5, "quantity": 1 }] }',
+    readme: { file: 'modules/eval-forms/README.md', anchor: 'the-rows-of-a-formarray' },
+  },
+  {
     path: 'features/forms-signals/registrars',
     title: 'Visible, text and disabled, and their polarity',
     summary: 'Registers rules in a Signal Forms schema with `createExpressionRules`: the expression '
@@ -277,6 +291,19 @@ export const REGISTRY: readonly RegistryEntry[] = [
     expression: "email$touched && email$invalid ? 'Enter an email address' : ''",
     data: '{ "email": "" }',
     readme: { file: 'modules/eval-forms/README.md', anchor: 'a-fields-state-and-root' },
+  },
+  {
+    path: 'features/forms-signals/rows',
+    title: 'Rules in a row',
+    summary: 'Registers the expression by `evalText` on each line, inside Angular\'s `applyEach`, in a '
+      + 'Signal Forms schema. The model, a `currency` and an array of lines, comes from the data. The '
+      + 'third column is the rule\'s text: `price` and `quantity` are the line\'s, `$index` is its '
+      + 'place, and `currency` is the form\'s. The buttons add a line and take one out.',
+    file: 'features/forms-signals/rows.example.ts',
+    load: () => import('./features/forms-signals/rows.example').then((m) => m.SignalsRowsExample),
+    expression: "'Line ' + ($index + 1) + ': ' + price * quantity + ' ' + currency",
+    data: '{ "currency": "EUR", "lines": [{ "price": 2, "quantity": 3 }, { "price": 5, "quantity": 1 }] }',
+    readme: { file: 'modules/eval-forms/README.md', anchor: 'rules-in-a-row' },
   },
   {
     path: 'features/rules/quick-start',
